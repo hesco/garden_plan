@@ -23,7 +23,8 @@ except ImportError:
 # (28.349523 g/oz; row 35 had a typed value where the latest_for_vendor formula belongs), and import reconciles 5
 # stale Local data rows with their cells the way the legacy capture would
 EXPECTED = {"Seed costs": {"J12", "J13", "J14", "J15", "J16", "M35", "N35"},
-            "Local data": {"D29", "D34", "D40", "D43", "D74"}}
+            "Local data": {"D29", "D34", "D40", "D43", "D74"},
+            "Columns": {"C81"}}        # status values: new ... direct-sown (2026-12-06)
 
 
 def uno_edit(path, edits):
@@ -143,7 +144,30 @@ class SheetTest(unittest.TestCase):
             d = lo.load(out)
             f = d.getSheets().getByName("Plantings").getCellRangeByName("AW5").getFormula()
             d.close(True)
-        self.assertIn("$J$5:$J$248", f)
+        self.assertIn("$J$5:$J$427", f)       # #4: pair_check covers every row the views read
+
+    def test_enable_cleanup_build(self):
+        """#4: enable adds highlighted rows, cleanup shrinks Plantings, Weekly/Budget do not move."""
+        work = os.path.join(self.tmp, "plan4")
+        shutil.copytree(self.dd, work, ignore=shutil.ignore_patterns("out", "backup"))
+        g = lambda *a: run("--data-dir", work, *a)
+        self.assertEqual(g("plant", "enable", "Arugula 'Wild Rocket'", "--window", "FFF27", "--yes", "-q")[0], 0)
+        self.assertEqual(g("plant", "cleanup", "--yes", "-q")[0], 0)
+        n = db.connect(work, readonly=True).execute("SELECT COUNT(*) FROM plantings").fetchone()[0]
+        out = os.path.join(self.tmp, "plan4.ods")
+        code, o, e = g("sheet", "build", "-o", out)
+        self.assertEqual(code, 0, o + e)
+        self.assertEqual(compare_ods.compare(self.pristine, out, ["Weekly", "Budget"]), {})
+        rows = [r for r in read_ods(out, ["Plantings"])["Plantings"][4:] if r and r[0][0]]
+        self.assertEqual(len(rows), n)
+        from garden.uno_session import Office
+        with Office() as lo:
+            d = lo.load(out)
+            sh = d.getSheets().getByName("Plantings")
+            fmts = sh.getPropertyValue("ConditionalFormats").getConditionalFormats()
+            firsts = {f.getByIndex(0).getPropertyValue("StyleName") for f in fmts}
+            d.close(True)
+        self.assertEqual(firsts, {sheet.DRAFT_STYLE})
 
 
 if __name__ == "__main__":

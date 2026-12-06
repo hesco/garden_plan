@@ -4,7 +4,7 @@ from . import __version__, schema, textio, db, imp_ods, check
 from .db import GardenError
 
 OK, ERROR, USAGE, NOTHING, PROBLEMS = 0, 1, 2, 3, 4
-PLANNED = ["init", "config", "seed", "crops", "plant", "report", "images", "save", "doctor"]
+PLANNED = ["init", "config", "seed", "crops", "report", "images", "save", "doctor"]
 
 
 class Out:
@@ -435,6 +435,212 @@ def cmd_sheet_open(a, out):
     return OK
 
 
+# ---------------------------------------------------------------- plant
+def _ask(a, prompt, default, conv=str):
+    """Prompt with a default when interactive and not --yes; otherwise the default."""
+    if a.yes or not sys.stdin.isatty():
+        return default
+    while True:
+        ans = input("%s [%s]: " % (prompt, "" if default is None else default)).strip()
+        if not ans:
+            return default
+        try:
+            return conv(ans)
+        except ValueError:
+            print("  not understood: %r" % ans)
+
+
+def cmd_plant_enable(a, out):
+    from . import plant
+    root = db.data_dir(a.data_dir)
+    con = db.connect(root, readonly=a.dry_run)
+    crop, how = plant.resolve(con, a.variety)
+    if crop != a.variety:
+        out.info("%s has no planting templates of its own; using the %s." % (a.variety, how))
+    wins = plant.windows(con, crop)
+    keys = list(wins)
+    if a.window:
+        keys = [k for k in keys if k[0] == a.window and (not a.start_method or k[1] == a.start_method)]
+        if not keys:
+            raise GardenError("No %s window%s for %s. Windows: %s" % (a.window, " with start method " + a.start_method
+                              if a.start_method else "", crop, "; ".join("%s/%s" % k for k in wins)))
+        key = keys[0]
+    else:
+        if a.start_method:
+            keys = [k for k in keys if k[1] == a.start_method] or keys
+        if len(keys) == 1 or a.yes or not sys.stdin.isatty():
+            key = keys[0]
+        else:
+            out.info("Windows for %s:" % crop)
+            for i, k in enumerate(keys, 1):
+                out.info("  %d) %s" % (i, plant.window_label(k, wins[k])))
+            i = _ask(a, "Window", 1, int)
+            if not 1 <= i <= len(keys):
+                raise GardenError("window %d is not listed" % i)
+            key = keys[i - 1]
+    n0, iv0 = plant.defaults(wins[key])
+    n = a.successions if a.successions is not None else _ask(a, "Successions", n0, int)
+    iv = a.interval if a.interval is not None else (_ask(a, "Interval days", iv0 or 14, int) if n > 1 else iv0)
+    if n < 1:
+        raise GardenError("successions must be at least 1")
+    if n > 1 and not iv:
+        raise GardenError("successions > 1 need an --interval")
+    new = plant.plan_rows(a.variety, crop, key, wins[key], n, iv, a.bags or 0)
+    have = plant.existing_keys(con)
+    add = [r for r in new if (r["planting_id"], r["planting_number"], r["row_type"]) not in have]
+    for r in new:
+        mark = "+" if r in add else "="
+        out.info("  %s %-45s %-14s #%d %s %+d" % (mark, r["species_variety"], r["row_type"], r["planting_number"],
+                                                 r["anchor"], r["offset_days"]))
+    if not add:
+        out.info("Nothing to add: these plantings are already in the plan (=).")
+        return NOTHING
+    out.info("%s %d row(s) (bags %s, status \"new\")%s." % ("Would add" if a.dry_run else "Adding", len(add), a.bags or 0,
+             "; %d already present" % (len(new) - len(add)) if len(new) != len(add) else ""))
+    if a.dry_run:
+        return OK
+    out.detail("backup: %s" % db.backup(db.db_path(root), root, "before-enable"))
+    with con:
+        plant.insert_rows(con, a.variety, crop, add)
+    out.info("Next: `garden sheet build`, set bags_to_plant in the highlighted rows, `garden sheet pull`.")
+    return OK
+
+
+def _variety_rows(con, variety):
+    return con.execute("SELECT COUNT(*) FROM plantings WHERE species_variety = ? OR species_variety LIKE ?",
+                       (variety, variety + " — %")).fetchone()[0]
+
+
+def cmd_plant_disable(a, out):
+    root = db.data_dir(a.data_dir)
+    con = db.connect(root, readonly=not a.yes)
+    where = "(species_variety = ? OR species_variety LIKE ?) AND COALESCE(bags_to_plant, 0) <> 0"
+    args = (a.variety, a.variety + " — %")
+    rows = con.execute("SELECT species_variety, row_type, planting_number, planting_id, bags_to_plant FROM plantings "
+                       "WHERE " + where + " ORDER BY ord", args).fetchall()
+    if not _variety_rows(con, a.variety):
+        raise GardenError("No plantings for %r." % a.variety)
+    for r in rows:
+        out.info("  %-45s %-14s #%s %s bags %s -> 0" % r)
+    if not rows:
+        out.info("Nothing to do: no enabled rows for %s." % a.variety)
+        return NOTHING
+    if not a.yes or a.dry_run:
+        out.info("Dry run: pass --yes to set %d row(s) to 0 bags." % len(rows))
+        return OK
+    out.detail("backup: %s" % db.backup(db.db_path(root), root, "before-disable"))
+    with con:
+        con.execute("UPDATE plantings SET bags_to_plant = 0 WHERE " + where, args)
+    out.info("Disabled %d row(s)." % len(rows))
+    return OK
+
+
+def cmd_plant_cleanup(a, out):
+    from . import plant
+    from collections import Counter
+    root = db.data_dir(a.data_dir)
+    con = db.connect(root, readonly=not a.yes)
+    remove, keep = plant.cleanup_plan(con)
+    for p, _ in remove:
+        out.detail("  - %-45s %-14s #%s %s" % (p["species_variety"], p["row_type"], p["planting_number"], p["planting_id"]))
+    kept = Counter(w.split(":")[0] if not w.startswith("status") else w for _, w in keep)
+    for p, w in keep:
+        if w != "enabled":
+            out.detail("  = %-45s %-14s #%s  %s" % (p["species_variety"], p["row_type"], p["planting_number"], w))
+    out.info("%d row(s) would be removed, %d kept (%s)." % (len(remove), len(keep),
+             ", ".join("%s: %d" % kv for kv in sorted(kept.items()))))
+    if not remove:
+        return NOTHING
+    if not a.yes or a.dry_run:
+        out.info("Dry run (-v lists the rows). Pass --yes to remove them; their inputs stay in the planting templates.")
+        return OK
+    out.info("backup: %s" % db.backup(db.db_path(root), root, "before-cleanup"))
+    with con:
+        plant.apply_cleanup(con, remove)
+    out.info("Removed %d row(s). `garden plant enable VARIETY` brings plantings back." % len(remove))
+    return OK
+
+
+def cmd_plant_list(a, out):
+    root = db.data_dir(a.data_dir)
+    con = db.connect(root, readonly=True)
+    where, args = [], []
+    if a.enabled:
+        where.append("COALESCE(bags_to_plant, 0) > 0")
+    if a.draft:
+        where.append("status = 'new'")
+    if a.status:
+        where.append("status = ?")
+        args.append(a.status)
+    if a.variety:
+        where.append("(species_variety = ? OR species_variety LIKE ?)")
+        args += [a.variety, a.variety + " — %"]
+    rows = con.execute("SELECT species_variety, row_type, planting_number, planting_id, bags_to_plant, status, "
+                       "planted_date_actual FROM plantings %s ORDER BY ord" % ("WHERE " + " AND ".join(where) if where else ""),
+                       args).fetchall()
+    w = csv.writer(sys.stdout, lineterminator="\n")
+    w.writerow(["species_variety", "row_type", "n", "planting_id", "bags", "status", "planted"])
+    for r in rows:
+        w.writerow([textio.fmt(v) for v in r])
+    out.info("%d row(s)" % len(rows)) if sys.stdout.isatty() else None
+    return OK if rows else NOTHING
+
+
+def cmd_plant_templates(a, out):
+    from . import plant
+    root = db.data_dir(a.data_dir)
+    con = db.connect(root, readonly=True)
+    if not a.crop:
+        for crop, n in con.execute("SELECT crop, COUNT(*) FROM planting_templates GROUP BY crop ORDER BY MIN(ord)"):
+            wins = plant.windows(con, crop)
+            print("%-48s %3d row(s): %s" % (crop, n, ", ".join("%s/%s" % k for k in wins)))
+        return OK
+    crop = a.crop
+    if not con.execute("SELECT 1 FROM planting_templates WHERE crop = ?", (crop,)).fetchone():
+        crop, how = plant.resolve(con, a.crop)
+        out.info("%s: using the %s." % (a.crop, how))
+    for k, rows in plant.windows(con, crop).items():
+        n, iv = plant.defaults(rows)
+        print("%s   (default successions %d, interval %s)" % (plant.window_label(k, rows), n, iv))
+        for r in rows:
+            print("    #%s %-14s %-38s offset %+d" % (r["planting_number"], r["row_type"], r["planting_id"], r["offset_days"] or 0))
+    return OK
+
+
+def cmd_plant_status(a, out):
+    import datetime as dt
+    root = db.data_dir(a.data_dir)
+    con = db.connect(root, readonly=a.dry_run)
+    if a.set in schema.LEGACY_STATUS:
+        raise GardenError("'%s' is no longer used: use direct-sown (sown in the bag) or transplanted" % a.set)
+    if a.set not in schema.VALID_STATUS and a.set != "none":
+        raise GardenError("status must be one of: %s, none" % ", ".join(schema.STATUS_ORDER))
+    if a.date:
+        try:
+            dt.date.fromisoformat(a.date)
+        except ValueError:
+            raise GardenError("--date must be YYYY-MM-DD")
+    where, args = ["planting_id = ?"], [a.planting]
+    for col, v in (("row_type", a.row_type), ("planting_number", a.number)):
+        if v is not None:
+            where.append("%s = ?" % col)
+            args.append(v)
+    rows = con.execute("SELECT species_variety, row_type, planting_number, status FROM plantings WHERE %s ORDER BY ord"
+                       % " AND ".join(where), args).fetchall()
+    if not rows:
+        raise GardenError("No planting %r%s. `garden plant list` shows planting ids." % (a.planting,
+                          " with those filters" if len(where) > 1 else ""))
+    st = None if a.set == "none" else a.set
+    for r in rows:
+        out.info("  %-45s %-14s #%s  status %s -> %s%s" % (r + (st, ", planted %s" % a.date if a.date else "")))
+    if a.dry_run:
+        return OK
+    with con:
+        con.execute("UPDATE plantings SET status = ?%s WHERE %s" % (", planted_date_actual = ?" if a.date else "",
+                    " AND ".join(where)), [st] + ([a.date] if a.date else []) + args)
+    return OK
+
+
 # ---------------------------------------------------------------- parser
 def _global_opts(p, top):
     d = None if top else argparse.SUPPRESS
@@ -450,7 +656,8 @@ def build_parser():
     common = argparse.ArgumentParser(add_help=False)
     _global_opts(common, top=False)
     p = argparse.ArgumentParser(prog="garden", description="Plan a grow-bag or in-ground garden. See Usage.md.")
-    p.add_argument("--version", action="version", version="garden " + __version__)
+    from .version import describe
+    p.add_argument("--version", action="version", version="garden " + describe())
     _global_opts(p, top=True)
     tg = p.add_subparsers(dest="target", metavar="TARGET")
     tg.required = True
@@ -502,6 +709,39 @@ def build_parser():
     s.add_argument("file", metavar="FILE", nargs="?")
     s.set_defaults(func=cmd_sheet_open, output=None)
 
+    pl = tg.add_parser("plant", parents=[common], help="decide what is in the plan")
+    ps = pl.add_subparsers(dest="sub", metavar="SUBCOMMAND")
+    ps.required = True
+    s = ps.add_parser("enable", parents=[common], help="add a variety's plantings from the planting templates")
+    s.add_argument("variety", metavar="VARIETY", help="a name from the varieties table, e.g. \"Arugula 'Wild Rocket'\"")
+    s.add_argument("--window", metavar="ANCHOR", help="e.g. LSF27 or FFF27")
+    s.add_argument("--start-method", metavar="METHOD", help="direct, transplant, ... (when a window has several)")
+    s.add_argument("--successions", type=int, metavar="N")
+    s.add_argument("--interval", type=int, metavar="DAYS")
+    s.add_argument("--bags", type=float, metavar="N", help="pre-commit growing units (default 0)")
+    s.set_defaults(func=cmd_plant_enable)
+    s = ps.add_parser("disable", parents=[common], help="set a variety's rows to 0 bags (dry run without --yes)")
+    s.add_argument("variety", metavar="VARIETY")
+    s.set_defaults(func=cmd_plant_disable)
+    s = ps.add_parser("cleanup", parents=[common], help="remove un-enabled rows (dry run without --yes)")
+    s.set_defaults(func=cmd_plant_cleanup)
+    s = ps.add_parser("list", parents=[common], help="list plantings (CSV)")
+    s.add_argument("--enabled", action="store_true")
+    s.add_argument("--draft", action="store_true", help="rows with status new")
+    s.add_argument("--status", metavar="S")
+    s.add_argument("--variety", metavar="VARIETY")
+    s.set_defaults(func=cmd_plant_list)
+    s = ps.add_parser("templates", parents=[common], help="planting templates, per crop")
+    s.add_argument("crop", metavar="CROP", nargs="?")
+    s.set_defaults(func=cmd_plant_templates)
+    s = ps.add_parser("status", parents=[common], help="record progress: planned, seeded, transplanted, direct-sown, harvesting, done")
+    s.add_argument("planting", metavar="PLANTING_ID")
+    s.add_argument("--set", required=True, metavar="STATUS")
+    s.add_argument("--date", metavar="YYYY-MM-DD", help="planted_date_actual")
+    s.add_argument("--row-type", metavar="TYPE", help="only this row of a pair, e.g. 'start indoors'")
+    s.add_argument("--number", type=int, metavar="N", help="only this planting_number")
+    s.set_defaults(func=cmd_plant_status)
+
     for t in PLANNED:
         x = tg.add_parser(t, parents=[common], help="(planned)", add_help=True)
         x.add_argument("rest", nargs=argparse.REMAINDER)
@@ -517,6 +757,13 @@ def main(argv=None):
         return e.code if isinstance(e.code, int) else USAGE
     out = Out(a)
     try:
+        return _run(a, out)
+    finally:
+        db.close_all()
+
+
+def _run(a, out):
+    try:
         return a.func(a, out)
     except GardenError as e:
         out.err("garden: " + str(e))
@@ -524,3 +771,9 @@ def main(argv=None):
     except KeyboardInterrupt:
         out.err("interrupted")
         return ERROR
+    except BrokenPipeError:            # e.g. `garden plant list | head`
+        try:
+            sys.stdout = open(os.devnull, "w")
+        except OSError:
+            pass
+        return OK

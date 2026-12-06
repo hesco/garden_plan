@@ -219,6 +219,12 @@ def read_workbook(path):
     out["seed_costs"] = _table(sheets["Seed costs"], "observed_date", schema.COST_COLS, report, "Seed costs")
     out["plantings"] = _table(sheets["Plantings"], "species_variety", schema.PLANTING_COLS, report, "Plantings")
     out["local_data"] = _table(sheets["Local data"], "sheet", schema.LOCAL_COLS, report, "Local data")
+    for d in out["plantings"]:
+        st = d.get("status")
+        if isinstance(st, str) and st.strip().lower() in schema.LEGACY_STATUS:
+            d["status"] = schema.status_from_legacy(st.strip().lower(), d.get("row_type"))
+            report.append("STATUS: Plantings %s | %s #%s: 'in ground' recorded as '%s'"
+                          % (d["species_variety"], d.get("row_type"), d.get("planting_number"), d["status"]))
     _reconcile_local(out, sheets.get(BASELINE), report)
     out["settings"] = _settings(sheets["Settings"], report)
     out["sheet_inputs"] = _sheet_inputs(sheets, report)

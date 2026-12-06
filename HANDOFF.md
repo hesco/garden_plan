@@ -28,6 +28,38 @@ Plan:
 Stats at inspection: 239 rows, 57 crops, 195 planting ids (44 pairs, 151 singles), 70 rows enabled, 7 half-enabled pairs, no status values set.
 Row types: direct sow, transplant, start indoors, plant tubers/cloves, plant cuttings, plant crowns, plant slips. Anchors: NOW26, LSF27, FFF27, LSF28.
 
+## Update 2026-12-06 (afternoon): status direct-sown; units; odfpy decision
+Status values: new, planned, seeded (sown indoors), transplanted, direct-sown, harvesting, done. The old "in ground" is
+mapped by row type (start indoors -> seeded, transplant -> transplanted, else direct-sown) on import and pull, warned
+by check, refused by `plant status --set`. sheet build sets the Plantings status dropdown and the Columns tab line;
+scripts/local_data.py (dropdown + Columns text for new workbooks) and scripts/build_appendix.py (Appendix D label shows
+the status) follow. Report change on the repo workbook: Appendix C (Column guide) status line only.
+User decisions recorded in Usage.md section 8: beds/rows have dimensions, plant counts come from crop spacing; the
+sheet generator will be offered both ways (LibreOffice/UNO and odfpy), the workbook stays the planning surface.
+Tests: garden commands close their SQLite connections (no ResourceWarning).
+
+## Update 2026-12-06 (early afternoon): version from git tags
+The user tags releases (0.10.0, 0.11.0, 0.12.0, no "v"). `garden --version` prints `git describe --tags --dirty`;
+garden.__version__ (read by pyproject.toml) is the PEP 440 form (0.12.0.post3+gb701399). Do not bump versions by hand.
+schema.SCHEMA_VERSION is separate: the integer that `garden data migrate` steps through.
+data/crops, data/seeds, data/templates and data/manifest.json are meant to be committed (shared reference data);
+generate them from the user's working workbook (import-ods, dump, sheet template), not from the repo's older copy.
+
+## Update 2026-12-06 (late morning): issue #4 `garden plant` done (branch `issue-4-plant`, stacked on `issue-10-sheet`)
+Built: `garden/plant.py`; `garden plant enable|disable|cleanup|list|templates|status`; sheet build now (a) puts the
+`GP_Draft` rule (light amber, AND($BO5="new";N($B5)=0)) first in each of the 4 Plantings conditional formats and
+stretches formats that stopped at row 243 to 427, (b) writes pair_check over $5:$427 on every build, (c) drops template
+rows the database no longer has (not on Market Prices, whose rows 5-9 hold the stats block).
+LibreOffice API notes: XConditionalFormat.createEntry ignores its position (appends): build shifts the rules down.
+Per-range XSheetConditionalEntries splits sheet-level formats into overlapping pieces: do not use it.
+Verified: tests/test_plant.py (6), tests/test_sheet.py test_enable_cleanup_build; on the repo workbook cleanup removes 162
+rows and keeps 86 (70 enabled, 7 pair partners, 9 drafts), and Weekly/Budget are identical before and after; the legacy
+report builds from the cleaned workbook (54 pages; Budget pages identical apart from "Page N of 54").
+acceptance_report.sh unchanged after #4 (text identical but the timestamp).
+Not done: the workbook's own Read me / Columns tabs still describe status as planned/in ground/harvesting/done and do
+not mention `new`/GP_Draft (they live in the template; change them in your workbook and regenerate the template).
+Open: whether `pull` should turn status `new` into `planned` when you set bags on a draft row (now it stays `new`).
+
 ## Update 2026-12-06 (afternoon): issue #10 `garden sheet` done (branch `issue-10-sheet`); completes #3's acceptance test
 Built: `garden/sheet.py`, `garden/uno_session.py` (private headless soffice, like build_report.py); `garden sheet
 template|build|pull|status|open`; committed template `data/templates/workbook.ods` (300 KB, no data, made from the repo

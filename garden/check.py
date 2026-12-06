@@ -97,7 +97,9 @@ def run(con, today=None):
     for pid, n, rt, st, d in q("SELECT planting_id, planting_number, row_type, status, planted_date_actual FROM plantings "
                                "WHERE status IS NOT NULL OR planted_date_actual IS NOT NULL ORDER BY ord"):
         tag = "%s #%s %s" % (pid, n, rt)
-        if st is not None and st not in schema.VALID_STATUS:
+        if st in schema.LEGACY_STATUS:
+            warns.append("planting %s: status %r is the old value; use %r" % (tag, st, schema.status_from_legacy(st, rt)))
+        elif st is not None and st not in schema.VALID_STATUS:
             errs.append("planting %s: unknown status %r" % (tag, st))
         if d is not None:
             dd = _date(d)

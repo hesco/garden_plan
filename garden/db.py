@@ -2,6 +2,17 @@ import os, shutil, sqlite3, time
 from . import schema, textio
 
 
+_OPEN = []          # connections opened by the current command; cli.main closes them
+
+
+def close_all():
+    while _OPEN:
+        try:
+            _OPEN.pop().close()
+        except Exception:
+            pass
+
+
 class GardenError(Exception):
     """An error reported to the user as one line, exit code 1."""
 
@@ -37,6 +48,7 @@ def connect(root, readonly=False, check_version=True):
     if not os.path.exists(p):
         raise GardenError("No database at %s. Run `garden data load` or `garden data import-ods FILE`." % p)
     con = sqlite3.connect("file:%s?mode=ro" % p, uri=True) if readonly else sqlite3.connect(p)
+    _OPEN.append(con)
     if check_version:
         v = user_version(con)
         if v < schema.SCHEMA_VERSION:

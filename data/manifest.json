@@ -1,0 +1,11 @@
+{
+  "schema_version": 1,
+  "tables": {
+    "market_prices": 57,
+    "planting_templates": 239,
+    "provenance": 1792,
+    "seed_costs": 43,
+    "seed_vendors": 3,
+    "varieties": 80
+  }
+}

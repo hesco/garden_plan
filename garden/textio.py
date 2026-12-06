@@ -85,8 +85,16 @@ def render(cols, rows):
     return buf.getvalue()
 
 
+def is_shared(name):
+    """Shared reference data is committed; tables under local/ are one gardener's own plan."""
+    return not TABLES[name][0].startswith("local/")
+
+
 def manifest_text(counts):
-    return json.dumps({"schema_version": SCHEMA_VERSION, "tables": counts}, indent=2, sort_keys=True) + "\n"
+    """Schema version and row counts of the shared (committed) tables only, so the committed
+    manifest does not change when your own plan does."""
+    shared = {t: n for t, n in counts.items() if is_shared(t)}
+    return json.dumps({"schema_version": SCHEMA_VERSION, "tables": shared}, indent=2, sort_keys=True) + "\n"
 
 
 def render_all(con):

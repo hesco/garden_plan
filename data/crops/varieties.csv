@@ -1,0 +1,81 @@
+ord,variety,annual_perennial,planting_depth_in,bag_size_min_gal,bag_size_preferred_gal,root_depth_in,spacing_in,thin_to_in,plants_per_bag,days_to_germinate,days_to_harvest,harvest_window_days,indoor_lead_days,winter_slowdown_applies,harvest_type,cold_hardy_to_F,bolt_risk_temp_F,heat_tolerance_F,sun_hours_needed,sun_fit_6hr,needs_push_into_sun,est_yield_lb_per_plant,food_crop,date_confidence
+10,Alpine strawberry 'Regina',perennial,0,3,7,8,8,8,4,21,130,113,56,yes,cut-and-come-again,10,n/a,90,4-6,good,no,0.4,yes,generalized 8b estimate
+20,Arugula (variety TBD),annual,0.25,3,5,6,2,3,10,4,35,21,,yes,cut-and-come-again,15,75,85,4-6,good,no,0.1,yes,generalized 8b estimate
+30,Asparagus crowns,perennial,6,15,20,24,12,12,1,n/a,400,73,,no,cut-and-come-again,-20,n/a,95,6-8,marginal,yes,0.25,yes,generalized 8b estimate
+40,Basil (variety TBD),annual,0.25,3,5,8,8,10,3,7,55,60,42,yes,cut-and-come-again,40,90,100,6-8,good,no,0.5,yes,generalized 8b estimate
+50,Beets (variety TBD),annual (biennial),0.5,5,7,8,3,3,10,7,55,21,,yes,one-time,20,80,85,4-6,good,no,0.25,yes,generalized 8b estimate
+60,Bok choy (variety TBD),annual,0.25,3,5,8,8,8,3,4,45,21,28,yes,one-time,20,75,80,4-6,good,no,0.4,yes,generalized 8b estimate
+70,Burdock root / gobo (variety TBD),annual (biennial),0.25,15,20,24,6,6,4,14,120,45,,yes,one-time,-20,85,90,6,good,no,0.75,yes,generalized 8b estimate
+80,Carrots (variety TBD),annual (biennial),0.25,7,10,12,2,2,20,14,75,30,,yes,one-time,15,80,85,4-6,good,no,0.1,yes,generalized 8b estimate
+90,"Cilantro (slow-bolt, summer, variety TBD)",annual,0.5,3,5,10,3,3,8,8,40,21,,yes,cut-and-come-again,15,80,90,4-6,good,no,0.1,yes,generalized 8b estimate
+100,Cilantro (variety TBD),annual,0.5,3,5,10,3,3,8,8,45,30,,yes,cut-and-come-again,15,75,85,4-6,good,no,0.1,yes,generalized 8b estimate
+110,Claytonia / miner's lettuce,annual,0.1,3,5,6,2,2,12,10,45,60,,yes,cut-and-come-again,5,70,75,3-5,good,no,0.1,yes,generalized 8b estimate
+120,Collards (variety TBD),annual (biennial),0.25,5,10,18,12,12,2,5,60,120,35,yes,cut-and-come-again,10,85,90,4-6,good,no,1.5,yes,generalized 8b estimate
+130,"Comfrey (Bocking 14, root cuttings)",perennial,3,15,25,36,24,24,1,n/a,75,377,,no,cut-and-come-again,-30,n/a,100,4-6,good,no,2,no,generalized 8b estimate
+140,Cucumber (variety TBD),annual,1,7,10,12,12,12,2,5,55,35,,yes,cut-and-come-again,32,n/a,92,6-8,marginal,yes,5,yes,generalized 8b estimate
+150,Daikon (variety TBD),annual (biennial),0.5,7,15,18,6,6,3,4,60,21,,yes,one-time,20,80,85,4-6,good,no,1.5,yes,generalized 8b estimate
+160,"Dandelion greens (cultivated, variety TBD)",perennial,0.25,5,10,18,10,10,4,10,60,168,,yes,cut-and-come-again,-30,80,95,4-6,good,no,0.2,yes,generalized 8b estimate
+170,Elephant garlic (cloves),annual (perennial bulb),4,10,15,12,6,6,4,14,225,14,,no,one-time,-10,n/a,95,6,good,no,0.5,yes,generalized 8b estimate
+180,Fenugreek (variety TBD),annual,0.5,3,5,8,3,3,20,4,40,21,,yes,cut-and-come-again,28,85,95,4-6,good,no,0.05,yes,generalized 8b estimate
+190,French sorrel (variety TBD),perennial,0.25,5,10,18,10,10,3,7,60,183,,yes,cut-and-come-again,-20,80,90,4-6,good,no,0.4,yes,generalized 8b estimate
+200,Garlic chives (variety TBD),perennial,0.25,3,5,8,3,6,8,14,90,153,,yes,cut-and-come-again,-20,n/a,100,4-6,good,no,0.25,yes,generalized 8b estimate
+210,Good King Henry (variety TBD),perennial,0.25,7,15,24,12,12,2,21,90,78,,yes,cut-and-come-again,-30,80,85,4-6,good,no,0.5,yes,generalized 8b estimate
+220,Horseradish (root pieces),perennial,3,10,20,18,18,18,1,n/a,245,30,,no,one-time,-30,n/a,95,6,good,no,1,yes,generalized 8b estimate
+230,Jalapeno (variety TBD),tender perennial (grown as annual),0.25,5,7,18,18,18,1,10,70,150,56,yes,cut-and-come-again,32,n/a,92,6-8,marginal,yes,1.5,yes,generalized 8b estimate
+240,Kale (variety TBD),annual (biennial),0.25,5,10,18,12,12,2,5,55,90,42,yes,cut-and-come-again,10,80,85,4-6,good,no,1,yes,generalized 8b estimate
+250,Kohlrabi (variety TBD),annual (biennial),0.25,3,5,10,6,6,3,5,50,14,35,yes,one-time,15,80,85,4-6,good,no,0.5,yes,generalized 8b estimate
+260,"Lettuce (leaf, variety TBD)",annual,0.1,3,5,8,6,6,4,6,45,28,28,yes,cut-and-come-again,28,75,80,4-6,good,no,0.4,yes,generalized 8b estimate
+270,Marigold (variety TBD),annual,0.25,3,5,8,8,8,2,6,50,90,,yes,cut-and-come-again,30,n/a,100,6-8,good,no,0,no,generalized 8b estimate
+280,Mustard greens (variety TBD),annual,0.25,3,5,8,4,6,8,4,40,28,,yes,cut-and-come-again,15,75,85,4-6,good,no,0.2,yes,generalized 8b estimate
+290,Napa cabbage (variety TBD),annual,0.25,7,15,12,14,14,1,5,70,14,30,yes,one-time,20,75,80,4-6,good,no,2,yes,generalized 8b estimate
+300,Nasturtium (variety TBD),tender perennial (grown as annual),1,3,5,8,10,10,3,10,55,60,,yes,cut-and-come-again,30,n/a,85,4-6,good,no,0.3,yes,generalized 8b estimate
+310,Okra (variety TBD),annual,0.5,7,15,24,12,12,3,7,55,100,,yes,cut-and-come-again,40,n/a,105,8+,marginal,yes,1.5,yes,generalized 8b estimate
+320,Onion greens / bunching onion (variety TBD),annual,0.25,3,5,8,1,2,25,10,60,60,,yes,cut-and-come-again,10,85,90,4-6,good,no,0.1,yes,generalized 8b estimate
+330,"Onion, bulb (short-day, variety TBD)",annual (biennial),0.25,5,7,8,4,4,8,10,120,21,56,yes,one-time,15,n/a,95,6-8,marginal,yes,0.4,yes,generalized 8b estimate
+340,Oregano (variety TBD),perennial,0.1,5,10,10,12,12,1,10,90,348,56,yes,cut-and-come-again,-10,n/a,100,6-8,good,no,0.3,yes,generalized 8b estimate
+350,"Pepper, Anaheim (mild chile, variety TBD)",tender perennial (grown as annual),0.25,7,10,18,18,18,1,10,75,120,56,yes,cut-and-come-again,32,n/a,92,6-8,marginal,yes,2.5,yes,generalized 8b estimate
+360,"Pepper, serrano (hot, variety TBD)",tender perennial (grown as annual),0.25,5,7,18,18,18,1,10,80,120,56,yes,cut-and-come-again,32,n/a,92,6-8,marginal,yes,2,yes,generalized 8b estimate
+370,Purslane (variety TBD),annual,0.1,3,5,6,4,4,12,7,40,35,,yes,cut-and-come-again,32,n/a,105,6-8,good,no,0.2,yes,generalized 8b estimate
+380,Rosemary (variety TBD),perennial,0.1,7,15,15,24,24,1,21,90,153,,yes,cut-and-come-again,10,n/a,100,6-8,good,no,0.5,yes,generalized 8b estimate
+390,Salsify (variety TBD),annual (biennial),0.5,10,15,15,3,4,8,14,120,60,,yes,one-time,0,80,85,6,good,no,0.2,yes,generalized 8b estimate
+400,Sea kale (variety TBD),perennial,0.5,10,20,24,20,20,1,21,365,30,,yes,cut-and-come-again,-20,n/a,85,4-6,good,no,0.5,yes,generalized 8b estimate
+410,Seed potato (variety TBD),annual,4,10,15,18,8,8,4,14,100,21,,no,one-time,28,n/a,80,6-8,marginal,no,1.5,yes,generalized 8b estimate
+420,"Soft-neck garlic (cloves, variety TBD)",annual (perennial bulb),2,7,10,10,4,4,8,14,215,14,,no,one-time,-10,n/a,95,6,good,no,0.17,yes,generalized 8b estimate
+430,Spinach (variety TBD),annual,0.5,3,5,8,3,3,8,7,45,28,,yes,cut-and-come-again,15,70,80,4-6,good,no,0.1,yes,generalized 8b estimate
+440,"Summer squash (bush, variety TBD)",annual,1,10,15,18,24,24,1,6,50,35,,yes,cut-and-come-again,32,n/a,95,6-8,marginal,yes,8,yes,generalized 8b estimate
+450,Sunchoke / Jerusalem artichoke,perennial,4,15,20,18,12,12,2,14,220,120,,no,one-time,-30,n/a,95,6-8,good,no,3,yes,generalized 8b estimate
+460,Sunflower (variety TBD),annual,1,7,15,24,9,12,3,7,85,14,,yes,one-time,28,n/a,100,6-8,marginal,yes,0.3,yes,generalized 8b estimate
+470,Sweet corn (variety TBD),annual,1,15,20,18,10,10,4,7,75,7,,yes,one-time,32,n/a,95,8+,marginal,yes,0.8,yes,generalized 8b estimate
+480,"Sweet potato (slips, variety TBD)",tender perennial (grown as annual),3,10,20,18,12,12,2,n/a,110,21,,no,one-time,32,n/a,100,6-8,marginal,yes,2,yes,generalized 8b estimate
+490,Tatsoi (variety TBD),annual,0.25,3,5,6,6,6,6,4,40,28,,yes,cut-and-come-again,10,75,80,3-5,good,no,0.3,yes,generalized 8b estimate
+500,"Tomato (indeterminate, variety TBD)",tender perennial (grown as annual),0.25,10,20,24,24,24,1,7,70,40,28,yes,cut-and-come-again,32,n/a,90,8+,poor,yes,10,yes,generalized 8b estimate
+510,"Tomato (paste/salsa, determinate, variety TBD)",tender perennial (grown as annual),0.25,10,15,18,24,24,1,7,70,30,42,yes,one-time,32,n/a,90,8+,poor,yes,9,yes,generalized 8b estimate
+520,Tree collards (variety TBD),perennial,2,15,25,24,24,24,1,n/a,90,168,,no,cut-and-come-again,15,n/a,100,4-6,good,no,3,yes,generalized 8b estimate
+530,Tree kale (assumed perennial cutting-grown kale),perennial,2,10,20,18,24,24,1,n/a,90,153,,no,cut-and-come-again,10,n/a,95,4-6,good,no,1.5,yes,generalized 8b estimate
+540,Watercress (variety TBD),perennial,0.1,3,7,6,4,4,6,7,60,183,,yes,cut-and-come-again,10,80,80,4-6,good,no,0.2,yes,generalized 8b estimate
+550,"Watermelon (icebox type, variety TBD)",annual,1,15,25,24,36,36,1,7,85,14,21,yes,one-time,32,n/a,100,8-10,poor,yes,8,yes,generalized 8b estimate
+560,Yacon (crown divisions),tender perennial (grown as annual),3,15,25,24,24,24,1,n/a,200,30,28,no,one-time,28,n/a,95,6-8,marginal,yes,5,yes,generalized 8b estimate
+570,"Zucchini (bush, variety TBD)",annual,1,10,15,18,24,24,1,6,50,35,,yes,cut-and-come-again,32,n/a,95,6-8,marginal,yes,8,yes,generalized 8b estimate
+580,Arugula 'Wild Rocket',annual,0.125,3,5,6,2,6,3,6,40,21,,yes,cut-and-come-again,15,75,85,4-6,good,no,0.333,yes,"vendor listing (rareseeds.com, 2026-12-06); unlisted fields from 'Arugula (variety TBD)'"
+590,Napoli,perennial,0.25,7,10,12,2,2,20,14,75,30,,yes,one-time,15,80,85,4-6,good,no,0.1,yes,"vendor listing (johnnyseeds.com, 2026-12-06); blanks filled from workbook row 'Carrots (variety TBD)' (unverified)"
+600,Turnip 'Hakurei',annual,0.375,3,5,8,1,3,8,5,38,14,,yes,one-time,20,80,85,4-6,good,no,0.25,yes,"vendor listing (johnnyseeds.com, 2026-12-06); blanks filled from crop_reference.json 'turnip' (unverified)"
+610,Green 'Vit',annual,,,,,10,3,,,50,,,,,,,,,,,,,"vendor listing (johnnyseeds.com, 2026-12-06); blanks filled from workbook row 'Green 'Joi Choi'' (unverified)"
+620,Pea 'Oregon Giant',annual,1,,,,,,,20,60,,,,,,,,,,,,,"vendor listing (johnnyseeds.com, 2026-12-06); blanks filled from workbook row 'Pea 'Sugar Daddy Snap'' (unverified)"
+630,Green 'Joi Choi',annual,,,,,10,3,,,50,,,,,,,,,,,,,"vendor listing (johnnyseeds.com, 2026-12-06); unlisted fields from 'Green 'Vit''"
+640,Purslane 'Green',perennial,0.1,3,5,6,4,4,12,17.5,55,35,,yes,cut-and-come-again,32,n/a,105,6-8,good,no,0.2,yes,"vendor listing (rareseeds.com, 2026-12-06); unlisted fields from 'Purslane (variety TBD)'"
+650,Strawberry 'Alexandria Alpine',perennial,0,3,7,8,8,8,4,31,120,113,56,yes,cut-and-come-again,10,n/a,90,4-6,good,no,0.4,yes,"vendor listing (rareseeds.com, 2026-12-06); blanks filled from workbook row 'Alpine strawberry 'Regina'' (unverified)"
+660,January King #3 Cabbage,annual (biennial),0.25,5,10,12,18,18,1,5,75,21,42,yes,one-time,20,80,85,6,good,no,2,yes,"vendor listing (amazon.com, 2026-12-06); unlisted fields from 'cabbage'"
+670,Good King Henry,perennial,0.25,7,15,24,12,12,2,21,90,78,,yes,cut-and-come-again,-30,80,85,4-6,good,no,0.5,yes,"vendor listing (amazon.com, 2026-12-06); unlisted fields from 'Good King Henry (variety TBD)'"
+680,Cabbage 'Sapporo Giant #4',biennial,0.25,5,10,12,18,18,1,8.5,82.5,21,42,yes,one-time,20,80,85,6,good,no,2,yes,"vendor listing (rareseeds.com, 2026-12-06); unlisted fields from 'cabbage'"
+690,Giant Winter Spinach,annual,0.5,3,5,8,3,3,8,7,45,28,,yes,cut-and-come-again,15,70,80,4-6,good,no,0.1,yes,"vendor listing (amazon.com, 2026-12-06); unlisted fields from 'Spinach (variety TBD)'"
+700,Rosemary 'Rosy',perennial,0.1,7,15,15,24,24,1,21,92.5,153,,yes,cut-and-come-again,10,n/a,100,6-8,good,no,0.5,yes,"vendor listing (rareseeds.com, 2026-12-06); unlisted fields from 'Rosemary (variety TBD)'"
+710,Pea 'Sugar Daddy Snap',annual,1,,,,,,,20,62.5,,,,,,,,,,,,,"vendor listing (rareseeds.com, 2026-12-06); unlisted fields from 'Pea 'Oregon Giant''"
+720,Mint 'Hairy Mountain',perennial,0.1,5,7,8,12,12,1,12,80,200,,yes,cut-and-come-again,0,n/a,90,4-6,good,no,0.4,yes,"vendor listing (rareseeds.com, 2026-12-06); unlisted fields from 'mint'"
+730,Spinach 'Green Malabar',annual,0.25,3,5,8,3,3,8,15.5,45,28,,yes,cut-and-come-again,15,70,80,4-6,good,no,0.1,yes,"vendor listing (rareseeds.com, 2026-12-06); unlisted fields from 'Spinach (variety TBD)'"
+740,Mizuna 'Early',annual,0.25,3,5,8,4,9,4,6.5,40,28,,yes,cut-and-come-again,15,75,85,4-6,good,no,0.4,yes,"vendor listing (rareseeds.com, 2026-12-06); unlisted fields from 'Mustard greens (variety TBD)'"
+750,Brussels Sprouts 'Long Island Improved',biennial,0.375,10,15,14,24,24,1,8.5,100,45,42,yes,one-time,15,80,85,6,good,no,1,yes,"vendor listing (rareseeds.com, 2026-12-06); unlisted fields from 'brussels sprouts'"
+760,Corn Salad 'Green Full Heart',annual,0.25,3,5,6,3,3,8,9.5,50,30,,yes,cut-and-come-again,0,70,80,3-5,good,no,0.05,yes,"vendor listing (rareseeds.com, 2026-12-06); unlisted fields from 'corn salad'"
+770,Cilantro 'Slo-Bolt',annual,0.375,3,5,10,3,3,8,8.5,45,30,,yes,cut-and-come-again,15,75,85,4-6,good,no,0.1,yes,"vendor listing (rareseeds.com, 2026-12-06); unlisted fields from 'Cilantro (variety TBD)'"
+780,Mustard 'Japanese Giant Red',annual,0.25,3,5,8,4,6,8,6.5,40,28,,yes,cut-and-come-again,15,75,85,4-6,good,no,0.2,yes,"vendor listing (rareseeds.com, 2026-12-06); unlisted fields from 'Mustard greens (variety TBD)'"
+790,Radish 'French Breakfast',annual,0.25,3,5,6,2,2,12,4.5,28,10,,yes,one-time,20,80,85,4-6,good,no,0.05,yes,"vendor listing (rareseeds.com, 2026-12-06); unlisted fields from 'radish'"
+800,Kale 'Dwarf Siberian',biennial,0.25,5,10,18,12,8,5,7.5,50,90,42,yes,cut-and-come-again,10,80,85,4-6,good,no,0.4,yes,"vendor listing (rareseeds.com, 2026-12-06); unlisted fields from 'Kale (variety TBD)'"

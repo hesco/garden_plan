@@ -34,6 +34,8 @@ PULL_PLANTING_COLS = ["bags_to_plant", "status", "planted_date_actual", "notes",
                       "harvest_window_days_override", "indoor_lead_days_override"]
 PROP_TEMPLATE, PROP_BUILD = "garden_template", "garden_build"
 CLEAR = 1 | 2 | 4                           # VALUE | DATETIME | STRING: keeps formulas, formats, notes
+DRAFT_STYLE, DRAFT_COLOR = "GP_Draft", 0xFFE699   # light amber: a row added by `garden plant enable`, not yet decided
+KEEP_ROWS = {"market_prices"}               # its rows 5-9 also hold the placeholder stats block: never delete rows
 
 
 # ------------------------------------------------------------------ helpers (no UNO)
@@ -79,6 +81,26 @@ def range_limits(path):
         name, end = m.group(1), int(m.group(2))
         lim[name] = min(lim.get(name, end), end)
     return lim
+
+
+def range_limits_doc(doc, sheet_name, limits):
+    """End row (1-based) of the other sheets' ranges over sheet_name, after rows were removed in this build."""
+    lim = limits.get(sheet_name)
+    if lim is None:
+        return None
+    try:   # Weekly reads Plantings!...$5:$N: find N in the live document (it shrinks when rows are removed)
+        import re as _re
+        wk = doc.getSheets().getByName("Weekly")
+        cur = wk.createCursor()
+        cur.gotoEndOfUsedArea(False)
+        ends = []
+        for r in range(min(cur.getRangeAddress().EndRow + 1, 20)):
+            for c in range(min(cur.getRangeAddress().EndColumn + 1, 20)):
+                f = wk.getCellByPosition(c, r).getFormula()
+                ends += [int(m) for m in _re.findall(r"\$?%s\.\$?[A-Z]+\$?\d+:\$?[A-Z]+\$(\d+)" % _re.escape(sheet_name), f)]
+        return min(ends) if ends else lim
+    except Exception:
+        return lim
 
 
 def is_estimate_style(prov_source):
@@ -239,6 +261,69 @@ def make_template(office, src, dst, report):
     return layout
 
 
+def _draft_highlight(doc, sh, lay, end, range_last):
+    """Put the rule AND($status="new";N($bags)=0) -> GP_Draft first in every conditional format of the Plantings data
+    rows, so it wins over the grey 'disabled row' rule; it lapses by itself once bags > 0 or the status changes.
+    Formats whose ranges stop short of range_last (0-based) are stretched so rows added by build are covered."""
+    import uno
+    from .imp_ods import col_letter
+    styles = doc.getStyleFamilies().getByName("CellStyles")
+    if not styles.hasByName(DRAFT_STYLE):
+        st = doc.createInstance("com.sun.star.style.CellStyle")
+        styles.insertByName(DRAFT_STYLE, st)
+        st.setPropertyValue("CellBackColor", DRAFT_COLOR)
+    first = lay["first"]
+    cond = 'AND($%s%d="new",N($%s%d)=0)' % (col_letter(lay["inputs"]["status"]), first + 1,
+                                            col_letter(lay["inputs"]["bags_to_plant"]), first + 1)
+    expr = uno.getConstantByName("com.sun.star.sheet.ConditionFormatOperator.EXPRESSION")
+    ctype = uno.getConstantByName("com.sun.star.sheet.ConditionEntryType.CONDITION")
+    cfs = sh.getPropertyValue("ConditionalFormats")
+    for f in cfs.getConditionalFormats():
+        addrs = f.getPropertyValue("Range").getRangeAddresses()
+        if not any(a.StartRow <= first <= a.EndRow for a in addrs):
+            continue
+        names = []
+        for k in range(f.getCount()):
+            try:
+                names.append(f.getByIndex(k).getPropertyValue("StyleName"))
+            except Exception:
+                names.append(None)
+        if DRAFT_STYLE not in names:
+            # createEntry appends whatever position is asked for: append, shift every rule down one, write slot 0
+            f.createEntry(ctype, f.getCount())
+            props = ("Operator", "Formula1", "Formula2", "StyleName")
+            for k in range(f.getCount() - 1, 0, -1):
+                src, dst = f.getByIndex(k - 1), f.getByIndex(k)
+                for pn in props:
+                    try:
+                        dst.setPropertyValue(pn, src.getPropertyValue(pn))
+                    except Exception:
+                        pass
+            e = f.getByIndex(0)
+            e.setPropertyValue("Operator", expr)
+            e.setPropertyValue("Formula1", cond)
+            e.setPropertyValue("Formula2", "")
+            e.setPropertyValue("StyleName", DRAFT_STYLE)
+        short = [a for a in addrs if a.StartRow == first and a.EndRow < range_last]
+        if short:
+            rs = doc.createInstance("com.sun.star.sheet.SheetCellRanges")
+            for a in addrs:
+                if a in short:
+                    a.EndRow = range_last
+                rs.addRangeAddress(a, False)
+            try:
+                f.setPropertyValue("Range", rs)
+            except Exception:
+                pass
+
+
+def Office_pv(name, value):
+    import uno
+    p = uno.createUnoStruct("com.sun.star.beans.PropertyValue")
+    p.Name, p.Value = name, value
+    return p
+
+
 # ------------------------------------------------------------------ build
 def _table_rows(con, t):
     cols = textio.table_cols(t)
@@ -247,13 +332,14 @@ def _table_rows(con, t):
             con.execute("SELECT %s FROM %s ORDER BY %s" % (", ".join('"%s"' % c for c in cols), t, order))]
 
 
-def _pair_check(sh, lay, last):
-    """Rewrite pair_check (same formula as scripts/gp_common.set_pair_check) for rows first..last."""
+def _pair_check(sh, lay, last, range_last=None):
+    """Rewrite pair_check (same formula as scripts/gp_common.set_pair_check) on rows first..last; its ranges run to
+    range_last (default last) so rows added later in the sheet are counted too."""
     ix = lambda n: lay["names"].index(n)
     from .imp_ods import col_letter
     B, E, J, P = (col_letter(ix(n)) for n in ("bags_to_plant", "row_type", "planting_id", "pair_check"))
-    top, end = lay["first"] + 1, last + 1
-    for r in range(top, end + 1):
+    top, end = lay["first"] + 1, max(last, range_last or last) + 1
+    for r in range(top, last + 2):
         oth = "(SUMIFS($%s$%d:$%s$%d;$%s$%d:$%s$%d;%s%d)-%s%d)" % (B, top, B, end, J, top, J, end, J, r, B, r)
         _cell(sh, ix("pair_check"), r - 1).setFormula(
             '=IF(COUNTIF($%s$%d:$%s$%d;%s%d)<2;"";IF(%s%d=%s;"ok";IF(%s%d<%s;"MISMATCH: raise this row to "&%s&" to match the "'
@@ -291,6 +377,15 @@ def build(office, con, template, out, report):
             if lim is not None and need + 1 > lim:
                 raise GardenError("%s: %d rows do not fit; formulas elsewhere read rows %d-%d only"
                                   % (lay["sheet"], len(rows), first + 1, lim))
+            if need < last and t not in KEEP_ROWS:
+                # fewer rows than the template: drop the surplus (keep at least the first row as the prototype);
+                # copy the prototype's formulas up first so the kept rows carry the newest formula
+                keep_to = max(need, first)
+                for c0, c1 in _runs(lay["formula_cols"]):
+                    _copy_rows(sh, c0, c1, last, keep_to, keep_to)
+                sh.getRows().removeByIndex(keep_to + 1, last - keep_to)
+                report.append("%s: %d row(s), %d template row(s) removed" % (lay["sheet"], len(rows), last - keep_to))
+                last = keep_to
             end = max(last, need)
             if need > last:              # extend: copy the prototype row (formulas, formats) below
                 _copy_rows(sh, 0, span, last, last + 1, need)
@@ -321,9 +416,11 @@ def build(office, con, template, out, report):
                         cell.setPropertyValue("CharColor", ORANGE)
                         cell.setPropertyValue("CharPosture", italic)
             measure.append((sh, first, end))
-            if t == "plantings" and need > last:
-                lay["names"] = [_cell(sh, j, lay["header_row"]).getString() for j in range(span + 1)]
-                _pair_check(sh, lay, end)
+            if t == "plantings":
+                lay = dict(lay, last=last, names=[_cell(sh, j, lay["header_row"]).getString() for j in range(span + 1)])
+                plim = range_limits_doc(doc, lay["sheet"], limits)
+                _pair_check(sh, lay, end, (plim - 1) if plim else end)
+                _draft_highlight(doc, sh, lay, end, (plim - 1) if plim else end)
         # settings, by line; formula cells stay
         st = S.getByName("Settings")
         for line, a, b, c, fc in con.execute("SELECT line, a, b, c, formula_cols FROM settings ORDER BY line"):

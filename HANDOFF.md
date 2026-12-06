@@ -28,6 +28,21 @@ Plan:
 Stats at inspection: 239 rows, 57 crops, 195 planting ids (44 pairs, 151 singles), 70 rows enabled, 7 half-enabled pairs, no status values set.
 Row types: direct sow, transplant, start indoors, plant tubers/cloves, plant cuttings, plant crowns, plant slips. Anchors: NOW26, LSF27, FFF27, LSF28.
 
+## Update 2026-12-06 (late morning): issue #4 `garden plant` done (branch `issue-4-plant`, stacked on `issue-10-sheet`)
+Built: `garden/plant.py`; `garden plant enable|disable|cleanup|list|templates|status`; sheet build now (a) puts the
+`GP_Draft` rule (light amber, AND($BO5="new";N($B5)=0)) first in each of the 4 Plantings conditional formats and
+stretches formats that stopped at row 243 to 427, (b) writes pair_check over $5:$427 on every build, (c) drops template
+rows the database no longer has (not on Market Prices, whose rows 5-9 hold the stats block).
+LibreOffice API notes: XConditionalFormat.createEntry ignores its position (appends): build shifts the rules down.
+Per-range XSheetConditionalEntries splits sheet-level formats into overlapping pieces: do not use it.
+Verified: tests/test_plant.py (6), tests/test_sheet.py test_enable_cleanup_build; on the repo workbook cleanup removes 162
+rows and keeps 86 (70 enabled, 7 pair partners, 9 drafts), and Weekly/Budget are identical before and after; the legacy
+report builds from the cleaned workbook (54 pages; Budget pages identical apart from "Page N of 54").
+acceptance_report.sh unchanged after #4 (text identical but the timestamp).
+Not done: the workbook's own Read me / Columns tabs still describe status as planned/in ground/harvesting/done and do
+not mention `new`/GP_Draft (they live in the template; change them in your workbook and regenerate the template).
+Open: whether `pull` should turn status `new` into `planned` when you set bags on a draft row (now it stays `new`).
+
 ## Update 2026-12-06 (afternoon): issue #10 `garden sheet` done (branch `issue-10-sheet`); completes #3's acceptance test
 Built: `garden/sheet.py`, `garden/uno_session.py` (private headless soffice, like build_report.py); `garden sheet
 template|build|pull|status|open`; committed template `data/templates/workbook.ods` (300 KB, no data, made from the repo

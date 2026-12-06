@@ -162,7 +162,7 @@ garden crops set CROP FIELD VALUE      # records provenance "user"
 garden crops alias CROP ALIAS
 ```
 
-### 5.6 `garden plant` — decide what is in the plan (replaces: the manual Plantings tab edits) *(planned)*
+### 5.6 `garden plant` — decide what is in the plan (replaces: the manual Plantings tab edits) *(built)*
 
 ```
 garden plant enable VARIETY [--window ANCHOR] [--start-method direct|transplant]
@@ -174,14 +174,31 @@ garden plant templates [CROP]
 garden plant status PLANTING --set planned|seeded|transplanted|in-ground|harvesting|done [--date YYYY-MM-DD]
 ```
 
+Also `garden plant list --variety V` and `garden plant status ID --row-type "start indoors" --number N` to pick one row of a pair.
+
+A *window* is an anchor plus a start method in a crop's templates (e.g. `FFF27`, direct). Successions in a window are
+spaced by the interval: offset of succession n = offset of the first + (n - 1) x interval; asking for more successions
+than the template has repeats the last one further out. A succession is one row or a start-indoors + transplant pair.
+
 `enable` adds the variety's planting rows from the planting templates and marks them `new` (highlighted in the sheet).
+Rows for a named variety get their own planting id (`arugulawildrocket|FFF27|-50|direct`) so `pair_check` does not mix
+them with the generic crop's rows; the rows go right after the variety's (or its crop's) existing rows. `--yes` takes the
+defaults without prompting. The template crop is found from, in order: the variety's own templates; the generic row its
+blanks were filled from (recorded in `date_confidence` by seed ingest); the alias list in `scripts/crop_reference.json`;
+a generic crop with the same first word.
 Unless flags are given it prompts for the window, the number of successions and the interval, showing defaults
 (e.g. `successions [3]:`). Existing rows are never duplicated (matched on planting id, planting number and row type).
 A variety with no templates uses its generic crop's templates via the alias resolver and says so.
 `--bags` pre-commits units; otherwise rows stay at 0 for you to set in the sheet.
 
+`cleanup` and `disable` are dry runs unless `--yes` (`-v` lists every row and the reason it is kept).
+In the sheet, `garden sheet build` adds the conditional format `GP_Draft` (light amber) as the first rule on Plantings:
+it shows while `status` is `new` and `bags_to_plant` is 0, and goes away when you set bags or change the status.
+`build` also drops Plantings rows the database no longer has, so after `cleanup` the tab shows only real rows.
+
 #### 5.6.1 What `cleanup` keeps
-It removes rows with 0 growing units **except** rows whose pair partner is enabled, rows you have changed, rows with any
+It removes rows with 0 growing units **except** rows whose pair partner is enabled, rows you have changed (any input differs
+from its planting template, or it has no template), rows with any
 status (`planned`, `new`, `seeded`, `transplanted`, `in-ground`, `harvesting`, `done`) or a `planted_date_actual`. Removed rows'
 inputs are kept in the planting templates, so nothing is lost and `enable` can restore them.
 

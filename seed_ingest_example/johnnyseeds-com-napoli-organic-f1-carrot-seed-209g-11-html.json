@@ -1,0 +1,93 @@
+{
+ "source_url": "https://www.johnnyseeds.com/vegetables/carrots/early-carrots/napoli-organic-f1-carrot-seed-209G.11.html",
+ "retrieved": "2026-12-05",
+ "retrieved_via": "fetch",
+ "vendor": {
+  "name": "Johnny's Selected Seeds",
+  "domain": "johnnyseeds.com",
+  "website": "https://johnnyseeds.com"
+ },
+ "product": {
+  "name": "Napoli (Organic) F1 Carrot Seed",
+  "description": "",
+  "crop_guess": "Napoli () F1 Carrot",
+  "cultivar_guess": ""
+ },
+ "offers": [
+  {
+   "sku": "209G.11",
+   "label": "Packet (750 seeds)",
+   "price_usd": 7.15,
+   "seed_count": 750,
+   "weight_g": null,
+   "in_stock": true
+  },
+  {
+   "sku": "209G.54",
+   "label": "5,000 seeds",
+   "price_usd": 19.85,
+   "seed_count": 5000,
+   "weight_g": null,
+   "in_stock": true
+  },
+  {
+   "sku": "209G.56",
+   "label": "25,000 seeds",
+   "price_usd": 65.5,
+   "seed_count": 25000,
+   "weight_g": null,
+   "in_stock": true
+  },
+  {
+   "sku": "209G.59",
+   "label": "100,000 seeds",
+   "price_usd": 235.0,
+   "seed_count": 100000,
+   "weight_g": null,
+   "in_stock": true
+  },
+  {
+   "sku": "209G.84",
+   "label": "500,000 seeds",
+   "price_usd": 1005.0,
+   "seed_count": 500000,
+   "weight_g": null,
+   "in_stock": true
+  }
+ ],
+ "facts": {
+  "days_to_maturity": {
+   "text": "Days to maturity: 58",
+   "num": 58.0
+  },
+  "days_to_germination": {
+   "text": "emerge in 1-3 weeks",
+   "num": 14.0
+  },
+  "planting_depth_in": {
+   "text": "Sow 1/4-1/2 inch deep",
+   "num": 0.375
+  },
+  "thin_to_in": {
+   "text": "Thin to 3/4-2 inch",
+   "num": 1.375
+  }
+ },
+ "found": [
+  "days_to_maturity",
+  "days_to_germination",
+  "planting_depth_in",
+  "thin_to_in"
+ ],
+ "missing": [
+  "spacing_in",
+  "row_spacing_in",
+  "annual_perennial",
+  "sun",
+  "frost_hardy",
+  "sowing_season",
+  "latin_name",
+  "height"
+ ],
+ "found_offers_from": "page text (all size options)"
+}

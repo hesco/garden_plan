@@ -1,0 +1,114 @@
+{
+ "source_url": "https://www.johnnyseeds.com/vegetables/turnips/hakurei-f1-turnip-seed-706.11.html",
+ "retrieved": "2026-12-06",
+ "retrieved_via": "fetch",
+ "vendor": {
+  "name": "Johnny's Selected Seeds",
+  "domain": "johnnyseeds.com",
+  "website": "https://johnnyseeds.com"
+ },
+ "product": {
+  "name": "Hakurei",
+  "description": "This white salad turnip sets the standard for flavor.",
+  "crop_guess": "Turnip",
+  "cultivar_guess": "Hakurei"
+ },
+ "offers": [
+  {
+   "sku": "706.11",
+   "label": "Packet (400 seeds)",
+   "price_usd": 6.55,
+   "seed_count": 400,
+   "weight_g": null,
+   "in_stock": true
+  },
+  {
+   "sku": "706.24",
+   "label": "1/4 Ounce",
+   "price_usd": 22.6,
+   "seed_count": null,
+   "weight_g": 7.09,
+   "in_stock": true
+  },
+  {
+   "sku": "706.26",
+   "label": "1 Ounce",
+   "price_usd": 39.15,
+   "seed_count": null,
+   "weight_g": 28.35,
+   "in_stock": true
+  },
+  {
+   "sku": "706.30",
+   "label": "1/4 Pound",
+   "price_usd": 89.5,
+   "seed_count": null,
+   "weight_g": 113.4,
+   "in_stock": true
+  },
+  {
+   "sku": "706.32",
+   "label": "1 Pound",
+   "price_usd": 319.55,
+   "seed_count": null,
+   "weight_g": 453.59,
+   "in_stock": true
+  },
+  {
+   "sku": "706.36",
+   "label": "5 Pounds",
+   "price_usd": 1329.25,
+   "seed_count": null,
+   "weight_g": 2267.96,
+   "in_stock": true
+  }
+ ],
+ "facts": {
+  "planting_depth_in": {
+   "text": "Sow 1/4– 1/2\" deep",
+   "num": 0.375
+  },
+  "row_spacing_in": {
+   "text": "rows 12–18\" apart",
+   "num": 15.0
+  },
+  "sowing_season": {
+   "text": "for a Winter Harvest"
+  },
+  "latin_name": {
+   "text": "Brassica rapa"
+  },
+  "days_to_maturity": {
+   "text": "Days To Maturity: 38 days",
+   "num": 38.0
+  },
+  "annual_perennial": {
+   "text": "Life Cycle: Annual",
+   "value": "annual"
+  },
+  "hybrid_status": {
+   "text": "Hybrid (F1)"
+  },
+  "spacing_in": {
+   "text": "seeds 1\" apart",
+   "num": 1.0
+  }
+ },
+ "found": [
+  "days_to_maturity",
+  "planting_depth_in",
+  "spacing_in",
+  "row_spacing_in",
+  "annual_perennial",
+  "sowing_season",
+  "latin_name"
+ ],
+ "missing": [
+  "days_to_germination",
+  "thin_to_in",
+  "sun",
+  "frost_hardy",
+  "height"
+ ],
+ "found_offers_from": "size swatches on the page"
+}

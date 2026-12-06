@@ -1,0 +1,81 @@
+{
+ "source_url": "https://www.rareseeds.com/products/arugula-wild-rocket",
+ "retrieved": "2026-12-05",
+ "retrieved_via": "reconstructed from an assistant read of the live page on 2026-12-05 (the shell cannot reach the site); re-run fetch on your machine to replace",
+ "vendor": {
+  "name": "Baker Creek Heirloom Seeds",
+  "domain": "rareseeds.com",
+  "website": "https://rareseeds.com"
+ },
+ "product": {
+  "name": "Arugula Seeds, Wild Rocket",
+  "description": "A bold wild green delivering intense peppery heat and exceptional nutritional value.",
+  "crop_guess": "Arugula",
+  "cultivar_guess": "Wild Rocket"
+ },
+ "offers": [
+  {
+   "sku": "OG107",
+   "label": "200 seeds",
+   "price_usd": 3.25,
+   "seed_count": 200,
+   "weight_g": null,
+   "in_stock": true
+  }
+ ],
+ "facts": {
+  "days_to_maturity": {
+   "text": "Days to Maturity: 40",
+   "num": 40.0
+  },
+  "days_to_germination": {
+   "text": "Days to Germination: 5-7",
+   "num": 6.0
+  },
+  "planting_depth_in": {
+   "text": "sow seeds ⅛ inch deep",
+   "num": 0.125
+  },
+  "thin_to_in": {
+   "text": "Thin to 6 inch",
+   "num": 6.0
+  },
+  "row_spacing_in": {
+   "text": "rows 12 to 18 inches apart",
+   "num": 15.0
+  },
+  "annual_perennial": {
+   "text": "Life cycle: Annual",
+   "value": "annual"
+  },
+  "sun": {
+   "text": "Full sun to partial shade"
+  },
+  "frost_hardy": {
+   "text": "Frost hardy: Yes",
+   "value": "yes"
+  },
+  "sowing_season": {
+   "text": "Early spring or late summer; sow every 2-3 weeks."
+  },
+  "latin_name": {
+   "text": "Diplotaxis tenuifolia"
+  }
+ },
+ "found": [
+  "days_to_maturity",
+  "days_to_germination",
+  "planting_depth_in",
+  "thin_to_in",
+  "row_spacing_in",
+  "annual_perennial",
+  "sun",
+  "frost_hardy",
+  "sowing_season",
+  "latin_name"
+ ],
+ "missing": [
+  "spacing_in",
+  "height"
+ ]
+}

@@ -221,3 +221,13 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# garden_plan working files
+.~lock.*
+.*.ingest-tmp.ods
+*.before-ingest.ods
+*.before-cleanup.ods
+_stage*.ods
+seed_ingest/
+photos/
+local_data.csv

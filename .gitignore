@@ -233,6 +233,10 @@ _stage*.ods
 seed_ingest/
 photos/
 local_data.csv
+# garden data: your own garden, the working database and backups stay local
+data/local/
+*.sqlite
+*.sqlite.new
 
 # Claude Code personal prefs
 CLAUDE.local.md

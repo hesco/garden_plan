@@ -12,6 +12,24 @@ Zone 8b (Fairburn, GA / metro Atlanta) grow-bag garden plan for 2027.
   - `local_data.py` keeps your own researched/observed values from being overwritten and installs the pair auto-balance macro.
 - `seed_ingest_example/` - example seed-ingest records and saved-page fixtures.
 
+## `garden` command (in progress)
+The scripts are being replaced by one `garden` command; the design is in `Usage.md`. Built so far: `garden data`.
+It needs only Python 3.9+ (no LibreOffice) and moves the workbook's data into SQLite and sorted, diffable CSV text.
+
+```
+python3 -m venv --system-site-packages .venv && . .venv/bin/activate
+pip install -e .                                   # offline: pip install --no-build-isolation -e .
+garden data import-ods garden_plan_2027.ods --dry-run   # row counts and anything not imported
+garden data import-ods garden_plan_2027.ods
+garden data check                                  # exit 4 if it finds errors
+garden data dump                                   # writes data/**/*.csv and data/manifest.json
+```
+
+`garden data load` rebuilds `data/local/garden.sqlite` from the text (`--merge` upserts into the existing one),
+`dump --check` exits 4 if the text is stale, `migrate` upgrades an older database, `schema` prints the tables and
+`sql "SELECT ..."` runs a read-only query. `data/local/` (your plan, the database, backups) is gitignored.
+Tests: `python3 -m unittest discover -s tests`.
+
 ## Notes
 - The workbook is a binary `.ods`: git cannot show readable diffs of it, and the Local data tab holds hand-entered research, so keep backups.
 - Scripts expect to sit together in one folder; run them from `scripts/` with the workbook path `../garden_plan_2027.ods`.

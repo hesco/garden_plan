@@ -28,6 +28,23 @@ Plan:
 Stats at inspection: 239 rows, 57 crops, 195 planting ids (44 pairs, 151 singles), 70 rows enabled, 7 half-enabled pairs, no status values set.
 Row types: direct sow, transplant, start indoors, plant tubers/cloves, plant cuttings, plant crowns, plant slips. Anchors: NOW26, LSF27, FFF27, LSF28.
 
+## Update 2026-12-06 (latest): issue #3 `garden data` done (branch `issue-3-garden-data`, PR open)
+Built: `garden/cli.py` (argparse; `garden data dump|load|migrate|check|import-ods|schema|sql`; global switches before or
+after the target; exit codes 0-4; other targets print "planned" and exit 1), `pyproject.toml` (entry point `garden`,
+no dependencies), `tests/test_data.py` (18 stdlib unittest tests on the repo workbook, ~4 s).
+Verified on garden_plan_2027.ods: import 239 plantings / 80 varieties / 57 prices / 43 costs / 3 vendors / 445 local
+rows; every typed input cell is imported or named in the report (only Market Prices `placeholder_ratio_stats` labels and
+one Seed costs `latest_for_vendor` value are not); dump -> load -> dump byte-identical; re-import idempotent;
+`check` = 0 errors and exactly the 7 out-of-sync pairs the sheet's banner reports.
+Changes to the earlier draft: new tables `provenance` (per crop value) and `sheet_inputs` (Weekly A5 and Budget A32
+week-start dates, which the Weekly/Budget numbers depend on); pairs grouped by planting_id like the sheet's pair_check
+(lone transplant rows are bought starts, not errors); numbers dumped in shortest round-trip form and read back as
+numbers only when written exactly that way; `ord` is NUMERIC; import/load write a temp DB then swap it in.
+Open: the issue's acceptance test (import, then `garden sheet build`, reproduces Weekly/Budget exactly) needs `sheet build`
+(issue for 010); the lossless-input test is the proxy until then. Settings cells keep values, not cell types (a date is
+stored as YYYY-MM-DD text): sheet build must write anchor/stall dates back as dates. Provenance of crop values without
+a Local data row defaults to estimated; the user may want to mark some as researched (`garden crops set`, planned).
+
 ## Update 2026-12-06 (later): issue #003 `garden data` in progress
 Design: see Usage.md and docs/issues/ (14 drafts; the user creates the GitHub issues from them).
 Repo is on branch `master` (the remote has no `main`). `git fetch origin master` if plain fetch errors.

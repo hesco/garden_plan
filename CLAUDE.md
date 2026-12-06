@@ -1,0 +1,47 @@
+# garden_plan — project guide for Claude
+
+Zone 8b (Fairburn, GA / metro Atlanta) grow-bag garden plan. A LibreOffice workbook
+(`garden_plan_2027.ods`) plus a reproducible Python/UNO pipeline that builds a PDF report.
+See `HANDOFF.md` for current status and the pending feature spec; `README.md` and
+`scripts/README.txt` for user docs.
+
+## Layout
+- `garden_plan_2027.ods` — the working workbook (a build output; edited in place by tools).
+- `garden_plan_2027_report.pdf` — latest report (58 pages).
+- `scripts/` — source of truth. All scripts must stay together in this one folder.
+- `seed_ingest_example/` — sample fetch output. `seed_ingest/`, `photos/` are local and gitignored.
+
+## Run
+- Build: `python3 scripts/build_report.py garden_plan_2027.ods out/` -> `out/garden_plan_2027.ods` + PDF.
+- Stage order: local_data setup -> capture -> add_plantings -> apply_changes -> split_varieties ->
+  add_market_prices -> add_fm_placeholder -> local_data apply -> make_images -> insert_images ->
+  print_setup -> build_appendix -> merge -> stamp_pages. Every stage must stay idempotent.
+- Seeds: `scripts/seed_ingest.py fetch|apply|add|fill|rename` (edits the workbook in place, makes `.before-ingest.ods`).
+- Local data: `scripts/local_data.py setup|capture|apply` preserves user edits across rebuilds.
+- Dependencies: Debian + open source only (libreoffice-calc, python3-uno, pandas, odf, pypdf, matplotlib, playwright).
+  Headless soffice uses a private profile and `GARDEN_UNO_PORT`. Shared helpers are in `gp_common.py`.
+
+## Rules (the user's standing expectations)
+1. Every change is a reproducible script applied in place. No hand-edited outputs.
+2. Never regress earlier work: charts, titles, layout, columns, Weekly/Budget numbers.
+   Run a before/after comparison of the report and key sheet values for every change.
+3. New Plantings rows are disabled by default (`bags_to_plant` = 0); the user zeroes most rows.
+4. Never overwrite user-entered data: Varieties/Settings edits, seed-packet research, in-ground plantings.
+   These live in the Local data tab and are re-applied after each build.
+5. Date accuracy matters. Look up current facts rather than recalling them.
+6. Scripts must run on the user's Debian machine; do not add heavy or closed dependencies.
+7. Do not disguise scrapers as browsers or evade bot protection; respect robots.txt. Use `--html` on saved pages.
+8. Inherited/estimated values are shown orange italic; do not silently present estimates as researched.
+
+## Workbook facts
+- Plantings key: `species_variety|planting_id|row_type|planting_number` (unique). `variety` column (BC) keys into Varieties and Market Prices.
+- Input columns on Plantings: species_variety, bags_to_plant, row_type, planting_number, planting_id,
+  succession_interval_days, start_method, anchor, offset_days, notes, three `*_override` columns, `status`, `planted_date_actual`.
+  Everything else is formulas. `planted_date_actual` overrides the computed dates.
+- planting_id pattern: `slug|anchor|offset|start_method`; start-indoors + transplant pairs share one id.
+- `pair_check` uses fixed ranges (`$J$5:$J$243`); Budget/Weekly formulas run to row 427.
+- `copyRange` copies content and format; clear contents after copying a template row.
+- Pair auto-balance macro (`GardenPairs.Pairs`, OnLoad) only fires on non-hidden loads with macros enabled.
+
+## Git
+Remote `hesco/garden_plan`, branch main. Commit only when asked. Keep binary workbook/PDF updates deliberate.

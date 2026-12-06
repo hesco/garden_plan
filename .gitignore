@@ -231,3 +231,6 @@ _stage*.ods
 seed_ingest/
 photos/
 local_data.csv
+
+# Claude Code personal prefs
+CLAUDE.local.md

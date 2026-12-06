@@ -1,0 +1,7 @@
+# Personal preferences (starter; gitignored)
+- Cost matters: keep replies short, avoid re-reading large files, prefer a fresh session over a very long one.
+- If a request is clear, start work; if it is expensive to redo and ambiguous, ask first.
+- I repeat requests after long pauses; check HANDOFF.md before asking me to restate context.
+- Tell me which script version/folder to run and where outputs land; I run scripts from varying folders.
+- Give exact commands I can paste. Mention anything that needs a local test you could not run.
+- Before pushing, tell me what changed in the workbook versus my local copy.

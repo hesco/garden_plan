@@ -1,0 +1,75 @@
+{
+ "source_url": "https://www.rareseeds.com/products/brussels-sprout-long-island-improved",
+ "retrieved": "2026-12-06",
+ "retrieved_via": "fetch",
+ "vendor": {
+  "name": "Baker Creek Heirloom Seeds",
+  "domain": "rareseeds.com",
+  "website": "https://rareseeds.com"
+ },
+ "product": {
+  "name": "Brussels Sprouts Seeds, Long Island Improved",
+  "description": "( Brassica oleracea ). A true classic since the 1890s, Long Island Improved remains the standard open-pollinated Brussels sprout for good reason. Compact plants produce heavy yields of tight, flavorful sprouts and stand strong in cold weather. A light frost brings out an even richer, nuttier sweetness, making this a dependable late-season favorite for growers who like their sprouts old-school, sturdy, and deeply delicious.",
+  "crop_guess": "Brussels Sprouts",
+  "cultivar_guess": "Long Island Improved"
+ },
+ "offers": [
+  {
+   "sku": "BS101",
+   "label": "Brussels Sprouts Seeds, Long Island Improved",
+   "price_usd": 3.5,
+   "seed_count": 150,
+   "weight_g": null,
+   "in_stock": true
+  }
+ ],
+ "facts": {
+  "days_to_maturity": {
+   "text": "Days to Maturity\n100",
+   "num": 100.0
+  },
+  "days_to_germination": {
+   "text": "Days to Germinate\n7–10",
+   "num": 8.5
+  },
+  "planting_depth_in": {
+   "text": "Planting Depth\n¼–½ in",
+   "num": 0.375
+  },
+  "row_spacing_in": {
+   "text": "rows 24-36 inches apart",
+   "num": 30.0
+  },
+  "annual_perennial": {
+   "text": "Life Cycle\nBiennial",
+   "value": "biennial"
+  },
+  "sun": {
+   "text": "Full sun"
+  },
+  "frost_hardy": {
+   "text": "Frost Hardy\nYes",
+   "value": "yes"
+  },
+  "latin_name": {
+   "text": "Brassica oleracea"
+  }
+ },
+ "found": [
+  "days_to_maturity",
+  "days_to_germination",
+  "planting_depth_in",
+  "row_spacing_in",
+  "annual_perennial",
+  "sun",
+  "frost_hardy",
+  "latin_name"
+ ],
+ "missing": [
+  "thin_to_in",
+  "spacing_in",
+  "sowing_season",
+  "height",
+  "seeds_per_lb"
+ ]
+}

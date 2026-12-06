@@ -1,7 +1,7 @@
 {
  "source_url": "https://www.rareseeds.com/products/arugula-wild-rocket",
- "retrieved": "2026-12-05",
- "retrieved_via": "reconstructed from an assistant read of the live page on 2026-12-05 (the shell cannot reach the site); re-run fetch on your machine to replace",
+ "retrieved": "2026-12-06",
+ "retrieved_via": "fetch",
  "vendor": {
   "name": "Baker Creek Heirloom Seeds",
   "domain": "rareseeds.com",
@@ -9,14 +9,14 @@
  },
  "product": {
   "name": "Arugula Seeds, Wild Rocket",
-  "description": "A bold wild green delivering intense peppery heat and exceptional nutritional value.",
+  "description": "( Diplotaxis tenuifolia ). A bold wild green delivering intense peppery heat and exceptional nutritional value. Its strong bite reflects the presence of glucosinolates, compounds studied for their potential to support cellular health. Rich in calcium and loaded with vitamins A and K, along with lutein and zeaxanthin, it offers both flavor and nourishment. Fast-growing in cool weather, it brings a lively, nutrient-dense edge to both fresh and cooked dishes.",
   "crop_guess": "Arugula",
   "cultivar_guess": "Wild Rocket"
  },
  "offers": [
   {
    "sku": "OG107",
-   "label": "200 seeds",
+   "label": "Arugula Seeds, Wild Rocket",
    "price_usd": 3.25,
    "seed_count": 200,
    "weight_g": null,
@@ -25,19 +25,19 @@
  ],
  "facts": {
   "days_to_maturity": {
-   "text": "Days to Maturity: 40",
+   "text": "Days to Maturity\n40",
    "num": 40.0
   },
   "days_to_germination": {
-   "text": "Days to Germination: 5-7",
+   "text": "Days to Germinate\n5–7",
    "num": 6.0
   },
   "planting_depth_in": {
-   "text": "sow seeds ⅛ inch deep",
+   "text": "Planting Depth\n⅛ in",
    "num": 0.125
   },
   "thin_to_in": {
-   "text": "Thin to 6 inch",
+   "text": "Thin to 6 in",
    "num": 6.0
   },
   "row_spacing_in": {
@@ -45,18 +45,18 @@
    "num": 15.0
   },
   "annual_perennial": {
-   "text": "Life cycle: Annual",
+   "text": "Life Cycle\nAnnual",
    "value": "annual"
   },
   "sun": {
    "text": "Full sun to partial shade"
   },
   "frost_hardy": {
-   "text": "Frost hardy: Yes",
+   "text": "Frost Hardy\nYes",
    "value": "yes"
   },
   "sowing_season": {
-   "text": "Early spring or late summer; sow every 2-3 weeks."
+   "text": ". Saving seeds from Wild Rocket ensures you can continue to grow this flavorful variety year after year​."
   },
   "latin_name": {
    "text": "Diplotaxis tenuifolia"
@@ -76,6 +76,7 @@
  ],
  "missing": [
   "spacing_in",
-  "height"
+  "height",
+  "seeds_per_lb"
  ]
 }

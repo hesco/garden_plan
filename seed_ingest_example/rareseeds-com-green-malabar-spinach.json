@@ -1,0 +1,60 @@
+{
+ "source_url": "https://www.rareseeds.com/products/green-malabar-spinach",
+ "retrieved": "2026-12-06",
+ "retrieved_via": "fetch",
+ "vendor": {
+  "name": "Baker Creek Heirloom Seeds",
+  "domain": "rareseeds.com",
+  "website": "https://rareseeds.com"
+ },
+ "product": {
+  "name": "Spinach Seeds, Green Malabar",
+  "description": "It’s not a true spinach, but when the weather gets hot and the spinach plants sputter out, Green Malabar spinach (Basella alba) is ready to step in! The fast-growing vines can reach 10 feet, yielding heat-tolerant, nutritious, and versatile greens. Green Malabar spinach is native to South Asia, where it is a popular perennial food crop. The edible leaves and shoots are mild flavored and mucilaginous. Caution: Green Malabar spinach is high in oxalates.",
+  "crop_guess": "Spinach",
+  "cultivar_guess": "Green Malabar"
+ },
+ "offers": [
+  {
+   "sku": "SP113",
+   "label": "Spinach Seeds, Green Malabar",
+   "price_usd": 4.0,
+   "seed_count": 35,
+   "weight_g": null,
+   "in_stock": true
+  }
+ ],
+ "facts": {
+  "days_to_germination": {
+   "text": "Days to Germinate\n10–21",
+   "num": 15.5
+  },
+  "planting_depth_in": {
+   "text": "Planting Depth\n¼ in",
+   "num": 0.25
+  },
+  "frost_hardy": {
+   "text": "Frost Hardy\nNo",
+   "value": "no"
+  },
+  "latin_name": {
+   "text": "Basella alba"
+  }
+ },
+ "found": [
+  "days_to_germination",
+  "planting_depth_in",
+  "frost_hardy",
+  "latin_name"
+ ],
+ "missing": [
+  "days_to_maturity",
+  "thin_to_in",
+  "spacing_in",
+  "row_spacing_in",
+  "annual_perennial",
+  "sun",
+  "sowing_season",
+  "height",
+  "seeds_per_lb"
+ ]
+}

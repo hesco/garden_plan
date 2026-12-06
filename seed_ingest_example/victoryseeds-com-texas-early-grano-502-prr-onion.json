@@ -1,0 +1,72 @@
+{
+ "source_url": "https://victoryseeds.com/products/texas-early-grano-502-prr-onion",
+ "retrieved": "2026-12-05",
+ "retrieved_via": "fetch",
+ "vendor": {
+  "name": "Victory Seed Company",
+  "domain": "victoryseeds.com",
+  "website": "https://victoryseeds.com"
+ },
+ "product": {
+  "name": "Texas Early Grano 502 PRR Onion",
+  "description": "Uniform, straw-colored globes with mild flavor and strong Pink Root Rot tolerance, ideal for eating fresh.",
+  "crop_guess": "Texas Early Grano 502 PRR Onion",
+  "cultivar_guess": ""
+ },
+ "offers": [
+  {
+   "sku": "3280111",
+   "label": "Texas Early Grano 502 PRR Onion",
+   "price_usd": 3.45,
+   "seed_count": null,
+   "weight_g": null,
+   "in_stock": true
+  },
+  {
+   "sku": "3280112",
+   "label": "Texas Early Grano 502 PRR Onion",
+   "price_usd": 5.45,
+   "seed_count": null,
+   "weight_g": null,
+   "in_stock": true
+  },
+  {
+   "sku": "3280113",
+   "label": "Texas Early Grano 502 PRR Onion",
+   "price_usd": 9.45,
+   "seed_count": null,
+   "weight_g": null,
+   "in_stock": false
+  },
+  {
+   "sku": "3280114",
+   "label": "Texas Early Grano 502 PRR Onion",
+   "price_usd": 18.45,
+   "seed_count": null,
+   "weight_g": null,
+   "in_stock": false
+  }
+ ],
+ "facts": {
+  "planting_depth_in": {
+   "text": "Plant onion seeds ½ inch deep",
+   "num": 0.5
+  }
+ },
+ "found": [
+  "planting_depth_in"
+ ],
+ "missing": [
+  "days_to_maturity",
+  "days_to_germination",
+  "thin_to_in",
+  "spacing_in",
+  "row_spacing_in",
+  "annual_perennial",
+  "sun",
+  "frost_hardy",
+  "sowing_season",
+  "latin_name",
+  "height"
+ ]
+}

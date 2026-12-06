@@ -1,0 +1,64 @@
+{
+ "source_url": "https://www.rareseeds.com/products/mint-mountain",
+ "retrieved": "2026-12-06",
+ "retrieved_via": "fetch",
+ "vendor": {
+  "name": "Baker Creek Heirloom Seeds",
+  "domain": "rareseeds.com",
+  "website": "https://rareseeds.com"
+ },
+ "product": {
+  "name": "Mint Seeds, Hairy Mountain",
+  "description": "( Pycnanthemum pilosum ) Hairy Mountain Mint is the kind of plant that makes a garden feel alive. The subtly spotted flowers are loaded with nectar, so the whole planting hums and flutters with pollinator action from sunrise on. Brush past it and you get a fresh burst of beautiful mint scent, one of those simple pleasures that makes a gardener grin. Because of that strong aroma, mammals tend to leave it be, which is a mighty handy bonus. First recorded by French botanist André Michaux in the late 18th century, this rugged perennial has deep roots in prairie and glade country, where it naturali",
+  "crop_guess": "Mint",
+  "cultivar_guess": "Hairy Mountain"
+ },
+ "offers": [
+  {
+   "sku": "HB270",
+   "label": "Mint Seeds, Hairy Mountain",
+   "price_usd": 4.0,
+   "seed_count": 75,
+   "weight_g": null,
+   "in_stock": true
+  }
+ ],
+ "facts": {
+  "days_to_maturity": {
+   "text": "Days to Maturity\n70–90",
+   "num": 80.0
+  },
+  "days_to_germination": {
+   "text": "Days to Germinate\n10–14",
+   "num": 12.0
+  },
+  "annual_perennial": {
+   "text": "Life Cycle\nPerennial",
+   "value": "perennial"
+  },
+  "frost_hardy": {
+   "text": "Frost Hardy\nYes",
+   "value": "yes"
+  },
+  "latin_name": {
+   "text": "Pycnanthemum pilosum"
+  }
+ },
+ "found": [
+  "days_to_maturity",
+  "days_to_germination",
+  "annual_perennial",
+  "frost_hardy",
+  "latin_name"
+ ],
+ "missing": [
+  "planting_depth_in",
+  "thin_to_in",
+  "spacing_in",
+  "row_spacing_in",
+  "sun",
+  "sowing_season",
+  "height",
+  "seeds_per_lb"
+ ]
+}

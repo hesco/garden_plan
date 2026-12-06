@@ -1,0 +1,71 @@
+{
+ "source_url": "https://www.rareseeds.com/products/radish-french-breakfast",
+ "retrieved": "2026-12-06",
+ "retrieved_via": "fetch",
+ "vendor": {
+  "name": "Baker Creek Heirloom Seeds",
+  "domain": "rareseeds.com",
+  "website": "https://rareseeds.com"
+ },
+ "product": {
+  "name": "Radish Seeds, French Breakfast",
+  "description": "( Raphanus sativus ). Red on top, white below, and full of old French market charm, this heirloom has been pleasing gardeners since before 1885. It matures in about 30 days and offers a crisp texture with a mild spicy kick that feels refined rather than rowdy. Perfect for fresh slicing, butter-and-salt snacking, or simple rustic meals, it is one of those classic radishes that never falls out of style. Pure bistro vibes from the root patch.",
+  "crop_guess": "Radish",
+  "cultivar_guess": "French Breakfast"
+ },
+ "offers": [
+  {
+   "sku": "RD108",
+   "label": "Radish Seeds, French Breakfast",
+   "price_usd": 3.0,
+   "seed_count": 200,
+   "weight_g": null,
+   "in_stock": true
+  }
+ ],
+ "facts": {
+  "days_to_maturity": {
+   "text": "Days to Maturity\n28",
+   "num": 28.0
+  },
+  "days_to_germination": {
+   "text": "Days to Germinate\n3–6",
+   "num": 4.5
+  },
+  "planting_depth_in": {
+   "text": "Planting Depth\n¼ in",
+   "num": 0.25
+  },
+  "annual_perennial": {
+   "text": "Life Cycle\nAnnual",
+   "value": "annual"
+  },
+  "sun": {
+   "text": "Full sun"
+  },
+  "frost_hardy": {
+   "text": "Frost Hardy\nYes",
+   "value": "yes"
+  },
+  "latin_name": {
+   "text": "Raphanus sativus"
+  }
+ },
+ "found": [
+  "days_to_maturity",
+  "days_to_germination",
+  "planting_depth_in",
+  "annual_perennial",
+  "sun",
+  "frost_hardy",
+  "latin_name"
+ ],
+ "missing": [
+  "thin_to_in",
+  "spacing_in",
+  "row_spacing_in",
+  "sowing_season",
+  "height",
+  "seeds_per_lb"
+ ]
+}

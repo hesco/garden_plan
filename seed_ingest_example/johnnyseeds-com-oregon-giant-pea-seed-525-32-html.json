@@ -1,0 +1,98 @@
+{
+ "source_url": "https://www.johnnyseeds.com/vegetables/peas/snow-peas/oregon-giant-pea-seed-525.32.html",
+ "retrieved": "2026-12-06",
+ "retrieved_via": "fetch",
+ "vendor": {
+  "name": "Johnny's Selected Seeds",
+  "domain": "johnnyseeds.com",
+  "website": "https://johnnyseeds.com"
+ },
+ "product": {
+  "name": "Oregon Giant",
+  "description": "Large tender snow pea pods.",
+  "crop_guess": "Pea",
+  "cultivar_guess": "Oregon Giant"
+ },
+ "offers": [
+  {
+   "sku": "525.11",
+   "label": "Packet (250 seeds)",
+   "price_usd": 6.05,
+   "seed_count": 250,
+   "weight_g": null,
+   "in_stock": true
+  },
+  {
+   "sku": "525.32",
+   "label": "1 Pound",
+   "price_usd": 11.7,
+   "seed_count": 1450,
+   "weight_g": 453.592,
+   "in_stock": true,
+   "seed_count_estimated": true
+  },
+  {
+   "sku": "525.36",
+   "label": "5 Pounds",
+   "price_usd": 37.25,
+   "seed_count": 7250,
+   "weight_g": 2267.962,
+   "in_stock": true,
+   "seed_count_estimated": true
+  },
+  {
+   "sku": "525.38",
+   "label": "25 Pounds",
+   "price_usd": 130.0,
+   "seed_count": 36250,
+   "weight_g": 11339.809,
+   "in_stock": true,
+   "seed_count_estimated": true
+  }
+ ],
+ "facts": {
+  "row_spacing_in": {
+   "text": "rows 18-36\" apart",
+   "num": 27.0
+  },
+  "sowing_season": {
+   "text": ". Normal row spacing is 4-6' for trellised peas. Fall crop: Variety selection is key. Choose powdery mildew-resistant va"
+  },
+  "latin_name": {
+   "text": "Pisum sativum"
+  },
+  "days_to_maturity": {
+   "text": "Days To Maturity: 60 days",
+   "num": 60.0
+  },
+  "annual_perennial": {
+   "text": "Life Cycle: Annual",
+   "value": "annual"
+  },
+  "hybrid_status": {
+   "text": "Open Pollinated"
+  },
+  "seeds_per_lb": {
+   "text": "1,450 seeds/lb",
+   "num": 1450
+  }
+ },
+ "found": [
+  "days_to_maturity",
+  "row_spacing_in",
+  "annual_perennial",
+  "sowing_season",
+  "latin_name",
+  "seeds_per_lb"
+ ],
+ "missing": [
+  "days_to_germination",
+  "planting_depth_in",
+  "thin_to_in",
+  "spacing_in",
+  "sun",
+  "frost_hardy",
+  "height"
+ ],
+ "found_offers_from": "size swatches on the page"
+}

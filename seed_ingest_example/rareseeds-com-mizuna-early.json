@@ -1,0 +1,72 @@
+{
+ "source_url": "https://www.rareseeds.com/products/mizuna-early",
+ "retrieved": "2026-12-06",
+ "retrieved_via": "fetch",
+ "vendor": {
+  "name": "Baker Creek Heirloom Seeds",
+  "domain": "rareseeds.com",
+  "website": "https://rareseeds.com"
+ },
+ "product": {
+  "name": "Mizuna Seeds, Early",
+  "description": "( Brassica rapa  subsp.  nipposinica ). Straight from the mountainous Kyoto region comes a delightful, salad green with cool-weather class. This traditional mizuna germinates beautifully in chilly spring soil, stays sweet and tender after repeated cuttings, and is slow to go to seed when other greens lose their nerve. The long dark stems are juicy, the foliage is nutritious and mild, and the whole plant performs like a champ from microgreen stage right on up to full size. Cut it again and again—up to five times—for a steady groove of top-quality greens. Tender, productive, and wonderfully refi",
+  "crop_guess": "Mizuna",
+  "cultivar_guess": "Early"
+ },
+ "offers": [
+  {
+   "sku": "OR152",
+   "label": "Mizuna Seeds, Early",
+   "price_usd": 3.5,
+   "seed_count": 200,
+   "weight_g": null,
+   "in_stock": true
+  }
+ ],
+ "facts": {
+  "days_to_maturity": {
+   "text": "Days to Maturity\n40",
+   "num": 40.0
+  },
+  "days_to_germination": {
+   "text": "Days to Germinate\n5–8",
+   "num": 6.5
+  },
+  "planting_depth_in": {
+   "text": "Planting Depth\n¼ in",
+   "num": 0.25
+  },
+  "thin_to_in": {
+   "text": "Thin seedlings to 6-12 inch",
+   "num": 9.0
+  },
+  "annual_perennial": {
+   "text": "Life Cycle\nAnnual",
+   "value": "annual"
+  },
+  "frost_hardy": {
+   "text": "Frost Hardy\nYes",
+   "value": "yes"
+  },
+  "latin_name": {
+   "text": "Brassica rapa subsp. nipposinica"
+  }
+ },
+ "found": [
+  "days_to_maturity",
+  "days_to_germination",
+  "planting_depth_in",
+  "thin_to_in",
+  "annual_perennial",
+  "frost_hardy",
+  "latin_name"
+ ],
+ "missing": [
+  "spacing_in",
+  "row_spacing_in",
+  "sun",
+  "sowing_season",
+  "height",
+  "seeds_per_lb"
+ ]
+}

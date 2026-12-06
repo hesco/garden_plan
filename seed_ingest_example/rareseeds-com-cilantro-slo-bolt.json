@@ -1,0 +1,71 @@
+{
+ "source_url": "https://www.rareseeds.com/products/cilantro-slo-bolt",
+ "retrieved": "2026-12-06",
+ "retrieved_via": "fetch",
+ "vendor": {
+  "name": "Baker Creek Heirloom Seeds",
+  "domain": "rareseeds.com",
+  "website": "https://rareseeds.com"
+ },
+ "product": {
+  "name": "Cilantro Seeds, Slo-Bolt",
+  "description": "( Coriandrum sativum ). This is the herb that keeps the whole kitchen alive—snipped fresh into salsa, scattered over tacos, folded into guacamole, or stirred into fragrant Indian curries and chutneys. Slo-Bolt was selected to hold longer before flowering, giving you more time with those lush, leafy greens that everyone reaches for. It grows easy, asks little, and gives plenty—especially when planted in small successions every couple of weeks. That bright, citrusy flavor ties together dishes from Mexico to India and everywhere in between, like a common thread of good food and good living. A tru",
+  "crop_guess": "Cilantro",
+  "cultivar_guess": "Slo-Bolt"
+ },
+ "offers": [
+  {
+   "sku": "HB143",
+   "label": "Cilantro Seeds, Slo-Bolt",
+   "price_usd": 3.25,
+   "seed_count": 100,
+   "weight_g": null,
+   "in_stock": true
+  }
+ ],
+ "facts": {
+  "days_to_maturity": {
+   "text": "Days to Maturity\n45",
+   "num": 45.0
+  },
+  "days_to_germination": {
+   "text": "Days to Germinate\n7–10",
+   "num": 8.5
+  },
+  "planting_depth_in": {
+   "text": "Planting Depth\n¼–½ in",
+   "num": 0.375
+  },
+  "annual_perennial": {
+   "text": "Life Cycle\nAnnual",
+   "value": "annual"
+  },
+  "sun": {
+   "text": "full sun"
+  },
+  "frost_hardy": {
+   "text": "Frost Hardy\nYes",
+   "value": "yes"
+  },
+  "latin_name": {
+   "text": "Coriandrum sativum"
+  }
+ },
+ "found": [
+  "days_to_maturity",
+  "days_to_germination",
+  "planting_depth_in",
+  "annual_perennial",
+  "sun",
+  "frost_hardy",
+  "latin_name"
+ ],
+ "missing": [
+  "thin_to_in",
+  "spacing_in",
+  "row_spacing_in",
+  "sowing_season",
+  "height",
+  "seeds_per_lb"
+ ]
+}

@@ -1,0 +1,99 @@
+{
+ "source_url": "https://www.johnnyseeds.com/vegetables/greens/specialty-greens/vit-green-seed-419.11.html",
+ "retrieved": "2026-12-06",
+ "retrieved_via": "fetch",
+ "vendor": {
+  "name": "Johnny's Selected Seeds",
+  "domain": "johnnyseeds.com",
+  "website": "https://johnnyseeds.com"
+ },
+ "product": {
+  "name": "Vit",
+  "description": "Mâche for winter salads.",
+  "crop_guess": "Green",
+  "cultivar_guess": "Vit"
+ },
+ "offers": [
+  {
+   "sku": "419.11",
+   "label": "Packet (500 seeds)",
+   "price_usd": 6.75,
+   "seed_count": 500,
+   "weight_g": null,
+   "in_stock": true
+  },
+  {
+   "sku": "419.54",
+   "label": "5,000 Seeds",
+   "price_usd": 10.5,
+   "seed_count": 5000,
+   "weight_g": null,
+   "in_stock": true
+  },
+  {
+   "sku": "419.56",
+   "label": "25,000 Seeds",
+   "price_usd": 41.25,
+   "seed_count": 25000,
+   "weight_g": null,
+   "in_stock": true
+  },
+  {
+   "sku": "419.59",
+   "label": "100,000 Seeds",
+   "price_usd": 110.0,
+   "seed_count": 100000,
+   "weight_g": null,
+   "in_stock": true
+  }
+ ],
+ "facts": {
+  "thin_to_in": {
+   "text": "Thin to 3\"",
+   "num": 3.0
+  },
+  "row_spacing_in": {
+   "text": "rows 4–18\" apart",
+   "num": 11.0
+  },
+  "sowing_season": {
+   "text": "for a Winter Harvest"
+  },
+  "latin_name": {
+   "text": "Valerianella locusta"
+  },
+  "days_to_maturity": {
+   "text": "Days To Maturity: 50 days",
+   "num": 50.0
+  },
+  "annual_perennial": {
+   "text": "Life Cycle: Annual",
+   "value": "annual"
+  },
+  "hybrid_status": {
+   "text": "Open Pollinated"
+  },
+  "seeds_per_lb": {
+   "text": "14,900 seeds/oz",
+   "num": 238400
+  }
+ },
+ "found": [
+  "days_to_maturity",
+  "thin_to_in",
+  "row_spacing_in",
+  "annual_perennial",
+  "sowing_season",
+  "latin_name",
+  "seeds_per_lb"
+ ],
+ "missing": [
+  "days_to_germination",
+  "planting_depth_in",
+  "spacing_in",
+  "sun",
+  "frost_hardy",
+  "height"
+ ],
+ "found_offers_from": "size swatches on the page"
+}

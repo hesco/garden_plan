@@ -1,0 +1,67 @@
+{
+ "source_url": "https://www.rareseeds.com/products/purslane-green",
+ "retrieved": "2026-12-06",
+ "retrieved_via": "fetch",
+ "vendor": {
+  "name": "Baker Creek Heirloom Seeds",
+  "domain": "rareseeds.com",
+  "website": "https://rareseeds.com"
+ },
+ "product": {
+  "name": "Purslane Seeds, Green",
+  "description": "In Europe, purslane has been appreciated as a potherb since antiquity, yet it never quite earned the same fanfare in America, which is a shame given how much it brings to the table. In 50–60 days, low, crawling plants produce tender stems and juicy leaves that are excellent added to salads. This succulent, totally delectable plant adds real dimension to dishes with its pleasing salty, slightly sour flavor. Purslane is also a powerhouse of plant nutrition, considered one of the richest sources of omega-3 fatty acids in the plant world. It remains a popular green in Mexico and was favored by Jer",
+  "crop_guess": "Purslane",
+  "cultivar_guess": "Green"
+ },
+ "offers": [
+  {
+   "sku": "HB151",
+   "label": "Purslane Seeds, Green",
+   "price_usd": 3.5,
+   "seed_count": 300,
+   "weight_g": null,
+   "in_stock": true
+  }
+ ],
+ "facts": {
+  "days_to_maturity": {
+   "text": "Days to Maturity\n50–60",
+   "num": 55.0
+  },
+  "days_to_germination": {
+   "text": "Days to Germinate\n14–21",
+   "num": 17.5
+  },
+  "annual_perennial": {
+   "text": "Life Cycle\nPerennial",
+   "value": "perennial"
+  },
+  "sun": {
+   "text": "full sun to part shade"
+  },
+  "frost_hardy": {
+   "text": "Frost Hardy\nNo",
+   "value": "no"
+  },
+  "latin_name": {
+   "text": "Portulaca oleracea"
+  }
+ },
+ "found": [
+  "days_to_maturity",
+  "days_to_germination",
+  "annual_perennial",
+  "sun",
+  "frost_hardy",
+  "latin_name"
+ ],
+ "missing": [
+  "planting_depth_in",
+  "thin_to_in",
+  "spacing_in",
+  "row_spacing_in",
+  "sowing_season",
+  "height",
+  "seeds_per_lb"
+ ]
+}

@@ -1,0 +1,68 @@
+{
+ "source_url": "https://www.rareseeds.com/products/pea-sugar-daddy-snap",
+ "retrieved": "2026-12-06",
+ "retrieved_via": "fetch",
+ "vendor": {
+  "name": "Baker Creek Heirloom Seeds",
+  "domain": "rareseeds.com",
+  "website": "https://rareseeds.com"
+ },
+ "product": {
+  "name": "Pea Seeds, Sugar Daddy Snap",
+  "description": "( Pisum sativum ). Superbly snackable and intensely tasty, this is a truly stringless edible-podded sugar snap pea with a brix (natural sugar) level that is just off the charts! The semi-dwarf vines reach just 24 inches tall and can be trellised or allowed to grow without support. Each bushy vine produces a bounty of 3-inch-long pods that can be eaten whole or shelled. They are amazing either way! A perfect choice for beginner gardeners as they're easy to grow and so rewarding.",
+  "crop_guess": "Pea",
+  "cultivar_guess": "Sugar Daddy Snap"
+ },
+ "offers": [
+  {
+   "sku": "SN116",
+   "label": "Pea Seeds, Sugar Daddy Snap",
+   "price_usd": 4.25,
+   "seed_count": 75,
+   "weight_g": null,
+   "in_stock": true
+  }
+ ],
+ "facts": {
+  "days_to_maturity": {
+   "text": "Days to Maturity\n60–65",
+   "num": 62.5
+  },
+  "days_to_germination": {
+   "text": "Days to Germinate\n10–30",
+   "num": 20.0
+  },
+  "planting_depth_in": {
+   "text": "Planting Depth\n1 in",
+   "num": 1.0
+  },
+  "annual_perennial": {
+   "text": "Life Cycle\nAnnual",
+   "value": "annual"
+  },
+  "frost_hardy": {
+   "text": "Frost Hardy\nYes",
+   "value": "yes"
+  },
+  "latin_name": {
+   "text": "Pisum sativum"
+  }
+ },
+ "found": [
+  "days_to_maturity",
+  "days_to_germination",
+  "planting_depth_in",
+  "annual_perennial",
+  "frost_hardy",
+  "latin_name"
+ ],
+ "missing": [
+  "thin_to_in",
+  "spacing_in",
+  "row_spacing_in",
+  "sun",
+  "sowing_season",
+  "height",
+  "seeds_per_lb"
+ ]
+}

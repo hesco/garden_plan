@@ -1,0 +1,64 @@
+{
+ "source_url": "https://www.rareseeds.com/products/strawberry-alexandria-alpine",
+ "retrieved": "2026-12-06",
+ "retrieved_via": "fetch",
+ "vendor": {
+  "name": "Baker Creek Heirloom Seeds",
+  "domain": "rareseeds.com",
+  "website": "https://rareseeds.com"
+ },
+ "product": {
+  "name": "Strawberry Seeds, Alexandria Alpine",
+  "description": "( Fragaria vesca ). These deep scarlet berries may be small, but they bring the big flavor. An alpine everbearer, ‘Alexandria’ starts fruiting early and can give you a first-season harvest from an early sowing, which is mighty satisfying. The egg-shaped berries weigh just a few grams each, but they’re bursting with rich, wild-strawberry sweetness and perfume that grocery berries can only dream about. Productive, elegant, and endlessly snackable, this is strawberry flavor in its pure, far-out essence.",
+  "crop_guess": "Strawberry",
+  "cultivar_guess": "Alexandria Alpine"
+ },
+ "offers": [
+  {
+   "sku": "GR221",
+   "label": "Strawberry Seeds, Alexandria Alpine",
+   "price_usd": 3.5,
+   "seed_count": 75,
+   "weight_g": null,
+   "in_stock": true
+  }
+ ],
+ "facts": {
+  "days_to_maturity": {
+   "text": "Days to Maturity\n120",
+   "num": 120.0
+  },
+  "days_to_germination": {
+   "text": "Days to Germinate\n14–48",
+   "num": 31.0
+  },
+  "annual_perennial": {
+   "text": "Life Cycle\nPerennial",
+   "value": "perennial"
+  },
+  "frost_hardy": {
+   "text": "Frost Hardy\nYes",
+   "value": "yes"
+  },
+  "latin_name": {
+   "text": "Fragaria vesca"
+  }
+ },
+ "found": [
+  "days_to_maturity",
+  "days_to_germination",
+  "annual_perennial",
+  "frost_hardy",
+  "latin_name"
+ ],
+ "missing": [
+  "planting_depth_in",
+  "thin_to_in",
+  "spacing_in",
+  "row_spacing_in",
+  "sun",
+  "sowing_season",
+  "height",
+  "seeds_per_lb"
+ ]
+}

@@ -92,6 +92,9 @@ class DataTest(unittest.TestCase):
                     if isf or v is None:
                         continue
                     name = names[j] if j < len(names) else None
+                    if sheet == "Local data" and name == "value" and \
+                            "RECONCILED: Local data %s / %s / %s:" % (d["sheet"], d["key"], d["column"]) in unmapped:
+                        continue                 # changed on purpose, and reported
                     if name in d:
                         self.assertEqual(imp_ods._s(v), d[name], (sheet, name))
                     else:
@@ -274,20 +277,28 @@ class DataTest(unittest.TestCase):
     # ------------------------------------------------------------ migrate / schema / sql / cli
     def test_migrate(self):
         self.imported()
+        self.g("data", "dump")
+        before = tree(self.dd)
         self.assertEqual(self.g("data", "migrate")[0], cli.NOTHING)
+        # turn the database into a real v1 one: seed_costs and local_data without "ord"
         con = sqlite3.connect(db.db_path(self.dd))
-        con.execute("PRAGMA user_version = 0")
+        for t, cols in (("seed_costs", schema.COST_COLS), ("local_data", schema.LOCAL_COLS)):
+            q = ", ".join('"%s"' % c for c in cols)
+            con.executescript('CREATE TABLE x AS SELECT %s FROM %s ORDER BY ord; DROP TABLE %s; ALTER TABLE x RENAME TO %s;'
+                              % (q, t, t, t))
+        con.execute("PRAGMA user_version = 1")
         con.commit()
         con.close()
         self.assertEqual(self.g("data", "check")[0], cli.ERROR)   # refuses an old database
-        with mock.patch.object(schema, "MIGRATIONS", {1: ["CREATE TABLE extra (x)"]}):
-            self.assertEqual(self.g("data", "migrate", "--dry-run")[0], 0)
-            code, out, err = self.g("data", "migrate")
+        self.assertEqual(self.g("data", "migrate", "--dry-run")[0], 0)
+        code, out, err = self.g("data", "migrate")
         self.assertEqual(code, 0, out + err)
         self.assertIn("before-migrate", out)
         con = db.connect(self.dd, readonly=True)
-        self.assertEqual(db.user_version(con), 1)
-        self.assertTrue(con.execute("SELECT name FROM sqlite_master WHERE name = 'extra'").fetchone())
+        self.assertEqual(db.user_version(con), schema.SCHEMA_VERSION)
+        con.close()
+        self.assertEqual(self.g("data", "dump")[0], cli.NOTHING, "migrated v1 data dumps exactly as before")
+        self.assertEqual(tree(self.dd), before)
         # no path -> clear error
         con = sqlite3.connect(db.db_path(self.dd))
         con.execute("PRAGMA user_version = 0")

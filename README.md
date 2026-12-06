@@ -13,7 +13,7 @@ Zone 8b (Fairburn, GA / metro Atlanta) grow-bag garden plan for 2027.
 - `seed_ingest_example/` - example seed-ingest records and saved-page fixtures.
 
 ## `garden` command (in progress)
-The scripts are being replaced by one `garden` command; the design is in `Usage.md`. Built so far: `garden data`.
+The scripts are being replaced by one `garden` command; the design is in `Usage.md`. Built so far: `garden data` and `garden sheet`.
 It needs only Python 3.9+ (no LibreOffice) and moves the workbook's data into SQLite and sorted, diffable CSV text.
 
 ```
@@ -25,10 +25,15 @@ garden data check                                  # exit 4 if it finds errors
 garden data dump                                   # writes data/**/*.csv and data/manifest.json
 ```
 
+`garden sheet template garden_plan_2027.ods` makes the workbook template (committed as `data/templates/workbook.ods`),
+`garden sheet build` generates the workbook from the database, and `garden sheet pull` reads your edits back
+(see Usage.md 5.7; build needs LibreOffice and python3-uno).
+
 `garden data load` rebuilds `data/local/garden.sqlite` from the text (`--merge` upserts into the existing one),
 `dump --check` exits 4 if the text is stale, `migrate` upgrades an older database, `schema` prints the tables and
 `sql "SELECT ..."` runs a read-only query. `data/local/` (your plan, the database, backups) is gitignored.
-Tests: `python3 -m unittest discover -s tests`.
+Tests: `python3 -m unittest discover -s tests` (the sheet tests need LibreOffice; about 2 minutes).
+Report-level check: `sh tests/acceptance_report.sh [WORKBOOK.ods]`.
 
 ## Notes
 - The workbook is a binary `.ods`: git cannot show readable diffs of it, and the Local data tab holds hand-entered research, so keep backups.

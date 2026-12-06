@@ -168,6 +168,21 @@ def run(con, today=None):
     for (r,) in q("SELECT COUNT(*) FROM (SELECT sheet,key,\"column\",COUNT(*) c FROM local_data GROUP BY 1,2,3 HAVING c>1)"):
         if r:
             warns.append("local_data: %d duplicated (sheet, key, column) entries" % r)
+    for t, sname in (("varieties", "Varieties"), ("market_prices", "Market Prices")):
+        cols = schema.TABLES[t][1]
+        rows = {r[0]: dict(zip(cols, r)) for r in q("SELECT %s FROM %s" % (", ".join('"%s"' % c for c in cols), t))}
+        for k, c, v, ty in q('SELECT key, "column", value, type FROM local_data WHERE sheet = ? ORDER BY ord', sname):
+            if k not in rows:
+                warns.append("local_data %s/%s/%s: no such row (local_data.py reports it NOT FOUND)" % (sname, k, c))
+            elif c not in cols:
+                warns.append("local_data %s/%s/%s: no such input column" % (sname, k, c))
+            else:
+                cur = rows[k][c]
+                same = (ty == "num" and isinstance(cur, (int, float)) and v is not None and float(v) == float(cur)) or \
+                       (ty != "num" and (v or None) == (None if cur is None else str(cur)))
+                if not same:
+                    warns.append("local_data %s/%s/%s: value %r disagrees with the current value %r (a legacy build "
+                                 "would write the Local data value back)" % (sname, k, c, v, cur))
     for s, k, c, rec in q("SELECT sheet, key, \"column\", recorded FROM local_data WHERE recorded IS NOT NULL ORDER BY 1,2,3"):
         dd = _date(rec)
         if dd is None or dd > today:

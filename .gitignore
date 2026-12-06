@@ -240,3 +240,5 @@ data/local/
 
 # Claude Code personal prefs
 CLAUDE.local.md
+*.building.ods
+*.new.ods

@@ -4,7 +4,7 @@ from . import __version__, schema, textio, db, imp_ods, check
 from .db import GardenError
 
 OK, ERROR, USAGE, NOTHING, PROBLEMS = 0, 1, 2, 3, 4
-PLANNED = ["init", "config", "seed", "crops", "plant", "sheet", "report", "images", "save", "doctor"]
+PLANNED = ["init", "config", "seed", "crops", "plant", "report", "images", "save", "doctor"]
 
 
 class Out:
@@ -93,6 +93,9 @@ def _read_text(root, out):
                                             for row in rows])
         if dup:
             raise GardenError("%s: duplicate key(s): %s" % (textio.table_path(name, root), "; ".join(dup[:10])))
+        if "ord" in known and "ord" not in header:     # text from before the table had "ord": keep file order
+            header = ["ord"] + header
+            rows = [[10 * (i + 1)] + r for i, r in enumerate(rows)]
         data[name] = (header, rows)
     if not found:
         raise GardenError("No text dump found under %s (expected e.g. %s)." % (root, schema.TABLES["varieties"][0]))
@@ -297,6 +300,141 @@ def cmd_sql(a, out):
     return OK
 
 
+# ---------------------------------------------------------------- sheet
+def _sheet_paths(a, root, con=None):
+    from . import sheet
+    out = os.path.abspath(a.output or getattr(a, "file", None) or sheet.default_out(root, con or db.connect(root, readonly=True)))
+    return out
+
+
+def _print_changes(changes, out):
+    from . import textio as T
+    n = 0
+    for kind, t, key, c, old, new in changes:
+        if kind == "change":
+            n += 1
+            k = "|".join(T.fmt(x) for x in key) if isinstance(key, tuple) else T.fmt(key)
+            out.info("  %-13s %s  %s: %r -> %r" % (t, k, c, old, new))
+    for kind, t, key, c, old, new in changes:
+        if kind == "info":
+            out.info("  NOTE %-8s %s%s" % (t, (T.fmt(key) + ": ") if key is not None else "", new))
+    return n
+
+
+def cmd_sheet_template(a, out):
+    from . import sheet
+    from .uno_session import Office
+    root = db.data_dir(a.data_dir)
+    dst = os.path.abspath(a.output or sheet.default_template(root))
+    if not os.path.exists(a.file):
+        raise GardenError("No such file: %s" % a.file)
+    if a.dry_run:
+        out.info("Would write template %s from %s." % (dst, a.file))
+        return OK
+    if os.path.exists(dst) and not _confirm(a, out, "Replace template %s" % dst):
+        return ERROR
+    report = []
+    with Office() as lo:
+        sheet.make_template(lo, a.file, dst + ".new.ods", report)
+    os.replace(dst + ".new.ods", dst)
+    for line in report:
+        out.info("  " + line)
+    out.info("Wrote template %s (%d KB)." % (dst, os.path.getsize(dst) // 1024))
+    return OK
+
+
+def cmd_sheet_build(a, out):
+    from . import sheet
+    from .uno_session import Office
+    root = db.data_dir(a.data_dir)
+    con = db.connect(root, readonly=True)
+    tpl = os.path.abspath(a.template or sheet.default_template(root))
+    if not os.path.exists(tpl):
+        raise GardenError("No template at %s. Make one: `garden sheet template WORKBOOK.ods`." % tpl)
+    dst = _sheet_paths(a, root, con)
+    if os.path.exists(dst):
+        props = sheet.user_props(dst)
+        if sheet.PROP_BUILD in props:
+            changes = [c for c in sheet.diff_sheet(con, dst) if c[0] == "change"]
+            if changes and not a.force:
+                out.info("%s has %d edit(s) that are not in the database:" % (dst, len(changes)))
+                _print_changes(changes, out)
+                out.err("Run `garden sheet pull` first, or build with --force to discard them.")
+                return ERROR
+        elif not a.force:
+            out.err("%s exists and was not made by `garden sheet build`; use -o for another file or --force." % dst)
+            return ERROR
+    if a.dry_run:
+        out.info("Would build %s from %s and %s." % (dst, db.db_path(root), tpl))
+        return OK
+    if os.path.exists(dst):
+        out.detail("backup: %s" % db.backup(dst, root, "before-build"))
+    report = []
+    with Office() as lo:
+        stamp = sheet.build(lo, con, tpl, dst, report)
+    for line in report:
+        out.info("  " + line)
+    out.info("Built %s (stamp %s)." % (dst, stamp))
+    return OK
+
+
+def cmd_sheet_pull(a, out, status_only=False):
+    from . import sheet
+    root = db.data_dir(a.data_dir)
+    con = db.connect(root, readonly=status_only or a.dry_run)
+    src = _sheet_paths(a, root, con)
+    if not os.path.exists(src):
+        raise GardenError("No workbook at %s. Run `garden sheet build`." % src)
+    stamp = sheet.user_props(src).get(sheet.PROP_BUILD)
+    if stamp is None:
+        raise GardenError("%s was not made by `garden sheet build` (no build stamp); import it with "
+                          "`garden data import-ods` instead." % src)
+    now = sheet.db_hash(con)
+    synced = dict(con.execute("SELECT key, value FROM meta").fetchall()).get("sheet_synced:" + stamp)
+    db_moved = now not in (stamp, synced)
+    changes = sheet.diff_sheet(con, src)
+    n = _print_changes(changes, out)
+    if db_moved:
+        out.info("The database changed after %s was built." % os.path.basename(src))
+    if status_only:
+        out.info("%d edit(s) in %s not yet pulled." % (n, src))
+        return OK if n else NOTHING
+    if not n:
+        out.info("Nothing to pull.")
+        return NOTHING
+    if db_moved and not a.force:
+        out.err("Refusing to pull: rebuild the sheet (`garden sheet build`) and redo the edits, or pull with --force "
+                "(sheet values win for the cells listed above).")
+        return ERROR
+    if a.dry_run:
+        out.info("Dry run: %d change(s) would be pulled." % n)
+        return OK
+    out.info("backup: %s" % db.backup(db.db_path(root), root, "before-pull"))
+    with con:
+        sheet.apply_changes(con, changes)
+        con.execute("INSERT OR REPLACE INTO meta VALUES (?, ?)", ("sheet_synced:" + stamp, sheet.db_hash(con)))
+    out.info("Pulled %d change(s). Next: `garden data check`, `garden data dump`." % n)
+    return OK
+
+
+def cmd_sheet_status(a, out):
+    return cmd_sheet_pull(a, out, status_only=True)
+
+
+def cmd_sheet_open(a, out):
+    import shutil, subprocess
+    root = db.data_dir(a.data_dir)
+    src = _sheet_paths(a, root)
+    if not os.path.exists(src):
+        raise GardenError("No workbook at %s. Run `garden sheet build`." % src)
+    exe = shutil.which("soffice") or shutil.which("xdg-open")
+    if not exe:
+        raise GardenError("Neither soffice nor xdg-open found.")
+    subprocess.Popen([exe, src], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
+    out.info("Opening %s (enable macros for pair auto-balance)." % src)
+    return OK
+
+
 # ---------------------------------------------------------------- parser
 def _global_opts(p, top):
     d = None if top else argparse.SUPPRESS
@@ -340,6 +478,29 @@ def build_parser():
     s = ds.add_parser("sql", parents=[common], help="read-only SQL query, CSV output")
     s.add_argument("query", metavar="SQL")
     s.set_defaults(func=cmd_sql)
+
+    sh = tg.add_parser("sheet", parents=[common], help="the workbook you plan in")
+    ss = sh.add_subparsers(dest="sub", metavar="SUBCOMMAND")
+    ss.required = True
+    s = ss.add_parser("template", parents=[common], help="make the workbook template from a garden_plan .ods")
+    s.add_argument("file", metavar="WORKBOOK")
+    s.add_argument("-o", "--output", metavar="FILE", help="default DATA/templates/workbook.ods")
+    s.set_defaults(func=cmd_sheet_template)
+    s = ss.add_parser("build", parents=[common], help="generate the workbook from the database")
+    s.add_argument("-o", "--output", metavar="FILE", help="default DATA/local/out/garden_plan_YEAR.ods")
+    s.add_argument("--template", metavar="FILE", help="default DATA/templates/workbook.ods")
+    s.add_argument("--force", action="store_true", help="overwrite even if the sheet has edits not yet pulled")
+    s.set_defaults(func=cmd_sheet_build)
+    s = ss.add_parser("pull", parents=[common], help="bring your edits in the workbook back into the database")
+    s.add_argument("file", metavar="FILE", nargs="?")
+    s.add_argument("--force", action="store_true", help="pull even if the database changed after the build")
+    s.set_defaults(func=cmd_sheet_pull, output=None)
+    s = ss.add_parser("status", parents=[common], help="edits in the workbook not yet pulled")
+    s.add_argument("file", metavar="FILE", nargs="?")
+    s.set_defaults(func=cmd_sheet_status, output=None)
+    s = ss.add_parser("open", parents=[common], help="open the workbook in LibreOffice")
+    s.add_argument("file", metavar="FILE", nargs="?")
+    s.set_defaults(func=cmd_sheet_open, output=None)
 
     for t in PLANNED:
         x = tg.add_parser(t, parents=[common], help="(planned)", add_help=True)

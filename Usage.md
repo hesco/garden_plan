@@ -185,19 +185,33 @@ It removes rows with 0 growing units **except** rows whose pair partner is enabl
 status (`planned`, `new`, `seeded`, `transplanted`, `in-ground`, `harvesting`, `done`) or a `planted_date_actual`. Removed rows'
 inputs are kept in the planting templates, so nothing is lost and `enable` can restore them.
 
-### 5.7 `garden sheet` — the workbook you plan in *(planned)*
+### 5.7 `garden sheet` — the workbook you plan in *(built)*
 
 ```
-garden sheet build [-o FILE] [--year Y]
+garden sheet template WORKBOOK.ods [-o FILE]   # make DATA/templates/workbook.ods from a garden_plan workbook
+garden sheet build [-o FILE] [--template FILE] [--force]
 garden sheet pull [FILE] [--force] [--dry-run]
-garden sheet open
-garden sheet status                  # what has changed in the file since the last build/pull
+garden sheet status [FILE]                     # edits in the file not yet pulled (exit 3 if none)
+garden sheet open [FILE]
 ```
 
-`build` generates the `.ods` from the database (Varieties, Plantings, Settings, Weekly, Budget and charts; the Seed tabs are
-included but not printed). Newly enabled rows are colour-coded until you edit them. `pull` reads only the editable columns back
-into the database, keyed by planting key. If the database changed after the sheet was built, `pull` refuses unless `--force`.
-Pair auto-balance runs when the file is opened in LibreOffice with macros enabled.
+`build` and `template` need LibreOffice and python3-uno; `pull` and `status` do not.
+
+- **template** copies a workbook and clears every input cell. Formulas, charts, layout, conditional formats and the pair
+  macro stay; photos are dropped (the report build adds them). The committed `data/templates/workbook.ods` holds no data.
+- **build** writes the database into a copy of the template (default output `DATA/local/out/garden_plan_<year>.ods`),
+  gives every row the template's newest formula, adds formula rows when there are more rows than the template has
+  (and stretches `pair_check` over them), marks inherited/derived estimates orange italic from the provenance table,
+  recalculates, and stamps the file with a hash of the database. It refuses to overwrite a built file that has edits
+  not yet pulled (`--force` discards them).
+- **pull** reads back, by key: Plantings `bags_to_plant`, `status`, `planted_date_actual`, notes and the three overrides;
+  every Varieties and Market Prices input (recorded with provenance `user`); Settings values; the Weekly/Budget start
+  dates. Rows added or removed in the sheet, Seed vendors/costs and Local data are reported, not pulled. If the database
+  changed after the build, `pull` refuses unless `--force`.
+- After `build`, use `pull` rather than `scripts/local_data.py capture`: the generated sheet has no Local baseline, so
+  the legacy capture step records nothing on its first run. The legacy `build_report.py` works on a generated sheet.
+
+Pair auto-balance runs when the file is opened in LibreOffice with macros enabled (not on hidden/headless loads).
 
 ### 5.8 `garden report` and `garden images` *(planned)*
 

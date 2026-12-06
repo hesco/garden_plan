@@ -102,7 +102,7 @@ garden config zone                # recompute zone/frost defaults from the posta
 
 Changing zone or frost dates reports which plantings move (`--dry-run` by default).
 
-### 5.3 `garden data` — the database and its text form *(planned)*
+### 5.3 `garden data` — the database and its text form *(built)*
 
 ```
 garden data dump [--check]          # write sorted CSV/JSON text; --check fails if the dump is stale
@@ -116,6 +116,20 @@ garden data sql "SELECT ..."        # read-only query, for people who speak SQL
 ```
 
 Dumps are deterministic (sorted by key, stable column order) so git diffs show real changes only.
+`dump -> load -> dump` is byte-identical. Text files:
+
+| Table | File | Key |
+|---|---|---|
+| varieties, market_prices | `data/crops/varieties.csv`, `market_prices.csv` | variety (`ord` keeps sheet order) |
+| provenance | `data/crops/provenance.csv` | table, key, column: `researched` / `estimated` / `user` per crop value |
+| seed_vendors, seed_costs | `data/seeds/vendors.csv`, `costs.csv` | vendor; costs by whole row |
+| planting_templates | `data/templates/planting_templates.csv` | planting key |
+| plantings, settings, local_data | `data/local/plan/*.csv` | planting key; Settings line number; whole row |
+| sheet_inputs | `data/local/plan/sheet_inputs.csv` | sheet, cell (hand-entered week-start dates on Weekly and Budget) |
+
+`load` refuses to replace a database that holds changes not yet dumped unless you pass `--yes` (a backup is made first).
+Import marks a variety value `researched` only when Local data records a vendor page as its source; values inherited from
+a generic row, derived, or with no recorded source are `estimated`.
 
 ### 5.4 `garden seed` — seeds, crowns, cuttings and their prices (replaces: `seed_ingest.py`) *(planned)*
 

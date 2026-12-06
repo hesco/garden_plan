@@ -28,6 +28,13 @@ Plan:
 Stats at inspection: 239 rows, 57 crops, 195 planting ids (44 pairs, 151 singles), 70 rows enabled, 7 half-enabled pairs, no status values set.
 Row types: direct sow, transplant, start indoors, plant tubers/cloves, plant cuttings, plant crowns, plant slips. Anchors: NOW26, LSF27, FFF27, LSF28.
 
+## Update 2026-12-06 (early afternoon): version from git tags
+The user tags releases (0.10.0, 0.11.0, 0.12.0, no "v"). `garden --version` prints `git describe --tags --dirty`;
+garden.__version__ (read by pyproject.toml) is the PEP 440 form (0.12.0.post3+gb701399). Do not bump versions by hand.
+schema.SCHEMA_VERSION is separate: the integer that `garden data migrate` steps through.
+data/crops, data/seeds, data/templates and data/manifest.json are meant to be committed (shared reference data);
+generate them from the user's working workbook (import-ods, dump, sheet template), not from the repo's older copy.
+
 ## Update 2026-12-06 (late morning): issue #4 `garden plant` done (branch `issue-4-plant`, stacked on `issue-10-sheet`)
 Built: `garden/plant.py`; `garden plant enable|disable|cleanup|list|templates|status`; sheet build now (a) puts the
 `GP_Draft` rule (light amber, AND($BO5="new";N($B5)=0)) first in each of the 4 Plantings conditional formats and

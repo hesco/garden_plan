@@ -654,7 +654,8 @@ def build_parser():
     common = argparse.ArgumentParser(add_help=False)
     _global_opts(common, top=False)
     p = argparse.ArgumentParser(prog="garden", description="Plan a grow-bag or in-ground garden. See Usage.md.")
-    p.add_argument("--version", action="version", version="garden " + __version__)
+    from .version import describe
+    p.add_argument("--version", action="version", version="garden " + describe())
     _global_opts(p, top=True)
     tg = p.add_subparsers(dest="target", metavar="TARGET")
     tg.required = True

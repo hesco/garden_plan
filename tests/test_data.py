@@ -318,6 +318,15 @@ class DataTest(unittest.TestCase):
         con = db.connect(self.dd, readonly=True)
         self.assertEqual(db.counts(con)["plantings"], 239)
 
+    def test_version_from_git(self):
+        from garden.version import pep440, describe
+        self.assertEqual(pep440("0.12.0"), "0.12.0")
+        self.assertEqual(pep440("0.12.0-3-gb701399"), "0.12.0.post3+gb701399")
+        self.assertEqual(pep440("v1.2-10-gabcdef0-dirty"), "1.2.post10+gabcdef0.dirty")
+        self.assertEqual(pep440("b701399"), "0+gb701399")
+        code, out, _ = run("--version")
+        self.assertEqual((code, out.strip()), (0, "garden " + describe()))
+
     def test_schema_and_usage(self):
         code, out, _ = run("data", "schema")
         self.assertEqual(code, 0)

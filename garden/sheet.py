@@ -324,6 +324,29 @@ def Office_pv(name, value):
     return p
 
 
+STATUS_HELP = ("new/planned/seeded/transplanted/direct-sown/harvesting/done (seeded = sown indoors; direct-sown = "
+               "sown in the bag or bed; new = added by garden plant enable). Pick from the list; garden sheet pull reads it.")
+
+
+def _status_list(doc, sh, lay, end):
+    """Dropdown of the status values on the Plantings status column, and its line on the Columns tab."""
+    import uno
+    j = lay["inputs"]["status"]
+    rng = sh.getCellRangeByPosition(j, lay["first"], j, end)
+    v = rng.getPropertyValue("Validation")
+    v.setPropertyValue("Type", uno.Enum("com.sun.star.sheet.ValidationType", "LIST"))
+    v.setPropertyValue("ShowErrorMessage", False)
+    v.setFormula1(";".join('"%s"' % s for s in schema.STATUS_ORDER))
+    rng.setPropertyValue("Validation", v)
+    S = doc.getSheets()
+    if S.hasByName("Columns"):
+        cs = S.getByName("Columns")
+        for r in range(400):
+            if cs.getCellByPosition(0, r).getString() == "status" and "tracker" in cs.getCellByPosition(2, r).getString():
+                cs.getCellByPosition(2, r).setString(STATUS_HELP)
+                break
+
+
 # ------------------------------------------------------------------ build
 def _table_rows(con, t):
     cols = textio.table_cols(t)
@@ -421,6 +444,7 @@ def build(office, con, template, out, report):
                 plim = range_limits_doc(doc, lay["sheet"], limits)
                 _pair_check(sh, lay, end, (plim - 1) if plim else end)
                 _draft_highlight(doc, sh, lay, end, (plim - 1) if plim else end)
+                _status_list(doc, sh, lay, end)
         # settings, by line; formula cells stay
         st = S.getByName("Settings")
         for line, a, b, c, fc in con.execute("SELECT line, a, b, c, formula_cols FROM settings ORDER BY line"):
@@ -481,6 +505,8 @@ def diff_sheet(con, path):
             continue
         for c in PULL_PLANTING_COLS:
             a, b = db[key].get(c), _norm("plantings", c, d.get(c))
+            if c == "status" and isinstance(b, str) and b.strip().lower() in schema.LEGACY_STATUS:
+                b = schema.status_from_legacy(b.strip().lower(), key[2])
             if a != b:
                 out.append(("change", "plantings", key, c, a, b))
     for key in db:

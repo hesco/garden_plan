@@ -171,7 +171,7 @@ garden plant disable VARIETY [--yes]
 garden plant cleanup [--yes]          # remove un-enabled rows (dry run by default; see 5.6.1)
 garden plant list [--enabled|--draft|--status S]
 garden plant templates [CROP]
-garden plant status PLANTING --set planned|seeded|transplanted|in-ground|harvesting|done [--date YYYY-MM-DD]
+garden plant status PLANTING --set planned|seeded|transplanted|direct-sown|harvesting|done [--date YYYY-MM-DD]
 ```
 
 Also `garden plant list --variety V` and `garden plant status ID --row-type "start indoors" --number N` to pick one row of a pair.
@@ -199,7 +199,7 @@ it shows while `status` is `new` and `bags_to_plant` is 0, and goes away when yo
 #### 5.6.1 What `cleanup` keeps
 It removes rows with 0 growing units **except** rows whose pair partner is enabled, rows you have changed (any input differs
 from its planting template, or it has no template), rows with any
-status (`planned`, `new`, `seeded`, `transplanted`, `in-ground`, `harvesting`, `done`) or a `planted_date_actual`. Removed rows'
+status (`planned`, `new`, `seeded`, `transplanted`, `direct-sown`, `harvesting`, `done`) or a `planted_date_actual`. Removed rows'
 inputs are kept in the planting templates, so nothing is lost and `enable` can restore them.
 
 ### 5.7 `garden sheet` — the workbook you plan in *(built)*
@@ -328,7 +328,7 @@ garden report build -o out/
 ### 6.7 During the season
 ```
 garden plant status "arugula|LSF27|-14|direct" --set seeded --date 2027-03-14
-garden plant status "tomato|LSF27|-42|transplant" --set in-ground
+garden plant status "tomato|LSF27|-42|transplant" --set transplanted --row-type transplant
 garden seed add https://example.com/new-seed-page      # new purchases
 garden sheet build && garden sheet pull                # round trip after edits
 garden save -m "mid-March updates"
@@ -366,7 +366,15 @@ Save the page, run `garden seed fetch --html page.html --name ...`, and open an 
 Thin wrappers keep the old script names working for a release or two.
 
 ## 8. Open questions
-- Growing units: `bags_to_plant` becomes `units` with a unit type (bag, bed, row) and a capacity in plants.
+- Status values: `seeded` = sown indoors (start-indoors row), `transplanted` and `direct-sown` = in the bag or bed.
+  The old `in ground` is read as one of those three by row type (import, pull) and refused by `plant status --set`.
+- Growing units: `bags_to_plant` becomes `units` with a unit type (bag, bed, row). A bag holds a number of plants that
+  depends on the crop and the bag size (today's `plants_per_bag`). Beds and rows have dimensions (bed: length x width;
+  row: length, with a row spacing), not a plant capacity: how many plants fit comes from each crop's spacing
+  (`spacing_in`, `thin_to_in`), so a 4 x 8 ft bed holds far fewer cabbages than tatsoi.
 - How in-ground beds, cold frames and season extension modify the dates (backlog).
 - Which crop values are zone-dependent and how zone profiles override them (backlog).
-- Whether the spreadsheet generator stays on LibreOffice/UNO or moves to `odfpy` (UNO would then be optional).
+- Spreadsheet generator: decided to offer both. Either way the result is the same .ods workbook you plan in and
+  `garden sheet pull` reads back; odfpy writes the file without running LibreOffice. LibreOffice/UNO stays (it
+  recalculates while building, so the file opens with current numbers, and it runs the report build); odfpy is the
+  option for machines without LibreOffice (the file recalculates when opened). The PDF report still needs LibreOffice.

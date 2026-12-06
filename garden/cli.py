@@ -611,8 +611,10 @@ def cmd_plant_status(a, out):
     import datetime as dt
     root = db.data_dir(a.data_dir)
     con = db.connect(root, readonly=a.dry_run)
+    if a.set in schema.LEGACY_STATUS:
+        raise GardenError("'%s' is no longer used: use direct-sown (sown in the bag) or transplanted" % a.set)
     if a.set not in schema.VALID_STATUS and a.set != "none":
-        raise GardenError("status must be one of: %s, none" % ", ".join(sorted(schema.VALID_STATUS)))
+        raise GardenError("status must be one of: %s, none" % ", ".join(schema.STATUS_ORDER))
     if a.date:
         try:
             dt.date.fromisoformat(a.date)
@@ -732,7 +734,7 @@ def build_parser():
     s = ps.add_parser("templates", parents=[common], help="planting templates, per crop")
     s.add_argument("crop", metavar="CROP", nargs="?")
     s.set_defaults(func=cmd_plant_templates)
-    s = ps.add_parser("status", parents=[common], help="record progress: planned, seeded, transplanted, ...")
+    s = ps.add_parser("status", parents=[common], help="record progress: planned, seeded, transplanted, direct-sown, harvesting, done")
     s.add_argument("planting", metavar="PLANTING_ID")
     s.add_argument("--set", required=True, metavar="STATUS")
     s.add_argument("--date", metavar="YYYY-MM-DD", help="planted_date_actual")
@@ -754,6 +756,13 @@ def main(argv=None):
     except SystemExit as e:
         return e.code if isinstance(e.code, int) else USAGE
     out = Out(a)
+    try:
+        return _run(a, out)
+    finally:
+        db.close_all()
+
+
+def _run(a, out):
     try:
         return a.func(a, out)
     except GardenError as e:

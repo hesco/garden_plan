@@ -23,7 +23,8 @@ except ImportError:
 # (28.349523 g/oz; row 35 had a typed value where the latest_for_vendor formula belongs), and import reconciles 5
 # stale Local data rows with their cells the way the legacy capture would
 EXPECTED = {"Seed costs": {"J12", "J13", "J14", "J15", "J16", "M35", "N35"},
-            "Local data": {"D29", "D34", "D40", "D43", "D74"}}
+            "Local data": {"D29", "D34", "D40", "D43", "D74"},
+            "Columns": {"C81"}}        # status values: new ... direct-sown (2026-12-06)
 
 
 def uno_edit(path, edits):

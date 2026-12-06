@@ -63,7 +63,17 @@ TEXT_COLS = {"sku", "packet_label", "notes", "planting_id", "species_variety", "
     "sun_hours_needed", "shipping_or_location", "price_notes", "wholesale_source", "retail_source",
     "farmers_market_source", "value", "table_name", "provenance", "cell", "label", "date_confidence"}
 
-VALID_STATUS = {"new", "planned", "seeded", "transplanted", "in ground", "in-ground", "harvesting", "done"}
+# Plantings status. seeded = sown indoors (start-indoors row); transplanted / direct-sown = in the bag or bed.
+STATUS_ORDER = ["new", "planned", "seeded", "transplanted", "direct-sown", "harvesting", "done"]
+VALID_STATUS = set(STATUS_ORDER)
+LEGACY_STATUS = {"in ground", "in-ground"}      # before 2026-12: one value for transplanted and direct-sown rows
+
+
+def status_from_legacy(status, row_type):
+    """'in ground' -> what it means for this row: seeded / transplanted / direct-sown."""
+    if status not in LEGACY_STATUS:
+        return status
+    return {"start indoors": "seeded", "transplant": "transplanted"}.get(row_type, "direct-sown")
 # Settings column a holds labels AND numbers (bag sizes, month numbers): not a text column.
 VALID_PROVENANCE = {"researched", "estimated", "user"}
 PAIR_TYPES = ("start indoors", "transplant")

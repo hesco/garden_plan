@@ -208,7 +208,7 @@ def setup():
         stc,dc=cn(NC),cn(NC+1)
         pl.getCellRangeByPosition(NC+1,h,NC+1,last-1).NumberFormat=DATEF
         v=pl.getCellRangeByPosition(NC,h,NC,last-1).Validation; v.Type=uno.Enum("com.sun.star.sheet.ValidationType","LIST"); v.ShowErrorMessage=False
-        v.setFormula1('"planned";"in ground";"harvesting";"done"'); pl.getCellRangeByPosition(NC,h,NC,last-1).Validation=v
+        v.setFormula1('"new";"planned";"seeded";"transplanted";"direct-sown";"harvesting";"done"'); pl.getCellRangeByPosition(NC,h,NC,last-1).Validation=v
         for nm in ("start_indoors_date","transplant_date","direct_sow_date"):
             L=H[nm][0]
             for r in range(h+1,last+1):
@@ -217,7 +217,7 @@ def setup():
                 o=f[1:]; c.Formula=f'=IF(${dc}{r}<>"";IF(({o})<>"";${dc}{r};"");{o})'
         # documentation
         co=S.getByName("Columns"); rm=S.getByName("Read me"); cend=last_row_with(co,0,5)
-        for i,vals in enumerate([("status","input","Optional tracker: planned / in ground / harvesting / done. Rows marked in ground are recorded on the Local data tab and kept across rebuilds.","text","Far right of Plantings (green)."),
+        for i,vals in enumerate([("status","input","Optional tracker: new / planned / seeded (sown indoors) / transplanted / direct-sown (sown in the bag) / harvesting / done. Rows with a status are recorded on the Local data tab and kept across rebuilds.","text","Far right of Plantings (green)."),
                                  ("planted_date_actual","input","Date you actually planted this row. It replaces the calculated start-indoors / transplant / direct-sow date for that row, so the emergence, harvest and charts follow reality.","date","Far right of Plantings (green).")]):
             co.copyRange(co.getCellByPosition(0,cend+i).CellAddress,co.getCellRangeByPosition(0,cend-1,4,cend-1).RangeAddress)
             for j,x in enumerate(vals): co.getCellByPosition(j,cend+i).String=x

@@ -28,6 +28,16 @@ Plan:
 Stats at inspection: 239 rows, 57 crops, 195 planting ids (44 pairs, 151 singles), 70 rows enabled, 7 half-enabled pairs, no status values set.
 Row types: direct sow, transplant, start indoors, plant tubers/cloves, plant cuttings, plant crowns, plant slips. Anchors: NOW26, LSF27, FFF27, LSF28.
 
+## Update 2026-12-06 (afternoon): status direct-sown; units; odfpy decision
+Status values: new, planned, seeded (sown indoors), transplanted, direct-sown, harvesting, done. The old "in ground" is
+mapped by row type (start indoors -> seeded, transplant -> transplanted, else direct-sown) on import and pull, warned
+by check, refused by `plant status --set`. sheet build sets the Plantings status dropdown and the Columns tab line;
+scripts/local_data.py (dropdown + Columns text for new workbooks) and scripts/build_appendix.py (Appendix D label shows
+the status) follow. Report change on the repo workbook: Appendix C (Column guide) status line only.
+User decisions recorded in Usage.md section 8: beds/rows have dimensions, plant counts come from crop spacing; the
+sheet generator will be offered both ways (LibreOffice/UNO and odfpy), the workbook stays the planning surface.
+Tests: garden commands close their SQLite connections (no ResourceWarning).
+
 ## Update 2026-12-06 (early afternoon): version from git tags
 The user tags releases (0.10.0, 0.11.0, 0.12.0, no "v"). `garden --version` prints `git describe --tags --dirty`;
 garden.__version__ (read by pyproject.toml) is the PEP 440 form (0.12.0.post3+gb701399). Do not bump versions by hand.

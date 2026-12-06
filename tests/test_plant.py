@@ -123,6 +123,24 @@ class PlantTest(unittest.TestCase):
                                 "'start indoors'", pid), [("seeded", "2026-12-02")])
         self.assertEqual(self.q("SELECT status FROM plantings WHERE planting_id = ? AND row_type = 'transplant'", pid), [(None,)])
         self.assertEqual(self.g("plant", "status", pid, "--set", "sprouted")[0], cli.ERROR)
+        code, _, err = self.g("plant", "status", pid, "--set", "in ground")
+        self.assertEqual(code, cli.ERROR)
+        self.assertIn("direct-sown", err)
+        self.assertEqual(self.g("plant", "status", pid, "--set", "transplanted", "--row-type", "transplant")[0], 0)
+
+    def test_legacy_in_ground_status(self):
+        from garden import schema
+        self.assertEqual(schema.status_from_legacy("in ground", "direct sow"), "direct-sown")
+        self.assertEqual(schema.status_from_legacy("in ground", "transplant"), "transplanted")
+        self.assertEqual(schema.status_from_legacy("in ground", "start indoors"), "seeded")
+        self.assertEqual(schema.status_from_legacy("planned", "transplant"), "planned")
+        con = sqlite3.connect(db.db_path(self.dd))
+        con.execute("UPDATE plantings SET status = 'in ground' WHERE ord = 10")
+        con.commit()
+        con.close()
+        code, out, _ = self.g("data", "check")
+        self.assertEqual(code, 0)
+        self.assertIn("is the old value", out)
         self.assertEqual(self.g("plant", "status", "nope|X|0|direct", "--set", "done")[0], cli.ERROR)
 
 

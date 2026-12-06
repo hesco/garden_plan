@@ -232,6 +232,20 @@ class DataTest(unittest.TestCase):
             self.assertEqual(textio.coerce(col, textio.fmt(v)), v, (col, v))
             self.assertEqual(type(textio.coerce(col, textio.fmt(v))), type(v), (col, v))
 
+    def test_fresh_clone_loads_shared_data_quietly(self):
+        """A clone has data/ but not data/local/: load works, no manifest warnings, plan tables empty."""
+        self.imported()
+        self.g("data", "dump")
+        with open(os.path.join(self.dd, "manifest.json"), encoding="utf-8") as f:
+            self.assertNotIn("plantings", f.read())
+        shutil.rmtree(os.path.join(self.dd, "local"))
+        code, out, err = self.g("data", "load")
+        self.assertEqual(code, 0, out + err)
+        self.assertNotIn("WARNING", err)
+        con = db.connect(self.dd, readonly=True)
+        c = db.counts(con)
+        self.assertEqual((c["varieties"], c["plantings"]), (80, 0))
+
     # ------------------------------------------------------------ check
     def test_check_reports_seven_pairs_out_of_sync(self):
         self.imported()

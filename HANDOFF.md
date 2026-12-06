@@ -28,6 +28,61 @@ Plan:
 Stats at inspection: 239 rows, 57 crops, 195 planting ids (44 pairs, 151 singles), 70 rows enabled, 7 half-enabled pairs, no status values set.
 Row types: direct sow, transplant, start indoors, plant tubers/cloves, plant cuttings, plant crowns, plant slips. Anchors: NOW26, LSF27, FFF27, LSF28.
 
+## Update 2026-12-06 (afternoon): status direct-sown; units; odfpy decision
+Status values: new, planned, seeded (sown indoors), transplanted, direct-sown, harvesting, done. The old "in ground" is
+mapped by row type (start indoors -> seeded, transplant -> transplanted, else direct-sown) on import and pull, warned
+by check, refused by `plant status --set`. sheet build sets the Plantings status dropdown and the Columns tab line;
+scripts/local_data.py (dropdown + Columns text for new workbooks) and scripts/build_appendix.py (Appendix D label shows
+the status) follow. Report change on the repo workbook: Appendix C (Column guide) status line only.
+User decisions recorded in Usage.md section 8: beds/rows have dimensions, plant counts come from crop spacing; the
+sheet generator will be offered both ways (LibreOffice/UNO and odfpy), the workbook stays the planning surface.
+Tests: garden commands close their SQLite connections (no ResourceWarning).
+
+## Update 2026-12-06 (early afternoon): version from git tags
+The user tags releases (0.10.0, 0.11.0, 0.12.0, no "v"). `garden --version` prints `git describe --tags --dirty`;
+garden.__version__ (read by pyproject.toml) is the PEP 440 form (0.12.0.post3+gb701399). Do not bump versions by hand.
+schema.SCHEMA_VERSION is separate: the integer that `garden data migrate` steps through.
+data/crops, data/seeds, data/templates and data/manifest.json are meant to be committed (shared reference data);
+generate them from the user's working workbook (import-ods, dump, sheet template), not from the repo's older copy.
+
+## Update 2026-12-06 (late morning): issue #4 `garden plant` done (branch `issue-4-plant`, stacked on `issue-10-sheet`)
+Built: `garden/plant.py`; `garden plant enable|disable|cleanup|list|templates|status`; sheet build now (a) puts the
+`GP_Draft` rule (light amber, AND($BO5="new";N($B5)=0)) first in each of the 4 Plantings conditional formats and
+stretches formats that stopped at row 243 to 427, (b) writes pair_check over $5:$427 on every build, (c) drops template
+rows the database no longer has (not on Market Prices, whose rows 5-9 hold the stats block).
+LibreOffice API notes: XConditionalFormat.createEntry ignores its position (appends): build shifts the rules down.
+Per-range XSheetConditionalEntries splits sheet-level formats into overlapping pieces: do not use it.
+Verified: tests/test_plant.py (6), tests/test_sheet.py test_enable_cleanup_build; on the repo workbook cleanup removes 162
+rows and keeps 86 (70 enabled, 7 pair partners, 9 drafts), and Weekly/Budget are identical before and after; the legacy
+report builds from the cleaned workbook (54 pages; Budget pages identical apart from "Page N of 54").
+acceptance_report.sh unchanged after #4 (text identical but the timestamp).
+Not done: the workbook's own Read me / Columns tabs still describe status as planned/in ground/harvesting/done and do
+not mention `new`/GP_Draft (they live in the template; change them in your workbook and regenerate the template).
+Open: whether `pull` should turn status `new` into `planned` when you set bags on a draft row (now it stays `new`).
+
+## Update 2026-12-06 (afternoon): issue #10 `garden sheet` done (branch `issue-10-sheet`); completes #3's acceptance test
+Built: `garden/sheet.py`, `garden/uno_session.py` (private headless soffice, like build_report.py); `garden sheet
+template|build|pull|status|open`; committed template `data/templates/workbook.ods` (300 KB, no data, made from the repo
+workbook: regenerate from your working copy with `garden sheet template FILE.ods`).
+Schema v2: `ord` on seed_costs and local_data keeps the workbook's row order (migration from v1 tested).
+Import changes: Settings column a is no longer text (bag sizes and month numbers are numbers the Budget looks up);
+Local data rows that disagree with their cell are reconciled the way legacy capture+apply would (5 date_confidence rows
+in the repo workbook: the cell, which carries "(unverified)", wins); `check` warns about such rows and NOT FOUND keys.
+Acceptance (tests/test_sheet.py, tests/acceptance_report.sh), repo workbook:
+- build vs the source as LibreOffice recalculates it: Weekly, Budget, Plantings, Varieties, Market Prices, Settings,
+  Read me, Columns identical cell for cell. The source's stored values were stale on Plantings row 22 (6 cells).
+- Intended differences: Seed costs J12:J16 (all rows now use 28.349523 g/oz), N35 (a typed value where the
+  latest_for_vendor formula belongs; now "latest", correct), Local data D29/D34/D40/D43/D74 (reconciled, above).
+- Legacy build_report.py on source and on built: 58 pages, text identical except the cover timestamp; pixels identical
+  except the timestamp and page 56, where 3 rows are 0.2 mm taller: the source measured rows 236/241/243 at 487 twips,
+  other identical rows at 499; the build re-measures all rows (499).
+- Estimate markers: all 327 orange-italic cells kept; 46 values read from a vendor page lose a leftover orange colour;
+  25 inherited/derived values that had lost their marker get it (rule 8). Open question for the user: the 57 generic
+  "(variety TBD)" rows are estimates too but are not marked (marking them would make most of Varieties orange).
+Sandbox notes: /usr/local/bin/python3 segfaults in UNO; use /usr/bin/python3 for build_report. local_data.py
+segfaults at exit about 1 run in 6 (source and built alike); acceptance_report.sh retries.
+Next: #4 (plant enable/cleanup/templates/draft highlight) on top of `sheet build` (rows beyond the template work).
+
 ## Update 2026-12-06 (latest): issue #3 `garden data` done (branch `issue-3-garden-data`, PR open)
 Built: `garden/cli.py` (argparse; `garden data dump|load|migrate|check|import-ods|schema|sql`; global switches before or
 after the target; exit codes 0-4; other targets print "planned" and exit 1), `pyproject.toml` (entry point `garden`,

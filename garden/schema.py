@@ -4,10 +4,16 @@ Bumping the schema: increase SCHEMA_VERSION, change the column lists below, and 
 database from the previous version to MIGRATIONS[new_version]. `garden data migrate` applies them in order.
 Text dumps carry their schema version in manifest.json; `load` accepts older text as long as it only lacks
 columns (they load as empty)."""
-SCHEMA_VERSION = 1
+SCHEMA_VERSION = 2
 
 # new_version -> list of SQL statements that upgrade a database from new_version - 1
-MIGRATIONS = {}
+MIGRATIONS = {
+    # v2: seed_costs and local_data keep the workbook's row order (observation order) in "ord"
+    2: ['ALTER TABLE seed_costs ADD COLUMN ord NUMERIC',
+        'UPDATE seed_costs SET ord = 10 * (SELECT COUNT(*) FROM seed_costs s2 WHERE s2.rowid <= seed_costs.rowid)',
+        'ALTER TABLE local_data ADD COLUMN ord NUMERIC',
+        'UPDATE local_data SET ord = 10 * (SELECT COUNT(*) FROM local_data l2 WHERE l2.rowid <= local_data.rowid)'],
+}
 
 VARIETY_COLS = ["variety", "annual_perennial", "planting_depth_in", "bag_size_min_gal", "bag_size_preferred_gal",
     "root_depth_in", "spacing_in", "thin_to_in", "plants_per_bag", "days_to_germinate", "days_to_harvest",
@@ -41,23 +47,34 @@ TABLES = {
     "market_prices":      ("crops/market_prices.csv",          PRICE_COLS,       ["variety"], True),
     "provenance":         ("crops/provenance.csv",             PROVENANCE_COLS,  ["table_name", "key", "column"], False),
     "seed_vendors":       ("seeds/vendors.csv",                VENDOR_COLS,      ["vendor"], False),
-    "seed_costs":         ("seeds/costs.csv",                  COST_COLS,        None, False),
+    "seed_costs":         ("seeds/costs.csv",                  COST_COLS,        None, True),
     "planting_templates": ("templates/planting_templates.csv", TEMPLATE_COLS,    PLANTING_KEY, True),
     "plantings":          ("local/plan/plantings.csv",         PLANTING_COLS,    PLANTING_KEY, True),
     "settings":           ("local/plan/settings.csv",          SETTING_COLS,     ["line"], False),
     "sheet_inputs":       ("local/plan/sheet_inputs.csv",      SHEET_INPUT_COLS, ["sheet", "cell"], False),
-    "local_data":         ("local/plan/local_data.csv",        LOCAL_COLS,       None, False),
+    "local_data":         ("local/plan/local_data.csv",        LOCAL_COLS,       None, True),
 }
 MANIFEST = "manifest.json"
 
 # columns whose text must never be turned into numbers
 TEXT_COLS = {"sku", "packet_label", "notes", "planting_id", "species_variety", "variety", "anchor", "start_method",
     "row_type", "status", "source_url", "vendor", "website", "domain", "key", "sheet", "column", "crop", "type",
-    "source", "recorded", "observed_date", "first_recorded", "planted_date_actual", "a", "formula_cols",
+    "source", "recorded", "observed_date", "first_recorded", "planted_date_actual", "formula_cols",
     "sun_hours_needed", "shipping_or_location", "price_notes", "wholesale_source", "retail_source",
     "farmers_market_source", "value", "table_name", "provenance", "cell", "label", "date_confidence"}
 
-VALID_STATUS = {"new", "planned", "seeded", "transplanted", "in ground", "in-ground", "harvesting", "done"}
+# Plantings status. seeded = sown indoors (start-indoors row); transplanted / direct-sown = in the bag or bed.
+STATUS_ORDER = ["new", "planned", "seeded", "transplanted", "direct-sown", "harvesting", "done"]
+VALID_STATUS = set(STATUS_ORDER)
+LEGACY_STATUS = {"in ground", "in-ground"}      # before 2026-12: one value for transplanted and direct-sown rows
+
+
+def status_from_legacy(status, row_type):
+    """'in ground' -> what it means for this row: seeded / transplanted / direct-sown."""
+    if status not in LEGACY_STATUS:
+        return status
+    return {"start indoors": "seeded", "transplant": "transplanted"}.get(row_type, "direct-sown")
+# Settings column a holds labels AND numbers (bag sizes, month numbers): not a text column.
 VALID_PROVENANCE = {"researched", "estimated", "user"}
 PAIR_TYPES = ("start indoors", "transplant")
 

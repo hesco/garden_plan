@@ -1,0 +1,53 @@
+#!/bin/sh
+# Acceptance test for issues #3 and #10 at report level:
+#   import WORKBOOK -> sheet template -> sheet build, then run the legacy report build on the original and on the
+#   generated workbook and compare: every sheet cell, then the text and the pixels of every PDF page.
+# usage: sh tests/acceptance_report.sh [WORKBOOK.ods] [WORKDIR]      (takes a few minutes)
+# Needs LibreOffice, python3-uno and the report dependencies (scripts/README.txt). Use the Python that has UNO:
+#   PYTHON=/usr/bin/python3 sh tests/acceptance_report.sh
+set -eu
+HERE=$(cd "$(dirname "$0")/.." && pwd)
+WB=$(realpath "${1:-$HERE/garden_plan_2027.ods}")
+W=${2:-$(mktemp -d /tmp/garden-accept-XXXXXX)}
+PY=${PYTHON:-python3}
+D="$W/data"
+G() { (cd "$HERE" && "$PY" -m garden --data-dir "$D" "$@"); }
+
+echo "== workdir $W"
+G data import-ods "$WB" -y -q
+G sheet template "$WB" -o "$W/template.ods" -y -q
+G sheet build --template "$W/template.ods" -o "$W/built.ods" --force -q
+
+echo "== sheets: generated vs original as LibreOffice recalculates it"
+(cd "$HERE" && "$PY" - "$WB" "$W/recalc.ods" <<'EOF'
+import sys; sys.path.insert(0, ".")
+from garden.uno_session import Office
+with Office() as lo:
+    d = lo.load(sys.argv[1]); d.calculateAll(); lo.save(d, sys.argv[2]); d.close(True)
+EOF
+)
+"$PY" "$HERE/tests/compare_ods.py" "$W/recalc.ods" "$W/built.ods" -n 3 || true
+"$PY" "$HERE/tests/compare_ods.py" "$W/recalc.ods" "$W/built.ods" --sheets Weekly,Budget
+
+echo "== report: legacy build_report.py on both"
+mkdir -p "$W/r_src" "$W/r_built"
+# the UNO bridge can segfault a script at exit now and then; retry a failed build up to 3 times
+report() { for i in 1 2 3; do "$PY" "$HERE/scripts/build_report.py" "$1" "$2/" > "$2.log" 2>&1 && return 0;
+           echo "   build_report attempt $i failed: $(tail -1 "$2.log")"; done; return 1; }
+report "$WB" "$W/r_src"
+report "$W/built.ods" "$W/r_built"
+"$PY" "$HERE/tests/compare_pdf.py" "$W/r_src/garden_plan_2027_report.pdf" "$W/r_built/garden_plan_2027_report.pdf" || true
+if command -v pdftoppm >/dev/null; then
+  mkdir -p "$W/px/a" "$W/px/b"
+  pdftoppm -r 100 -png "$W/r_src/garden_plan_2027_report.pdf" "$W/px/a/p" 2>/dev/null
+  pdftoppm -r 100 -png "$W/r_built/garden_plan_2027_report.pdf" "$W/px/b/p" 2>/dev/null
+  "$PY" - "$W/px" <<'EOF'
+import os, sys
+from PIL import Image, ImageChops
+p = sys.argv[1]
+d = [(f, ImageChops.difference(Image.open(f"{p}/a/{f}").convert("RGB"), Image.open(f"{p}/b/{f}").convert("RGB")).getbbox())
+     for f in sorted(os.listdir(f"{p}/a"))]
+print("%d pages rendered; pixel differences on: %s" % (len(d), [f for f, b in d if b] or "none"))
+EOF
+fi
+echo "== expected: Weekly/Budget identical; PDF text differs only in the cover's timestamp (see HANDOFF.md)"

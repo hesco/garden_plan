@@ -3,6 +3,9 @@ usage: python3 build_appendix.py IN.ods OUT.pdf FIRST_APPENDIX_PAGE_NUMBER [OUT_
 import sys,os,re,json,html,datetime
 import pandas as pd
 IN,OUT,FIRST=sys.argv[1],os.path.abspath(sys.argv[2]),int(sys.argv[3])
+# status shown in Appendix D for enabled rows ('in ground' is the pre-2026-12 value)
+PLANTED_LABEL={"seeded":"SEEDED","transplanted":"TRANSPLANTED","direct-sown":"DIRECT-SOWN","harvesting":"HARVESTING",
+               "done":"DONE","in ground":"IN GROUND","in-ground":"IN GROUND"}
 IDX=sys.argv[4] if len(sys.argv)>4 else None
 IMG=os.path.abspath(sys.argv[5]) if len(sys.argv)>5 else None
 PH=os.path.abspath(sys.argv[6]) if len(sys.argv)>6 else None
@@ -100,7 +103,7 @@ for k,crop in enumerate(crops):
         if r.row_type=="start indoors": note=(note+" Tray, not a bag; pairs with the transplant row.").strip()
         enabled=r.bags_to_plant>0
         delay=(0 if pd.isna(r.cold_germ_extra_days) else r.cold_germ_extra_days)+(0 if pd.isna(r.winter_growth_delay_days) else r.winter_growth_delay_days)
-        rows.append(f"<tr class='{'on' if enabled else 'off'}'><td class='st'>{('IN GROUND' if str(getattr(r,'status','')).strip().lower()=='in ground' else 'ENABLED') if enabled else 'disabled'}</td><td>{e(STEP.get(r.row_type,r.row_type))}</td><td>{d(r.action_date)}</td><td>{d(r.in_bag_date)}</td><td>{d(r.est_emergence_date)}</td><td>{d(r.first_harvest_date)}</td><td>{d(r.harvest_window_end)}</td><td class='num'>{n(r.bags_to_plant)}</td><td class='num'>{n(r.qty_to_plant)}</td><td class='num'>{n(delay) if delay else ''}</td><td class='num'>{n(r.est_total_yield_lb,'{:.1f}') if r.row_type!='start indoors' else ''}</td><td class='nt'>{e(note)}</td></tr>")
+        rows.append(f"<tr class='{'on' if enabled else 'off'}'><td class='st'>{(PLANTED_LABEL.get(str(getattr(r,'status','')).strip().lower(),'ENABLED')) if enabled else 'disabled'}</td><td>{e(STEP.get(r.row_type,r.row_type))}</td><td>{d(r.action_date)}</td><td>{d(r.in_bag_date)}</td><td>{d(r.est_emergence_date)}</td><td>{d(r.first_harvest_date)}</td><td>{d(r.harvest_window_end)}</td><td class='num'>{n(r.bags_to_plant)}</td><td class='num'>{n(r.qty_to_plant)}</td><td class='num'>{n(delay) if delay else ''}</td><td class='num'>{n(r.est_total_yield_lb,'{:.1f}') if r.row_type!='start indoors' else ''}</td><td class='nt'>{e(note)}</td></tr>")
     yl_on=bagrows.est_total_yield_lb.sum(); yl_all=g[g.row_type!='start indoors'].est_total_yield_lb.sum()
     ndis=len(g[(g.bags_to_plant==0)&(g.row_type!='start indoors')])
     sun=f"{f.sun_hours_needed} h/day; fit on 6 h pad: {f.sun_fit_6hr}"+("; needs pushing into the sun" if f.needs_push_into_sun=="yes" else "")

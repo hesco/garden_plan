@@ -8,7 +8,8 @@ from . import schema
 from .textio import table_cols, normalise, fmt
 
 SHEETS = ["Settings", "Varieties", "Market Prices", "Seed vendors", "Seed costs", "Plantings", "Local data"]
-VIEW_SHEETS = ["Weekly", "Budget"]       # computed views; only their few hand-entered cells are captured
+VIEW_SHEETS = ["Weekly", "Budget"]
+BASELINE = "Local baseline"       # computed views; only their few hand-entered cells are captured
 _DATE_T = re.compile(r"^\d{4}-\d\d-\d\dT00:00:00$")
 _DATEISH = re.compile(r"^\d{4}-\d\d-\d\d")
 
@@ -110,6 +111,54 @@ def _sheet_inputs(sheets, report):
     return out
 
 
+def _local_rep(t, v):
+    """(type, comparable value) like scripts/local_data.py rep()/put()."""
+    if v is None or v == "":
+        return ("empty", "")
+    if t == "num":
+        try:
+            return ("num", float(v))
+        except (TypeError, ValueError):
+            return ("text", str(v))
+    return (t or "text", v if isinstance(v, str) else fmt(v))
+
+
+def _reconcile_local(out, baseline, report):
+    """Make Local data agree with the cells the way the legacy build would (local_data.py capture, then apply):
+    a cell that changed since the last build (differs from the Local baseline) wins and its value is recorded;
+    otherwise the Local data value wins and is written into the cell. Only Varieties and Market Prices rows."""
+    base = {}
+    for r in (baseline or [])[2:]:
+        if len(r) >= 5:
+            base[(r[0][0], r[1][0], r[2][0])] = _local_rep(r[3][0], r[4][0])
+    tables = {"Varieties": {d["variety"]: d for d in out["varieties"]},
+              "Market Prices": {d["variety"]: d for d in out["market_prices"]}}
+    for d in out["local_data"]:
+        rows = tables.get(d.get("sheet"))
+        if rows is None:
+            continue
+        row, col = rows.get(d.get("key")), d.get("column")
+        if row is None or col not in row:
+            continue              # reported by `garden data check`
+        cell = row[col]
+        ctype = "num" if isinstance(cell, (int, float)) and not isinstance(cell, bool) else "text"
+        have = _local_rep(ctype, cell)
+        want = _local_rep(d.get("type"), d.get("value"))
+        if have == want:
+            continue
+        where = "%s / %s / %s" % (d["sheet"], d["key"], col)
+        if base.get((d["sheet"], d["key"], col), ("empty", "")) != have:
+            d["value"], d["type"] = ("" if cell is None else fmt(cell)), ("empty" if cell is None else ctype)
+            if d["type"] == "num":
+                d["value"] = repr(float(cell))
+            report.append("RECONCILED: Local data %s: the cell changed after the last build, so its value is kept "
+                          "and recorded (legacy capture)" % where)
+        else:
+            row[col] = None if want[0] == "empty" else (want[1] if want[0] != "num" else
+                                                         (int(want[1]) if want[1].is_integer() else want[1]))
+            report.append("RECONCILED: Local data %s: Local data value written into the cell (legacy apply)" % where)
+
+
 def _provenance(out):
     """Per-cell provenance of crop values.
 
@@ -159,7 +208,7 @@ def _provenance(out):
 
 def read_workbook(path):
     report = []
-    sheets = read_ods(path, SHEETS + VIEW_SHEETS)
+    sheets = read_ods(path, SHEETS + VIEW_SHEETS + [BASELINE])
     missing = [s for s in SHEETS if s not in sheets]
     if missing:
         raise ValueError("Workbook %s lacks sheet(s): %s" % (path, ", ".join(missing)))
@@ -170,6 +219,13 @@ def read_workbook(path):
     out["seed_costs"] = _table(sheets["Seed costs"], "observed_date", schema.COST_COLS, report, "Seed costs")
     out["plantings"] = _table(sheets["Plantings"], "species_variety", schema.PLANTING_COLS, report, "Plantings")
     out["local_data"] = _table(sheets["Local data"], "sheet", schema.LOCAL_COLS, report, "Local data")
+    for d in out["plantings"]:
+        st = d.get("status")
+        if isinstance(st, str) and st.strip().lower() in schema.LEGACY_STATUS:
+            d["status"] = schema.status_from_legacy(st.strip().lower(), d.get("row_type"))
+            report.append("STATUS: Plantings %s | %s #%s: 'in ground' recorded as '%s'"
+                          % (d["species_variety"], d.get("row_type"), d.get("planting_number"), d["status"]))
+    _reconcile_local(out, sheets.get(BASELINE), report)
     out["settings"] = _settings(sheets["Settings"], report)
     out["sheet_inputs"] = _sheet_inputs(sheets, report)
     out["planting_templates"] = templates_from_plantings(out["plantings"])

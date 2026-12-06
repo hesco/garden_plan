@@ -162,7 +162,7 @@ garden crops set CROP FIELD VALUE      # records provenance "user"
 garden crops alias CROP ALIAS
 ```
 
-### 5.6 `garden plant` — decide what is in the plan (replaces: the manual Plantings tab edits) *(planned)*
+### 5.6 `garden plant` — decide what is in the plan (replaces: the manual Plantings tab edits) *(built)*
 
 ```
 garden plant enable VARIETY [--window ANCHOR] [--start-method direct|transplant]
@@ -171,33 +171,64 @@ garden plant disable VARIETY [--yes]
 garden plant cleanup [--yes]          # remove un-enabled rows (dry run by default; see 5.6.1)
 garden plant list [--enabled|--draft|--status S]
 garden plant templates [CROP]
-garden plant status PLANTING --set planned|seeded|transplanted|in-ground|harvesting|done [--date YYYY-MM-DD]
+garden plant status PLANTING --set planned|seeded|transplanted|direct-sown|harvesting|done [--date YYYY-MM-DD]
 ```
 
+Also `garden plant list --variety V` and `garden plant status ID --row-type "start indoors" --number N` to pick one row of a pair.
+
+A *window* is an anchor plus a start method in a crop's templates (e.g. `FFF27`, direct). Successions in a window are
+spaced by the interval: offset of succession n = offset of the first + (n - 1) x interval; asking for more successions
+than the template has repeats the last one further out. A succession is one row or a start-indoors + transplant pair.
+
 `enable` adds the variety's planting rows from the planting templates and marks them `new` (highlighted in the sheet).
+Rows for a named variety get their own planting id (`arugulawildrocket|FFF27|-50|direct`) so `pair_check` does not mix
+them with the generic crop's rows; the rows go right after the variety's (or its crop's) existing rows. `--yes` takes the
+defaults without prompting. The template crop is found from, in order: the variety's own templates; the generic row its
+blanks were filled from (recorded in `date_confidence` by seed ingest); the alias list in `scripts/crop_reference.json`;
+a generic crop with the same first word.
 Unless flags are given it prompts for the window, the number of successions and the interval, showing defaults
 (e.g. `successions [3]:`). Existing rows are never duplicated (matched on planting id, planting number and row type).
 A variety with no templates uses its generic crop's templates via the alias resolver and says so.
 `--bags` pre-commits units; otherwise rows stay at 0 for you to set in the sheet.
 
+`cleanup` and `disable` are dry runs unless `--yes` (`-v` lists every row and the reason it is kept).
+In the sheet, `garden sheet build` adds the conditional format `GP_Draft` (light amber) as the first rule on Plantings:
+it shows while `status` is `new` and `bags_to_plant` is 0, and goes away when you set bags or change the status.
+`build` also drops Plantings rows the database no longer has, so after `cleanup` the tab shows only real rows.
+
 #### 5.6.1 What `cleanup` keeps
-It removes rows with 0 growing units **except** rows whose pair partner is enabled, rows you have changed, rows with any
-status (`planned`, `new`, `seeded`, `transplanted`, `in-ground`, `harvesting`, `done`) or a `planted_date_actual`. Removed rows'
+It removes rows with 0 growing units **except** rows whose pair partner is enabled, rows you have changed (any input differs
+from its planting template, or it has no template), rows with any
+status (`planned`, `new`, `seeded`, `transplanted`, `direct-sown`, `harvesting`, `done`) or a `planted_date_actual`. Removed rows'
 inputs are kept in the planting templates, so nothing is lost and `enable` can restore them.
 
-### 5.7 `garden sheet` — the workbook you plan in *(planned)*
+### 5.7 `garden sheet` — the workbook you plan in *(built)*
 
 ```
-garden sheet build [-o FILE] [--year Y]
+garden sheet template WORKBOOK.ods [-o FILE]   # make DATA/templates/workbook.ods from a garden_plan workbook
+garden sheet build [-o FILE] [--template FILE] [--force]
 garden sheet pull [FILE] [--force] [--dry-run]
-garden sheet open
-garden sheet status                  # what has changed in the file since the last build/pull
+garden sheet status [FILE]                     # edits in the file not yet pulled (exit 3 if none)
+garden sheet open [FILE]
 ```
 
-`build` generates the `.ods` from the database (Varieties, Plantings, Settings, Weekly, Budget and charts; the Seed tabs are
-included but not printed). Newly enabled rows are colour-coded until you edit them. `pull` reads only the editable columns back
-into the database, keyed by planting key. If the database changed after the sheet was built, `pull` refuses unless `--force`.
-Pair auto-balance runs when the file is opened in LibreOffice with macros enabled.
+`build` and `template` need LibreOffice and python3-uno; `pull` and `status` do not.
+
+- **template** copies a workbook and clears every input cell. Formulas, charts, layout, conditional formats and the pair
+  macro stay; photos are dropped (the report build adds them). The committed `data/templates/workbook.ods` holds no data.
+- **build** writes the database into a copy of the template (default output `DATA/local/out/garden_plan_<year>.ods`),
+  gives every row the template's newest formula, adds formula rows when there are more rows than the template has
+  (and stretches `pair_check` over them), marks inherited/derived estimates orange italic from the provenance table,
+  recalculates, and stamps the file with a hash of the database. It refuses to overwrite a built file that has edits
+  not yet pulled (`--force` discards them).
+- **pull** reads back, by key: Plantings `bags_to_plant`, `status`, `planted_date_actual`, notes and the three overrides;
+  every Varieties and Market Prices input (recorded with provenance `user`); Settings values; the Weekly/Budget start
+  dates. Rows added or removed in the sheet, Seed vendors/costs and Local data are reported, not pulled. If the database
+  changed after the build, `pull` refuses unless `--force`.
+- After `build`, use `pull` rather than `scripts/local_data.py capture`: the generated sheet has no Local baseline, so
+  the legacy capture step records nothing on its first run. The legacy `build_report.py` works on a generated sheet.
+
+Pair auto-balance runs when the file is opened in LibreOffice with macros enabled (not on hidden/headless loads).
 
 ### 5.8 `garden report` and `garden images` *(planned)*
 
@@ -297,7 +328,7 @@ garden report build -o out/
 ### 6.7 During the season
 ```
 garden plant status "arugula|LSF27|-14|direct" --set seeded --date 2027-03-14
-garden plant status "tomato|LSF27|-42|transplant" --set in-ground
+garden plant status "tomato|LSF27|-42|transplant" --set transplanted --row-type transplant
 garden seed add https://example.com/new-seed-page      # new purchases
 garden sheet build && garden sheet pull                # round trip after edits
 garden save -m "mid-March updates"
@@ -335,7 +366,15 @@ Save the page, run `garden seed fetch --html page.html --name ...`, and open an 
 Thin wrappers keep the old script names working for a release or two.
 
 ## 8. Open questions
-- Growing units: `bags_to_plant` becomes `units` with a unit type (bag, bed, row) and a capacity in plants.
+- Status values: `seeded` = sown indoors (start-indoors row), `transplanted` and `direct-sown` = in the bag or bed.
+  The old `in ground` is read as one of those three by row type (import, pull) and refused by `plant status --set`.
+- Growing units: `bags_to_plant` becomes `units` with a unit type (bag, bed, row). A bag holds a number of plants that
+  depends on the crop and the bag size (today's `plants_per_bag`). Beds and rows have dimensions (bed: length x width;
+  row: length, with a row spacing), not a plant capacity: how many plants fit comes from each crop's spacing
+  (`spacing_in`, `thin_to_in`), so a 4 x 8 ft bed holds far fewer cabbages than tatsoi.
 - How in-ground beds, cold frames and season extension modify the dates (backlog).
 - Which crop values are zone-dependent and how zone profiles override them (backlog).
-- Whether the spreadsheet generator stays on LibreOffice/UNO or moves to `odfpy` (UNO would then be optional).
+- Spreadsheet generator: decided to offer both. Either way the result is the same .ods workbook you plan in and
+  `garden sheet pull` reads back; odfpy writes the file without running LibreOffice. LibreOffice/UNO stays (it
+  recalculates while building, so the file opens with current numbers, and it runs the report build); odfpy is the
+  option for machines without LibreOffice (the file recalculates when opened). The PDF report still needs LibreOffice.

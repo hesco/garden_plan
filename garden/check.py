@@ -97,7 +97,9 @@ def run(con, today=None):
     for pid, n, rt, st, d in q("SELECT planting_id, planting_number, row_type, status, planted_date_actual FROM plantings "
                                "WHERE status IS NOT NULL OR planted_date_actual IS NOT NULL ORDER BY ord"):
         tag = "%s #%s %s" % (pid, n, rt)
-        if st is not None and st not in schema.VALID_STATUS:
+        if st in schema.LEGACY_STATUS:
+            warns.append("planting %s: status %r is the old value; use %r" % (tag, st, schema.status_from_legacy(st, rt)))
+        elif st is not None and st not in schema.VALID_STATUS:
             errs.append("planting %s: unknown status %r" % (tag, st))
         if d is not None:
             dd = _date(d)
@@ -168,6 +170,21 @@ def run(con, today=None):
     for (r,) in q("SELECT COUNT(*) FROM (SELECT sheet,key,\"column\",COUNT(*) c FROM local_data GROUP BY 1,2,3 HAVING c>1)"):
         if r:
             warns.append("local_data: %d duplicated (sheet, key, column) entries" % r)
+    for t, sname in (("varieties", "Varieties"), ("market_prices", "Market Prices")):
+        cols = schema.TABLES[t][1]
+        rows = {r[0]: dict(zip(cols, r)) for r in q("SELECT %s FROM %s" % (", ".join('"%s"' % c for c in cols), t))}
+        for k, c, v, ty in q('SELECT key, "column", value, type FROM local_data WHERE sheet = ? ORDER BY ord', sname):
+            if k not in rows:
+                warns.append("local_data %s/%s/%s: no such row (local_data.py reports it NOT FOUND)" % (sname, k, c))
+            elif c not in cols:
+                warns.append("local_data %s/%s/%s: no such input column" % (sname, k, c))
+            else:
+                cur = rows[k][c]
+                same = (ty == "num" and isinstance(cur, (int, float)) and v is not None and float(v) == float(cur)) or \
+                       (ty != "num" and (v or None) == (None if cur is None else str(cur)))
+                if not same:
+                    warns.append("local_data %s/%s/%s: value %r disagrees with the current value %r (a legacy build "
+                                 "would write the Local data value back)" % (sname, k, c, v, cur))
     for s, k, c, rec in q("SELECT sheet, key, \"column\", recorded FROM local_data WHERE recorded IS NOT NULL ORDER BY 1,2,3"):
         dd = _date(rec)
         if dd is None or dd > today:

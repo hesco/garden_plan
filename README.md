@@ -87,6 +87,16 @@ The command also returns an exit status: `echo $?` right after it prints `0` whe
 | stop at the first failure | `python3 -m unittest discover -s tests -f` |
 | check the whole PDF report too (several minutes) | `sh tests/acceptance_report.sh` |
 
+**TAP output** (Test Anything Protocol, for tools that read it), with the tap.py package in the environment:
+
+```
+pip install tap.py
+python3 -m tap discover -s tests
+```
+
+It runs the same tests and prints `ok N - ...` / `not ok N - ...` lines instead of dots; tap.py is only needed for
+this, not by garden.
+
 `tests/acceptance_report.sh` builds the report from the fixture workbook the old way and the new way and compares them
 page by page; it needs LibreOffice and the report tools from `scripts/README.txt`. Its last lines say what differences
 are expected.

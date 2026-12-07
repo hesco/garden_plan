@@ -9,8 +9,9 @@ not yet checked elsewhere: telling us what is wrong for your area is exactly the
 
 ## Try it
 
-You need: Debian or Ubuntu (other Linux, or macOS, should work but are untested), Python 3.9 or newer, git, and for
-the workbook and report LibreOffice Calc. About 15 minutes.
+You need: Debian or Ubuntu (other Linux, or macOS, should work but are untested), Python 3.9 or newer and git.
+LibreOffice Calc is needed only if you want to plan in the workbook; the PDF report no longer uses it. About 15
+minutes.
 
 **1. Install** (once):
 
@@ -61,17 +62,30 @@ garden plant list --enabled --dates                      # what you added, with 
 garden sheet build              # data/local/out/garden_plan_2027.ods (about 10 s)
 garden sheet open               # opens it in LibreOffice: plan there, adjust bags, save
 garden sheet pull               # reads your edits back
-garden report build             # data/local/out/report/garden_plan_2027_report.pdf (1-3 minutes)
 ```
 
-**6. Keep it:** `garden save` writes your plan as text and, with `--init-local` the first time, keeps its history in a
-git repository of its own (git needs your name and email: `git config --global user.name ...` and `user.email`).
+`sheet build`, `open` and `pull` need LibreOffice. Without it, plan with `garden plant ...` and read the report.
+
+**6. What to buy, when to do it, and the report:**
+
+```
+garden shop                     # bags by the size each crop grows best in (minus the ones you own), soil, seed, plants
+garden cal                      # data/local/out/garden_plan_2027.ics: sowings, transplants and harvests, for your calendar app
+garden report build             # data/local/out/report/garden_plan_2027_report.pdf (seconds; no LibreOffice)
+```
+
+**7. Keep it:** your garden folder is a git repository of its own (`garden init` made it one; `--no-git` if you'd rather
+not), and `garden save` writes your plan as text and commits it. Git needs your name and email once: `git config
+--global user.name ...` and `user.email`. To back it up, add a private remote and set `garden config set save.push
+true`.
+
+**Next year:** `garden plant rollover 2028` makes next year's garden from this one, with your corrections kept; this
+one is unchanged.
 
 **Good to know:**
 - Changing a frost date moves the plan: `garden config set site.last_spring_frost 04-01` lists the plantings that move
   and asks first. `garden config zone` does the same from your postal code.
 - Add a variety from a seed vendor's page: `garden seed add URL` (Usage.md 5.4).
-- The workbook titles and file names say 2027 whatever the plan year (#32).
 - Every command has `--help`; `Usage.md` describes them all.
 
 ## Feedback

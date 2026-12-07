@@ -13,7 +13,7 @@ Sources (downloaded into the user cache unless given as files; robots.txt is hon
   frost     NOAA NCEI U.S. Climate Normals 1991-2020, annual/seasonal, by station: 32 F last-spring / first-fall dates at
             10/30/50 % probability; the NOAA Open Data (AWS) copy, since www.ncei.noaa.gov disallows /data to robots
 Each ZIP gets the nearest normals station that has all six frost dates. Stdlib only."""
-import csv, datetime as dt, io, math, os, re, tarfile, time, urllib.parse, urllib.request
+import csv, datetime as dt, io, math, os, re, shutil, tarfile, time, urllib.parse, urllib.request
 import urllib.error, urllib.robotparser, zipfile
 
 from .db import GardenError
@@ -141,11 +141,17 @@ def _csv_rows(path):
     def rows(f):
         rd = csv.reader(f, skipinitialspace=True)
         head = next(rd, None)
-        row = next(rd, None)
         if head is None:
             return None, None
         keys = [_key(h) for h in head]
-        return keys, (dict(zip(keys, (v.strip() for v in row))) if row else None)
+        merged = None
+        for row in rd:                       # a value may sit on any row (annual vs seasonal rows): first non-blank wins
+            merged = merged or {}
+            for k, v in zip(keys, row):
+                v = v.strip()
+                if v and not merged.get(k):
+                    merged[k] = v
+        return keys, merged
     if os.path.isdir(path):
         for n in sorted(os.listdir(path)):
             if n.lower().endswith(".csv"):
@@ -160,10 +166,15 @@ def _csv_rows(path):
 
 
 def _num(v):
-    """A number, or None for blanks and NOAA's special values (-9999 missing; -7777, -6666, -5555 etc. are codes
-    such as 'no freeze in most years', never dates)."""
+    """A number (MMDD or day of year), or None for blanks and NOAA's special values (-9999 missing; -7777, -6666,
+    -5555 etc. are codes such as 'no freeze in most years', never dates). Dates written as M/D, MM-DD or YYYY-MM-DD
+    become MMDD numbers."""
+    t = str(v or "").strip().strip('"')
+    m = re.match(r"^(?:\d{4}-)?(\d{1,2})[/-](\d{1,2})$", t)
+    if m:
+        return float(int(m.group(1)) * 100 + int(m.group(2)))
     try:
-        x = float(str(v).strip())
+        x = float(t)
     except ValueError:
         return None
     return None if x < 0 else x
@@ -202,7 +213,8 @@ def read_normals(path, say=print):
         n_files += 1
         if n_files % 2000 == 0:
             say("  read %d station files ..." % n_files)
-        if sample_head is None and head:
+        if head and (sample_head is None or (not any(c in sample_head[1] for c in FROST.values())
+                                              and any(c in head for c in FROST.values()))):
             sample_head = (name, head)
         if not r:
             continue
@@ -212,7 +224,7 @@ def read_normals(path, say=print):
         vals = {k: _num(r.get(c, "")) for k, c in FROST.items()}
         if any(v is None for v in vals.values()):
             partial += 1
-            if sample_vals is None and any(v is not None for v in vals.values()):
+            if sample_vals is None:
                 sample_vals = (name, {c: r.get(c) for c in FROST.values()})
             continue
         try:
@@ -228,12 +240,13 @@ def read_normals(path, say=print):
                  "  station files read: %d; without those columns: %d; with some dates missing: %d"
                  % (n_files, no_cols, partial)]
         if sample_head:
-            frost_like = [h for h in sample_head[1] if "PRBLST" in h or "PRBFST" in h or "T32" in h]
+            frost_like = [h for h in sample_head[1] if ("PRBLST" in h or "PRBFST" in h or "T32" in h)
+                          and not h.startswith(("MEAS_FLAG", "COMP_FLAG", "YEARS_"))]
             lines.append("  %s has %d columns; frost-like ones: %s" % (sample_head[0], len(sample_head[1]),
                                                                      ", ".join(frost_like[:12]) or "(none)"))
             lines.append("  its first columns: %s" % ", ".join(sample_head[1][:10]))
         if sample_vals:
-            lines.append("  e.g. %s: %s" % sample_vals)
+            lines.append("  e.g. %s has the columns, with values %s" % sample_vals)
         raise GardenError("\n".join(lines))
     enc, share = decide_encoding([s[k] for s in raw for k in FROST])
     for s in raw:
@@ -335,12 +348,33 @@ the threshold the Old Farmer's Almanac uses, 10 %% is the cautious choice.
 """
 
 
+def adopt_legacy_cache(cache, legacy, say=print):
+    """Move downloads from the old cache (data/local/site_build in the checkout) into `cache`; never overwrites."""
+    if not os.path.isdir(legacy) or os.path.realpath(legacy) == os.path.realpath(cache):
+        return []
+    os.makedirs(cache, exist_ok=True)
+    moved = []
+    for n in sorted(os.listdir(legacy)):
+        src, dst = os.path.join(legacy, n), os.path.join(cache, n)
+        if os.path.isfile(src) and not n.endswith(".part") and not os.path.exists(dst):
+            os.replace(src, dst) if os.stat(legacy).st_dev == os.stat(cache).st_dev else shutil.move(src, dst)
+            moved.append(n)
+    if moved:
+        say("  moved %d earlier download(s) from %s to %s" % (len(moved), legacy, cache))
+    left = [n for n in os.listdir(legacy) if not n.endswith(".part")]
+    if left:
+        say("  %s still holds %s (already in the cache; delete it when you like)" % (legacy, ", ".join(sorted(left))))
+    return moved
+
+
 def build_all(out=None, cache=None, sleep=2.0, prism_dir=None, gazetteer=None, gazetteer_year=2026, normals=None,
               say=print, today=None):
     """Download (or take) the sources, write the tables into `out`. Returns a summary dict incl. check rows."""
     from . import paths
     out = out or os.path.join(paths.shipped_data(), "zones")
-    cache = cache or os.path.join(paths.user_cache_dir(), "site_build")
+    if not cache:
+        cache = os.path.join(paths.user_cache_dir(), "site_build")
+        adopt_legacy_cache(cache, os.path.join(paths.code_root(), "data", "local", "site_build"), say)
     say("PRISM zone listings:")
     prism = [os.path.join(prism_dir, os.path.basename(PRISM % r)) for r in PRISM_REGIONS] if prism_dir else \
         [download(PRISM % r, cache, sleep, say) for r in PRISM_REGIONS]

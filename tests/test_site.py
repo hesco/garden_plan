@@ -221,8 +221,12 @@ class BuilderTest(unittest.TestCase):
         with open(os.path.join(nd, "W.csv"), "w") as f:                  # warm station: -7777 codes, not dates
             f.write(",".join(["STATION", "LATITUDE", "LONGITUDE"] + cols) + "\n")
             f.write(",".join(["W1", "25.8", "-80.2"] + ["-7777"] * 6) + "\n")
+        with open(os.path.join(nd, "R.csv"), "w") as f:                  # annual values on a later row, as M/D
+            f.write(",".join(["STATION", "LATITUDE", "LONGITUDE", "MONTH"] + cols) + "\n")
+            f.write(",".join(["R1", "34.0", "-84.0", "1"] + [""] * 6) + "\n")
+            f.write(",".join(["R1", "34.0", "-84.0", ""] + ["4/12", "4/02", "3/26", "10/27", "11/05", "11/11"]) + "\n")
         stations, enc, _ = bsd.read_normals(nd, say=lambda s: None)
-        self.assertEqual([(s["station"], s["lsf10"]) for s in stations], [("Q1", "04-10")])
+        self.assertEqual([(s["station"], s["lsf10"]) for s in stations], [("Q1", "04-10"), ("R1", "04-12")])
         bad = os.path.join(self.tmp, "n3")
         os.makedirs(bad)
         with open(os.path.join(bad, "X.csv"), "w") as f:
@@ -230,6 +234,20 @@ class BuilderTest(unittest.TestCase):
         with self.assertRaises(bsd.GardenError) as e:
             bsd.read_normals(bad, say=lambda s: None)
         self.assertIn("ANN-TMIN-PRBLST-T28FP10", str(e.exception))           # shows what it did find
+
+    def test_adopt_legacy_cache(self):
+        legacy, cache = os.path.join(self.tmp, "legacy"), os.path.join(self.tmp, "cache")
+        os.makedirs(legacy)
+        os.makedirs(cache)
+        for n, d in (("a.zip", legacy), ("b.csv", legacy), ("b.csv", cache)):
+            with open(os.path.join(d, n), "w") as f:
+                f.write(d)
+        said = []
+        self.assertEqual(bsd.adopt_legacy_cache(cache, legacy, said.append), ["a.zip"])
+        self.assertEqual(sorted(os.listdir(cache)), ["a.zip", "b.csv"])
+        with open(os.path.join(cache, "b.csv")) as f:
+            self.assertEqual(f.read(), cache)                                     # never overwritten
+        self.assertTrue(any("b.csv" in s for s in said))
 
     def test_nearest_far_away(self):
         g = bsd.Grid([{"station": "X", "lat": 21.3, "lon": -157.9}, {"station": "Y", "lat": 61.2, "lon": -149.9}])

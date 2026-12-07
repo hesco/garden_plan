@@ -41,7 +41,8 @@ class SeedPathsTest(unittest.TestCase):
                            cwd=os.path.join(self.tmp, "scripts"), capture_output=True, text=True)
         self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
         self.assertEqual(sorted(os.listdir(dest)), ["mine.json", "rareseeds-com-arugula-wild-rocket.json", "same.json"])
-        self.assertEqual(open(os.path.join(dest, "same.json")).read(), '"new"', "never overwritten")
+        with open(os.path.join(dest, "same.json")) as f:
+            self.assertEqual(f.read(), '"new"', "never overwritten")
         self.assertEqual(os.listdir(old), ["same.json"], "a clashing file stays where it was")
         self.assertFalse(os.path.exists(os.path.join(self.tmp, "scripts", "seed_ingest")))
 

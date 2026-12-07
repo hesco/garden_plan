@@ -149,6 +149,11 @@ garden site build [--cache DIR] [--out DIR] [--prism-dir DIR] [--gazetteer FILE]
 site's robots.txt, reuses what is already there, writes `data/zones/` in the program folder (generated, gitignored; shipped in the package, see Package.md) and prints sample ZIP codes
 to check against planthardiness.ars.usda.gov before a release ships them.
 
+Each ZIP code gets the nearest NOAA station with frost data within 150 km, by distance alone. `site lookup` (and
+`init --postal`, `config zone`) also give that station's elevation (`station_elevation_m`, "… at 984 ft"). In hilly
+country, compare it with your own: a few hundred metres can move frost dates by weeks (#51). Tables built before this
+have no elevation; run `garden site build` again to add it.
+
 Settings (`config show --all` lists them): `plan.year`; `site.postal_code`, `country`, `zone`, `latitude`,
 `last_spring_frost`, `first_fall_frost` (MM-DD), `frost_probability` (10/30/50), `source`; `growing.medium` (containers / ground / both), `bag_sizes`,
 `perennials`, `start_from` (seed / starts / both); `units.system`, `units.currency`; `market.region`;

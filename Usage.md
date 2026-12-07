@@ -238,8 +238,11 @@ garden seed rename OLD NEW
 - `fill` fills blank values from the crop's generic profile and never overwrites one; filled values are `estimated`.
 - `rename` renames a variety everywhere: varieties, seed costs, market prices, provenance, local data and plantings.
 - To correct the parser's reading, edit the record and `apply` it again with `--update`.
-- The parser (`garden/seedpage.py`) is checked against every saved page in `seed_ingest_example/`
-  (`tests/test_seedpage.py`); report a vendor that fails as an issue, with the saved page.
+- The parser (`garden/seedpage.py`) is checked against every fixture in `seed_ingest_example/`
+  (`tests/test_seedpage.py`): page excerpts holding only what it reads. `tests/live_seed_check.py` (opt-in, needs
+  internet) checks the live pages; report a vendor that fails as an issue, with the page saved.
+- Shared seed facts are in `data/seeds/`: `vendors.csv`, `costs.csv`, and `records/` (the records without the vendors'
+  descriptions), which `garden init` copies into a new garden.
 - `scripts/seed_ingest.py fetch` still works for a release or two (it calls `garden seed fetch`); its `apply`, `add`,
   `fill` and `rename` now say which `garden seed` command to use.
 

@@ -1,0 +1,70 @@
+{
+ "source_url": "https://www.rareseeds.com/products/mustard-japanese-giant-red",
+ "retrieved": "2026-12-06",
+ "retrieved_via": "fetch",
+ "vendor": {
+  "name": "Baker Creek Heirloom Seeds",
+  "domain": "rareseeds.com",
+  "website": "https://rareseeds.com"
+ },
+ "product": {
+  "name": "Mustard Seeds, Japanese Giant Red",
+  "crop_guess": "Mustard",
+  "cultivar_guess": "Japanese Giant Red"
+ },
+ "offers": [
+  {
+   "sku": "OR107",
+   "label": "Mustard Seeds, Japanese Giant Red",
+   "price_usd": 3.5,
+   "seed_count": 200,
+   "weight_g": null,
+   "in_stock": true
+  }
+ ],
+ "facts": {
+  "days_to_maturity": {
+   "text": "Days to Maturity\n40",
+   "num": 40.0
+  },
+  "days_to_germination": {
+   "text": "Days to Germinate\n5–8",
+   "num": 6.5
+  },
+  "planting_depth_in": {
+   "text": "Planting Depth\n¼ in",
+   "num": 0.25
+  },
+  "annual_perennial": {
+   "text": "Life Cycle\nAnnual",
+   "value": "annual"
+  },
+  "frost_hardy": {
+   "text": "Frost Hardy\nYes",
+   "value": "yes"
+  },
+  "sowing_season": {
+   "text": "."
+  },
+  "latin_name": {
+   "text": "Brassica juncea"
+  }
+ },
+ "found": [
+  "days_to_maturity",
+  "days_to_germination",
+  "planting_depth_in",
+  "annual_perennial",
+  "frost_hardy",
+  "sowing_season",
+  "latin_name"
+ ],
+ "missing": [
+  "thin_to_in",
+  "spacing_in",
+  "row_spacing_in",
+  "sun",
+  "height",
+  "seeds_per_lb"
+ ]
+}

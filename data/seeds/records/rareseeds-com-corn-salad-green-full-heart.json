@@ -1,0 +1,67 @@
+{
+ "source_url": "https://www.rareseeds.com/products/corn-salad-green-full-heart",
+ "retrieved": "2026-12-06",
+ "retrieved_via": "fetch",
+ "vendor": {
+  "name": "Baker Creek Heirloom Seeds",
+  "domain": "rareseeds.com",
+  "website": "https://rareseeds.com"
+ },
+ "product": {
+  "name": "Corn Salad Seeds, Green Full Heart",
+  "crop_guess": "Corn Salad",
+  "cultivar_guess": "Green Full Heart"
+ },
+ "offers": [
+  {
+   "sku": "OG116",
+   "label": "Corn Salad Seeds, Green Full Heart",
+   "price_usd": 3.5,
+   "seed_count": 200,
+   "weight_g": null,
+   "in_stock": true
+  }
+ ],
+ "facts": {
+  "days_to_maturity": {
+   "text": "Days to Maturity\n50",
+   "num": 50.0
+  },
+  "days_to_germination": {
+   "text": "Days to Germinate\n7–12",
+   "num": 9.5
+  },
+  "planting_depth_in": {
+   "text": "Planting Depth\n¼ in",
+   "num": 0.25
+  },
+  "annual_perennial": {
+   "text": "Life Cycle\nAnnual",
+   "value": "annual"
+  },
+  "frost_hardy": {
+   "text": "Frost Hardy\nYes",
+   "value": "yes"
+  },
+  "latin_name": {
+   "text": "Valerianella locusta"
+  }
+ },
+ "found": [
+  "days_to_maturity",
+  "days_to_germination",
+  "planting_depth_in",
+  "annual_perennial",
+  "frost_hardy",
+  "latin_name"
+ ],
+ "missing": [
+  "thin_to_in",
+  "spacing_in",
+  "row_spacing_in",
+  "sun",
+  "sowing_season",
+  "height",
+  "seeds_per_lb"
+ ]
+}

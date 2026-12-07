@@ -1,0 +1,103 @@
+{
+ "source_url": "https://www.johnnyseeds.com/vegetables/greens/pac-choi-bok-choy/joi-choi-f1-green-seed-507.11.html",
+ "retrieved": "2026-12-06",
+ "retrieved_via": "fetch",
+ "vendor": {
+  "name": "Johnny's Selected Seeds",
+  "domain": "johnnyseeds.com",
+  "website": "https://johnnyseeds.com"
+ },
+ "product": {
+  "name": "Joi Choi",
+  "crop_guess": "Green",
+  "cultivar_guess": "Joi Choi"
+ },
+ "offers": [
+  {
+   "sku": "507.11",
+   "label": "Packet (250 seeds)",
+   "price_usd": 6.8,
+   "seed_count": 250,
+   "weight_g": null,
+   "in_stock": true
+  },
+  {
+   "sku": "507.53",
+   "label": "1,000 Seeds",
+   "price_usd": 11.5,
+   "seed_count": 1000,
+   "weight_g": null,
+   "in_stock": true
+  },
+  {
+   "sku": "507.54",
+   "label": "5,000 Seeds",
+   "price_usd": 30.5,
+   "seed_count": 5000,
+   "weight_g": null,
+   "in_stock": true
+  },
+  {
+   "sku": "507.56",
+   "label": "25,000 Seeds",
+   "price_usd": 125.5,
+   "seed_count": 25000,
+   "weight_g": null,
+   "in_stock": true
+  },
+  {
+   "sku": "507.59",
+   "label": "100,000 Seeds",
+   "price_usd": 445.0,
+   "seed_count": 100000,
+   "weight_g": null,
+   "in_stock": true
+  }
+ ],
+ "facts": {
+  "spacing_in": {
+   "text": "Space 10-12\" apart",
+   "num": 10.0
+  },
+  "row_spacing_in": {
+   "text": "rows 12-18\" apart",
+   "num": 15.0
+  },
+  "latin_name": {
+   "text": "Brassica rapa var. chinensis"
+  },
+  "days_to_maturity": {
+   "text": "Days To Maturity: 50 days",
+   "num": 50.0
+  },
+  "annual_perennial": {
+   "text": "Life Cycle: Annual",
+   "value": "annual"
+  },
+  "hybrid_status": {
+   "text": "Hybrid (F1)"
+  },
+  "seeds_per_lb": {
+   "text": "10,200 seeds/oz",
+   "num": 163200
+  }
+ },
+ "found": [
+  "days_to_maturity",
+  "spacing_in",
+  "row_spacing_in",
+  "annual_perennial",
+  "latin_name",
+  "seeds_per_lb"
+ ],
+ "missing": [
+  "days_to_germination",
+  "planting_depth_in",
+  "thin_to_in",
+  "sun",
+  "frost_hardy",
+  "sowing_season",
+  "height"
+ ],
+ "found_offers_from": "size swatches on the page"
+}

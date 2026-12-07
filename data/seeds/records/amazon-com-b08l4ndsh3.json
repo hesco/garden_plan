@@ -1,0 +1,47 @@
+{
+ "source_url": "https://www.amazon.com/dp/B08L4NDSH3",
+ "retrieved": "2026-12-06",
+ "retrieved_via": "fetch",
+ "vendor": {
+  "name": "amazon.com",
+  "domain": "amazon.com",
+  "website": "https://amazon.com"
+ },
+ "product": {
+  "name": "Gaea's Blessing Seeds",
+  "crop_guess": "Gaea's Blessing",
+  "cultivar_guess": ""
+ },
+ "offers": [
+  {
+   "sku": "",
+   "label": "Amazon.com : Gaea's Blessing Seeds",
+   "price_usd": 10.0,
+   "seed_count": null,
+   "weight_g": 3.0,
+   "in_stock": null
+  }
+ ],
+ "facts": {
+  "sun": {
+   "text": "Full Sun"
+  }
+ },
+ "found": [
+  "sun"
+ ],
+ "missing": [
+  "days_to_maturity",
+  "days_to_germination",
+  "planting_depth_in",
+  "thin_to_in",
+  "spacing_in",
+  "row_spacing_in",
+  "annual_perennial",
+  "frost_hardy",
+  "sowing_season",
+  "latin_name",
+  "height",
+  "seeds_per_lb"
+ ]
+}

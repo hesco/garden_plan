@@ -1,5 +1,6 @@
 """#9: garden init (garden.workspace) and plan-year translation in plant enable. Stdlib only, no LibreOffice."""
 import datetime as dt
+import json
 import os, shutil, sqlite3, sys, tempfile, unittest
 from unittest import mock
 
@@ -78,7 +79,10 @@ class InitTest(unittest.TestCase):
                     "templates/settings.csv", textio.MANIFEST):
             self.assertTrue(os.path.exists(os.path.join(data, rel)), rel)
         self.assertEqual(self.q(data, "SELECT COUNT(*) FROM plantings")[0][0], 0)
-        self.assertEqual(self.q(data, "SELECT COUNT(*) FROM varieties")[0][0], 80)
+        with open(os.path.join(ROOT, "data", textio.MANIFEST), encoding="utf-8") as manifest:
+            shipped_varieties = json.load(manifest)["tables"]["varieties"]
+        self.assertEqual(self.q(data, "SELECT COUNT(*) FROM varieties")[0][0], shipped_varieties)
+        self.assertTrue(os.path.exists(os.path.join(data, "seeds", "records")), "the seed records are shipped too")
         self.assertEqual(self.q(data, "SELECT b FROM settings WHERE a = 'LSF27'")[0][0], "2027-03-20")
         self.assertEqual(sorted(self.q(data, "SELECT cell, value FROM sheet_inputs")),
                          [("A32", "2026-11-30"), ("A5", "2026-11-23")])

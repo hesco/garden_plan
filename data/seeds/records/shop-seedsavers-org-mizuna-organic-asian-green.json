@@ -1,0 +1,34 @@
+{
+ "source_url": "https://shop.seedsavers.org/mizuna-organic-asian-green",
+ "retrieved": "2026-12-06",
+ "retrieved_via": "fetch",
+ "vendor": {
+  "name": "shop.seedsavers.org",
+  "domain": "shop.seedsavers.org",
+  "website": "https://shop.seedsavers.org"
+ },
+ "product": {
+  "name": "",
+  "crop_guess": "",
+  "cultivar_guess": ""
+ },
+ "offers": [],
+ "facts": {},
+ "found": [],
+ "missing": [
+  "days_to_maturity",
+  "days_to_germination",
+  "planting_depth_in",
+  "thin_to_in",
+  "spacing_in",
+  "row_spacing_in",
+  "annual_perennial",
+  "sun",
+  "frost_hardy",
+  "sowing_season",
+  "latin_name",
+  "height",
+  "seeds_per_lb",
+  "price"
+ ]
+}

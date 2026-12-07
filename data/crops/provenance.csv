@@ -1102,6 +1102,28 @@ varieties,Okra (variety TBD),sun_fit_6hr,estimated,generalized 8b estimate
 varieties,Okra (variety TBD),sun_hours_needed,estimated,generalized 8b estimate
 varieties,Okra (variety TBD),thin_to_in,estimated,generalized 8b estimate
 varieties,Okra (variety TBD),winter_slowdown_applies,estimated,generalized 8b estimate
+varieties,Onion 'Texas Early Grano 502 PRR',annual_perennial,estimated,"inherited from 'Onion, bulb (short-day, variety TBD)' (generic estimate, not on the page)"
+varieties,Onion 'Texas Early Grano 502 PRR',bag_size_min_gal,estimated,"inherited from 'Onion, bulb (short-day, variety TBD)' (generic estimate, not on the page)"
+varieties,Onion 'Texas Early Grano 502 PRR',bag_size_preferred_gal,estimated,"inherited from 'Onion, bulb (short-day, variety TBD)' (generic estimate, not on the page)"
+varieties,Onion 'Texas Early Grano 502 PRR',bolt_risk_temp_F,estimated,"inherited from 'Onion, bulb (short-day, variety TBD)' (generic estimate, not on the page)"
+varieties,Onion 'Texas Early Grano 502 PRR',cold_hardy_to_F,estimated,"inherited from 'Onion, bulb (short-day, variety TBD)' (generic estimate, not on the page)"
+varieties,Onion 'Texas Early Grano 502 PRR',days_to_germinate,estimated,"inherited from 'Onion, bulb (short-day, variety TBD)' (generic estimate, not on the page)"
+varieties,Onion 'Texas Early Grano 502 PRR',days_to_harvest,estimated,"inherited from 'Onion, bulb (short-day, variety TBD)' (generic estimate, not on the page)"
+varieties,Onion 'Texas Early Grano 502 PRR',est_yield_lb_per_plant,estimated,"inherited from 'Onion, bulb (short-day, variety TBD)' (generic estimate, not on the page)"
+varieties,Onion 'Texas Early Grano 502 PRR',food_crop,estimated,"inherited from 'Onion, bulb (short-day, variety TBD)' (generic estimate, not on the page)"
+varieties,Onion 'Texas Early Grano 502 PRR',harvest_type,estimated,"inherited from 'Onion, bulb (short-day, variety TBD)' (generic estimate, not on the page)"
+varieties,Onion 'Texas Early Grano 502 PRR',harvest_window_days,estimated,"inherited from 'Onion, bulb (short-day, variety TBD)' (generic estimate, not on the page)"
+varieties,Onion 'Texas Early Grano 502 PRR',heat_tolerance_F,estimated,"inherited from 'Onion, bulb (short-day, variety TBD)' (generic estimate, not on the page)"
+varieties,Onion 'Texas Early Grano 502 PRR',indoor_lead_days,estimated,"inherited from 'Onion, bulb (short-day, variety TBD)' (generic estimate, not on the page)"
+varieties,Onion 'Texas Early Grano 502 PRR',needs_push_into_sun,estimated,"inherited from 'Onion, bulb (short-day, variety TBD)' (generic estimate, not on the page)"
+varieties,Onion 'Texas Early Grano 502 PRR',planting_depth_in,researched,https://victoryseeds.com/products/texas-early-grano-502-prr-onion
+varieties,Onion 'Texas Early Grano 502 PRR',plants_per_bag,estimated,"inherited from 'Onion, bulb (short-day, variety TBD)' (generic estimate, not on the page)"
+varieties,Onion 'Texas Early Grano 502 PRR',root_depth_in,estimated,"inherited from 'Onion, bulb (short-day, variety TBD)' (generic estimate, not on the page)"
+varieties,Onion 'Texas Early Grano 502 PRR',spacing_in,estimated,"inherited from 'Onion, bulb (short-day, variety TBD)' (generic estimate, not on the page)"
+varieties,Onion 'Texas Early Grano 502 PRR',sun_fit_6hr,estimated,"inherited from 'Onion, bulb (short-day, variety TBD)' (generic estimate, not on the page)"
+varieties,Onion 'Texas Early Grano 502 PRR',sun_hours_needed,estimated,"inherited from 'Onion, bulb (short-day, variety TBD)' (generic estimate, not on the page)"
+varieties,Onion 'Texas Early Grano 502 PRR',thin_to_in,estimated,"inherited from 'Onion, bulb (short-day, variety TBD)' (generic estimate, not on the page)"
+varieties,Onion 'Texas Early Grano 502 PRR',winter_slowdown_applies,estimated,"inherited from 'Onion, bulb (short-day, variety TBD)' (generic estimate, not on the page)"
 varieties,Onion greens / bunching onion (variety TBD),annual_perennial,estimated,generalized 8b estimate
 varieties,Onion greens / bunching onion (variety TBD),bag_size_min_gal,estimated,generalized 8b estimate
 varieties,Onion greens / bunching onion (variety TBD),bag_size_preferred_gal,estimated,generalized 8b estimate

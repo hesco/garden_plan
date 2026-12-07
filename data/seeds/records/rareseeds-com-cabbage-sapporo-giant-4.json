@@ -1,0 +1,70 @@
+{
+ "source_url": "https://www.rareseeds.com/products/cabbage-sapporo-giant-4",
+ "retrieved": "2026-12-06",
+ "retrieved_via": "fetch",
+ "vendor": {
+  "name": "Baker Creek Heirloom Seeds",
+  "domain": "rareseeds.com",
+  "website": "https://rareseeds.com"
+ },
+ "product": {
+  "name": "Cabbage Seeds, Sapporo Giant #4",
+  "crop_guess": "Cabbage",
+  "cultivar_guess": "Sapporo Giant #4"
+ },
+ "offers": [
+  {
+   "sku": "CB125",
+   "label": "Cabbage Seeds, Sapporo Giant #4",
+   "price_usd": 5.0,
+   "seed_count": 100,
+   "weight_g": null,
+   "in_stock": true
+  }
+ ],
+ "facts": {
+  "days_to_maturity": {
+   "text": "Days to Maturity\n65–100",
+   "num": 82.5
+  },
+  "days_to_germination": {
+   "text": "Days to Germinate\n7–10",
+   "num": 8.5
+  },
+  "planting_depth_in": {
+   "text": "Planting Depth\n¼ in",
+   "num": 0.25
+  },
+  "annual_perennial": {
+   "text": "Life Cycle\nBiennial",
+   "value": "biennial"
+  },
+  "sun": {
+   "text": "Full sun"
+  },
+  "frost_hardy": {
+   "text": "Frost Hardy\nYes",
+   "value": "yes"
+  },
+  "latin_name": {
+   "text": "Brassica oleracea"
+  }
+ },
+ "found": [
+  "days_to_maturity",
+  "days_to_germination",
+  "planting_depth_in",
+  "annual_perennial",
+  "sun",
+  "frost_hardy",
+  "latin_name"
+ ],
+ "missing": [
+  "thin_to_in",
+  "spacing_in",
+  "row_spacing_in",
+  "sowing_season",
+  "height",
+  "seeds_per_lb"
+ ]
+}

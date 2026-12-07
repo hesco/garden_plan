@@ -34,9 +34,16 @@ def run(a, out):
             out.info("  %s  (not in the table)" % z)
             continue
         st = st or {}
-        out.info("  %s  zone %-3s  %s,%s  station %s %s (%s km)  last spring %s/%s/%s  first fall %s/%s/%s (10/30/50 %%)"
-                 % (z, r["zone"], r["lat"], r["lon"], r["station"], st.get("name", ""), r["dist_km"],
-                    st.get("lsf10"), st.get("lsf30"), st.get("lsf50"), st.get("fff10"), st.get("fff30"), st.get("fff50")))
+        if st.get("kind") == "dates":
+            frost = "last spring %s/%s/%s  first fall %s/%s/%s (10/30/50 %%)" % (
+                st["lsf10"], st["lsf30"], st["lsf50"], st["fff10"], st["fff30"], st["fff50"])
+        else:
+            frost = {"rare": "freezes rare", "cold": "frost all year"}.get(st.get("kind"), "no station within range")
+        if st.get("occ32"):
+            frost += "  (32 F in %s %% of years)" % st["occ32"]
+        out.info("  %s  zone %-3s  %s,%s  station %s %s (%s km)  %s"
+                 % (z, r["zone"], r["lat"], r["lon"], r["station"] or "-", st.get("name", ""), r["dist_km"] or "-",
+                    frost))
     out.info("")
     out.info("Wrote %s (us_zip.csv, us_frost_stations.csv, SOURCES.md): %d ZIP codes, %d stations. Downloads kept in %s."
              % (s["out"], s["meta"]["zips"], s["meta"]["stations"], s["cache"]))

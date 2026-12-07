@@ -185,7 +185,7 @@ class BuilderTest(unittest.TestCase):
                 w = csv.writer(f)
                 w.writerow(head)
                 w.writerow([st, lat, lon, "300", name] + vals)
-        stations, enc, _ = bsd.read_normals(nd)
+        stations, enc, _ = bsd.read_normals(nd, say=lambda s: None)
         self.assertEqual((enc, sorted(s["station"] for s in stations)), ("mmdd", ["TESTA", "TESTB"]))
         zones = bsd.read_prism([os.path.join(pd, "phzm_us_zipcode_2023.csv")])
         self.assertEqual(zones, {"30213": "8a", "00501": "7b"})
@@ -234,6 +234,45 @@ class BuilderTest(unittest.TestCase):
         with self.assertRaises(bsd.GardenError) as e:
             bsd.read_normals(bad, say=lambda s: None)
         self.assertIn("ANN-TMIN-PRBLST-T28FP10", str(e.exception))           # shows what it did find
+
+    def test_rare_cold_and_wrapping_stations(self):
+        cols = list(bsd.FROST.values())
+        nd = os.path.join(self.tmp, "n4")
+        os.makedirs(nd)
+        rows = [  # station, lat, lon, occ32, six values, flag
+            ("ATL", "33.6", "-84.4", "100", ["404", "323", "315", "1104", "1113", "1120"], ""),
+            ("MIA", "25.8", "-80.3", "8", ["201", "129", "118", "1231", "105", "113"], ""),     # rare by occurrence
+            ("HNL", "21.3", "-157.9", "0", ["-9999"] * 6, ""),                                 # NOAA left no dates
+            ("SUB", "26.5", "-81.9", "60", ["201", "129", "118", "1231", "105", "113"], ""),   # fall freeze in January
+            ("TOP", "64.0", "-150.0", "100", ["-9999"] * 6, "V"),                              # too cold
+        ]
+        for st, lat, lon, occ, vals, flag in rows:
+            with open(os.path.join(nd, st + ".csv"), "w") as f:
+                f.write(",".join(["STATION", "LATITUDE", "LONGITUDE", bsd.OCC] + cols
+                                 + ["MEAS_FLAG_" + c for c in cols]) + "\n")
+                f.write(",".join([st, lat, lon, occ] + vals + [flag] * 6) + "\n")
+        stations, _, _ = bsd.read_normals(nd, say=lambda s: None)
+        kinds = {x["station"]: x["kind"] for x in stations}
+        self.assertEqual(kinds, {"ATL": "dates", "MIA": "rare", "HNL": "rare", "SUB": "rare", "TOP": "cold"})
+        far = {"96720": (19.7, -155.1)}                                  # Hilo: HNL is ~320 km away
+        near = {"96813": (21.31, -157.85), "30213": (33.56, -84.58)}
+        rows = {r["zip"]: r for r in bsd.build({}, {**far, **near}, stations)}
+        self.assertEqual((rows["96720"]["station"], rows["96813"]["station"], rows["30213"]["station"]),
+                         ("", "HNL", "ATL"))
+        out = os.path.join(self.tmp, "zones")
+        bsd.write(out, list(rows.values()), stations, {"built": "x", "zips": 3, "with_zone": 0, "with_point": 3,
+                                                        "stations": 2, "prism": "", "gazetteer": "", "normals": "",
+                                                        "encoding": "MMDD"})
+        site._cache.clear()
+        r = site.lookup("96813", root=self.tmp)
+        self.assertEqual((r["frost"], r["last_spring_frost"], r["occ32"]), ("rare", None, 0.0))
+        self.assertNotIn("site.last_spring_frost", site.config_values(r))
+        self.assertIn("freezes are rare", site.describe(r))
+        r = site.lookup("96720", root=self.tmp)
+        self.assertIn("no weather station within 150 km", site.describe(r))
+        r = site.lookup("30213", root=self.tmp)
+        self.assertEqual((r["frost"], r["last_spring_frost"], r["first_fall_frost"]), ("dates", "03-23", "11-13"))
+        site._cache.clear()
 
     def test_adopt_legacy_cache(self):
         legacy, cache = os.path.join(self.tmp, "legacy"), os.path.join(self.tmp, "cache")

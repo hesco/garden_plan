@@ -11,7 +11,8 @@ from .imp_ods import crop_of
 
 SEASON = {"NOW": "now / winter", "LSF": "spring", "FFF": "fall"}
 KEEP_STATUSES = schema.VALID_STATUS
-REF_JSON = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "data", "crops", "crop_reference.json")
+from . import paths
+REF_JSON = paths.crop_reference(paths.shipped_data())     # default; callers pass the data folder's copy
 
 
 def _rows(con, sql, *a):
@@ -33,7 +34,7 @@ def _sing(w):
 
 
 # ------------------------------------------------------------------ which templates does a variety use?
-def resolve(con, variety):
+def resolve(con, variety, ref_json=None):
     """(template crop, how) for a variety in the varieties table."""
     var = {r[0]: r[1] for r in con.execute("SELECT variety, date_confidence FROM varieties")}
     if variety not in var:
@@ -46,12 +47,12 @@ def resolve(con, variety):
     for m in re.finditer(r"from (?:workbook row )?'(.+?)'(?:\s|;|$|\))", var[variety] or ""):
         if m.group(1) in crops:
             return m.group(1), "templates of %r (the row its blanks were filled from)" % m.group(1)
-    # 2. the alias map of data/crops/crop_reference.json
+    # 2. the alias map of crops/crop_reference.json (the data folder's, else the shipped one)
     words = _norm(variety.split("'")[0] if "'" in variety else variety).split()
     variants = [" ".join(words)] + [" ".join(words[i:i + 2]) for i in range(len(words) - 1)] + words
     variants += [_sing(w) for w in variants]
     try:
-        aliases = json.load(open(REF_JSON, encoding="utf-8")).get("aliases_to_rows", {})
+        aliases = json.load(open(ref_json or REF_JSON, encoding="utf-8")).get("aliases_to_rows", {})
     except (OSError, ValueError):
         aliases = {}
     for v in variants:

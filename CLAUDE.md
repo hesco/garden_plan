@@ -50,7 +50,8 @@ should not make that harder:
   `run(a, out)` only parses, calls it and prints. Prompts only through `cli.confirm` / `cli.ask`, never mid-logic.
 - No new calculation that exists only as a spreadsheet formula: the workbook's formulas (Plantings dates, yields,
   Weekly, Budget) are to be ported to Python (#25); new derived values go in Python first.
-- No user-data path relative to the code (`__file__`): resolve through one paths module (#23); no Linux-only
+- No user-data path relative to the code (`__file__`): use `garden/paths.py` (`paths.resolve()` for the data folder,
+  `paths.recommend()` per platform, `paths.crop_reference()`), `garden/config.py` for garden.toml; no Linux-only
   locations; the workspace may be anywhere (#23) and may be its own git repository (#24).
 - LibreOffice/UNO, Playwright/Chromium and git are optional at run time: fail with a clear message, or fall back.
 - SQLite: short transactions; another process (GUI, CLI) may have the database open.

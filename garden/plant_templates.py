@@ -2,6 +2,7 @@
 import csv, os, sqlite3, sys  # noqa: F401
 from . import schema, textio, db, imp_ods, check  # noqa: F401
 from .db import GardenError  # noqa: F401
+from . import paths
 from .cli import OK, ERROR, USAGE, NOTHING, PROBLEMS, confirm, counts_table, print_changes, sheet_path, ask  # noqa: F401
 
 TARGET, NAME, HELP = 'plant', 'templates', 'planting templates, per crop'
@@ -22,7 +23,7 @@ def run(a, out):
         return OK
     crop = a.crop
     if not con.execute("SELECT 1 FROM planting_templates WHERE crop = ?", (crop,)).fetchone():
-        crop, how = plant.resolve(con, a.crop)
+        crop, how = plant.resolve(con, a.crop, paths.crop_reference(root))
         out.info("%s: using the %s." % (a.crop, how))
     for k, rows in plant.windows(con, crop).items():
         n, iv = plant.defaults(rows)

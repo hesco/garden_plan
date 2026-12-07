@@ -1,0 +1,210 @@
+"""garden.toml: a garden's settings that are not plan data (where it is, its climate, what you grow in).
+
+Read with the standard tomllib (Python 3.11+) or tomli on 3.9/3.10 (same API; pyproject installs it there).
+Written by a small writer for the flat shape garden uses: [table] key = string | number | bool | [scalars].
+
+KEYS lists every setting garden understands, with its type and default; `garden config set` validates against it."""
+import datetime as dt
+import os, re
+
+try:
+    import tomllib
+except ImportError:            # Python 3.9 / 3.10
+    import tomli as tomllib    # noqa: F401
+
+from .db import GardenError
+
+FORMAT = 1                     # [garden] format: version of this file's layout
+
+
+def _mmdd(v):
+    v = str(v).strip()
+    if not re.match(r"^\d\d-\d\d$", v):
+        raise ValueError("use MM-DD, e.g. 03-20")
+    dt.date(2001, int(v[:2]), int(v[3:]))          # rejects 02-30; 2001 is not a leap year, so 02-29 is refused too
+    return v
+
+
+def _choice(*opts):
+    def f(v):
+        v = str(v).strip().lower()
+        if v not in opts:
+            raise ValueError("one of: " + ", ".join(opts))
+        return v
+    f.choices = opts
+    return f
+
+
+def _bool(v):
+    if isinstance(v, bool):
+        return v
+    s = str(v).strip().lower()
+    if s in ("y", "yes", "true", "1", "on"):
+        return True
+    if s in ("n", "no", "false", "0", "off"):
+        return False
+    raise ValueError("yes or no")
+
+
+def _ints(v):
+    if isinstance(v, list):
+        return [int(x) for x in v]
+    return [int(x) for x in re.split(r"[,\s]+", str(v).strip()) if x]
+
+
+def _year(v):
+    y = int(v)
+    if not 2000 <= y <= 2099:
+        raise ValueError("a year between 2000 and 2099")
+    return y
+
+
+def _lat(v):
+    x = float(v)
+    if not -66.5 <= x <= 66.5:
+        raise ValueError("a latitude between -66.5 and 66.5")
+    return x
+
+
+def _text(v):
+    return str(v).strip()
+
+
+# dotted key -> (type converter, default, help)
+KEYS = {
+    "plan.year":             (_year, None, "the season you are planning (spring frost of this year)"),
+    "site.postal_code":      (_text, "", "postal code (zone and frost dates from it: later, #8)"),
+    "site.country":          (_text, "US", "country code"),
+    "site.zone":             (_text, "8b", "hardiness zone"),
+    "site.latitude":         (_lat, 33.5, "latitude, for day length (winter slowdown)"),
+    "site.last_spring_frost": (_mmdd, "03-20", "average last spring frost, MM-DD"),
+    "site.first_fall_frost": (_mmdd, "11-15", "average first fall frost, MM-DD"),
+    "growing.medium":        (_choice("containers", "ground", "both"), "containers", "where you grow"),
+    "growing.bag_sizes":     (_ints, [5, 7, 10], "grow-bag sizes you own, gallons"),
+    "growing.perennials":    (_bool, True, "include perennials"),
+    "growing.start_from":    (_choice("seed", "starts", "both"), "both", "start from seed, bought starts, or both"),
+    "units.system":          (_choice("imperial", "metric"), "imperial", "units"),
+    "units.currency":        (_text, "USD", "currency"),
+    "market.region":         (_text, "Atlanta, GA", "market region for farmers-market prices"),
+    "paths.data":            (_text, "data", "the data folder, relative to this file or absolute"),
+    "paths.code":            (_text, "", "the garden program that made this garden (for information)"),
+}
+
+
+def convert(key, value):
+    if key not in KEYS:
+        raise GardenError("unknown setting %r; see `garden config show --all`" % key)
+    try:
+        return KEYS[key][0](value)
+    except (ValueError, TypeError) as e:
+        raise GardenError("%s: %r is not valid (%s)" % (key, value, e))
+
+
+def read(path):
+    with open(path, "rb") as f:
+        try:
+            return tomllib.load(f)
+        except tomllib.TOMLDecodeError as e:
+            raise ValueError("%s: %s" % (path, e))
+
+
+# ------------------------------------------------------------------ writer
+def _q(s):
+    out = ['"']
+    for ch in s:
+        if ch in '"\\':
+            out.append("\\" + ch)
+        elif ch == "\n":
+            out.append("\\n")
+        elif ch == "\t":
+            out.append("\\t")
+        elif ord(ch) < 0x20 or ord(ch) == 0x7F:
+            out.append("\\u%04X" % ord(ch))
+        else:
+            out.append(ch)
+    out.append('"')
+    return "".join(out)
+
+
+def _key(k):
+    return k if re.match(r"^[A-Za-z0-9_-]+$", k) else _q(k)
+
+
+def _val(v):
+    if isinstance(v, bool):
+        return "true" if v else "false"
+    if isinstance(v, int):
+        return str(v)
+    if isinstance(v, float):
+        return repr(v)
+    if isinstance(v, (list, tuple)):
+        return "[" + ", ".join(_val(x) for x in v) + "]"
+    if isinstance(v, (dt.date, dt.datetime)):
+        return _q(v.isoformat())
+    return _q(str(v))
+
+
+def dumps(data, comments=None):
+    """TOML text for {table: {key: scalar or list}} (plus top-level scalars). comments: {table: text}."""
+    comments = comments or {}
+    lines = []
+    for k, v in data.items():
+        if not isinstance(v, dict):
+            lines.append("%s = %s" % (_key(k), _val(v)))
+    for t, body in data.items():
+        if not isinstance(body, dict):
+            continue
+        if lines:
+            lines.append("")
+        if t in comments:
+            lines += ["# " + c for c in comments[t].splitlines()]
+        lines.append("[%s]" % _key(t))
+        for k, v in body.items():
+            if v is None:
+                continue
+            if isinstance(v, dict):
+                raise ValueError("nested table %s.%s is not supported" % (t, k))
+            lines.append("%s = %s" % (_key(k), _val(v)))
+    return "\n".join(lines) + "\n"
+
+
+def write(path, data, comments=None):
+    os.makedirs(os.path.dirname(os.path.abspath(path)) or ".", exist_ok=True)
+    tmp = path + ".tmp"
+    with open(tmp, "w", encoding="utf-8", newline="\n") as f:
+        f.write(dumps(data, comments))
+    os.replace(tmp, path)
+
+
+# ------------------------------------------------------------------ a garden's settings
+def get(data, key, default=None):
+    t, _, k = key.partition(".")
+    return data.get(t, {}).get(k, default)
+
+
+def set_(data, key, value):
+    t, _, k = key.partition(".")
+    data.setdefault(t, {})[k] = value
+    return data
+
+
+def defaults():
+    out = {}
+    for key, (_, d, _) in KEYS.items():
+        if d is not None:
+            set_(out, key, d)
+    return out
+
+
+def locate(data_dir_arg=None):
+    """(path of the garden.toml in use, its contents) for `garden config`; GardenError when there is none."""
+    from . import paths
+    data, ws, how = paths.resolve(data_dir_arg)
+    if not ws:
+        raise GardenError("No garden.toml for the data folder %s (chosen by: %s). `garden init` creates one; "
+                          "`garden config paths` shows where garden looks." % (data, how))
+    p = os.path.join(ws, paths.CONFIG_NAME)
+    try:
+        return p, read(p)
+    except ValueError as e:
+        raise GardenError(str(e))

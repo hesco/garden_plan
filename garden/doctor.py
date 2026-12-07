@@ -127,6 +127,23 @@ def _report_tools(r, quick):
                    "python3 -m playwright install chromium")
 
 
+def _places(r, a):
+    from . import paths
+    data, ws, how = paths.resolve(a.data_dir)
+    r.ok("platform %s; program in %s" % (paths.system(), paths.code_root()))
+    r.ok("data folder %s, chosen by %s" % (data, how))
+    if ws:
+        try:
+            from . import config
+            config.read(os.path.join(ws, paths.CONFIG_NAME))
+            r.ok("garden %s (garden.toml readable)" % ws)
+        except Exception as e:
+            r.fail("garden.toml in %s cannot be read: %s" % (ws, e), "fix the file, or `garden config show` to see it")
+    else:
+        r.warn("no garden.toml for this data folder (a checkout's ./data works without one)",
+               "`garden init` creates a garden; `garden config paths` shows where garden looks")
+
+
 def _data(r, a):
     root = db.data_dir(a.data_dir)
     if not os.path.isdir(root):
@@ -182,6 +199,7 @@ def run(a, out):
     _python(r)
     _libreoffice(r, a.quick)
     _report_tools(r, a.quick)
+    _places(r, a)
     _data(r, a)
     out.info("%d failure(s), %d warning(s)." % (r.fails, r.warns))
     return PROBLEMS if r.fails else OK

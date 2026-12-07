@@ -18,7 +18,9 @@ class GardenError(Exception):
 
 
 def data_dir(arg=None):
-    return os.path.abspath(arg or os.environ.get("GARDEN_HOME") or "data")
+    """The data folder: --data-dir, $GARDEN_HOME, the nearest garden.toml, ./data, the default garden (garden.paths)."""
+    from . import paths
+    return paths.resolve(arg)[0]
 
 
 def db_path(root):

@@ -17,11 +17,13 @@ TARGETS = {
                ["sheet_template", "sheet_build", "sheet_pull", "sheet_status", "sheet_open"]),
     "plant":  ("decide what is in the plan",
                ["plant_enable", "plant_disable", "plant_cleanup", "plant_list", "plant_templates", "plant_status"]),
+    "config": ("this garden's settings (garden.toml) and where things live", ["config_show", "config_get", "config_set",
+                                                                             "config_paths"]),
     "report": ("the PDF report", ["report_build"]),
     "save":   ("dump the text, commit the shared data, version or archive your plan", ["save"]),
     "doctor": ("check this installation: Python environment, LibreOffice, report tools, database, data", ["doctor"]),
 }
-PLANNED = ["init", "config", "seed", "crops", "images"]
+PLANNED = ["init", "seed", "crops", "images"]
 
 
 class Out:
@@ -101,7 +103,8 @@ def print_changes(changes, out):
 # ---------------------------------------------------------------- parser
 def _global_opts(p, top):
     d = None if top else argparse.SUPPRESS
-    p.add_argument("--data-dir", metavar="DIR", default=d, help="data root (default ./data; env GARDEN_HOME)")
+    p.add_argument("--data-dir", metavar="DIR", default=d,
+                   help="data folder (default: $GARDEN_HOME, the nearest garden.toml, ./data, or your default garden)")
     p.add_argument("--dry-run", action="store_true", default=False if top else d, help="show what would change; write nothing")
     p.add_argument("-y", "--yes", action="store_true", default=False if top else d, help="apply without prompting")
     p.add_argument("-v", "--verbose", action="store_true", default=False if top else d)

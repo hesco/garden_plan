@@ -342,10 +342,28 @@ def follow_weight_endpoint(rec,page,url,pause):
     return rec
 def slug(s): return re.sub(r"[^a-z0-9]+","-",s.lower()).strip("-")[:60] or "record"
 def cmd_fetch(args): return fetch_records(args)
-# Your fetched records and pages are local data: data/local/seed_ingest/ (gitignored). Before 2026-12 the default was
+# Your fetched records and pages are local data: DATA/local/seed_ingest/ (gitignored), DATA as data_root() finds it. Before 2026-12 the default was
 # ./seed_ingest relative to where you ran the script (repo root or scripts/); those files are moved on the next fetch.
 # seed_ingest_example/ (tracked) holds the samples the parser is checked against: one or more per supported vendor.
-DEFAULT_OUT=os.path.normpath(os.path.join(HERE,"..","data","local","seed_ingest"))
+def data_root():
+    """The garden's data folder, the way `garden` finds it: $GARDEN_HOME, else the nearest garden.toml at or above the
+    current folder (its [paths] data, default data/), else this repository's data/."""
+    if os.environ.get("GARDEN_HOME"): return os.path.abspath(os.environ["GARDEN_HOME"])
+    d=os.getcwd()
+    while True:
+        t=os.path.join(d,"garden.toml")
+        if os.path.isfile(t):
+            rel="data"
+            try:
+                try: import tomllib
+                except ImportError: import tomli as tomllib
+                rel=tomllib.load(open(t,"rb")).get("paths",{}).get("data") or "data"
+            except Exception: pass
+            return os.path.normpath(os.path.join(d,os.path.expanduser(rel)))
+        if os.path.dirname(d)==d: break
+        d=os.path.dirname(d)
+    return os.path.normpath(os.path.join(HERE,"..","data"))
+DEFAULT_OUT=os.path.join(data_root(),"local","seed_ingest")
 def migrate_legacy_out(dest=DEFAULT_OUT):
     olds=[]
     for c in (os.path.join(HERE,"..","seed_ingest"),os.path.join(HERE,"seed_ingest"),os.path.join(os.getcwd(),"seed_ingest")):
@@ -442,7 +460,7 @@ def cmd_apply(args):
 MARKETPLACES=("amazon.","ebay.","etsy.","walmart.","temu.","aliexpress.")
 def load_reference():
     # data/crops/crop_reference.json (shared data, since 2026-12); a copy beside this script still works
-    cands=[os.path.join(HERE,"..","data","crops","crop_reference.json"),os.path.join(HERE,"crop_reference.json")]
+    cands=[os.path.join(data_root(),"crops","crop_reference.json"),os.path.join(HERE,"..","data","crops","crop_reference.json"),os.path.join(HERE,"crop_reference.json")]
     try: return json.load(open(next((c for c in cands if os.path.exists(c)),cands[0])))
     except Exception: return {"aliases_to_rows":{},"crops":{}}
 def _norm(t): return re.sub(r"\s+"," ",re.sub(r"[^a-z0-9' ]"," ",re.sub(r"\(.*?\)","",(t or "").lower()))).strip()

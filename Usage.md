@@ -38,7 +38,11 @@ garden doctor               # verifies dependencies (planned)
 
 ## 3. Layout
 
+A garden is a folder (default `~/Documents/garden_plan/`, see `garden config paths`) holding `garden.toml` and a data
+folder. This repository's own `data/` has the same layout, so a checkout works as a garden too.
+
 ```
+garden.toml                your garden's settings (garden config); absent in a plain checkout
 data/                      committed: shared facts
   crops/                   varieties, market prices, provenance, crop_reference.json (aliases, generic profiles)
   templates/               planting templates: windows, succession, offsets per crop
@@ -65,7 +69,7 @@ garden --help        garden <target> --help        garden <target> <subcommand> 
 
 | Switch | Meaning |
 |---|---|
-| `--data-dir DIR` | Data root (default `./data`; env `GARDEN_HOME`). |
+| `--data-dir DIR` | The data folder. Without it garden uses, in order: `$GARDEN_HOME`; the nearest `garden.toml` at or above the current folder (its `[paths] data`, default `data`); `./data`; the default garden remembered by `garden init`. `garden config paths` shows which one is in use. |
 | `--dry-run` | Show what would change; write nothing. Default for anything that deletes or rewrites. |
 | `--yes`, `-y` | Apply without prompting. Required in non-interactive runs. |
 | `--verbose`, `-v` / `--quiet`, `-q` | Output level. |
@@ -92,16 +96,34 @@ units and currency; local market region (for farmers-market price placeholders).
 `garden.toml`, builds the database and loads shipped reference data. It adds **no plantings**.
 `--from-ods` hands off to `garden data import-ods`.
 
-### 5.2 `garden config` — settings *(planned)*
+### 5.2 `garden config` — settings and where things live *(built, except `zone`)*
 
 ```
-garden config show
-garden config get KEY
-garden config set KEY VALUE       # e.g. year 2028, zone 7b, last_spring_frost 04-10
-garden config zone                # recompute zone/frost defaults from the postal code
+garden config show [--all]        # this garden's garden.toml; --all adds the settings left at defaults, with help
+garden config get KEY             # e.g. plan.year, site.zone, growing.bag_sizes
+garden config set KEY VALUE       # validated, e.g. site.last_spring_frost 04-02, growing.bag_sizes 5,7,10
+garden config paths [--os linux|macos|windows]
+garden config zone                # (planned, #8) zone and frost dates from the postal code
 ```
 
-Changing zone or frost dates reports which plantings move (`--dry-run` by default).
+Settings (`config show --all` lists them): `plan.year`; `site.postal_code`, `country`, `zone`, `latitude`,
+`last_spring_frost`, `first_fall_frost` (MM-DD); `growing.medium` (containers / ground / both), `bag_sizes`,
+`perennials`, `start_from` (seed / starts / both); `units.system`, `units.currency`; `market.region`;
+`paths.data` (the data folder, relative to garden.toml), `paths.code` (the program that made the garden).
+
+`config paths` shows the platform, the program folder, the data folder in use and the rule that chose it, the garden
+(the folder holding `garden.toml`), the per-user file that remembers your default garden, and the locations
+recommended for the platform (`garden init` proposes them):
+
+| | Linux | macOS | Windows |
+|---|---|---|---|
+| your garden | `~/Documents/garden_plan` (your Documents folder, per xdg-user-dirs) | `~/Documents/garden_plan` | `%USERPROFILE%\Documents\garden_plan` |
+| the program | `/usr/local/garden` (all users) or `~/.local/share/garden` | `~/Library/Application Support/garden/program` | `%LOCALAPPDATA%\Programs\garden` |
+| the command | link `/usr/local/bin/garden` to the program's `venv/bin/garden` | same | `...\venv\Scripts\garden.exe` (add to PATH) |
+| default garden file | `~/.config/garden/config.toml` | `~/Library/Application Support/garden/config.toml` | `%APPDATA%\garden\config.toml` |
+
+Changing `plan.year` or a frost date records the value; moving the plan's Settings dates to match is not done by
+`config set` yet (it prints a note). Changing zone or frost dates should report which plantings move (planned).
 
 ### 5.3 `garden data` — the database and its text form *(built)*
 

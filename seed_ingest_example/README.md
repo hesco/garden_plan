@@ -18,8 +18,8 @@ vendors' terms.
 |---|---|---|
 | Baker Creek Heirloom Seeds | rareseeds.com | 15 (`rareseeds-com-*`), `arugula_fixture.html` |
 | Johnny's Selected Seeds | johnnyseeds.com | 5 records, 4 pages (`johnnyseeds-com-*`), `johnny_fixture.html`, `hakurei-with-seeds-per-lb.json` |
-| Seed Savers Exchange | shop.seedsavers.org | 1 (`shop-seedsavers-org-*`): **parses to nothing**, #59 |
-| Victory Seed Company | victoryseeds.com | 1 record, **page not saved yet**; its price options have no sizes, #60 |
+| Seed Savers Exchange | shop.seedsavers.org | 1 (`shop-seedsavers-org-*`): the fetch got a challenge page, not the product, so the record is empty. `seed fetch` now says so and writes no record (#59); the product page itself has the name, price range and growing facts as text. **Needed:** save the page from a browser and make a fixture |
+| Victory Seed Company | victoryseeds.com | 1 record, **page not saved yet**. Its structured price options all carry the product's name; the sizes (Packet, 1/4 ounce, 1 ounce, 4 ounces) are listed on the page, and the parser now pairs them in order (#60). **Needed:** save the page from a browser, make a fixture, re-fetch and `seed apply --update` |
 | Amazon (marketplace) | amazon.com | 3 (`amazon-com-*`); needs `--name`, and the page must be saved from a browser (Amazon refuses automated requests) |
 
 The parser is not vendor-specific: it tries the shop's product JSON (Shopify), then schema.org JSON-LD, then labelled

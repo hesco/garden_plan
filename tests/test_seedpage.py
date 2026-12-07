@@ -64,6 +64,24 @@ class SeedPageTest(unittest.TestCase):
         self.assertEqual(seedpage.inches_midpoint("1/4-1/2 inch"), 0.375)
         self.assertEqual(seedpage.find_seeds_per_lb("Avg. 181,650 seeds/lb")["num"], 181650)
 
+    def test_sizes_listed_on_the_page_name_the_offers(self):
+        """#60 (Victory Seed): structured offers all named after the product; the sizes are listed on the page.
+        A made-up page of that shape (the shop's own page is to be saved from a browser as a fixture)."""
+        offers = "".join('{"@type":"Offer","name":"Grano Onion","sku":"%d","price":"%s"},' % (index, price)
+                         for index, price in enumerate(("3.45", "5.45", "9.45", "18.45")))
+        page = ('<html><head><script type="application/ld+json">{"@type":"Product","name":"Grano Onion","offers":[%s]}'
+                '</script></head><body><h1>Grano Onion</h1><p>Choose a variant:</p><ul><li>Packet</li>'
+                '<li>1/4 ounce</li><li>1 ounce</li><li>4 ounces</li></ul><p>110 days.</p></body></html>'
+                % offers.rstrip(","))
+        record = seedpage.parse_page(page, "https://shop.example/products/grano-onion")
+        self.assertEqual([offer["label"] for offer in record["offers"]], ["Packet", "1/4 ounce", "1 ounce", "4 ounces"])
+        self.assertEqual([offer["weight_g"] for offer in record["offers"]], [None, 7.087, 28.35, 113.398])
+
+    def test_listed_sizes_need_the_same_count(self):
+        self.assertIsNone(seedpage.listed_sizes("Sizes: Packet 1 ounce", 3))
+        self.assertEqual(seedpage.listed_sizes("Choose: 250 seeds 1,000 seeds 5,000 seeds", 3),
+                         ["250 seeds", "1,000 seeds", "5,000 seeds"])
+
     def test_record_file_name(self):
         self.assertEqual(seedpage.record_file_name("https://www.rareseeds.com/products/arugula-wild-rocket"),
                          "rareseeds-com-arugula-wild-rocket")

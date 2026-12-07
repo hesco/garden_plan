@@ -70,6 +70,9 @@ def fetch_records(urls, out_folder, pause_seconds=5.0, saved_page=None, saved_pa
             follow_size_pages(record, page, url, pause_seconds, say)
             follow_weight_endpoint(record, page, url, pause_seconds, say)
 
+        if looks_like_no_product(record):
+            say(NO_PRODUCT_NOTE % (url, url))
+            continue
         path = os.path.join(out_folder, seedpage.record_file_name(url) + ".json")
         with open(path, "w", encoding="utf-8") as record_file:
             json.dump(record, record_file, indent=1, ensure_ascii=False)
@@ -79,6 +82,16 @@ def fetch_records(urls, out_folder, pause_seconds=5.0, saved_page=None, saved_pa
         record_paths.append(path)
         say(record_summary(path, record))
     return record_paths
+
+
+NO_PRODUCT_NOTE = ("no product found on %s: no name, no price, no growing facts. The shop probably sent a challenge or "
+                   "placeholder page instead of the product (not worked around). Open it in your browser, save it "
+                   "(Webpage, complete or HTML only), then: garden seed fetch --html saved.html --url %s")
+
+
+def looks_like_no_product(record):
+    """True for a record with nothing in it: a short challenge page, a placeholder, an error page (#59)."""
+    return not record["product"].get("name") and not record["offers"] and not record["facts"]
 
 
 def download_page(url, use_browser, say):

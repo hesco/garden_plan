@@ -366,7 +366,7 @@ edits not yet pulled (`garden sheet pull`, or `--force` to report the database a
 texts come from the workbook template (`--template`).
 
 `--legacy` runs the old pipeline instead (`scripts/build_report.py`: LibreOffice prints the workbook, rebuilt first
-when the database changed); `--sheet FILE` reports any workbook as it is with it. Both go in a later release. `images fetch` uses open-licence Wikimedia Commons photos with credits; your own photos override them.
+when the database changed); `--sheet FILE` reports any workbook as it is with it. Both are deprecated: they print a warning and are removed one release after the new renderer (#56 phase 6). `images fetch` uses open-licence Wikimedia Commons photos with credits; your own photos override them.
 
 ### 5.9 `garden save`, `garden doctor` *(built)*
 

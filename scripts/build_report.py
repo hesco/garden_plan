@@ -7,13 +7,17 @@ usage: python3 build_report.py garden_plan.ods OUTDIR [PHOTODIR]   (run fetch_ph
   2. print_setup.py    - print areas, repeating headings, page setup; exports the workbook pages to PDF
   3. build_appendix.py - one page per enabled variety
   4. merges the PDFs and adds bookmarks
-Writes OUTDIR/garden_plan_2027.ods (print-ready workbook) and OUTDIR/garden_plan_2027_report.pdf.
+Writes OUTDIR/garden_plan_YEAR.ods (print-ready workbook) and OUTDIR/garden_plan_YEAR_report.pdf; YEAR from the
+workbook's name (garden_plan_2028.ods -> 2028; 2027 for any other name), passed to the stages as GARDEN_PLAN_YEAR (#32).
 Needs LibreOffice (soffice), pandas+odfpy, playwright/chromium, pypdf."""
 import sys,os,subprocess,time,socket,json,re
 from pypdf import PdfReader,PdfWriter
 HERE=os.path.dirname(os.path.abspath(__file__))
 IN=os.path.abspath(sys.argv[1]); OUT=os.path.abspath(sys.argv[2]); os.makedirs(OUT,exist_ok=True)
-S2=os.path.join(OUT,"_stage2.ods"); S1M=os.path.join(OUT,"_stage1m.ods"); S1P=os.path.join(OUT,"_stage1p.ods"); SL0=os.path.join(OUT,"_stagel0.ods"); SL1=os.path.join(OUT,"_stagel1.ods"); SL2=os.path.join(OUT,"_stagel2.ods"); IMG=os.path.join(OUT,"_images"); ODS=os.path.join(OUT,"garden_plan_2027.ods")
+_year_in_name=re.search(r"garden_plan_(\d{4})\.ods$",os.path.basename(IN))
+YEAR=_year_in_name.group(1) if _year_in_name else "2027"
+os.environ["GARDEN_PLAN_YEAR"]=YEAR
+S2=os.path.join(OUT,"_stage2.ods"); S1M=os.path.join(OUT,"_stage1m.ods"); S1P=os.path.join(OUT,"_stage1p.ods"); SL0=os.path.join(OUT,"_stagel0.ods"); SL1=os.path.join(OUT,"_stagel1.ods"); SL2=os.path.join(OUT,"_stagel2.ods"); IMG=os.path.join(OUT,"_images"); ODS=os.path.join(OUT,"garden_plan_%s.ods"%YEAR)
 def _njpg(d): return sum(f.lower().endswith((".jpg",".jpeg",".png")) for _,_,fs in os.walk(d) for f in fs) if os.path.isdir(d) else 0
 if len(sys.argv)>3: PHOTOS=os.path.abspath(sys.argv[3])
 else:   # same default as fetch_photos.py: 'photos' next to the .ods; also tries the old location and the current folder
@@ -21,7 +25,7 @@ else:   # same default as fetch_photos.py: 'photos' next to the .ods; also tries
     PHOTOS=os.path.abspath(next((c for c in cands if _njpg(c)),cands[0]))
 print("photos folder:",PHOTOS,"->",_njpg(PHOTOS),"photo files")
 if not _njpg(PHOTOS): print("WARNING: no photos found there; pass the folder as the 3rd argument if fetch_photos.py wrote elsewhere")
-WB=os.path.join(OUT,"_workbook.pdf"); APP=os.path.join(OUT,"_appendix.pdf"); PDF=os.path.join(OUT,"garden_plan_2027_report.pdf")
+WB=os.path.join(OUT,"_workbook.pdf"); APP=os.path.join(OUT,"_appendix.pdf"); PDF=os.path.join(OUT,"garden_plan_%s_report.pdf"%YEAR)
 import shutil,tempfile
 if not shutil.which("soffice"): sys.exit("soffice not found: install libreoffice-calc")
 try: import uno  # noqa
@@ -66,7 +70,7 @@ wbr=PdfReader(WB); n=len(wbr.pages)
 seen={}
 for i,pg in enumerate(wbr.pages):
     t=pg.extract_text() or ""
-    ms=re.findall(r"2027 Grow-Bag Garden Plan\s*(?:Appendix [A-E]\s*\W?\s*)?(Read me|Columns|Settings|Plantings|Plan|Weekly|Budget)\b",t)
+    ms=re.findall(YEAR+r" Grow-Bag Garden Plan\s*(?:Appendix [A-E]\s*\W?\s*)?(Read me|Columns|Settings|Plantings|Plan|Weekly|Budget)\b",t)
     if ms and ms[-1] not in seen: seen[ms[-1]]=i
 starts=sorted(seen.items(),key=lambda x:x[1])
 rng_={nm:(st,(starts[j+1][1] if j+1<len(starts) else n)) for j,(nm,st) in enumerate(starts)}
@@ -110,7 +114,7 @@ if ns: w.add_outline_item("Settings",FRONT+nb)
 root=w.add_outline_item("Appendix A: Variety summaries",APP_INDEX-1)
 for x in idx: w.add_outline_item(x["crop"],x["page"]-1,parent=root)
 for nm,pp in order: w.add_outline_item(nm,pp-1)
-w.add_metadata({"/Title":"2027 Grow-Bag Garden Plan report","/Creator":"garden plan build_report.py"})
+w.add_metadata({"/Title":YEAR+" Grow-Bag Garden Plan report","/Creator":"garden plan build_report.py"})
 w.write(PDF)
 for f in (S1M,S1P,SL0,SL1,SL2,S2,WB,APP,FRONTPDF,tmpall,os.path.join(OUT,"_appendix.json"),os.path.join(OUT,"_sections.json")): os.remove(f)
 shutil.rmtree(IMG,ignore_errors=True)

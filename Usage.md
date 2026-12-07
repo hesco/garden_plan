@@ -453,6 +453,19 @@ first needed. Anything without a price is counted and listed (`-v`), never guess
 equals the Budget's total cost. The API is `garden/model/shopping.py` (`shopping_list(inputs, results, owned)`) and
 `garden/shop.py` (`shopping_for_garden(data_folder)`).
 
+### 5.8.2 `garden cal` — the plan in your calendar *(built, #14)*
+
+```
+garden cal [-o FILE] [--no-harvest] [--from YYYY-MM-DD]
+```
+
+Writes the enabled plantings as an iCalendar file (default `data/local/out/garden_plan_YEAR.ics`) for any calendar
+app: an all-day event on each action date (start seed indoors, transplant, sow in the bag, plant slips, crowns,
+tubers or cuttings), with bags, quantity and the expected first harvest, and one on the day each harvest should
+begin (`--no-harvest` leaves those out). Plantings marked `done` are left out. Each event's UID comes from the
+planting's key, so importing a newer file updates the events instead of duplicating them. The API is
+`garden/calendar_ics.py` (`calendar_events`, `ics_text`).
+
 ### 5.9 `garden save`, `garden doctor` *(built)*
 
 ```

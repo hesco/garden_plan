@@ -465,7 +465,7 @@ exists now (0.13.0); *planned* means the legacy way is still the way.
 | `fetch_photos.py`, `make_images.py`, `insert_images.py` | Wikimedia photos; harvest charts; place them in the workbook | `garden images fetch / charts` | planned |
 | `seed_ingest.py fetch / apply / add / fill / rename` | Vendor product pages to Varieties, Seed vendors and Seed costs rows | `garden seed ...` | planned (issue #6) |
 | `local_data.py setup / capture / apply` | Protects your edits across rebuilds; status columns; pair macro | `garden data` + `garden sheet pull` | built. On a generated sheet use `sheet pull`, not `capture` |
-| `add_plantings.py`, `apply_changes.py`, `split_varieties.py`, `add_market_prices.py`, `add_fm_placeholder.py` | One-time steps that shaped the workbook (split Plan into Varieties and Plantings, add prices, fixes) | Done once; their result is the imported data and the template (`garden data import-ods`, `garden sheet template`) | built (still run by `build_report.py`, idempotent) |
+| `add_market_prices.py`, `add_fm_placeholder.py` | Steps that shaped the workbook (prices, placeholder prices); `add_plantings.py`, `apply_changes.py`, `split_varieties.py` were removed (2026-12-07): their result is in the template | Their result is the imported data and the template (`garden data import-ods`, `garden sheet template`) | built (the two price steps still run in `build_report.py`, idempotent) |
 | `gp_common.py` | Shared UNO and layout helpers for the scripts | `garden/uno_session.py`, `garden/sheet.py` | built for `garden`; scripts keep their own |
 | Manual edits on the Plantings tab | Adding and removing planting rows by hand | `garden plant enable / disable / cleanup` | built |
 

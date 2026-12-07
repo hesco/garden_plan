@@ -24,7 +24,10 @@ def run(a, out):
     crop, how = plant.resolve(con, a.variety, paths.crop_reference(root))
     if crop != a.variety:
         out.info("%s has no planting templates of its own; using the %s." % (a.variety, how))
-    wins = plant.windows(con, crop)
+    delta = plant.year_delta(con)
+    if delta:
+        out.detail("Templates are written for another year; anchors moved by %+d year(s)." % delta)
+    wins = plant.windows(con, crop, delta)
     keys = list(wins)
     if a.window:
         keys = [k for k in keys if k[0] == a.window and (not a.start_method or k[1] == a.start_method)]

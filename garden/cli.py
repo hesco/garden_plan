@@ -17,13 +17,14 @@ TARGETS = {
                ["sheet_template", "sheet_build", "sheet_pull", "sheet_status", "sheet_open"]),
     "plant":  ("decide what is in the plan",
                ["plant_enable", "plant_disable", "plant_cleanup", "plant_list", "plant_templates", "plant_status"]),
+    "init":   ("create a garden: settings, reference data, database (no plantings)", ["init"]),
     "config": ("this garden's settings (garden.toml) and where things live", ["config_show", "config_get", "config_set",
                                                                              "config_paths"]),
     "report": ("the PDF report", ["report_build"]),
     "save":   ("dump the text, commit the shared data, version or archive your plan", ["save"]),
     "doctor": ("check this installation: Python environment, LibreOffice, report tools, database, data", ["doctor"]),
 }
-PLANNED = ["init", "seed", "crops", "images"]
+PLANNED = ["seed", "crops", "images"]
 
 
 class Out:

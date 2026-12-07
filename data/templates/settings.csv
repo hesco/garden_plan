@@ -1,0 +1,42 @@
+line,a,b,c,formula_cols
+1,Settings (edit blue cells),,,
+3,Frost and anchor dates,,,
+5,anchor,date,meaning,
+6,NOW26,2026-11-28,Start of plan: today (2026-11-28). Winter plantings anchor here.,
+7,LSF27,2027-03-20,"Estimated last spring frost, 2027 (assumption, edit for your yard)",
+8,FFF27,2027-11-15,"Estimated first fall frost, 2027 (assumption, edit for your yard)",
+9,LSF28,2028-03-20,"Estimated last spring frost, 2028 (assumption, edit for your yard)",
+12,"Grow bag prices (placeholders, replace with real quotes)",,,
+13,bag_size_gal,price_per_bag_usd,nominal_soil_cu_ft,
+14,3,2.5,,c
+15,5,3.5,,c
+16,7,4.5,,c
+17,10,6,,c
+18,15,9,,c
+19,20,12,,c
+20,25,15,,c
+22,Soil assumptions,,,
+23,soil_cost_per_cu_ft_usd,5,Placeholder for quality bagged potting mix; replace with your price,
+24,gallons_to_cu_ft,0.1337,1 US gallon = 0.1337 cu ft (bag sizes are nominal),
+25,annual_soil_topup_fraction,0.25,Share of soil you expect to replace or amend each year (assumption),
+26,seed_overage_factor,2.5,Multiplier on seeds sown (direct or indoor) to cover germination loss and thinning (assumption),
+28,"Winter slowdown (short days + cold soil). Assumptions, edit blue cells",,,
+29,parameter,value,meaning,
+30,winter1_stall_start,2026-11-22,Day length drops to about 10 h or less and growth nearly stops (winter 2026-27). Atlanta-area estimate.,
+31,winter1_stall_end,2027-02-01,Growth picks back up (days past about 10.5 h) (winter 2026-27).,
+32,winter2_stall_start,2027-11-22,"Same, winter 2027-28.",
+33,winter2_stall_end,2028-02-01,"Same, winter 2027-28.",
+34,winter_growth_factor,0.3,Share of normal growth pace during the stall window (0.3 = 30%). Lower = slower. Assumption; tune from your own observations.,
+36,month_number,germ_time_multiplier,meaning,
+37,1,2.5,Soil in the 40s: seed takes about 2.5x as long to emerge as the days_to_germinate figure (which assumes warm-enough soil).,
+38,2,2.5,,
+39,3,1.75,Cool but warming.,
+40,4,1.25,,
+41,5,1,,
+42,6,1,,
+43,7,1,,
+44,8,1,,
+45,9,1,,
+46,10,1.25,Starting to cool.,
+47,11,2,Soil dropping into the 40s.,
+48,12,2.5,Coldest soil and shortest days.,

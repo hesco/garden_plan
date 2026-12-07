@@ -80,21 +80,30 @@ before applying. Exit code 0 = success, 1 = error, 2 = usage error, 3 = nothing 
 
 ## 5. Targets
 
-### 5.1 `garden init` — create a garden (replaces: manual workbook setup) *(planned)*
+### 5.1 `garden init` — create a garden (replaces: manual workbook setup) *(built)*
 
 ```
-garden init [--year 2027] [--postal 30213] [--zone 8b] [--latitude 33.5]
+garden init [DIR] [--year 2027] [--postal 30213] [--zone 8b] [--latitude 33.5]
             [--last-spring-frost MM-DD] [--first-fall-frost MM-DD]
-            [--medium containers|ground|both] [--bag-sizes 5,7,10]
-            [--units imperial|metric] [--currency USD]
-            [--non-interactive] [--from-ods FILE]
+            [--medium containers|ground|both] [--bag-sizes 5,7,10] [--perennials yes|no]
+            [--start-from seed|starts|both] [--units imperial|metric] [--currency USD] [--market-region TEXT]
+            [--start-date YYYY-MM-DD] [--non-interactive] [--no-default] [--from-ods FILE]
 ```
 
-Interactive questions: plan year; postal code (derives zone, frost dates, latitude, each overridable);
-containers, in-ground or both; bag sizes you own; whether you want perennials; start from seed, starts or both;
-units and currency; local market region (for farmers-market price placeholders). It creates `data/local/`, writes
-`garden.toml`, builds the database and loads shipped reference data. It adds **no plantings**.
-`--from-ods` hands off to `garden data import-ods`.
+`DIR` defaults to the folder recommended for this computer (`garden config paths`; `~/Documents/garden_plan` on
+Linux and macOS). Every question has a default and a flag; `--non-interactive` (or `--yes`) asks nothing. Zone,
+latitude and frost dates are asked directly for now (defaults: Fairburn, GA, zone 8b); finding them from the postal
+code comes with #8, and the postal code is stored for it.
+
+It copies the shipped reference data into `DIR/data/` (files already there are kept, never overwritten), builds the
+database with **Settings for your plan year** and **no plantings**, writes the text, writes `garden.toml` (last, so a
+failed init can simply be run again) and remembers the garden as your default (`--no-default` skips that), so
+`garden` finds it from any folder. `--from-ods` then imports a garden_plan workbook into the new garden.
+
+Plan years: the shipped templates and Settings (`data/templates/settings.csv`) are written for 2027. For another
+year the anchors are renamed and their dates moved (a 2028 plan has NOW27, LSF28, FFF28, LSF29; the frost dates come
+from your answers, the plan start is today when that is in season, and the winter-stall dates and week starts move
+with it). `garden plant enable` and `plant templates` translate the templates' anchors the same way.
 
 ### 5.2 `garden config` — settings and where things live *(built, except `zone`)*
 
@@ -311,12 +320,13 @@ then only a view. Use `--dry-run` first: it reports row counts per table and any
 ### 6.2 Day one: a new gardener
 ```
 garden init
-#  Plan year [2027]: 
-#  Postal code: 30213
-#  -> zone 8b, last spring frost Mar 28, first fall frost Nov 12, latitude 33.5  (change? [n])
-#  Growing in (containers/ground/both) [containers]: 
-#  Bag sizes you own [5,7,10]: 
-#  ...
+#  Creating a garden in /home/you/Documents/garden_plan
+#    Plan year [2027]:
+#    Postal code []: 30213
+#    (Zone, latitude and frost dates are not looked up from the postal code yet; the defaults are for Fairburn, GA, zone 8b.)
+#    Hardiness zone [8b]:
+#    ...
+cd ~/Documents/garden_plan
 garden doctor
 ```
 

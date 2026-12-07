@@ -10,7 +10,7 @@ Zone 8b (Fairburn, GA / metro Atlanta) grow-bag garden plan for 2027.
   - `build_report.py` rebuilds the workbook stages and the PDF report (LibreOffice + python3-uno, pandas, odfpy, pypdf, playwright/chromium).
   - `seed_ingest.py` reads seed-vendor product pages into Varieties, Seed vendors and Seed costs (`fetch`, `apply`, `add`, `fill`, `rename`); `crop_reference.json` holds generic crop profiles.
   - `local_data.py` keeps your own researched/observed values from being overwritten and installs the pair auto-balance macro.
-- `seed_ingest_example/` - example seed-ingest records and saved-page fixtures.
+- `seed_ingest/` - seed-ingest records (JSON) and the saved vendor pages the parsers are tested on; `seed_ingest.py fetch` writes here by default.
 
 ## `garden` command (in progress)
 The scripts are being replaced by one `garden` command; the design is in `Usage.md`. Built so far: `garden data`, `garden sheet` and `garden plant`.

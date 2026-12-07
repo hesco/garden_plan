@@ -9,7 +9,8 @@ See `HANDOFF.md` for current status and the pending feature spec; `README.md` an
 - `garden_plan_2027.ods` — the working workbook (a build output; edited in place by tools).
 - `garden_plan_2027_report.pdf` — latest report (58 pages).
 - `scripts/` — source of truth. All scripts must stay together in this one folder.
-- `seed_ingest_example/` — sample fetch output. `seed_ingest/`, `photos/` are local and gitignored.
+- `seed_ingest/` — fetched seed records and saved vendor pages (tracked; `seed_ingest.py fetch` default output).
+  `photos/` is local and gitignored.
 
 ## Run
 - Build: `python3 scripts/build_report.py garden_plan_2027.ods out/` -> `out/garden_plan_2027.ods` + PDF.

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Seed ingest: turn seed-vendor product pages into a new Varieties row, a Seed vendors row and dated Seed costs rows.
 
-  seed_ingest.py fetch URL [URL ...] [--out DIR] [--sleep 5]      download + parse pages  -> DIR/<slug>.json (one record per URL)
+  seed_ingest.py fetch URL [URL ...] [--out DIR] [--sleep 5]      download + parse pages  -> DIR/<slug>.json (one record per URL; default DIR: seed_ingest/ at the repo root)
   seed_ingest.py fetch --html saved_page.html --url URL           parse a page you saved from your browser (offline)
   fetch --render URL                                              load the page in headless Chromium first (JavaScript-built pages; needs playwright)
   seed_ingest.py apply WORKBOOK.ods REC.json [REC.json ...] [--name "Arugula 'Wild Rocket'"] [--base "Arugula (variety TBD)"] [--update]
@@ -342,7 +342,7 @@ def follow_weight_endpoint(rec,page,url,pause):
 def slug(s): return re.sub(r"[^a-z0-9]+","-",s.lower()).strip("-")[:60] or "record"
 def cmd_fetch(args): return fetch_records(args)
 def fetch_records(args):
-    out="seed_ingest"; sl=5.0; html_file=None; url=None; urls=[]; rend=False
+    out=os.path.join(HERE,"..","seed_ingest"); sl=5.0; html_file=None; url=None; urls=[]; rend=False   # repo-root seed_ingest/, wherever you run from
     i=0
     while i<len(args):
         a=args[i]

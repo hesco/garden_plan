@@ -230,7 +230,7 @@ __marimo__/
 *.before-ingest.ods
 *.before-cleanup.ods
 _stage*.ods
-seed_ingest/
+# seed_ingest/ is tracked: fetched seed records and the saved pages the parsers are tested on
 photos/
 local_data.csv
 # garden data: your own garden, the working database and backups stay local

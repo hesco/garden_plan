@@ -48,7 +48,7 @@ data/local/                gitignored: your garden
   garden.toml              location, zone, frost dates, units, currency, plan year
   garden.sqlite            working store (generated)
   plan/                    your choices as text: plantings.csv, settings.csv, observations.csv
-  seed_ingest/             fetched pages and JSON (cache; HTML never committed)
+  (seed_ingest/ at the repo root holds fetched records and saved pages, tracked, for now)
   out/                     garden_plan_<year>.ods, report PDF
 ```
 

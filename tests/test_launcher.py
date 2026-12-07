@@ -71,29 +71,66 @@ class LauncherTest(unittest.TestCase):
 
     def test_choose_link_and_path(self):
         sysdir = os.path.join(self.tmp, "usr-local-bin")
+        syslink = os.path.join(sysdir, "garden")
         user = os.path.join(self.tmp, "home", ".local", "bin", "garden")
-        self.assertEqual(launcher.choose_link(os.path.join(sysdir, "garden"), user), user)      # no such folder
+        path = os.pathsep.join([os.path.dirname(user), sysdir])
+        self.assertEqual(launcher.choose_link(self.cmd, syslink, user, path), user)          # no such folder
         os.makedirs(sysdir)
-        self.assertEqual(launcher.choose_link(os.path.join(sysdir, "garden"), user), os.path.join(sysdir, "garden"))
+        self.assertEqual(launcher.choose_link(self.cmd, syslink, user, path), syslink)       # writable
         self.assertTrue(launcher.on_path(sysdir, "/x" + os.pathsep + sysdir))
         self.assertFalse(launcher.on_path(sysdir, "/x"))
         self.assertTrue(launcher.command("/v", "linux").endswith(os.path.join("v", "bin", "garden")))
         self.assertTrue(launcher.command("/v", "windows").endswith("garden.exe"))
 
-    def test_init_check_link(self):
-        a = argparse.Namespace(no_link=False, link=False, non_interactive=True, yes=False)
+    def test_working_link_wins_over_broken_system_link(self):
+        """The case from #36: a dangling /usr/local/bin/garden you cannot write, a working ~/.local/bin/garden."""
+        sysdir = os.path.join(self.tmp, "usr-local-bin")
+        syslink = os.path.join(sysdir, "garden")
+        user = os.path.join(self.tmp, "home", ".local", "bin", "garden")
+        os.makedirs(sysdir)
+        os.symlink(os.path.join(self.tmp, "old-venv", "bin", "garden"), syslink)
+        os.makedirs(os.path.dirname(user))
+        os.symlink(self.cmd, user)
+        os.chmod(self.cmd, 0o755)
+        if os.geteuid() != 0:
+            os.chmod(sysdir, stat.S_IRUSR | stat.S_IXUSR)
+        path = os.pathsep.join([os.path.dirname(user), sysdir])
+        info = launcher.survey(self.cmd, path, syslink, user, "linux")
+        self.assertEqual((info["link"], info["state"]), (user, "ok"))
+        self.assertEqual(info["stale"], [(syslink, "dangling")])
+        self.assertTrue(info["which_ok"])
+        f = launcher.findings(info)
+        self.assertEqual(f[0][0], "ok")
+        self.assertTrue(any(syslink in t and how and how.endswith("rm " + syslink) for _, t, how in f))
+        # a different garden first on PATH is reported
+        other = os.path.join(self.tmp, "other", "garden")
+        os.makedirs(os.path.dirname(other))
+        with open(other, "w") as fh:
+            fh.write("#!/bin/sh\n")
+        os.chmod(other, 0o755)
+        info = launcher.survey(self.cmd, os.pathsep.join([os.path.dirname(other), path]), syslink, user, "linux")
+        self.assertFalse(info["which_ok"])
+        self.assertTrue(any("not this program" in t for _, t, _ in launcher.findings(info)))
+
+    def test_check_link(self):
+        user = os.path.join(self.tmp, "home", ".local", "bin", "garden")
+        info = lambda: launcher.survey(self.cmd, os.path.dirname(user), os.path.join(self.tmp, "nosys", "garden"),
+                                       user, "linux")
+        a = argparse.Namespace(non_interactive=True, yes=False, dry_run=False)
         out = Out()
-        init.check_link(a, out, self.link, self.cmd)                                   # reports only
-        self.assertFalse(os.path.lexists(self.link))
-        self.assertTrue(any("--link" in l for l in out.lines))
-        a.link = True
+        init.check_link(a, out, fix=None, info=info())                      # non-interactive: reports only
+        self.assertFalse(os.path.lexists(user))
+        self.assertTrue(any("--fix-link" in l for l in out.lines))
+        a.dry_run = True
+        init.check_link(a, out, fix=True, info=info())
+        self.assertFalse(os.path.lexists(user))
+        a.dry_run = False
         with mock.patch.object(launcher.paths, "system", return_value="linux"):
-            init.check_link(a, out, self.link, self.cmd)
-        self.assertEqual(os.readlink(self.link), self.cmd)
-        a.link, a.no_link = False, True
+            init.check_link(a, out, fix=True, info=info())
+        self.assertEqual(os.readlink(user), self.cmd)
         out = Out()
-        init.check_link(a, out, self.link, self.cmd)
-        self.assertEqual(out.lines, [])
+        init.check_link(a, out, fix=False, info=info())
+        self.assertIn("links to this program", out.lines[0])
 
 
 if __name__ == "__main__":

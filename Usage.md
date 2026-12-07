@@ -74,7 +74,7 @@ garden --help        garden <target> --help        garden <target> <subcommand> 
 | `--dry-run` | Show what would change; write nothing. Default for anything that deletes or rewrites. |
 | `--yes`, `-y` | Apply without prompting. Required in non-interactive runs. |
 | `--verbose`, `-v` / `--quiet`, `-q` | Output level. |
-| `--no-color` | Plain output. Output has no colour yet (backlog: red errors, yellow warnings, green passes). |
+| `--no-color` | Plain output. On a terminal, lines starting FAIL or ERROR are red, WARN yellow and ok green, and error messages red; never into a pipe or a file, with `--no-color`, or with `NO_COLOR` set. |
 
 Rules: destructive commands default to a dry run and make a timestamped backup under `data/local/backup/`
 before applying. Exit code 0 = success, 1 = error, 2 = usage error, 3 = nothing to do, 4 = check found problems.
@@ -422,8 +422,6 @@ text in `data/` and of the database, whether the text dump matches the database,
 `garden beds` (in-ground beds: size, cold frames, units in plants or beds), `garden prices` (market price placeholders by region),
 `garden shop` (seed order list with totals), `garden cal` (`.ics` export of planting dates), `garden plant rollover` (next year).
 
-Colour output: red for errors and failures, yellow for warnings, green for passes and ok lines (as `puppet agent`
-does), on a terminal only and never with `--no-color`. `--no-color` already exists so scripts can rely on it.
 
 ## 6. Life cycle with examples
 

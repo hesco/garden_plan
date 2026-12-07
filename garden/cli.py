@@ -3,7 +3,7 @@
 One module per command, named after its path: `garden data dump` is garden/data_dump.py, `garden doctor` is
 garden/doctor.py. Each command module defines TARGET, NAME (None for a target without subcommands), HELP, optional
 DEFAULTS, add_arguments(p) and run(a, out). Exit codes: 0 ok, 1 error, 2 usage, 3 nothing to do, 4 problems found."""
-import argparse, importlib, os, sys
+import argparse, importlib, os, re, sys
 from . import schema, db
 from .db import GardenError
 
@@ -32,24 +32,61 @@ TARGETS = {
 PLANNED = ["crops"]          # built in #76 (garden crops)
 
 
+COLOURS = {"red": "\033[31m", "yellow": "\033[33m", "green": "\033[32m"}
+RESET = "\033[0m"
+LINE_COLOURS = (                 # (how a line starts, after its indent; colour), first match wins
+    (re.compile(r"(FAIL|ERROR|not ok\b|Refusing|Import refused)"), "red"),
+    (re.compile(r"(WARN|WARNING|NOTE\b|!\s)"), "yellow"),
+    (re.compile(r"(ok\b|OK\b|PASS)"), "green"),
+)
+
+
+def wants_colour(stream, no_color=False, environment=None):
+    """Colour only on a terminal, and never with --no-color or NO_COLOR set (https://no-color.org)."""
+    environment = os.environ if environment is None else environment
+    if no_color or environment.get("NO_COLOR") or environment.get("TERM") == "dumb":
+        return False
+    return hasattr(stream, "isatty") and stream.isatty()
+
+
+def line_colour(text):
+    """The colour a line of output gets from how it starts: FAIL/ERROR red, WARN yellow, ok green; else None."""
+    stripped = text.lstrip()
+    for pattern, colour in LINE_COLOURS:
+        if pattern.match(stripped):
+            return colour
+    return None
+
+
+def paint(text, colour):
+    return COLOURS[colour] + text + RESET if colour else text
+
+
 class Out:
-    """Plain output. --no-color is accepted for when output gets colour (backlog: red errors, yellow warnings,
-    green passes, like `puppet agent`)."""
+    """Command output. On a terminal, lines starting FAIL or ERROR are red, WARN yellow, ok green, and everything
+    written with err() red (like `puppet agent`); never with --no-color or NO_COLOR, nor into a pipe or file."""
 
     def __init__(self, a):
         self.level = 0 if a.quiet else (2 if a.verbose else 1)
-        self.color = False
+        no_color = getattr(a, "no_color", False)
+        self.color = wants_colour(sys.stdout, no_color)
+        self.error_color = wants_colour(sys.stderr, no_color)
+
+    def coloured(self, parts):
+        text = " ".join(str(part) for part in parts)
+        return paint(text, line_colour(text)) if self.color else text
 
     def info(self, *m):
         if self.level >= 1:
-            print(*m)
+            print(self.coloured(m))
 
     def detail(self, *m):
         if self.level >= 2:
-            print(*m)
+            print(self.coloured(m))
 
     def err(self, *m):
-        print(*m, file=sys.stderr)
+        text = " ".join(str(part) for part in m)
+        print(paint(text, "red") if self.error_color else text, file=sys.stderr)
 
 
 # ---------------------------------------------------------------- helpers shared by command modules

@@ -11,7 +11,7 @@ from .imp_ods import crop_of
 
 SEASON = {"NOW": "now / winter", "LSF": "spring", "FFF": "fall"}
 KEEP_STATUSES = schema.VALID_STATUS
-REF_JSON = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "scripts", "crop_reference.json")
+REF_JSON = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "data", "crops", "crop_reference.json")
 
 
 def _rows(con, sql, *a):
@@ -46,7 +46,7 @@ def resolve(con, variety):
     for m in re.finditer(r"from (?:workbook row )?'(.+?)'(?:\s|;|$|\))", var[variety] or ""):
         if m.group(1) in crops:
             return m.group(1), "templates of %r (the row its blanks were filled from)" % m.group(1)
-    # 2. the alias map of scripts/crop_reference.json
+    # 2. the alias map of data/crops/crop_reference.json
     words = _norm(variety.split("'")[0] if "'" in variety else variety).split()
     variants = [" ".join(words)] + [" ".join(words[i:i + 2]) for i in range(len(words) - 1)] + words
     variants += [_sing(w) for w in variants]

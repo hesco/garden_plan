@@ -55,6 +55,7 @@ def parse_page(page_html, url, shop_json=None, today=None):
     if not record["offers"] or all(offer["price_usd"] is None for offer in record["offers"]):
         record["offers"] = first_price_in_text(text, name)
     use_richer_offer_lists(record, page_html, text, url)
+    label_offers_by_listed_sizes(record, text, name)
     fill_single_offer_seed_count(record, text)
 
     record["facts"] = facts_from_text(text, page_html)
@@ -175,6 +176,47 @@ def structured_offers(shop, products, name):
             offers.append(offer(item.get("sku") or products[0].get("sku") or "", item.get("name") or name,
                                 money(item.get("price")), seed_count, weight_g, in_stock))
     return offers
+
+
+SIZE_LABEL = re.compile(
+    r"\b(packet|pkt|(?:\d+\s+)?\d[\d,]*(?:\s*/\s*\d+|\.\d+)?\s*(?:ounces?|oz|grams?|g|pounds?|lbs?|seeds?)|"
+    r"(?:\d+\s+)?\d+(?:\s*/\s*\d+)?\s*(?:pound|lb)\s+bulk)\b", re.I)
+LISTED_SIZES_WINDOW = 160                   # characters a run of listed size labels may span
+
+
+def label_offers_by_listed_sizes(record, text, name):
+    """Some shops (Victory Seed, #60) name every price option after the product in their structured data and list
+    the sizes only on the page ("Choose a variant: Packet 1/4 ounce 1 ounce 4 ounces"). When every offer carries the
+    product's name and the page lists exactly as many sizes, in a short run, pair them in order."""
+    offers = record["offers"]
+    if len(offers) < 2 or any(offer["label"] != name for offer in offers):
+        return
+    sizes = listed_sizes(text, len(offers))
+    if not sizes:
+        return
+    for offer, size in zip(offers, sizes):
+        offer["label"] = size
+        seed_count, weight_g = packet_size(size)
+        offer["seed_count"] = offer["seed_count"] or seed_count
+        offer["weight_g"] = offer["weight_g"] or weight_g
+    record["found_offers_from"] = "structured data, sizes from the list on the page"
+
+
+def listed_sizes(text, count):
+    """The first run of exactly `count` different size labels close together in the page text, or None."""
+    matches = list(SIZE_LABEL.finditer(text))
+    for start in range(len(matches) - count + 1):
+        run = matches[start:start + count]
+        if run[-1].end() - run[0].start() > LISTED_SIZES_WINDOW:
+            continue
+        labels = [re.sub(r"\s+", " ", match.group(0)).strip() for match in run]
+        if len(set(label.lower() for label in labels)) != count:
+            continue
+        after = matches[start + count] if start + count < len(matches) else None
+        if after and after.start() - run[-1].end() < 25:
+            continue                                     # the run goes on: a longer list, not this one
+        return labels
+    return None
 
 
 def first_price_in_text(text, name):

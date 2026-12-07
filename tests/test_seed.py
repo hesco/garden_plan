@@ -58,6 +58,17 @@ class GardenSeedTest(unittest.TestCase):
         self.assertTrue(os.path.exists(record), out)
         return record
 
+    def test_a_page_with_no_product_writes_no_record(self):
+        """#59: a challenge or placeholder page (Seed Savers sent one) gives a note, not an empty record."""
+        empty_page = os.path.join(self.folder, "challenge.html")
+        with open(empty_page, "w") as page_file:
+            page_file.write("<html><head><title></title></head><body><div id='challenge'></div></body></html>")
+        code, out, error = self.garden("seed", "fetch", "--html", empty_page, "--url", "https://shop.example/mizuna")
+        self.assertIn("no product found", out + error)
+        self.assertIn("garden seed fetch --html saved.html --url https://shop.example/mizuna", out + error)
+        records = os.path.join(self.data, "local", "seed_ingest")
+        self.assertFalse(os.path.isdir(records) and [name for name in os.listdir(records) if name.endswith(".json")])
+
     # ------------------------------------------------------------------------------------------ apply
     def test_new_variety_takes_page_values_then_the_crops_profile(self):
         record = self.fetch_kale()

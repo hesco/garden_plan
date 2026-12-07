@@ -43,6 +43,18 @@ See `HANDOFF.md` for current status and the pending feature spec; `README.md` an
 7. Do not disguise scrapers as browsers or evade bot protection; respect robots.txt. Use `--html` on saved pages.
 8. Inherited/estimated values are shown orange italic; do not silently present estimates as researched.
 
+## Direction: the `garden` API should be able to carry a GUI (#25)
+The long-term aim is a cross-platform GUI client (Linux, macOS, Windows) built on this package. Code written now
+should not make that harder:
+- Put a command's logic in an importable function that takes plain arguments, returns data and raises `GardenError`;
+  `run(a, out)` only parses, calls it and prints. Prompts only through `cli.confirm` / `cli.ask`, never mid-logic.
+- No new calculation that exists only as a spreadsheet formula: the workbook's formulas (Plantings dates, yields,
+  Weekly, Budget) are to be ported to Python (#25); new derived values go in Python first.
+- No user-data path relative to the code (`__file__`): resolve through one paths module (#23); no Linux-only
+  locations; the workspace may be anywhere (#23) and may be its own git repository (#24).
+- LibreOffice/UNO, Playwright/Chromium and git are optional at run time: fail with a clear message, or fall back.
+- SQLite: short transactions; another process (GUI, CLI) may have the database open.
+
 ## Workbook facts
 - Plantings key: `species_variety|planting_id|row_type|planting_number` (unique). `variety` column (BC) keys into Varieties and Market Prices.
 - Input columns on Plantings: species_variety, bags_to_plant, row_type, planting_number, planting_id,

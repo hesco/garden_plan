@@ -352,18 +352,40 @@ garden plant rollover 2028 --dry-run
 Save the page, run `garden seed fetch --html page.html --name ...`, and open an issue with the vendor URL and the saved page
 (or its JSON). The fix lands as a parser plus a fixture test.
 
-## 7. Mapping from today's scripts
+## 7. Mapping from today's workbook and scripts
 
-| Today | Becomes |
-|---|---|
-| `build_report.py` | `garden report build` |
-| `seed_ingest.py fetch/apply/add/fill/rename` | `garden seed ...` |
-| `local_data.py setup/capture/apply` | `garden data` + `garden sheet pull` (edits round-trip through the database) |
-| `add_plantings.py`, `apply_changes.py`, `split_varieties.py`, `add_market_prices.py`, `add_fm_placeholder.py` | one-time import via `garden data import-ods`, then shipped reference data |
-| `fetch_photos.py`, `make_images.py`, `insert_images.py` | `garden images ...` |
-| `build_appendix.py`, `build_front.py`, `stamp_pages.py`, `print_setup.py` | internals of `garden report build` |
+What each piece of the current setup is for, and which `garden` command takes it over. *Built* means the command
+exists now (0.13.0); *planned* means the legacy way is still the way.
 
-Thin wrappers keep the old script names working for a release or two.
+### 7.1 Workbook tabs
+
+| Tab | What it is for | Where it lives with `garden` | Status |
+|---|---|---|---|
+| Read me, Columns | Help text: how to use the workbook, one line per column | Kept in the workbook template (`data/templates/workbook.ods`); `sheet build` updates the status line | built |
+| Settings | Plan dates (NOW/LSF/FFF anchors), winter stalls, bag sizes and prices, soil, month table | `settings` table (`data/local/plan/settings.csv`); edit in the sheet, `sheet pull` | built; `garden config` planned |
+| Local data (+ hidden Local baseline) | Your own values that a rebuild must not overwrite, with their source | `local_data` table and per-value `provenance` (researched / estimated / user); the database is the record, so nothing is overwritten | built; legacy capture/apply still runs inside the report build |
+| Varieties | One row per crop or variety: the facts (depths, spacing, days, yields) | `varieties` table (`data/crops/varieties.csv`, committed) + provenance; edit in the sheet and `sheet pull` | built; `garden crops` planned |
+| Market Prices | Wholesale / retail / farmers-market prices per crop; placeholders are formulas | `market_prices` table (`data/crops/market_prices.csv`) | built; `garden prices` backlog |
+| Seed vendors, Seed costs | Where seed comes from and dated price observations | `seed_vendors`, `seed_costs` (`data/seeds/`) | tables built; `garden seed` planned (use `seed_ingest.py`) |
+| Plantings | Every planting: when, how (seed / starts / pair), how many bags, status | `plantings` (your plan, `data/local/plan/`) from `planting_templates` (`data/templates/`); `plant enable / cleanup / status`, `sheet pull` | built |
+| Weekly, Budget | Computed views: work per week, costs, yield, value, charts | Formulas in the template; `sheet build` recalculates them; the start dates in Weekly A5 / Budget A32 are in `sheet_inputs` | built |
+| Plant images | Per-variety harvest charts and photos for the report | Made by the report build | planned: `garden images` |
+
+### 7.2 Legacy scripts
+
+| Script | What it does | `garden` command | Status |
+|---|---|---|---|
+| `build_report.py` | Runs the whole pipeline: workbook stages, images, PDF | `garden report build` | planned: run `build_report.py` on the file `sheet build` makes |
+| `print_setup.py`, `build_front.py`, `build_appendix.py`, `stamp_pages.py` | Print areas and workbook PDF; cover and contents; per-variety appendix; page numbers | internals of `garden report build` | planned (used by `build_report.py`) |
+| `fetch_photos.py`, `make_images.py`, `insert_images.py` | Wikimedia photos; harvest charts; place them in the workbook | `garden images fetch / charts` | planned |
+| `seed_ingest.py fetch / apply / add / fill / rename` | Vendor product pages to Varieties, Seed vendors and Seed costs rows | `garden seed ...` | planned (issue #6) |
+| `local_data.py setup / capture / apply` | Protects your edits across rebuilds; status columns; pair macro | `garden data` + `garden sheet pull` | built. On a generated sheet use `sheet pull`, not `capture` |
+| `add_plantings.py`, `apply_changes.py`, `split_varieties.py`, `add_market_prices.py`, `add_fm_placeholder.py` | One-time steps that shaped the workbook (split Plan into Varieties and Plantings, add prices, fixes) | Done once; their result is the imported data and the template (`garden data import-ods`, `garden sheet template`) | built (still run by `build_report.py`, idempotent) |
+| `gp_common.py` | Shared UNO and layout helpers for the scripts | `garden/uno_session.py`, `garden/sheet.py` | built for `garden`; scripts keep their own |
+| Manual edits on the Plantings tab | Adding and removing planting rows by hand | `garden plant enable / disable / cleanup` | built |
+
+The scripts stay where they are. Thin wrappers (old script names that call `garden`) come once `garden seed`,
+`garden report` and `garden images` exist (issue #2).
 
 ## 8. Open questions
 - Status values: `seeded` = sown indoors (start-indoors row), `transplanted` and `direct-sown` = in the bag or bed.

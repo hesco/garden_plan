@@ -3,9 +3,9 @@ what) or FAIL (fix this first). Exit 0 when nothing failed, 4 when something did
 
 Python environment: garden runs from a virtualenv made with --system-site-packages, because LibreOffice's `uno`
 module comes from the system Python (python3-uno) and cannot be pip-installed."""
-import importlib, importlib.util, os, shutil, subprocess, sys
+import dataclasses, importlib, importlib.util, os, shutil, subprocess, sys
 from . import schema, db, textio, check as checks
-from .cli import OK, PROBLEMS
+from .cli import OK, PROBLEMS, check_link
 
 TARGET, NAME, HELP = "doctor", None, "check the installation and the data"
 REPORT_MODULES = ["pypdf", "matplotlib", "playwright"]          # garden report build
@@ -18,20 +18,35 @@ def add_arguments(p):
                    help="create or repair the `garden` command link first (also when there is no garden yet)")
 
 
-class Report:
-    def __init__(self, out):
-        self.out, self.fails, self.warns = out, 0, 0
+@dataclasses.dataclass
+class Finding:
+    level: str                  # "ok", "warn" (something will not work) or "fail" (fix this first)
+    text: str
+    how_to_fix: str = None
 
-    def ok(self, what, fix=None):
-        self.out.info("ok    " + what)
 
-    def warn(self, what, fix=None):
-        self.warns += 1
-        self.out.info("WARN  " + what + ("\n      -> " + fix if fix else ""))
+class Findings(list):
+    """The checks' results, as data: a GUI shows them its own way; `run` prints them."""
 
-    def fail(self, what, fix=None):
-        self.fails += 1
-        self.out.info("FAIL  " + what + ("\n      -> " + fix if fix else ""))
+    def ok(self, text, how_to_fix=None):
+        self.append(Finding("ok", text))
+
+    def warn(self, text, how_to_fix=None):
+        self.append(Finding("warn", text, how_to_fix))
+
+    def fail(self, text, how_to_fix=None):
+        self.append(Finding("fail", text, how_to_fix))
+
+
+def diagnose(data_dir=None, quick=False):
+    """Every check, in order: [Finding]. No printing, no prompts."""
+    findings = Findings()
+    _python(findings)
+    _libreoffice(findings, quick)
+    _report_tools(findings, quick)
+    _places(findings, data_dir)
+    _data(findings, data_dir)
+    return findings
 
 
 def in_virtualenv():
@@ -137,9 +152,9 @@ def _report_tools(r, quick):
                    "python3 -m playwright install chromium")
 
 
-def _places(r, a):
+def _places(r, data_dir):
     from . import paths
-    data, ws, how = paths.resolve(a.data_dir)
+    data, ws, how = paths.resolve(data_dir)
     r.ok("platform %s; program in %s" % (paths.system(), paths.code_root()))
     r.ok("data folder %s, chosen by %s" % (data, how))
     if ws:
@@ -154,8 +169,8 @@ def _places(r, a):
                "`garden init` creates a garden; `garden config paths` shows where garden looks")
 
 
-def _data(r, a):
-    root = db.data_dir(a.data_dir)
+def _data(r, data_dir):
+    root = db.data_dir(data_dir)
     if not os.path.isdir(root):
         r.warn("no data directory at %s" % root, "run garden from your checkout, or pass --data-dir")
         return
@@ -204,16 +219,18 @@ def _data(r, a):
         r.ok("garden data check: no errors, %d warning(s)" % len(warns))
 
 
+LABELS = {"ok": "ok    ", "warn": "WARN  ", "fail": "FAIL  "}
+
+
 def run(a, out):
     if a.fix_link:
-        from .init import check_link
         out.info("The garden command:")
         check_link(a, out, fix=True)
-    r = Report(out)
-    _python(r)
-    _libreoffice(r, a.quick)
-    _report_tools(r, a.quick)
-    _places(r, a)
-    _data(r, a)
-    out.info("%d failure(s), %d warning(s)." % (r.fails, r.warns))
-    return PROBLEMS if r.fails else OK
+    findings = diagnose(a.data_dir, a.quick)
+    for finding in findings:
+        out.info(LABELS[finding.level] + finding.text + ("\n      -> " + finding.how_to_fix
+                                                       if finding.how_to_fix and finding.level != "ok" else ""))
+    failures = sum(1 for finding in findings if finding.level == "fail")
+    warnings = sum(1 for finding in findings if finding.level == "warn")
+    out.info("%d failure(s), %d warning(s)." % (failures, warnings))
+    return PROBLEMS if failures else OK

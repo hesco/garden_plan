@@ -6,7 +6,7 @@ DATA/local/out/report/. If the workbook has edits that were not pulled, it stops
 the report and the database agree, or pass --force to report the workbook as it is.
 --sheet FILE reports any garden_plan workbook as it is (no rebuild, no stamp check), e.g. the legacy one."""
 import os, subprocess, sys
-from . import db, sheet
+from . import db, plantexts, sheet
 from .db import GardenError
 from .cli import OK, ERROR, sheet_path, print_changes
 
@@ -59,7 +59,7 @@ def _ensure_sheet(a, out, root):
         from .uno_session import Office
         report = []
         with Office() as lo:
-            sheet.build(lo, con, tpl, path, report)
+            sheet.build(lo, con, tpl, path, report, plantexts.filled_texts(con, root))
         for line in report:
             out.detail("  " + line)
     return path

@@ -1,6 +1,6 @@
 """`garden sheet build`: generate the workbook from the database."""
 import csv, os, sqlite3, sys  # noqa: F401
-from . import schema, textio, db, imp_ods, check  # noqa: F401
+from . import schema, textio, db, imp_ods, check, plantexts  # noqa: F401
 from .db import GardenError  # noqa: F401
 from .cli import OK, ERROR, USAGE, NOTHING, PROBLEMS, confirm, counts_table, print_changes, sheet_path, ask  # noqa: F401
 
@@ -41,7 +41,7 @@ def run(a, out):
         out.detail("backup: %s" % db.backup(dst, root, "before-build"))
     report = []
     with Office() as lo:
-        stamp = sheet.build(lo, con, tpl, dst, report)
+        stamp = sheet.build(lo, con, tpl, dst, report, plantexts.filled_texts(con, root))
     for line in report:
         out.info("  " + line)
     out.info("Built %s (stamp %s)." % (dst, stamp))

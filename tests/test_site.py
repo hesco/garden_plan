@@ -192,6 +192,13 @@ class BuilderTest(unittest.TestCase):
         zones = bsd.read_prism([os.path.join(pd, "phzm_us_zipcode_2023.csv")])
         self.assertEqual(zones, {"30213": "8a", "00501": "7b"})
         points = bsd.read_gazetteer(gaz)
+        piped = os.path.join(self.tmp, "gaz_pipe.zip")                # delimiter and GEOIDFQ column variants
+        with zipfile.ZipFile(piped, "w") as z:
+            z.writestr("readme.txt", "notes")
+            z.writestr("2026_Gaz_zcta_national.txt", "GEOID|GEOIDFQ|ALAND|AWATER|ALAND_SQMI|AWATER_SQMI|INTPTLAT|"
+                       "INTPTLONG\n30213|860Z200US30213|1|0|1|0|33.564|-84.581\n10001|860Z200US10001|1|0|1|0|40.750|"
+                       "-73.997\n")
+        self.assertEqual(bsd.read_gazetteer(piped), points)
         rows = {r["zip"]: r for r in bsd.build(zones, points, stations)}
         self.assertEqual(rows["30213"]["station"], "TESTA")         # TESTC is closer but lacks a date
         self.assertEqual(rows["10001"]["station"], "TESTB")

@@ -96,17 +96,42 @@ def read_prism(paths):
 
 
 def read_gazetteer(path):
-    """{zip: (lat, lon)} from the Census ZCTA gazetteer (zip of a tab-separated text file)."""
-    with zipfile.ZipFile(path) as z:
-        name = next(n for n in z.namelist() if n.lower().endswith(".txt"))
-        text = z.read(name).decode("utf-8-sig", "replace")
-    rd = csv.reader(io.StringIO(text), delimiter="\t")
-    head = [h.strip().upper() for h in next(rd)]
-    gi, la, lo = head.index("GEOID"), head.index("INTPTLAT"), head.index("INTPTLONG")
+    """{zip: (lat, lon)} from the Census ZCTA gazetteer: a zip holding a delimited text file (tab in older years, the
+    delimiter is detected), or that text file itself. Columns GEOID (or a GEOID* variant), INTPTLAT, INTPTLONG."""
+    if zipfile.is_zipfile(path):
+        with zipfile.ZipFile(path) as z:
+            names = [n for n in z.namelist() if n.lower().endswith((".txt", ".csv"))]
+            if not names:
+                sys.exit("%s: no .txt or .csv inside (found %s)" % (path, z.namelist()))
+            name = next((n for n in names if "zcta" in n.lower()), names[0])
+            text = z.read(name).decode("utf-8-sig", "replace")
+    else:
+        name = path
+        with open(path, encoding="utf-8-sig", errors="replace") as f:
+            text = f.read()
+    first = text.split("\n", 1)[0]
+    delim = max(["\t", "|", ","], key=first.count)
+    rd = csv.reader(io.StringIO(text), delimiter=delim)
+    head = [h.strip().strip('"').upper() for h in next(rd)]
+
+    def col(*names):
+        for n in names:
+            if n in head:
+                return head.index(n)
+        for i, h in enumerate(head):
+            if any(h.startswith(n) for n in names):
+                return i
+        sys.exit("%s: no column %s in the header (delimiter %r): %s" % (name, " or ".join(names), delim, head))
+    gi, la, lo = col("GEOID", "ZCTA5", "ZCTA"), col("INTPTLAT"), col("INTPTLONG", "INTPTLON")
     out = {}
     for r in rd:
         if len(r) > max(gi, la, lo):
-            out[r[gi].strip().zfill(5)] = (float(r[la]), float(r[lo]))
+            try:
+                out[r[gi].strip()[-5:].zfill(5)] = (float(r[la]), float(r[lo]))
+            except ValueError:
+                continue
+    if not out:
+        sys.exit("%s: no rows read (delimiter %r, header %s)" % (name, delim, head))
     return out
 
 

@@ -74,6 +74,8 @@ class SiteLookupTest(unittest.TestCase):
         self.assertIn("12 km", site.describe(r, metric=True))
         self.assertIn("8 mi", site.describe(r))
         self.assertIn("zone 8a", site.describe(r))
+        self.assertIsNone(r["station_elevation_m"], "tables built before #51 have no elevation")
+        self.assertNotIn(" at ", site.describe(r))
 
     def test_config_key(self):
         self.assertEqual(config.convert("site.frost_probability", "10%"), 10)
@@ -208,6 +210,9 @@ class BuilderTest(unittest.TestCase):
                                                         "gazetteer": "g", "normals": "n", "encoding": "MMDD"})
         r = site.lookup("30213", root=self.tmp)
         self.assertEqual((r["zone"], r["last_spring_frost"], r["station"]), ("8a", "03-31", "TESTA"))
+        self.assertEqual(r["station_elevation_m"], 300.0)                   # #51: shown so hill gardeners can compare
+        self.assertIn("at 300 m", site.describe(r, metric=True))
+        self.assertIn("at 984 ft", site.describe(r))
         with open(os.path.join(out, "SOURCES.md")) as f:
             self.assertIn("not the official USDA Plant Hardiness Zone Map", f.read())
 
@@ -288,6 +293,11 @@ class BuilderTest(unittest.TestCase):
         with open(os.path.join(cache, "b.csv")) as f:
             self.assertEqual(f.read(), cache)                                     # never overwritten
         self.assertTrue(any("b.csv" in s for s in said))
+
+    def test_station_elevation_missing(self):
+        self.assertEqual(bsd.station_elevation({"ELEVATION": "312.4"}), "312.4")
+        self.assertEqual(bsd.station_elevation({"ELEVATION": "-999.9"}), "")
+        self.assertEqual(bsd.station_elevation({}), "")
 
     def test_nearest_far_away(self):
         g = bsd.Grid([{"station": "X", "lat": 21.3, "lon": -157.9}, {"station": "Y", "lat": 61.2, "lon": -149.9}])

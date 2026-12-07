@@ -195,6 +195,7 @@ class Profile:
     kind: str               # "row" or "reference"
     name: str
     values: dict
+    sources: dict = dataclasses.field(default_factory=dict)    # {field: where the reference value came from} (#41)
 
     @property
     def source(self):
@@ -202,9 +203,23 @@ class Profile:
             return "inherited from '%s' (generic estimate, not on the page)" % self.name
         return "inherited from generic reference '%s' (general horticultural estimate for zone 8b, unverified)" % self.name
 
+    def source_for(self, column):
+        """Why a value inherited from this profile is what it is. Inherited values stay "estimated" for the new
+        variety (rule 8); when the reference value was itself researched, its source is named."""
+        researched = self.sources.get(column)
+        if self.kind == "reference" and researched:
+            return "inherited from generic reference '%s' (for the crop in general: %s)" % (self.name, researched)
+        return self.source
+
     @property
     def described(self):
         return "%s: %s" % ("varieties row" if self.kind == "row" else "crop_reference.json", self.name)
+
+
+def researched_sources(reference_crop):
+    """{field: source} for the reference values someone looked up (crop_reference.json "provenance", #41)."""
+    return {field: entry["source"] for field, entry in (reference_crop.get("provenance") or {}).items()
+            if entry.get("provenance") in ("researched", "user") and entry.get("source")}
 
 
 def load_reference(reference_path):
@@ -272,7 +287,8 @@ def resolve_profile(search_texts, varieties, reference, exclude=None):
 
             if attempt in reference_names:
                 crop_name = reference_names[attempt]
-                return Profile("reference", crop_name, dict(reference_crops[crop_name]["values"]))
+                return Profile("reference", crop_name, dict(reference_crops[crop_name]["values"]),
+                               researched_sources(reference_crops[crop_name]))
     return None
 
 
@@ -486,7 +502,7 @@ def page_values_over_profile(records, profile, report):
     values, sources = {}, {}
     for column in VARIETY_VALUE_COLUMNS:
         values[column] = profile.values.get(column) if profile else None
-        sources[column] = profile.source if profile else "no source (blank)"
+        sources[column] = profile.source_for(column) if profile else "no source (blank)"
 
     for column, fact in FACT_FOR_COLUMN.items():
         numbers = fact_numbers(records, fact)
@@ -580,7 +596,7 @@ def fill_one(connection, row, profile):
             continue
         connection.execute('UPDATE varieties SET "%s" = ? WHERE variety = ?' % column, (value, row["variety"]))
         connection.execute("INSERT OR REPLACE INTO provenance (table_name, key, \"column\", provenance, source) "
-                           "VALUES ('varieties', ?, ?, 'estimated', ?)", (row["variety"], column, profile.source))
+                           "VALUES ('varieties', ?, ?, 'estimated', ?)", (row["variety"], column, profile.source_for(column)))
         filled.append(column)
 
     confidence = row.get("date_confidence") or ""

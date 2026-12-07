@@ -198,6 +198,8 @@ garden data check                   # integrity: duplicate planting keys, unmatc
 garden data calculate [--force]     # dates, yields, Weekly and Budget in Python; keeps the results (5.3.1)
 garden data import-ods FILE         # migrate an existing workbook into the database (see 6.1)
 garden data schema                  # print the schema
+garden data export-shared [-o FILE] # your corrections to the shared data, as a patch for the project (#71)
+garden data import-shared PATCH [--yes]   # maintainer, in a checkout: apply such a patch to data/
 garden data sql "SELECT ..."        # read-only query, for people who speak SQL
 ```
 
@@ -230,6 +232,18 @@ The results are kept, not recalculated on every read: in the database (tables `c
 `market_prices.csv`, `seed_costs.csv`, `seed_vendors.csv`, `varieties.csv`, `summary.csv`). They are calculated again
 when an input changed: by `garden data calculate`, `garden data dump`, `garden save` and `garden plant list --dates`.
 The workbook still calculates its own copies with formulas while it is the planning tool.
+
+#### 5.3.2 Sending corrections back (`export-shared`, `import-shared`)
+
+Your garden keeps its own copy of the shared data (crops, seeds, templates, `crop_reference.json`). A correction you
+make there (`garden crops set`, a seed price, an alias) can be offered back to the project: `garden data
+export-shared` compares your garden's database with the data the program shipped and writes a JSON patch of the rows
+added, changed (only the changed columns, old and new) and removed, and the crops and aliases of
+`crop_reference.json`; added rows still holding estimated values are flagged. Attach the file to an issue. The
+maintainer runs `garden --data-dir data data import-shared FILE` in a code checkout (a dry run; `--yes` writes): a row
+whose current values are not the ones the patch started from is a conflict, listed and left alone; the rest is written
+in the same order `garden data dump` uses, so `git diff data/` shows exactly the corrections. A patch, not a git
+merge, because the garden's repository and the program's have unrelated histories.
 
 ### 5.4 `garden seed` — seeds, crowns, cuttings and their prices (replaces: `seed_ingest.py`) *(built, #46)*
 

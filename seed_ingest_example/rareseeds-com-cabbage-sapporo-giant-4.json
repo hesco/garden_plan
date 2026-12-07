@@ -13,6 +13,11 @@
   "crop_guess": "Cabbage",
   "cultivar_guess": "Sapporo Giant #4"
  },
+ "images": [
+  "https://www.rareseeds.com/cdn/shop/files/cabbage_sapporo_giant_1.jpg?v=1782404955&width=800",
+  "https://www.rareseeds.com/cdn/shop/files/cabbage_sapporo_giant_4.jpg?v=1782404961&width=800",
+  "https://www.rareseeds.com/cdn/shop/files/cabbage-sapporo-giant--zs004.jpg?v=1782404967&width=800"
+ ],
  "offers": [
   {
    "sku": "CB125",

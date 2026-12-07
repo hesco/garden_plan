@@ -2,7 +2,7 @@
 """Cover page + table of contents (2 pages) for the report.
 usage: python3 build_front.py IN.ods OUT.pdf SECTIONS.json
 SECTIONS.json = {"sections":[{"title","desc","page"}...], "varieties":[{"crop","page"}...], "total":N}"""
-import sys,os,json,html,datetime
+import sys,os,re,json,html,datetime
 import pandas as pd
 IN,OUT,SEC=sys.argv[1],os.path.abspath(sys.argv[2]),json.load(open(sys.argv[3]))
 e=html.escape
@@ -22,7 +22,7 @@ anch={}
 try:
     s=pd.read_excel(IN,engine='odf',sheet_name='Settings',header=None)
     for _,r in s.iterrows():
-        if str(r[0]) in ("NOW26","LSF27","FFF27","LSF28"): anch[str(r[0])]=dt(r[1])
+        if re.match(r"^(NOW|LSF|FFF)\d\d$",str(r[0])): anch[str(r[0])]=dt(r[1])
 except Exception: pass
 mism=int(p.pair_check.astype(str).str.startswith("MISMATCH").sum()) if "pair_check" in p else 0
 facts=[("Varieties with plantings enabled",f"{on.crop.nunique()}"),
@@ -43,13 +43,14 @@ if "est_value_retail_usd" in p.columns:
             facts.append(("Farmers-market value that is PLACEHOLDER",f"${_phv:,.0f} of the farmers-market total, extrapolated as {_r[0]:.2f} x wholesale (mean of {int(_r[1])} crops with real data)"))
         except Exception: facts.append(("Farmers-market value that is PLACEHOLDER",f"${_phv:,.0f} of the farmers-market total (extrapolated from wholesale)"))
     facts.append(("Share of harvest (lb) with a market price"," / ".join(f"{float(on.est_total_yield_lb[pd.to_numeric(on[pc],errors='coerce')>0].sum())/tl:.0%}" for _,pc,_ in ch3)))
-if anch: facts+= [("Plan start / last spring frost 2027",f"{anch.get('NOW26','')} / {anch.get('LSF27','')}"),
-                  ("First fall frost 2027 / last spring frost 2028",f"{anch.get('FFF27','')} / {anch.get('LSF28','')}")]
+YEAR=int(os.environ.get("GARDEN_PLAN_YEAR","2027")); yy=lambda y:"%02d"%(y%100)
+if anch: facts+= [(f"Plan start / last spring frost {YEAR}",f"{anch.get('NOW'+yy(YEAR-1),'')} / {anch.get('LSF'+yy(YEAR),'')}"),
+                  (f"First fall frost {YEAR} / last spring frost {YEAR+1}",f"{anch.get('FFF'+yy(YEAR),'')} / {anch.get('LSF'+yy(YEAR+1),'')}")]
 warn=f"<div class='warn'>Heads-up: {mism} Plan rows are flagged MISMATCH in pair_check: an indoor-start seed row and its transplant row have different bag counts.</div>" if mism else ""
 src=os.path.basename(IN); mt=datetime.datetime.fromtimestamp(os.path.getmtime(IN)).astimezone()
 fr="".join(f"<tr><th>{e(k)}</th><td>{e(v)}</td></tr>" for k,v in facts)
 cover=f"""<section class='page cover'><div class='band'></div>
-<div class='kick'>USDA zone 8b &middot; grow-bag garden</div><h1>2027 Grow-Bag<br>Garden Plan</h1>
+<div class='kick'>USDA zone 8b &middot; grow-bag garden</div><h1>{YEAR} Grow-Bag<br>Garden Plan</h1>
 <div class='sub'>Planting schedule, budget and variety guide</div>
 <div class='gen'><b>Report generated</b> {now.strftime('%A, %B %d, %Y at %H:%M %Z')}<br><b>Source workbook</b> {e(src)} (last saved {mt.strftime('%Y-%m-%d %H:%M')})</div>
 <h3>At a glance</h3><table class='kv'>{fr}</table>{warn}

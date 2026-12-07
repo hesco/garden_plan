@@ -63,7 +63,7 @@ def setup(sheet,landscape,areas,title_row=None,scale_x=1,page_scale=None):
     ps.FooterIsOn=True; ps.FooterIsShared=True; ps.FooterHeight=600; ps.FooterBodyDistance=200
     f=ps.RightPageFooterContent
     for part in (f.LeftText,f.CenterText,f.RightText): part.String=""
-    f.LeftText.String="2027 Grow-Bag Garden Plan"
+    f.LeftText.String=os.environ.get("GARDEN_PLAN_YEAR","2027")+" Grow-Bag Garden Plan"
     LABEL={"Read me":"Appendix B","Columns":"Appendix C","Plantings":"Appendix D","Plan":"Appendix D","Weekly":"Appendix E"}
     f.CenterText.String=(LABEL[sheet]+" \u00b7 "+sheet) if sheet in LABEL else sheet
     # page numbers are stamped on the final merged report (stamp_pages.py), so they stay right after reordering

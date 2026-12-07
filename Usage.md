@@ -88,7 +88,7 @@ garden init [DIR] [--year 2027] [--postal 30213] [--frost-probability 10|30|50] 
             [--last-spring-frost MM-DD] [--first-fall-frost MM-DD]
             [--medium containers|ground|both] [--bag-sizes 5,7,10] [--perennials yes|no]
             [--start-from seed|starts|both] [--units imperial|metric] [--currency USD] [--market-region TEXT]
-            [--start-date YYYY-MM-DD] [--non-interactive] [--no-default] [--from-ods FILE] [--link | --no-link]
+            [--start-date YYYY-MM-DD] [--non-interactive] [--no-default] [--from-ods FILE] [--no-git] [--link | --no-link]
 ```
 
 `DIR` defaults to the folder recommended for this computer (`garden config paths`; `~/Documents/garden_plan` on
@@ -388,8 +388,17 @@ garden save [-m MESSAGE] [--init-local] [--no-commit]
 garden doctor [--quick] [--fix-link]   # the garden command, Python environment, LibreOffice, report tools, schema versions, data checks
 ```
 
-`save` runs `garden data dump`, then commits the changed shared files under `data/` in this repository (only those
-paths; anything else you staged is left alone). Your plan (`data/local/plan/`) is gitignored here, so it is versioned on
+`save` runs `garden data dump`, then records it. **A garden made by `garden init` is a git repository of its own**
+(#24): `init` runs `git init` in it, writes a `.gitignore` (the database, `out/`, `backup/`, calculated results, fetched
+pages and images, `photos/`) and makes a first commit; each `save` is then one commit of the whole garden. With
+`[save] push = true` in `garden.toml` it pushes to `[save] remote` (default `origin`) afterwards; a push the remote
+refuses is reported (pull first), never forced. `garden init --no-git` or `[save] git = false` turns this off, and
+without git `save` archives. `doctor` says whether the garden is a repository, has uncommitted work, or has commits not
+yet pushed or not yet pulled (as of the last fetch). If git has no name and email yet, `init` makes the repository and
+says how to set them; the first `save` after that commits.
+
+A garden inside the code checkout (the older layout) works as before: `save` commits the changed shared files under
+`data/` in this repository (only those paths; anything else you staged is left alone). Your plan (`data/local/plan/`) is gitignored here, so it is versioned on
 its own: committed in `data/local/` if that is a git repository (`--init-local` creates it, with a `.gitignore` for the
 database, backups and output; push it to a private remote), otherwise archived to
 `data/local/backup/plan-YYYYmmdd-HHMMSS.tar.gz`. `--no-commit` dumps and archives only. Exit 3 when there is nothing to save.

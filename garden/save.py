@@ -6,6 +6,9 @@
 3. Your plan (DATA/local/plan: plantings, settings, local data): DATA/local is gitignored in this repository, so it is
    versioned on its own. If DATA/local is a git repository (create it with --init-local) the plan is committed there;
    otherwise it is archived to DATA/local/backup/plan-YYYYmmdd-HHMMSS.tar.gz.
+When the garden is a git repository of its own (`garden init` makes it one, #24), steps 2 and 3 are one commit of the
+whole garden instead, pushed to [save] remote when [save] push is on (never forced). [save] git = false in garden.toml
+turns that off.
 --dry-run shows what would be written and committed."""
 import datetime as dt
 import os, subprocess, tarfile
@@ -21,6 +24,39 @@ def add_arguments(p):
     p.add_argument("-m", "--message", metavar="MESSAGE", help="commit message (default: garden save, date, changed tables)")
     p.add_argument("--init-local", action="store_true", help="make DATA/local a git repository for your plan first")
     p.add_argument("--no-commit", action="store_true", help="dump and archive only; commit nothing")
+
+
+def workspace_repository(data_folder):
+    """The garden folder when it is a git repository of its own and [save] git is not off; else None."""
+    from . import config, gitrepo, paths
+    workspace = paths._ws_of(data_folder)
+    if not workspace or not gitrepo.is_own_repository(workspace):
+        return None
+    settings = config.read(os.path.join(workspace, paths.CONFIG_NAME))
+    if config.get(settings, "save.git", True) is False:
+        return None
+    if os.path.isdir(os.path.join(data_folder, "local", ".git")):
+        return None                       # an older garden versions its plan in data/local (--init-local): keep that
+    return workspace, settings
+
+
+def save_workspace(a, out, workspace, settings, message, dumped):
+    """One commit of the whole garden; then push when [save] push is on."""
+    from . import config, gitrepo
+    if a.no_commit:
+        out.info("Dumped; not committed (--no-commit).")
+        return OK if dumped else NOTHING
+    if a.dry_run:
+        changed = gitrepo.changed_files(workspace)
+        out.info("Would commit in %s: %s" % (workspace, ", ".join(changed[:12]) or "the dump above, if anything"))
+        return OK
+
+    committed = gitrepo.commit_all(workspace, message)
+    out.info("Committed in %s: %s" % (workspace, committed) if committed else "Nothing to commit in %s." % workspace)
+    if committed and config.get(settings, "save.push", False):
+        remote = config.get(settings, "save.remote", "origin") or "origin"
+        out.info(gitrepo.push(workspace, remote)["message"])
+    return OK if (committed or dumped) else NOTHING
 
 
 def git(cwd, *args, check=True):
@@ -63,6 +99,12 @@ def run(a, out):
             out.detail("wrote " + os.path.join(root, rel))
         if stale:
             out.info("Dumped %d file(s)." % len(stale))
+    own_repository = workspace_repository(root)
+    if own_repository:
+        if a.init_local:
+            out.info("%s is already a git repository of its own; --init-local is not needed." % own_repository[0])
+        return save_workspace(a, out, own_repository[0], own_repository[1], msg, bool(stale))
+
     did = False
 
     # shared data in the enclosing repository

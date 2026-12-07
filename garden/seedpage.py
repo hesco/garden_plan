@@ -1,0 +1,562 @@
+"""Read a seed vendor's product page into a record: vendor, product, price options (offers) and growing facts.
+
+The parser is not vendor-specific. In order it tries the shop's product JSON (Shopify: the product URL + ".js"), the
+page's schema.org JSON-LD, size swatches (Demandware/Salesforce shops), and labelled text on the page ("Days to
+maturity: 40", "Planting depth 1/4 in" ...). Every record lists what it found and what it did not.
+
+    record = parse_page(page_html, url, shop_json=None)
+
+Stdlib only. seed_ingest_example/ holds saved pages and the records they must give (tests/test_seedpage.py).
+"""
+import datetime
+import html
+import html.parser
+import json
+import re
+import urllib.parse
+
+UNICODE_FRACTIONS = {"⅛": .125, "¼": .25, "⅜": .375, "½": .5, "¾": .75, "⅓": .333, "⅔": .667}
+GRAMS_PER_UNIT = {"kg": 1000, "g": 1, "gram": 1, "grams": 1,
+                  "oz": 28.349523, "ounce": 28.349523, "ounces": 28.349523,
+                  "lb": 453.59237, "lbs": 453.59237, "pound": 453.59237, "pounds": 453.59237}
+GRAMS_PER_POUND = 453.59237
+FACTS_WANTED = ["days_to_maturity", "days_to_germination", "planting_depth_in", "thin_to_in", "spacing_in",
+                "row_spacing_in", "annual_perennial", "sun", "frost_hardy", "sowing_season", "latin_name", "height",
+                "seeds_per_lb"]
+URL_PATH_WORDS_TO_IGNORE = ("products", "product", "shop", "vegetables", "herbs", "flowers", "fruits", "collections",
+                            "seeds", "dp", "gp", "itm", "ip", "p", "listing")
+
+SIZE_TEXT = re.compile(r"(Packet(?:\s*\([^)]*\))?|\d[\d,]*(?:\.\d+)?\s*(?:seeds?|grams?|g|oz|ounces?|lbs?|pounds?|kg)\b"
+                       r"(?:\s*\([^)]*\))?)", re.I)
+PRICE_TEXT = re.compile(r"\$\s*(\d[\d,]*(?:\.\d{1,2})?)")
+RANGE_TAIL = r"(?:\s*(?:-|–|to)\s*(\d+))?"
+
+
+# ============================================================================================ the whole page
+def parse_page(page_html, url, shop_json=None, today=None):
+    """The record for one product page. shop_json: the Shopify product JSON when the shop has one."""
+    text, title, meta = visible_text(page_html) if page_html else ("", "", {})
+    domain = urllib.parse.urlparse(url).netloc.lower().removeprefix("www.")
+    products = json_ld_products(page_html) if page_html else []
+    shop = shop_json or {}
+
+    record = {"source_url": url, "retrieved": (today or datetime.date.today()).isoformat(), "retrieved_via": "fetch",
+              "vendor": {}, "product": {}, "offers": [], "facts": {}, "found": [], "missing": []}
+
+    name = product_name(shop, products, meta, title)
+    record["vendor"] = vendor_of(shop, products, meta, title, domain)
+    record["product"] = {"name": name.strip(), "description": description_of(shop, products, meta)}
+
+    record["offers"] = structured_offers(shop, products, name)
+    if not record["offers"] or all(offer["price_usd"] is None for offer in record["offers"]):
+        record["offers"] = first_price_in_text(text, name)
+    use_richer_offer_lists(record, page_html, text, url)
+    fill_single_offer_seed_count(record, text)
+
+    record["facts"] = facts_from_text(text, page_html)
+    apply_seed_estimates(record)
+    record["found"] = [fact for fact in FACTS_WANTED if fact in record["facts"]]
+    record["missing"] = [fact for fact in FACTS_WANTED if fact not in record["facts"]]
+    if not record["offers"] or record["offers"][0]["price_usd"] is None:
+        record["missing"].append("price")
+
+    guess_crop_and_cultivar(record, url)
+    return record
+
+
+def product_name(shop, products, meta, title):
+    return (shop.get("title") or (products[0].get("name") if products else "") or meta.get("og:title")
+            or (re.split(r"\s[|–—-]\s", title)[0] if title else ""))
+
+
+def vendor_of(shop, products, meta, title, domain):
+    site_name = meta.get("og:site_name") or ""
+    if not site_name and title and re.search(r"\s[|–—]\s", title):
+        site_name = re.split(r"\s[|–—]\s", title)[1].strip()
+    brand = ""
+    if products:
+        brand_value = products[0].get("brand")
+        brand = (brand_value.get("name") if isinstance(brand_value, dict) else brand_value) or ""
+    name = (site_name or brand or shop.get("vendor") or domain).strip()
+    return {"name": name, "domain": domain, "website": "https://%s" % domain}
+
+
+def description_of(shop, products, meta):
+    description = (shop.get("description") or (products[0].get("description") if products else "")
+                   or meta.get("og:description") or meta.get("description") or "")
+    return re.sub(r"<[^>]+>", " ", html.unescape(description)).strip()[:600]
+
+
+# ===================================================================================== price options (offers)
+def offer(sku, label, price, seed_count, weight_g, in_stock):
+    return {"sku": sku, "label": label, "price_usd": price, "seed_count": seed_count, "weight_g": weight_g,
+            "in_stock": in_stock}
+
+
+def structured_offers(shop, products, name):
+    """Offers from the shop's product JSON (Shopify variants), else from JSON-LD offers."""
+    offers = []
+    if shop.get("variants"):
+        for variant in shop["variants"]:
+            price = variant.get("price")
+            price = price / 100 if isinstance(price, int) else money(price)      # Shopify .js prices are in cents
+            label = variant.get("title") if variant.get("title") not in (None, "Default Title") else name
+            seed_count, weight_g = packet_size(label + " " + (variant.get("public_title") or ""))
+            offers.append(offer(variant.get("sku") or "", label, price, seed_count, weight_g, variant.get("available")))
+
+    elif products:
+        listed = products[0].get("offers") or []
+        listed = listed if isinstance(listed, list) else [listed]
+        if listed and listed[0].get("@type") == "AggregateOffer":
+            listed = listed[0].get("offers") or listed
+        for item in listed:
+            seed_count, weight_g = packet_size((item.get("name") or "") + " " + name)
+            availability = str(item.get("availability", "")).lower()
+            in_stock = ("instock" in availability) if item.get("availability") else None
+            offers.append(offer(item.get("sku") or products[0].get("sku") or "", item.get("name") or name,
+                                money(item.get("price")), seed_count, weight_g, in_stock))
+    return offers
+
+
+def first_price_in_text(text, name):
+    """The first $ amount on the page, with any SKU and packet size found near the top: the last resort."""
+    price = re.search(r"\$\s*(\d+(?:\.\d{2})?)", text)
+    if not price:
+        return []
+    sku = re.search(r"\bSKU\s*[:#]?\s*([A-Z0-9\-]+)", text, re.I)
+    seed_count, weight_g = packet_size(text[:3000])
+    return [offer(sku.group(1) if sku else "", name, float(price.group(1)), seed_count, weight_g, None)]
+
+
+def use_richer_offer_lists(record, page_html, text, url):
+    """Size swatches, or a text list of sizes and prices, win over structured data that shows fewer options."""
+    swatches = swatch_offers(page_html, text)
+    if len(swatches) > 1 or (swatches and not record["offers"]):
+        record["offers"] = swatches
+        record["found_offers_from"] = "size swatches on the page"
+
+    text_listed = text_offers(text) if not swatches else []
+    if len(text_listed) > len(record["offers"]):
+        product_id = product_id_for(text, record["offers"], url)
+        codes = variation_codes(page_html, url)
+        for listed in text_listed:
+            code = codes.get(re.sub(r"\s+", " ", listed["label"]).lower(), "")
+            listed["sku"] = "%s.%s" % (product_id, code) if code and product_id else product_id
+        record["offers"] = text_listed
+        record["found_offers_from"] = "page text (all size options)"
+
+
+def product_id_for(text, offers, url):
+    found = re.search(r"(?:Product ID|Item\s*(?:#|no\.?|number)|SKU)\s*[:#]?\s*([A-Za-z0-9][A-Za-z0-9.\-]*)", text, re.I)
+    product_id = found.group(1) if found else (offers[0]["sku"] if offers else "")
+    if not product_id:
+        from_url = re.search(r"-([0-9A-Za-z]+)\.\d+\.html", url)
+        product_id = from_url.group(1) if from_url else ""
+    return re.sub(r"\.\d+$", "", product_id)
+
+
+def fill_single_offer_seed_count(record, text):
+    """One offer without a size: take '500 seeds' from the top of the page."""
+    for item in record["offers"]:
+        if not item["seed_count"] and not item["weight_g"]:
+            count = re.search(r"(\d[\d,]*)\s*seeds", text[:4000], re.I)
+            if count and len(record["offers"]) == 1:
+                item["seed_count"] = int(count.group(1).replace(",", ""))
+
+
+def swatch_offers(page_html, text):
+    """Demandware/Salesforce size swatches: <li data-attr-value=..> ... label ... <span class="value" content="22.60">."""
+    offers = []
+    packet_seeds = re.search(r"packet\s*:\s*([\d,]+)\s*seeds", text, re.I)
+    for swatch in re.finditer(r'<li[^>]*data-attr-value="([^"]*)"[^>]*>(.*?)</li>', page_html or "", re.S | re.I):
+        body = swatch.group(2)
+        label_html = re.search(r'font-weight-bold">\s*(.*?)\s*</span>', body, re.S)
+        price = re.search(r'class="value"[^>]*content="([\d.,]+)"', body)
+        sku = re.search(r'data-product="([^"]+)"', body)
+        if not label_html or not price:
+            continue
+
+        label = re.sub(r"\s+", " ", html.unescape(re.sub(r"<[^>]+>", "", label_html.group(1)))).strip()
+        seed_count, weight_g = packet_size(label)
+        if label.lower().startswith("packet") and not seed_count and packet_seeds:
+            seed_count = int(packet_seeds.group(1).replace(",", ""))
+            label = "%s (%d seeds)" % (label, seed_count)
+        offers.append(offer(sku.group(1) if sku else swatch.group(1), label, money(price.group(1)), seed_count,
+                            weight_g, stock_word(body, with_hyphens=True)))
+    return offers
+
+
+def text_offers(text):
+    """Every 'size ... $price' pair in the product's own text (stopping where 'you may also like' sections begin)."""
+    related = re.search(r"you may also like|recommended|related products|customers also|recently viewed|similar items",
+                        text, re.I)
+    own_text = text[:related.start()] if related and related.start() > 200 else text
+    lines = [line.strip() for line in own_text.split("\n") if line.strip()]
+
+    offers, seen = [], set()
+    for index, line in enumerate(lines):
+        size = SIZE_TEXT.search(line)
+        if not size:
+            continue
+        before_size = re.sub(r"^(size|sizes|option|options)\s*[:\-]?\s*", "", line[:size.start()], flags=re.I)
+        if before_size.strip(" -–•*:|") != "":
+            continue
+
+        price = PRICE_TEXT.search(line[size.end():])
+        if not price and index + 1 < len(lines) and not SIZE_TEXT.match(lines[index + 1]):
+            price = PRICE_TEXT.search(lines[index + 1])
+        if not price:
+            continue
+
+        label = size.group(1).strip()
+        amount = money(price.group(1))
+        if (label.lower(), amount) in seen or amount is None:
+            continue
+        seen.add((label.lower(), amount))
+        nearby = " ".join(lines[index:index + 3]).lower()
+        seed_count, weight_g = packet_size(label)
+        offers.append(offer("", label, amount, seed_count, weight_g, stock_word(nearby)))
+    return offers
+
+
+def stock_word(text, with_hyphens=False):
+    """False for 'out of stock' / 'sold out', True for 'in stock', None when the text says neither."""
+    out_pattern = r"out-of-stock|out of stock|sold out|backorder|unavailable" if with_hyphens else \
+        r"out of stock|sold out|backorder|unavailable"
+    if re.search(out_pattern, text, re.I):
+        return False
+    in_pattern = r"in-stock|in stock" if with_hyphens else r"in stock"
+    return True if re.search(in_pattern, text, re.I) else None
+
+
+def variation_codes(page_html, url):
+    """Demandware/Salesforce shops link each size to the product URL with another .NN. code: {anchor text: code}."""
+    return {label: code for label, (code, _) in variation_links(page_html, url).items()}
+
+
+def variation_links(page_html, url):
+    """{lower-case anchor text: (code, anchor text as written)} for the size links of a Demandware/Salesforce page."""
+    stem = re.sub(r"\.\d+\.html.*$", "", re.sub(r"[?#].*$", "", url))
+    base = stem.rsplit("/", 1)[-1]
+    links = {}
+    link = r'<a[^>]+href="([^"]*?' + re.escape(base) + r'\.(\d+)\.html[^"]*)"[^>]*>(.*?)</a>'
+    for match in re.finditer(link, page_html or "", re.S | re.I):
+        anchor_text = re.sub(r"\s+", " ", html.unescape(re.sub(r"<[^>]+>", " ", match.group(3)))).strip()
+        if anchor_text:
+            links[anchor_text.lower()] = (match.group(2), anchor_text)
+    return links
+
+
+def packet_size(label):
+    """(seed count, weight in grams) written in a packet label: '200 seeds' -> (200, None); '1/4 oz' -> (None, 7.087)."""
+    label = label or ""
+    seed_count = weight_g = None
+
+    count = re.search(r"(\d[\d,]*)\s*(?:seeds?|s\b)", label, re.I)
+    if count:
+        seed_count = int(count.group(1).replace(",", ""))
+
+    weight = re.search(r"((?:\d+\s+)?\d+\s*/\s*\d+|\d+(?:\.\d+)?)\s*(kg|g|gram|grams|oz|ounce|ounces|lb|lbs|pound|pounds)\b",
+                       label, re.I)
+    if weight:
+        quantity = weight.group(1)
+        if "/" in quantity:
+            parts = quantity.replace("/", " / ").split()
+            slash = parts.index("/")
+            whole = float(parts[0]) if slash == 2 else 0.0
+            amount = whole + float(parts[slash - 1]) / float(parts[slash + 1])
+        else:
+            amount = float(quantity)
+        weight_g = round(amount * GRAMS_PER_UNIT[weight.group(2).lower()], 3)
+    return seed_count, weight_g
+
+
+def money(value):
+    try:
+        return round(float(str(value).replace("$", "").replace(",", "")), 2)
+    except Exception:
+        return None
+
+
+# ============================================================================================ growing facts
+def facts_from_text(text, page_html):
+    """{fact: {"text": what the page says, "num" or "value": what it means}} from labelled text on the page."""
+    facts = {}
+
+    def number_fact(key, pattern):
+        match = re.search(pattern, text, re.I)
+        if match:
+            upper = match.group(2) if match.lastindex and match.lastindex >= 2 else None
+            facts[key] = {"text": match.group(0).strip()[:80], "num": midpoint(match.group(1), upper)}
+
+    number_fact("days_to_maturity", r"days?\s+to\s+(?:maturity|harvest)\s*[:\-]?\s*(\d+)" + RANGE_TAIL)
+    if "days_to_maturity" not in facts:
+        number_fact("days_to_maturity", r"(\d+)" + RANGE_TAIL + r"\s*days?\s+to\s+(?:maturity|harvest)")
+    if "days_to_maturity" not in facts:
+        number_fact("days_to_maturity", r"(\d+)" + RANGE_TAIL +
+                    r"\s*days?\s+(?:from|after)\s+(?:\w+\s+)?(?:direct[- ]?)?(?:seed|sow|plant)\w*")
+
+    number_fact("days_to_germination", r"days?\s+to\s+germinat\w*\s*[:\-]?\s*(\d+)" + RANGE_TAIL)
+    if "days_to_germination" not in facts:
+        weeks = re.search(r"(?:emerge|emergence|germinat\w*)[^\n.]{0,40}?(\d+)\s*(?:-|–|to)\s*(\d+)\s*weeks?", text, re.I)
+        if weeks:
+            facts["days_to_germination"] = {"text": weeks.group(0).strip()[:80],
+                                            "num": midpoint(weeks.group(1), weeks.group(2)) * 7}
+
+    add_length_facts(facts, text)
+    add_word_facts(facts, text)
+    add_quick_facts(facts, quick_facts(page_html))
+
+    seeds_apart = re.search(r"seeds?\s+([\d./⅛¼½¾]{1,6})\s*(?:\"|in\b|inch(?:es)?)\s*apart", text, re.I)
+    if (seeds_apart and "spacing_in" not in facts and "thin_to_in" not in facts
+            and inches(seeds_apart.group(1)) is not None):
+        facts["spacing_in"] = {"text": seeds_apart.group(0)[:80], "num": inches(seeds_apart.group(1))}
+
+    seeds_per_lb = find_seeds_per_lb(text)
+    if seeds_per_lb:
+        facts["seeds_per_lb"] = seeds_per_lb
+    return facts
+
+
+def add_length_facts(facts, text):
+    """Planting depth, thin-to, spacing and row spacing, in inches."""
+    depth = (re.search(r"(?:planting|sowing|seed)\s+depth\s*[:\-]?\s*([^\n.;]{1,40})", text, re.I)
+             or re.search(r"(?:sow|plant)\w*\s+(?:seeds?\s+)?([^\n.;]{0,12}?(?:\d|[⅛¼⅜½¾])[^\n.;]{0,10}?"
+                          r"(?:inch|in\b|\"|cm|mm))[^\n.;]{0,20}deep", text, re.I))
+    if depth and inches(depth.group(1)) is not None:
+        facts["planting_depth_in"] = {"text": depth.group(0).strip()[:80], "num": inches_midpoint(depth.group(1))}
+
+    thin = re.search(r"thin(?:ned)?\s+(?:plants?\s+|seedlings?\s+)?to\s+(?:about\s+)?([^\n.;,]{1,28}?(?:inch|in\b|\"|cm))",
+                     text, re.I)
+    if thin and inches(thin.group(1)) is not None:
+        facts["thin_to_in"] = {"text": thin.group(0).strip()[:80], "num": inches_midpoint(thin.group(1))}
+
+    spacing = re.search(r"(?:plant\s+)?spac(?:e|ed|ing)\s*[:\-]?\s*(?:plants?\s+)?([^\n.;,]{1,16}?(?:inch|in\b|\"|cm))\s*apart",
+                        text, re.I)
+    if spacing and inches(spacing.group(1)) is not None and "thin_to_in" not in facts:
+        facts["spacing_in"] = {"text": spacing.group(0).strip()[:80], "num": inches(spacing.group(1))}
+
+    rows = re.search(r"rows?\s+(\d+)" + RANGE_TAIL + r"\s*(?:inches|in\b|\")\s*apart", text, re.I)
+    if rows:
+        facts["row_spacing_in"] = {"text": rows.group(0).strip()[:80], "num": midpoint(rows.group(1), rows.group(2))}
+
+
+def add_word_facts(facts, text):
+    """Life cycle, sun, frost hardiness, sowing season, Latin name and height."""
+    life_cycle = re.search(r"life\s*cycle\s*[:\-]?\s*(annual|perennial|biennial)", text, re.I)
+    if life_cycle:
+        facts["annual_perennial"] = {"text": life_cycle.group(0).strip()[:60], "value": life_cycle.group(1).lower()}
+
+    sun = re.search(r"\b(full sun(?:\s*(?:to|/|-)\s*(?:partial|part)\s+shade)?|partial shade|part shade|full shade)",
+                    text, re.I)
+    if sun:
+        facts["sun"] = {"text": sun.group(1)}
+
+    frost = re.search(r"frost[\s-]*(?:hardy|tolerant)\s*[:\-]?\s*(yes|no)?", text, re.I)
+    if frost:
+        facts["frost_hardy"] = {"text": frost.group(0).strip(), "value": (frost.group(1) or "yes").lower()}
+
+    season = re.search(r"(?:sowing|planting)\s+(?:season|time|dates?)\s*[:\-]?\s*([^\n]{1,120})", text, re.I)
+    if season:
+        facts["sowing_season"] = {"text": season.group(1).strip()}
+
+    latin = re.search(r"(?:latin|botanical|scientific)\s+name\s*[:\-]?\s*([A-Z][a-z]+\s+[a-z\-]+"
+                      r"(?:\s+(?:var|subsp)\.\s+[a-z\-]+)?)", text, re.I)
+    if latin:
+        facts["latin_name"] = {"text": latin.group(1).strip()}
+
+    height = re.search(r"(?:plant\s+)?height\s*[:\-]?\s*(\d+(?:\s*(?:-|–|to)\s*\d+)?\s*(?:inches|in\b|\"|cm|ft|feet))",
+                       text, re.I)
+    if height:
+        facts["height"] = {"text": height.group(1)}
+
+
+def quick_facts(page_html):
+    """Johnny's quick-facts blocks: <h3 title="Days To Maturity">...</h3> ... <h4>38 days</h4> -> {label: value}."""
+    found = {}
+    block = r'<h3 title="([^"]+)">((?:(?!<h3 title=).){0,3500}?)<h4>(.*?)</h4>'
+    for match in re.finditer(block, page_html or "", re.S):
+        value = re.sub(r"\s+", " ", html.unescape(re.sub(r"<[^>]+>", "", match.group(3)))).strip()
+        if value:
+            found.setdefault(match.group(1).strip().lower(), value)
+    return found
+
+
+def add_quick_facts(facts, quick):
+    """Quick-facts blocks are the shop's own labels: they win over text found elsewhere on the page."""
+    if quick.get("days to maturity"):
+        days = re.search(r"(\d+)" + RANGE_TAIL, quick["days to maturity"])
+        if days:
+            facts["days_to_maturity"] = {"text": "Days To Maturity: " + quick["days to maturity"],
+                                         "num": midpoint(days.group(1), days.group(2))}
+    if quick.get("life cycle"):
+        cycle = re.search(r"annual|perennial|biennial", quick["life cycle"], re.I)
+        if cycle:
+            facts["annual_perennial"] = {"text": "Life Cycle: " + quick["life cycle"], "value": cycle.group(0).lower()}
+    if quick.get("latin name"):
+        facts["latin_name"] = {"text": quick["latin name"]}
+    if quick.get("hybrid status"):
+        facts["hybrid_status"] = {"text": quick["hybrid status"]}
+
+
+def find_seeds_per_lb(text):
+    """'Avg. 181,650 seeds/lb' (or per oz, g, kg) -> {"text", "num": seeds per pound}."""
+    match = re.search(r"([\d,]{3,})\s*seeds?\s*(?:/|per)\s*(lb|lbs|pound|oz|ounce|g|gram|kg)\b", text or "", re.I)
+    if not match:
+        return None
+    seeds = float(match.group(1).replace(",", ""))
+    return {"text": match.group(0).strip(),
+            "num": round(seeds / GRAMS_PER_UNIT[match.group(2).lower()] * GRAMS_PER_POUND)}
+
+
+def apply_seed_estimates(record):
+    """Weight-only offers get an ESTIMATED seed count = weight x the page's average seeds per pound (flagged)."""
+    seeds_per_lb = record["facts"].get("seeds_per_lb")
+    if not seeds_per_lb:
+        return
+    seeds_per_gram = seeds_per_lb["num"] / GRAMS_PER_POUND
+    for item in record["offers"]:
+        if not item.get("seed_count") and item.get("weight_g"):
+            item["seed_count"] = int(round(item["weight_g"] * seeds_per_gram))
+            item["seed_count_estimated"] = True
+
+
+# ============================================================================================ crop and cultivar
+def guess_crop_and_cultivar(record, url):
+    """'Arugula Seeds, Wild Rocket' -> crop Arugula, cultivar Wild Rocket. A name that is only the cultivar
+    ('Napoli') takes its crop from the URL's category ('/carrots/napoli')."""
+    product = record["product"]
+    product["name"] = re.sub(r"^\s*amazon\.com\s*:\s*", "", product["name"], flags=re.I)
+    name = re.sub(r"\s*[|–—]\s*.*$", "", product["name"])
+    name = re.sub(r"\b(organic|heirloom|seeds?|seed packet)\b", "", name, flags=re.I)
+    parts = [part.strip(" ,-") for part in re.split(r",|\s[-–—]\s", name) if part.strip(" ,-")]
+    product["crop_guess"] = parts[0] if parts else ""
+    product["cultivar_guess"] = ", ".join(parts[1:])
+
+    categories = [segment for segment in urllib.parse.urlparse(url).path.strip("/").split("/")[:-1]
+                  if segment and segment not in URL_PATH_WORDS_TO_IGNORE]
+    if categories and parts and not parts[1:]:
+        category = re.sub(r"s$", "", categories[0].replace("-", " ")).strip()
+        if category and category.lower() not in product["crop_guess"].lower():
+            product["cultivar_guess"] = product["crop_guess"]
+            product["crop_guess"] = category.title()
+
+
+# ============================================================================================ text helpers
+class _VisibleText(html.parser.HTMLParser):
+    """The text a reader sees, with line breaks at block elements; also the <title> and <meta> values."""
+    BLOCK_TAGS = {"p", "div", "br", "li", "tr", "h1", "h2", "h3", "h4", "h5", "h6", "section", "table", "ul", "ol",
+                  "dt", "dd", "td", "th"}
+    HIDDEN_TAGS = ("script", "style", "noscript", "svg")
+
+    def __init__(self):
+        super().__init__()
+        self.pieces, self.hidden_depth, self.title, self.meta, self.in_title = [], 0, "", {}, False
+
+    def handle_starttag(self, tag, attributes):
+        attributes = dict(attributes)
+        if tag in self.HIDDEN_TAGS:
+            self.hidden_depth += 1
+        if tag == "title":
+            self.in_title = True
+        meta_name = attributes.get("property") or attributes.get("name")
+        if tag == "meta" and meta_name and attributes.get("content"):
+            self.meta[meta_name.lower()] = attributes["content"]
+        if tag in self.BLOCK_TAGS:
+            self.pieces.append("\n")
+
+    def handle_endtag(self, tag):
+        if tag in self.HIDDEN_TAGS:
+            self.hidden_depth = max(0, self.hidden_depth - 1)
+        if tag == "title":
+            self.in_title = False
+        if tag in self.BLOCK_TAGS:
+            self.pieces.append("\n")
+
+    def handle_data(self, data):
+        if self.in_title:
+            self.title += data
+        if not self.hidden_depth:
+            self.pieces.append(data)
+
+
+def visible_text(page_html):
+    """(visible text, title, {meta name: content})."""
+    reader = _VisibleText()
+    reader.feed(page_html)
+    text = html.unescape("".join(reader.pieces))
+    text = re.sub(r"[ \t ]+", " ", text)
+    text = re.sub(r"\n\s*\n+", "\n", text)
+    return text.strip(), reader.title.strip(), reader.meta
+
+
+def json_ld_products(page_html):
+    """Every schema.org Product object in the page's JSON-LD scripts (also inside @graph and lists)."""
+    products = []
+    for script in re.finditer(r'<script[^>]+application/ld\+json[^>]*>(.*?)</script>', page_html, re.S | re.I):
+        try:
+            data = json.loads(script.group(1))
+        except Exception:
+            continue
+        pending = [data]
+        while pending:
+            item = pending.pop()
+            if isinstance(item, list):
+                pending += item
+            elif isinstance(item, dict):
+                if item.get("@graph"):
+                    pending += item["@graph"]
+                types = item.get("@type") if isinstance(item.get("@type"), list) else [item.get("@type")]
+                if "Product" in types:
+                    products.append(item)
+    return products
+
+
+def inches(text):
+    """The first length in a text, in inches (cm and mm converted); None when there is none."""
+    text = text or ""
+    match = re.search(r"(\d+)\s+(\d+)\s*/\s*(\d+)|(\d+)\s*/\s*(\d+)|(\d+(?:\.\d+)?)\s*([⅛¼⅜½¾⅓⅔])?|([⅛¼⅜½¾⅓⅔])", text)
+    if not match:
+        return None
+    if match.group(1):
+        value = int(match.group(1)) + int(match.group(2)) / int(match.group(3))          # 1 1/2
+    elif match.group(4):
+        value = int(match.group(4)) / int(match.group(5))                                # 3/4
+    elif match.group(6):
+        value = float(match.group(6)) + (UNICODE_FRACTIONS[match.group(7)] if match.group(7) else 0)
+    else:
+        value = UNICODE_FRACTIONS[match.group(8)]
+
+    unit = text[match.end():match.end() + 12].lower().lstrip()
+    if unit.startswith(("cm", "centim")):
+        value /= 2.54
+    elif unit.startswith(("mm", "millim")):
+        value /= 25.4
+    return round(value, 3)
+
+
+def inches_midpoint(text):
+    """'1/4-1/2 inch' -> 0.375, the middle of the range; a single length as inches()."""
+    text = text or ""
+    low = inches(text)
+    if low is None:
+        return None
+    upper = re.search(r"(?:-|–|—|\bto\b)\s*(\d+\s+\d+\s*/\s*\d+|\d+\s*/\s*\d+|\d+(?:\.\d+)?[⅛¼⅜½¾]?|[⅛¼⅜½¾])", text)
+    if upper:
+        high = inches(upper.group(1))
+        if high is not None and high >= low:
+            return round((low + high) / 2, 3)
+    return low
+
+
+def midpoint(low, high):
+    """The middle of 'low-high', or low when there is no high."""
+    low = float(low)
+    return (low + float(high)) / 2 if high else low
+
+
+def record_file_name(url):
+    """rareseeds.com/products/arugula-wild-rocket -> 'rareseeds-com-arugula-wild-rocket' (no extension)."""
+    parts = urllib.parse.urlparse(url)
+    name = parts.netloc.removeprefix("www.") + "-" + parts.path.strip("/").split("/")[-1]
+    return re.sub(r"[^a-z0-9]+", "-", name.lower()).strip("-")[:60] or "record"

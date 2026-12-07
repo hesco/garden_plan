@@ -1,0 +1,96 @@
+"""Polite web requests for garden (seed-vendor pages): one cookie session, robots.txt honoured, retries with backoff.
+
+Rule 7: garden identifies itself honestly and does not disguise itself as a browser or work around bot protection.
+Sites that refuse automated requests (Amazon and other large retailers answer 403/503) are not worked around: the
+gardener saves the page from a browser and passes it with --html instead.
+"""
+import http.cookiejar
+import random
+import time
+import urllib.error
+import urllib.parse
+import urllib.request
+import urllib.robotparser
+
+USER_AGENT = "Mozilla/5.0 (compatible; garden-plan seed-ingest; personal use)"
+HEADERS = {
+    "User-Agent": USER_AGENT,
+    "Accept": "text/html,application/xhtml+xml,application/json;q=0.9,*/*;q=0.5",
+    "Accept-Language": "en-US,en;q=0.8",
+    "Accept-Encoding": "identity",
+    "Connection": "keep-alive",
+}
+RETRY_STATUSES = (429, 500, 502, 503, 504)
+REFUSING_STATUSES = (403, 429, 503)          # a site refusing automated requests: say so, do not work around it
+
+_session = urllib.request.build_opener(urllib.request.HTTPCookieProcessor(http.cookiejar.CookieJar()))
+_robots_by_host = {}
+
+
+def allowed(url):
+    """True when the site's robots.txt lets garden fetch the URL (a missing or unreadable robots.txt allows it)."""
+    parts = urllib.parse.urlparse(url)
+    host = "%s://%s" % (parts.scheme, parts.netloc)
+    if host not in _robots_by_host:
+        robots = urllib.robotparser.RobotFileParser()
+        try:
+            request = urllib.request.Request(host + "/robots.txt", headers=HEADERS)
+            robots.parse(_session.open(request, timeout=15).read().decode("utf-8", "replace").splitlines())
+        except Exception:
+            robots = None
+        _robots_by_host[host] = robots
+    robots = _robots_by_host[host]
+    return True if robots is None else robots.can_fetch(USER_AGENT, url)
+
+
+def get(url, timeout=30, tries=4, say=print):
+    """The page's text. Retries 429 and 5xx answers with growing pauses (or the site's Retry-After)."""
+    last_error = None
+    for attempt in range(tries):
+        try:
+            with _session.open(urllib.request.Request(url, headers=HEADERS), timeout=timeout) as response:
+                charset = response.headers.get_content_charset() or "utf-8"
+                return response.read().decode(charset, "replace")
+
+        except urllib.error.HTTPError as error:
+            last_error = error
+            if error.code not in RETRY_STATUSES or attempt == tries - 1:
+                break
+            wait = retry_wait(error.headers.get("Retry-After", ""), attempt)
+            say("   HTTP %d from %s; waiting %.0fs (try %d/%d)"
+                % (error.code, urllib.parse.urlparse(url).netloc, wait, attempt + 1, tries - 1))
+            time.sleep(wait)
+
+        except (urllib.error.URLError, TimeoutError) as error:
+            last_error = error
+            if attempt == tries - 1:
+                break
+            time.sleep(3 * 2 ** attempt)
+    raise last_error
+
+
+def retry_wait(retry_after, attempt):
+    """Seconds to wait before the next try: the site's Retry-After (at most 2 minutes), else 5, 10, 20 s + jitter."""
+    if retry_after.replace(".", "", 1).isdigit():
+        return min(float(retry_after), 120)
+    return 5 * 2 ** attempt + random.uniform(0, 2)
+
+
+def is_refusal(error):
+    return isinstance(error, urllib.error.HTTPError) and error.code in REFUSING_STATUSES
+
+
+def render(url, timeout=45):
+    """Optional: load the page in headless Chromium so content built by JavaScript appears (needs playwright)."""
+    from playwright.sync_api import sync_playwright
+    with sync_playwright() as playwright:
+        browser = playwright.chromium.launch()
+        page = browser.new_context(locale="en-US").new_page()
+        page.goto(url, timeout=timeout * 1000, wait_until="domcontentloaded")
+        try:
+            page.wait_for_load_state("networkidle", timeout=15000)
+        except Exception:
+            pass
+        content = page.content()
+        browser.close()
+        return content

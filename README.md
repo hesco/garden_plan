@@ -9,7 +9,7 @@ Zone 8b (Fairburn, GA / metro Atlanta) grow-bag garden plan for 2027.
 - `tests/fixtures/garden_plan_2027.ods` - frozen copy of the 2027 workbook used by the tests.
 - `scripts/` - the reproducible pipeline. Start with `scripts/README.txt`.
   - `build_report.py` rebuilds the workbook stages and the PDF report (LibreOffice + python3-uno, pandas, odfpy, pypdf, playwright/chromium).
-  - `seed_ingest.py` reads seed-vendor product pages into Varieties, Seed vendors and Seed costs (`fetch`, `apply`, `add`, `fill`, `rename`); `data/crops/crop_reference.json` holds generic crop profiles.
+  - `garden seed` reads seed-vendor product pages into the varieties, seed vendors and seed costs tables (`fetch`, `apply`, `add`, `fill`, `rename`; Usage.md 5.4); `data/crops/crop_reference.json` holds generic crop profiles. `seed_ingest.py` remains as a wrapper.
   - `local_data.py` keeps your own researched/observed values from being overwritten and installs the pair auto-balance macro.
 - `seed_ingest_example/` - saved vendor pages and the records parsed from them, at least one per supported vendor: what the seed-page parser is checked against. Your own fetches go to `data/local/seed_ingest/`.
 

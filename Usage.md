@@ -230,27 +230,37 @@ The results are kept, not recalculated on every read: in the database (tables `c
 when an input changed: by `garden data calculate`, `garden data dump`, `garden save` and `garden plant list --dates`.
 The workbook still calculates its own copies with formulas while it is the planning tool.
 
-### 5.4 `garden seed` — seeds, crowns, cuttings and their prices (replaces: `seed_ingest.py`) *(planned)*
+### 5.4 `garden seed` — seeds, crowns, cuttings and their prices (replaces: `seed_ingest.py`) *(built, #46)*
 
 ```
-garden seed fetch URL [URL ...] [--html FILE] [--name "Crop 'Variety'"] [--sleep SECONDS]
-garden seed apply FILE.json [--yes]
-garden seed add URL [URL ...] [--name ...] [--yes]       # fetch + apply
-garden seed fill [CROP] [--yes]                          # fill blanks from the generic crop profile
+garden seed fetch URL [URL ...] [--html PAGE --url URL] [--out DIR] [--sleep SECONDS] [--render]
+garden seed apply RECORD.json [...] [--name "Crop 'Variety'"] [--base VARIETY] [--update]
+garden seed add URL [URL ...] [same options]              # fetch + apply in one step
+garden seed fill [--variety NAME] [--crop CROP] [--all-rows]
 garden seed rename OLD NEW
-garden seed costs [list|show|latest] [--variety V] [--vendor V]
-garden seed vendors [list|show]
-garden seed variety list|show V
 ```
 
-- `fetch` saves the page and writes a reviewable JSON in `data/local/seed_ingest/`. It never disguises itself as a
-  browser or evades bot protection and honours `robots.txt`. If a vendor blocks it, save the page in your browser and use `--html`.
+- `fetch` reads each page into a record (`data/local/seed_ingest/<site-product>.json`, the page saved beside it) and
+  prints what it found and what it did not. It identifies itself honestly, honours `robots.txt`, pauses between pages
+  and never works around a site that refuses automated requests: save such a page in your browser and use `--html`.
+  `--render` loads pages built by JavaScript in headless Chromium (needs Playwright).
 - All offers on a page are captured (sizes, counts, prices, SKUs). Weight-only offers get an estimated seed count,
-  labelled as an estimate. Marketplaces (Amazon etc.) need `--name`.
-- `apply` writes the variety, the dated cost observations and the vendor. Rows dedupe by SKU, or by label and seed count,
-  so re-running is safe. Cell precedence: page value > derived > generic profile > blank; inherited values are labelled.
-- To correct something, edit the JSON and run `apply` again.
-- Vendor support grows by parser plus saved-page fixture; report a vendor that fails as an issue.
+  labelled as an estimate in the cost's notes. Marketplaces (Amazon etc.) need `--name`.
+- `apply` writes to the database, not the workbook (`garden sheet build` makes the workbook from it):
+  - `seed_vendors`: one row per vendor, matched by domain;
+  - `seed_costs`: one dated row per price option; the same record applied again the same day corrects its rows
+    rather than adding new ones;
+  - `varieties`: a new row (an existing one only with `--update`): the page's value (the median when several pages
+    give numbers) > derived (plants per bag when the page thins wider or closer than the generic crop) > the crop's
+    generic profile (its "(variety TBD)" row, or `crop_reference.json`; `--base` chooses) > blank;
+  - `provenance`: every value is `researched` (with the page's URL) or `estimated` (derived or inherited, with why).
+- `fill` fills blank values from the crop's generic profile and never overwrites one; filled values are `estimated`.
+- `rename` renames a variety everywhere: varieties, seed costs, market prices, provenance, local data and plantings.
+- To correct the parser's reading, edit the record and `apply` it again with `--update`.
+- The parser (`garden/seedpage.py`) is checked against every saved page in `seed_ingest_example/`
+  (`tests/test_seedpage.py`); report a vendor that fails as an issue, with the saved page.
+- `scripts/seed_ingest.py fetch` still works for a release or two (it calls `garden seed fetch`); its `apply`, `add`,
+  `fill` and `rename` now say which `garden seed` command to use.
 
 ### 5.5 `garden crops` — the varieties table *(planned)*
 

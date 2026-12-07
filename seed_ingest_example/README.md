@@ -1,10 +1,10 @@
 # seed_ingest_example
 
-Saved vendor product pages (`.html`) and the records `scripts/seed_ingest.py fetch --html` parses from them (`.json`).
+Saved vendor product pages (`.html`) and the records `garden seed fetch --html` parses from them (`.json`).
 These are what the seed-page parser is checked against: keep at least one per supported vendor, and add one when a
 new vendor is supported or a parser change is made (see #5 for the Amazon price bug).
 
-Your own fetches do not go here: `seed_ingest.py fetch` writes to `data/local/seed_ingest/` (gitignored).
+Your own fetches do not go here: `garden seed fetch` writes to `data/local/seed_ingest/` (gitignored).
 
 | Vendor | Site | Samples |
 |---|---|---|
@@ -18,4 +18,5 @@ The parser is not vendor-specific: it tries the shop's product JSON (Shopify), t
 text on the page. "Supported" means a saved page from that vendor is here and parses.
 
 To add a sample: save the product page from your browser, then
-`python3 scripts/seed_ingest.py fetch --html PAGE.html --url URL --out seed_ingest_example`, review the JSON, commit both.
+`garden seed fetch --html PAGE.html --url URL --out seed_ingest_example`, review the JSON, commit both.
+`tests/test_seedpage.py` checks that every saved page still gives its record.

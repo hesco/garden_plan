@@ -28,7 +28,8 @@ See `HANDOFF.md` for current status and the pending feature spec; `README.md` an
 - Stage order: local_data setup -> capture ->
   add_market_prices -> add_fm_placeholder -> local_data apply -> make_images -> insert_images ->
   print_setup -> build_appendix -> merge -> stamp_pages. Every stage must stay idempotent.
-- Seeds: `scripts/seed_ingest.py fetch|apply|add|fill|rename` (edits the workbook in place, makes `.before-ingest.ods`).
+- Seeds: `garden seed fetch|apply|add|fill|rename` (#46): pages -> records -> database (seed_vendors, seed_costs,
+  varieties, provenance); `garden/seedpage.py` parses, `garden/seed.py` applies. `scripts/seed_ingest.py` is a wrapper.
 - Local data: `scripts/local_data.py setup|capture|apply` preserves user edits across rebuilds.
 - Dependencies: Debian + open source only (libreoffice-calc, python3-uno, pandas, odf, pypdf, matplotlib, playwright).
   Headless soffice uses a private profile and `GARDEN_UNO_PORT`. Shared helpers are in `gp_common.py`.

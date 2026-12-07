@@ -6,7 +6,8 @@ frost dates are looked up (offline, garden/site.py) and offered as the defaults.
 this computer (`garden config paths`). It copies the shipped reference data (keeping files already there), writes
 garden.toml, builds the database with Settings for your plan year and no plantings, writes the text, and remembers
 the garden as your default (--no-default to skip). --from-ods FILE then imports that workbook into the new garden.
---non-interactive (or --yes) takes the defaults and flags without asking."""
+--non-interactive (or --yes) takes the defaults and flags without asking. When git is installed the garden becomes a git
+repository of its own with a first commit, so every `garden save` is a commit (--no-git, or [save] git = false)."""
 import argparse, dataclasses, datetime as dt, os, sys
 from . import config, paths, site, workspace
 from .db import GardenError
@@ -58,6 +59,7 @@ def add_arguments(p):
     p.add_argument("--non-interactive", action="store_true", help="take defaults and flags; ask nothing (also --yes)")
     p.add_argument("--no-default", action="store_true", help="do not make this your default garden")
     p.add_argument("--from-ods", metavar="FILE", help="then import this garden_plan workbook into the new garden")
+    p.add_argument("--no-git", action="store_true", help="do not make the garden a git repository ([save] git = false)")
     g = p.add_mutually_exclusive_group()
     g.add_argument("--link", action="store_true", help="create or repair the `garden` command link without asking")
     g.add_argument("--no-link", action="store_true", help="leave the `garden` command link alone")
@@ -153,6 +155,25 @@ def ask_until_valid(a, out, question, default, got):
             out.info("    " + str(error))
 
 
+def version_in_git(workspace_folder, data_folder, wanted, out):
+    """Make the new garden its own git repository and commit it (#24), when git is there and wanted."""
+    from . import gitrepo
+    if not wanted:
+        out.info("  git           off ([save] git = false): `garden save` archives your plan")
+        return
+    if not gitrepo.available():
+        out.info("  git           not installed: `garden save` archives your plan instead")
+        return
+    result = gitrepo.init_workspace(workspace_folder, data_folder)
+    if not result["initialised"]:
+        out.info("  git           " + result["note"])
+        return
+    if result["committed"]:
+        out.info("  git           a repository of its own; first commit %s" % result["committed"])
+    else:
+        out.info("  git           a repository of its own; not committed yet: " + result["note"])
+
+
 def run(a, out):
     target = a.dir or paths.recommend()["workspace"][0]
     target = os.path.abspath(os.path.expanduser(target))
@@ -166,6 +187,8 @@ def run(a, out):
             raise GardenError("--start-date must be YYYY-MM-DD")
     out.info("Creating a garden in %s" % target)
     got = answers(a, out)
+    if a.no_git:
+        got["save.git"] = False
     if a.dry_run:
         out.info("Dry run: would create %s with:" % os.path.join(target, paths.CONFIG_NAME))
         for k, v in got.items():
@@ -189,6 +212,7 @@ def run(a, out):
             return code
         ns.check = False
         data_dump.run(ns, out)
+    version_in_git(target, s["data"], got.get("save.git", True), out)
     if not a.no_link:
         check_link(a, out, fix=True if a.link else None)
     out.info("Next: cd %s, then `garden doctor`, `garden plant templates`, `garden plant enable VARIETY`, "

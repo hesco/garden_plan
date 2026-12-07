@@ -98,6 +98,9 @@ KEYS = {
     "units.system":          (_choice("imperial", "metric"), "imperial", "units"),
     "units.currency":        (_text, "USD", "currency"),
     "market.region":         (_text, "Atlanta, GA", "market region for farmers-market prices"),
+    "save.git":              (_bool, True, "version this garden in its own git repository (garden init, garden save)"),
+    "save.remote":           (_text, "origin", "the git remote `garden save` pushes to when save.push is on"),
+    "save.push":             (_bool, False, "push after each `garden save` (never forced)"),
     "paths.data":            (_text, "data", "the data folder, relative to this file or absolute"),
     "paths.code":            (_text, "", "the garden program that made this garden (for information)"),
 }

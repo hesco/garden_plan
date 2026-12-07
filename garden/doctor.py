@@ -44,6 +44,7 @@ def diagnose(data_dir=None, quick=False):
     _libreoffice(findings, quick)
     _report_tools(findings, quick)
     _places(findings, data_dir)
+    _workspace_git(findings, data_dir)
     _data(findings, data_dir)
     return findings
 
@@ -163,6 +164,44 @@ def _places(r, data_dir):
     else:
         r.warn("no garden.toml for this data folder",
                "`garden init` creates a garden; `garden config paths` shows where garden looks")
+
+
+def _workspace_git(r, data_dir):
+    """Is the garden versioned (#24): its own repository, uncommitted work, a remote ahead or behind."""
+    from . import config, gitrepo, paths
+    data, workspace, _ = paths.resolve(data_dir)
+    if not workspace:
+        return
+    if not gitrepo.available():
+        r.warn("git is not installed: `garden save` archives your plan instead of committing it", "sudo apt install git")
+        return
+    settings = config.read(os.path.join(workspace, paths.CONFIG_NAME))
+    if config.get(settings, "save.git", True) is False:
+        r.ok("garden not versioned in git ([save] git = false); `garden save` archives your plan")
+        return
+    state = gitrepo.status(workspace)
+    if not state["repository"]:
+        if os.path.isdir(os.path.join(data, "local", ".git")):
+            r.ok("your plan is versioned in %s (garden save --init-local)" % os.path.join(data, "local"))
+        else:
+            r.warn("the garden %s is not a git repository: `garden save` archives your plan" % workspace,
+                   "git -C %s init, then garden save (or [save] git = false to keep archiving)" % workspace)
+        return
+    text = "garden is a git repository (branch %s)" % state["branch"]
+    if state["changes"]:
+        r.warn("%s with %d uncommitted change(s)" % (text, state["changes"]), "garden save")
+    else:
+        r.ok(text + ", all saved")
+    push_wanted = config.get(settings, "save.push", False)
+    remote = config.get(settings, "save.remote", "origin")
+    if push_wanted and remote not in state["remotes"]:
+        r.warn("[save] push is on but there is no remote %r" % remote, "git -C %s remote add %s URL" % (workspace, remote))
+    if state["behind"]:
+        r.warn("%d commit(s) on the remote that you do not have (as of the last fetch)" % state["behind"],
+               "git -C %s pull --rebase" % workspace)
+    if state["ahead"]:
+        (r.warn if push_wanted else r.ok)("%d commit(s) not pushed yet" % state["ahead"],
+                                          "garden save pushes when [save] push = true; or git push")
 
 
 def _data(r, data_dir):

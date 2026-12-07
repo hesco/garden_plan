@@ -46,7 +46,8 @@ garden.toml                your garden's settings (garden config); absent in a p
 data/                      committed: shared facts
   crops/                   varieties, market prices, provenance, crop_reference.json (aliases, generic profiles)
   templates/               planting templates: windows, succession, offsets per crop
-  zones/                   zone profiles (frost-date defaults, tolerances)
+  zones/                   postal code -> zone, latitude, frost dates (program data: in the repository's data/
+                           only; never copied into a garden; scripts/build_site_data.py, SOURCES.md)
   seeds/                   vendors.csv, costs.csv (dated observations), varieties.csv
 data/local/                gitignored: your garden
   garden.toml              location, zone, frost dates, units, currency, plan year
@@ -83,7 +84,7 @@ before applying. Exit code 0 = success, 1 = error, 2 = usage error, 3 = nothing 
 ### 5.1 `garden init` — create a garden (replaces: manual workbook setup) *(built)*
 
 ```
-garden init [DIR] [--year 2027] [--postal 30213] [--zone 8b] [--latitude 33.5]
+garden init [DIR] [--year 2027] [--postal 30213] [--frost-probability 10|30|50] [--zone 8b] [--latitude 33.5]
             [--last-spring-frost MM-DD] [--first-fall-frost MM-DD]
             [--medium containers|ground|both] [--bag-sizes 5,7,10] [--perennials yes|no]
             [--start-from seed|starts|both] [--units imperial|metric] [--currency USD] [--market-region TEXT]
@@ -91,9 +92,10 @@ garden init [DIR] [--year 2027] [--postal 30213] [--zone 8b] [--latitude 33.5]
 ```
 
 `DIR` defaults to the folder recommended for this computer (`garden config paths`; `~/Documents/garden_plan` on
-Linux and macOS). Every question has a default and a flag; `--non-interactive` (or `--yes`) asks nothing. Zone,
-latitude and frost dates are asked directly for now (defaults: Fairburn, GA, zone 8b); finding them from the postal
-code comes with #8, and the postal code is stored for it.
+Linux and macOS). Every question has a default and a flag; `--non-interactive` (or `--yes`) asks nothing. For a US
+postal code, zone, latitude and frost dates are looked up offline (see 5.2, `config zone`) and offered as the
+defaults; a flag or a typed answer wins, and `site.source` records where each value came from (and which you changed).
+Without a postal code, or outside the US, the defaults are Fairburn, GA, zone 8b.
 
 It copies the shipped reference data into `DIR/data/` (files already there are kept, never overwritten), builds the
 database with **Settings for your plan year** and **no plantings**, writes the text, writes `garden.toml` (last, so a
@@ -105,18 +107,33 @@ year the anchors are renamed and their dates moved (a 2028 plan has NOW27, LSF28
 from your answers, the plan start is today when that is in season, and the winter-stall dates and week starts move
 with it). `garden plant enable` and `plant templates` translate the templates' anchors the same way.
 
-### 5.2 `garden config` — settings and where things live *(built, except `zone`)*
+### 5.2 `garden config` — settings and where things live *(built)*
 
 ```
 garden config show [--all]        # this garden's garden.toml; --all adds the settings left at defaults, with help
 garden config get KEY             # e.g. plan.year, site.zone, growing.bag_sizes
 garden config set KEY VALUE       # validated, e.g. site.last_spring_frost 04-02, growing.bag_sizes 5,7,10
 garden config paths [--os linux|macos|windows]
-garden config zone                # (planned, #8) zone and frost dates from the postal code
+garden config zone [--postal CODE] [--probability 10|30|50]   # zone, latitude, frost dates from the postal code
 ```
 
+`config zone` (US only, offline) shows what it would change in `garden.toml` and asks first (`--yes`, `--dry-run`).
+Zone: USDA Plant Hardiness Zone Map 2023 by ZIP code (PRISM, Oregon State; not the official map). Latitude: the
+Census ZIP-code area's centre. Frost dates: NOAA 1991-2020 climate normals for the nearest weather station (the
+output says which, and how far), at the probability in `site.frost_probability`:
+
+| `site.frost_probability` | meaning |
+|---|---|
+| 50 | the median date: half of years have a later last spring frost (an earlier first fall frost) |
+| **30** (default) | the threshold the Old Farmer's Almanac uses: 3 years in 10 are later in spring / earlier in fall |
+| 10 | the most cautious: only 1 year in 10 |
+
+To change it: `garden config set site.frost_probability 10`, then `garden config zone` (or `garden config zone
+--probability 10`, which does both). The tables live with the program (`data/zones/`, built by
+`scripts/build_site_data.py`; sources and terms in `data/zones/SOURCES.md`), not in your garden.
+
 Settings (`config show --all` lists them): `plan.year`; `site.postal_code`, `country`, `zone`, `latitude`,
-`last_spring_frost`, `first_fall_frost` (MM-DD); `growing.medium` (containers / ground / both), `bag_sizes`,
+`last_spring_frost`, `first_fall_frost` (MM-DD), `frost_probability` (10/30/50), `source`; `growing.medium` (containers / ground / both), `bag_sizes`,
 `perennials`, `start_from` (seed / starts / both); `units.system`, `units.currency`; `market.region`;
 `paths.data` (the data folder, relative to garden.toml), `paths.code` (the program that made the garden).
 
@@ -323,8 +340,11 @@ garden init
 #  Creating a garden in /home/you/Documents/garden_plan
 #    Plan year [2027]:
 #    Postal code []: 30213
-#    (Zone, latitude and frost dates are not looked up from the postal code yet; the defaults are for Fairburn, GA, zone 8b.)
-#    Hardiness zone [8b]:
+#    Frost dates use the 30 % probability date (site.frost_probability): 50 = the median date; 30 = the threshold
+#    the Old Farmer's Almanac uses (default); 10 = the most cautious. Change it: garden config set ...
+#    Frost-date probability, % (50/30/10) [30]:
+#    Postal code 30213: zone 8a, latitude 33.6, last spring frost MM-DD / first fall frost MM-DD (30 %), from station ...
+#    Hardiness zone [8a]:
 #    ...
 cd ~/Documents/garden_plan
 garden doctor

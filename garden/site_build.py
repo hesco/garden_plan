@@ -3,7 +3,8 @@
 A maintainer's command: it downloads PRISM's USDA PHZM 2023 ZIP listings, the Census ZCTA gazetteer and NOAA's 1991-2020
 normals (about 60 MB, kept in the user cache: `--cache`), honouring robots.txt, and writes data/zones/ in the program's
 data store (`--out`), never a garden. Already-downloaded files are reused; pass files you fetched yourself with
---prism-dir, --gazetteer, --normals. Check the sample ZIP codes it prints, then commit data/zones/."""
+--prism-dir, --gazetteer, --normals. Check the sample ZIP codes it prints. data/zones/ is generated and gitignored: a release builds it and ships it in
+the package (Package.md)."""
 import os
 from . import sitedata
 from .cli import OK

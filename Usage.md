@@ -46,8 +46,8 @@ garden.toml                your garden's settings (garden config); absent in a p
 data/                      committed: shared facts
   crops/                   varieties, market prices, provenance, crop_reference.json (aliases, generic profiles)
   templates/               planting templates: windows, succession, offsets per crop
-  zones/                   postal code -> zone, latitude, frost dates (program data: in the repository's data/
-                           only; never copied into a garden; `garden site build`, SOURCES.md)
+  zones/                   postal code -> zone, latitude, frost dates (program data, generated and gitignored: built by
+                           `garden site build`, shipped in the package; never copied into a garden; SOURCES.md)
   seeds/                   vendors.csv, costs.csv (dated observations), varieties.csv
 data/local/                gitignored: your garden
   garden.toml              location, zone, frost dates, units, currency, plan year
@@ -142,8 +142,8 @@ garden site build [--cache DIR] [--out DIR] [--prism-dir DIR] [--gazetteer FILE]
 ```
 
 `site build` downloads the three sources (about 60 MB) into your cache folder (`garden config paths`), honouring each
-site's robots.txt, reuses what is already there, writes `data/zones/` in the program folder and prints sample ZIP codes
-to check against planthardiness.ars.usda.gov before the tables are committed.
+site's robots.txt, reuses what is already there, writes `data/zones/` in the program folder (generated, gitignored; shipped in the package, see Package.md) and prints sample ZIP codes
+to check against planthardiness.ars.usda.gov before a release ships them.
 
 Settings (`config show --all` lists them): `plan.year`; `site.postal_code`, `country`, `zone`, `latitude`,
 `last_spring_frost`, `first_fall_frost` (MM-DD), `frost_probability` (10/30/50), `source`; `growing.medium` (containers / ground / both), `bag_sizes`,

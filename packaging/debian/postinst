@@ -1,0 +1,7 @@
+#!/bin/sh
+# Byte-compile garden for the system Python (the files are pure Python, shared by every Python 3).
+set -e
+if [ "$1" = configure ] && command -v py3compile >/dev/null 2>&1; then
+    py3compile -p garden /usr/lib/python3/dist-packages/garden >/dev/null 2>&1 || true
+fi
+exit 0

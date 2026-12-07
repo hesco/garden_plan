@@ -1,1 +1,115 @@
-coming soon
+// Build garden's packages (#38): a Debian package, a wheel and a source tarball, tested, smoke-tested in a clean
+// Debian container, and archived.
+//
+// Use it from a Pipeline job (Pipeline script from SCM, script path Jenkinsfile.build_garden_packages) on
+// hesco/garden_plan. Build a release tag with the TAG parameter; with TAG empty it builds the branch's head (for
+// trying the job; the version then says so, e.g. 0.22.0+5.g4f80bb3).
+// Needs: Docker on the agent and the Docker Pipeline plugin (as Jenkinsfile, #45).
+//
+// The zone tables (data/zones, postal code -> zone and frost dates) are generated, not tracked. A maintainer builds
+// them with `garden site build`, checks the sample ZIP codes, and puts the folder where ZONE_TABLES points; the job
+// copies them in. With ZONE_TABLES empty the package ships without them (garden says so when asked for a lookup).
+// Building them in the job needs network and about 60 MB of downloads; see Package.md.
+
+pipeline {
+    agent none
+
+    options {
+        timestamps()
+        timeout(time: 90, unit: 'MINUTES')
+        buildDiscarder(logRotator(numToKeepStr: '20', artifactNumToKeepStr: '10'))
+    }
+
+    parameters {
+        string(name: 'TAG', defaultValue: '', description: 'Release tag to build, e.g. 0.23.0 (empty: this branch)')
+        string(name: 'ZONE_TABLES', defaultValue: '/var/lib/garden/zones',
+               description: 'Folder of reviewed zone tables on the agent (from `garden site build`); empty: none')
+        string(name: 'DEBIAN_RELEASE', defaultValue: 'bookworm', description: 'Debian release to build and test on')
+        booleanParam(name: 'FULL_SMOKE_TEST', defaultValue: true,
+                     description: 'Smoke test builds the workbook and the report too (LibreOffice in the container)')
+    }
+
+    stages {
+        stage('Build') {
+            agent {
+                dockerfile {
+                    filename 'ci/Dockerfile'
+                    dir 'ci'
+                    additionalBuildArgs "--build-arg DEBIAN_RELEASE=${params.DEBIAN_RELEASE}"
+                    args "-v ${params.ZONE_TABLES ?: '/nonexistent'}:/zone_tables:ro"
+                }
+            }
+            stages {
+                stage('Check out the release') {
+                    steps {
+                        sh 'git fetch --tags --force --quiet'
+                        script {
+                            if (params.TAG?.trim()) {
+                                sh "git checkout --quiet --detach 'refs/tags/${params.TAG.trim()}'"
+                            }
+                        }
+                        sh 'git describe --tags --always'
+                        sh 'rm -rf dist ci-results .venv-ci .venv-ci-plain data/zones'
+                    }
+                }
+
+                stage('Tests') {
+                    steps {
+                        sh 'ci/run_tests.sh unit acceptance'
+                    }
+                }
+
+                stage('Zone tables') {
+                    steps {
+                        sh '''
+                            if [ -f /zone_tables/zip_zone.csv ]; then
+                                mkdir -p data/zones && cp -a /zone_tables/. data/zones/
+                                echo "zone tables: $(ls data/zones | tr '\\n' ' ')"
+                            else
+                                echo "no reviewed zone tables in ZONE_TABLES: the package ships without them"
+                            fi
+                        '''
+                    }
+                }
+
+                stage('Packages') {
+                    steps {
+                        sh 'packaging/build_deb.sh dist'
+                        sh '/usr/bin/python3 -c "from setuptools import build_meta as b; print(b.build_sdist(\'dist\'))"'
+                        sh 'ls -l dist'
+                    }
+                }
+            }
+            post {
+                always {
+                    archiveArtifacts artifacts: 'dist/*, ci-results/**', allowEmptyArchive: true
+                    stash name: 'packages', includes: 'dist/*.deb, packaging/smoke_test.sh', allowEmpty: true
+                }
+            }
+        }
+
+        stage('Smoke test in a clean Debian') {
+            agent any
+            steps {
+                unstash 'packages'
+                script {
+                    // A plain Debian image: only what the package itself pulls in (Depends and Recommends)
+                    docker.image("debian:${params.DEBIAN_RELEASE}").inside('-u root') {
+                        sh '''
+                            apt-get update -qq
+                            apt-get install -y -qq ./dist/garden_*.deb > apt.log
+                            useradd --create-home gardener
+                            chown -R gardener packaging
+                        '''
+                        sh "su gardener -c 'cd /home/gardener && bash ${env.WORKSPACE}/packaging/smoke_test.sh ${params.FULL_SMOKE_TEST ? '--full' : ''}'"
+                    }
+                }
+            }
+            post {
+                always {
+                    archiveArtifacts artifacts: 'apt.log', allowEmptyArchive: true
+                }
+            }
+        }
+    }
+}

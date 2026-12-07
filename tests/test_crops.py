@@ -1,0 +1,126 @@
+"""#28 and #41: garden crops list, show, set (with provenance), alias; provenance of the generic crop profiles."""
+import json
+import os
+import shutil
+import sys
+import tempfile
+import unittest
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, ROOT)
+sys.path.insert(0, os.path.join(ROOT, "tests"))
+from garden import cli, crops, db, seed                     # noqa: E402
+from test_data import run, ODS                              # noqa: E402
+
+KALE = "Kale (variety TBD)"
+
+
+class CropsTest(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.base = tempfile.mkdtemp(prefix="garden-crops-base-")
+        code, _, error = run("--data-dir", os.path.join(cls.base, "data"), "data", "import-ods", ODS, "-y", "-q")
+        assert code == 0, error
+
+    @classmethod
+    def tearDownClass(cls):
+        shutil.rmtree(cls.base)
+
+    def setUp(self):
+        self.tmp = tempfile.mkdtemp(prefix="garden-crops-")
+        self.data = os.path.join(self.tmp, "data")
+        shutil.copytree(os.path.join(self.base, "data"), self.data)
+        self.connection = db.connect(self.data)
+
+    def tearDown(self):
+        self.connection.close()
+        shutil.rmtree(self.tmp)
+
+    def garden(self, *arguments):
+        return run("--data-dir", self.data, *arguments)
+
+    def test_list_counts_provenance_and_filters(self):
+        everything = crops.list_varieties(self.connection)
+        self.assertEqual(len(everything), self.connection.execute("SELECT COUNT(*) FROM varieties").fetchone()[0])
+        kale = next(item for item in everything if item["variety"] == KALE)
+        self.assertGreater(kale["estimated"], 0)
+        enabled = crops.list_varieties(self.connection, enabled_only=True)
+        self.assertTrue(enabled and all(item["enabled"] for item in enabled))
+        self.assertLess(len(enabled), len(everything))
+
+    def test_missing_is_the_research_to_do_list(self):
+        to_research = [item["variety"] for item in crops.list_varieties(self.connection, missing="days_to_harvest")]
+        self.assertIn(KALE, to_research)
+        crops.set_value(self.connection, KALE, "days_to_harvest", "55", source="packet")
+        to_research = [item["variety"] for item in crops.list_varieties(self.connection, missing="days_to_harvest")]
+        self.assertNotIn(KALE, to_research, "a value with a source is no longer to research")
+
+    def test_set_records_user_provenance_like_a_workbook_edit(self):
+        change = crops.set_value(self.connection, KALE, "days_to_harvest", "55", source="Johnny's packet 2026")
+        self.assertEqual((change["old"] is not None, change["new"]), (True, 55))
+        shown = crops.show_variety(self.connection, KALE)
+        field = next(field for field in shown["fields"] if field["field"] == "days_to_harvest")
+        self.assertEqual((field["value"], field["provenance"], field["source"]), (55, "user", "Johnny's packet 2026"))
+
+        crops.set_value(self.connection, KALE, "days_to_harvest", "")
+        field = next(field for field in crops.show_variety(self.connection, KALE)["fields"]
+                     if field["field"] == "days_to_harvest")
+        self.assertEqual((field["value"], field["provenance"]), (None, None))
+
+    def test_set_needs_the_exact_name_and_a_real_field(self):
+        with self.assertRaisesRegex(Exception, "did you mean"):
+            crops.set_value(self.connection, "Kale", "days_to_harvest", "50")
+        with self.assertRaisesRegex(Exception, "no field"):
+            crops.set_value(self.connection, KALE, "days_to_heaven", "50")
+        with self.assertRaisesRegex(Exception, "seed rename"):
+            crops.set_value(self.connection, KALE, "variety", "Kale 2")
+
+    def test_set_command_saves(self):
+        self.connection.close()
+        code, out, error = self.garden("crops", "set", KALE, "spacing_in", "12", "--source", "UGA Extension")
+        self.assertEqual(code, 0, out + error)
+        code, out, error = self.garden("crops", "show", KALE, "-v")
+        self.assertIn("UGA Extension", out)
+        self.connection = db.connect(self.data)
+
+    def test_generic_crop_values_carry_their_source_into_inheriting_varieties(self):
+        """#41: crops set on a crop of crop_reference.json records its provenance there; a variety filled from it
+        stays estimated but names that source."""
+        change = crops.set_value(self.connection, "turnip", "days_to_harvest", "40", source="UGA Extension C 963",
+                                 data_folder=self.data)
+        self.assertTrue(change["where"].endswith("crop_reference.json"))
+        with open(change["where"], encoding="utf-8") as reference_file:
+            turnip = json.load(reference_file)["crops"]["turnip"]
+        self.assertEqual(turnip["values"]["days_to_harvest"], 40)
+        self.assertEqual(turnip["provenance"]["days_to_harvest"]["source"], "UGA Extension C 963")
+
+        profile = seed.Profile("reference", "turnip", turnip["values"], seed.researched_sources(turnip))
+        self.assertIn("UGA Extension C 963", profile.source_for("days_to_harvest"))
+        self.assertIn("unverified", profile.source_for("spacing_in"))
+
+    def test_shipped_reference_says_its_values_are_estimates(self):
+        with open(os.path.join(ROOT, "data", "crops", "crop_reference.json"), encoding="utf-8") as reference_file:
+            reference = json.load(reference_file)
+        self.assertEqual(reference["provenance_default"]["provenance"], "estimated")
+
+    def test_alias(self):
+        added = crops.add_alias(self.connection, self.data, KALE, "Lacinato")
+        self.assertEqual((added["alias"], added["target"], added["kind"]), ("lacinato", KALE, "row"))
+        with self.assertRaisesRegex(Exception, "already finds"):
+            crops.add_alias(self.connection, self.data, "Mustard greens (variety TBD)", "lacinato")
+        moved = crops.add_alias(self.connection, self.data, "Mustard greens (variety TBD)", "lacinato", replace=True)
+        self.assertEqual(moved["replaced"], KALE)
+        reference = crops.add_alias(self.connection, self.data, "turnip", "tokyo market")
+        self.assertEqual(reference["kind"], "reference")
+        with open(reference["file"], encoding="utf-8") as reference_file:
+            self.assertIn("tokyo market", json.load(reference_file)["crops"]["turnip"]["aliases"])
+
+    def test_commands_are_built(self):
+        self.assertNotIn("crops", cli.PLANNED)
+        code, out, _ = self.garden("crops", "list", "--missing", "days_to_harvest")
+        self.assertEqual(code, 0)
+        self.assertIn(KALE, out)
+
+
+if __name__ == "__main__":
+    unittest.main()

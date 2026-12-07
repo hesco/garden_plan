@@ -1,0 +1,275 @@
+"""The varieties table and its provenance, as functions (#28): list, show, set, alias.
+
+Every value on the Varieties table has a provenance row: researched (with its source), estimated (inherited from a
+generic profile, unverified) or user (you changed it). `garden crops set` and an edit pulled from the workbook
+(`garden sheet pull`) both record "user", so the two paths leave the same trail.
+
+No printing, no prompts (#25): the `garden crops ...` modules only parse and print.
+"""
+import datetime
+import json
+import os
+
+from . import paths, schema
+from .db import GardenError
+
+PROVENANCE_KINDS = ("researched", "estimated", "user")
+KEY_COLUMN = "variety"
+NOT_SETTABLE = {"variety"}                 # the key: `garden seed rename` moves a variety with its plantings
+
+
+# ----------------------------------------------------------------------------------------------- reading
+def variety_columns(connection):
+    return [row[1] for row in connection.execute("PRAGMA table_info(varieties)") if row[1] != "ord"]
+
+
+def provenance_of(connection, variety=None):
+    """{(variety, column): (provenance, source)} for the varieties table (one variety, or all)."""
+    query = 'SELECT key, "column", provenance, source FROM provenance WHERE table_name = \'varieties\''
+    parameters = ()
+    if variety is not None:
+        query += " AND key = ?"
+        parameters = (variety,)
+    return {(key, column): (kind, source) for key, column, kind, source in connection.execute(query, parameters)}
+
+
+def enabled_varieties(connection):
+    query = ("SELECT DISTINCT p.species_variety FROM plantings p WHERE COALESCE(p.bags_to_plant, 0) > 0")
+    names = {name for (name,) in connection.execute(query)}
+    return {name.split(" — ")[0] for name in names}
+
+
+def resolve_variety(connection, name, allow_prefix=True):
+    """The varieties row NAME means: exact, else the one whose name matches ignoring case, else (allow_prefix) the
+    only one that starts with it. GardenError, listing candidates, when it is ambiguous or unknown."""
+    names = [variety for (variety,) in connection.execute("SELECT variety FROM varieties ORDER BY ord")]
+    if name in names:
+        return name
+    same_ignoring_case = [variety for variety in names if variety.lower() == name.lower()]
+    if len(same_ignoring_case) == 1:
+        return same_ignoring_case[0]
+    starting = [variety for variety in names if variety.lower().startswith(name.lower())]
+    if not allow_prefix and starting:
+        raise GardenError("no variety named exactly %r; did you mean: %s" % (name, "; ".join(starting[:8])))
+    if len(starting) == 1:
+        return starting[0]
+    if starting:
+        raise GardenError("%r matches %d varieties: %s" % (name, len(starting), "; ".join(starting[:8])))
+    raise GardenError("no variety %r (garden crops list shows them)" % name)
+
+
+def list_varieties(connection, enabled_only=False, missing=None):
+    """[{"variety", "enabled", "annual_perennial", "researched", "estimated", "user", "unsourced", "value"}] in table
+    order. missing=FIELD keeps the varieties whose FIELD is blank or still estimated: the research to-do list."""
+    columns = variety_columns(connection)
+    if missing is not None and missing not in columns:
+        raise GardenError("no field %r on Varieties (fields: %s)" % (missing, ", ".join(columns[1:])))
+    enabled = enabled_varieties(connection)
+    provenance = provenance_of(connection)
+    rows = connection.execute("SELECT * FROM varieties ORDER BY ord").fetchall()
+    names = [description[0] for description in connection.execute("SELECT * FROM varieties LIMIT 0").description]
+
+    listed = []
+    for values in rows:
+        row = dict(zip(names, values))
+        variety = row[KEY_COLUMN]
+        if enabled_only and variety not in enabled:
+            continue
+        if missing is not None and not needs_research(row.get(missing), provenance.get((variety, missing))):
+            continue
+        listed.append(variety_summary(row, columns, provenance, variety in enabled, missing))
+    return listed
+
+
+def needs_research(value, provenance):
+    return value in (None, "") or (provenance is not None and provenance[0] == "estimated")
+
+
+def variety_summary(row, columns, provenance, enabled, missing):
+    variety = row[KEY_COLUMN]
+    counts = dict.fromkeys(PROVENANCE_KINDS + ("unsourced",), 0)
+    for column in columns[1:]:
+        if row.get(column) in (None, ""):
+            continue
+        kind = provenance.get((variety, column), ("unsourced", None))[0]
+        counts[kind if kind in counts else "unsourced"] += 1
+    summary = {"variety": variety, "enabled": enabled, "annual_perennial": row.get("annual_perennial")}
+    summary.update(counts)
+    if missing is not None:
+        summary["value"] = row.get(missing)
+        summary["provenance"] = provenance.get((variety, missing), (None, None))[0]
+    return summary
+
+
+def show_variety(connection, name):
+    """{"variety", "enabled", "plantings": n, "fields": [{"field", "value", "provenance", "source"}]}."""
+    variety = resolve_variety(connection, name)
+    columns = variety_columns(connection)
+    row = dict(zip(columns, connection.execute(
+        "SELECT %s FROM varieties WHERE variety = ?" % ", ".join('"%s"' % column for column in columns),
+        (variety,)).fetchone()))
+    provenance = provenance_of(connection, variety)
+    plantings = connection.execute("SELECT COUNT(*) FROM plantings WHERE species_variety = ? OR species_variety LIKE ?",
+                                   (variety, variety + " — %")).fetchone()[0]
+    fields = []
+    for column in columns[1:]:
+        kind, source = provenance.get((variety, column), (None, None))
+        fields.append({"field": column, "value": row[column], "provenance": kind, "source": source})
+    return {"variety": variety, "enabled": variety in enabled_varieties(connection), "plantings": plantings,
+            "fields": fields}
+
+
+# ----------------------------------------------------------------------------------------------- changing
+def typed_value(column, text):
+    """The value as the table keeps it: text columns stay text; numbers become int or float; '' means blank."""
+    if text is None or str(text).strip() == "":
+        return None
+    if column in schema.TEXT_COLS:
+        return str(text)
+    for convert in (int, float):
+        try:
+            return convert(str(text))
+        except ValueError:
+            continue
+    return str(text)
+
+
+def set_value(connection, name, field, text, source=None, today=None, data_folder=None):
+    """Change one value of a variety and record its provenance as "user" with the source given (or a note to add
+    one). A blank value clears the field and its provenance. Returns {"variety", "field", "old", "new",
+    "provenance", "source", "where"}. The caller commits.
+
+    NAME may also be a generic crop of crop_reference.json (with data_folder given): the value and its provenance
+    are then written there (#41), for every variety that inherits from it later."""
+    try:
+        variety = resolve_variety(connection, name, allow_prefix=False)     # a change needs the exact name
+    except GardenError:
+        if data_folder is None or not is_reference_crop(data_folder, name):
+            raise
+        return set_reference_value(data_folder, name, field, text, source, today)
+    if field in NOT_SETTABLE:
+        raise GardenError("%s is the key; rename a variety with `garden seed rename`" % field)
+    if field not in variety_columns(connection):
+        raise GardenError("no field %r on Varieties (fields: %s)" % (field, ", ".join(variety_columns(connection)[1:])))
+
+    old = connection.execute('SELECT "%s" FROM varieties WHERE variety = ?' % field, (variety,)).fetchone()[0]
+    new = typed_value(field, text)
+    connection.execute('UPDATE varieties SET "%s" = ? WHERE variety = ?' % field, (new, variety))
+
+    today = (today or datetime.date.today()).isoformat()
+    source = source or "set with `garden crops set` %s (add the source)" % today
+    if new is None:
+        connection.execute("DELETE FROM provenance WHERE table_name = 'varieties' AND key = ? AND \"column\" = ?",
+                           (variety, field))
+        source = None
+    else:
+        connection.execute("INSERT OR REPLACE INTO provenance VALUES ('varieties', ?, ?, 'user', ?)",
+                           (variety, field, source))
+    return {"variety": variety, "field": field, "old": old, "new": new,
+            "provenance": "user" if new is not None else None, "source": source, "where": "varieties"}
+
+
+def is_reference_crop(data_folder, name):
+    with open(paths.crop_reference(data_folder), encoding="utf-8") as reference_file:
+        return name in json.load(reference_file).get("crops", {})
+
+
+def set_reference_value(data_folder, crop, field, text, source=None, today=None):
+    """Change a generic crop's value in the garden's crop_reference.json, with its provenance."""
+    reference_path = writable_reference(data_folder)
+    with open(reference_path, encoding="utf-8") as reference_file:
+        reference = json.load(reference_file)
+    if field not in reference.get("fields", []):
+        raise GardenError("no field %r in crop_reference.json (fields: %s)" % (field, ", ".join(reference["fields"])))
+
+    entry = reference["crops"][crop]
+    old = entry["values"].get(field)
+    new = typed_value(field, text)
+    entry["values"][field] = new
+    provenance = entry.setdefault("provenance", {})
+    today = (today or datetime.date.today()).isoformat()
+    source = source or "set with `garden crops set` %s (add the source)" % today
+    if new is None:
+        provenance.pop(field, None)
+        source = None
+    else:
+        provenance[field] = {"provenance": "user", "source": source}
+
+    with open(reference_path, "w", encoding="utf-8") as reference_file:
+        json.dump(reference, reference_file, indent=1, ensure_ascii=False)
+        reference_file.write("\n")
+    return {"variety": crop, "field": field, "old": old, "new": new,
+            "provenance": "user" if new is not None else None, "source": source, "where": reference_path}
+
+
+# ----------------------------------------------------------------------------------------------- aliases
+def add_alias(connection, data_folder, crop, alias, replace=False):
+    """Make ALIAS find CROP in `plant enable` and seed ingest: written to the garden's crop_reference.json.
+
+    CROP is a Varieties row (usually a '(variety TBD)' one: the alias goes to aliases_to_rows) or a generic crop of
+    crop_reference.json (the alias joins its aliases). Returns {"alias", "target", "kind", "file", "replaced"}."""
+    reference_path = writable_reference(data_folder)
+    with open(reference_path, encoding="utf-8") as reference_file:
+        reference = json.load(reference_file)
+
+    alias_key = " ".join(alias.lower().split())
+    current = existing_alias_target(reference, alias_key)
+    target, kind = alias_target(connection, reference, crop)
+    if current and current != target and not replace:
+        raise GardenError("%r already finds %r; --replace to point it at %r" % (alias, current, target))
+
+    remove_alias(reference, alias_key)
+    if kind == "row":
+        reference.setdefault("aliases_to_rows", {})[alias_key] = target
+    else:
+        reference["crops"][target].setdefault("aliases", []).append(alias_key)
+
+    with open(reference_path, "w", encoding="utf-8") as reference_file:
+        json.dump(reference, reference_file, indent=1, ensure_ascii=False)
+        reference_file.write("\n")
+    return {"alias": alias_key, "target": target, "kind": kind, "file": reference_path,
+            "replaced": current if current and current != target else None}
+
+
+def writable_reference(data_folder):
+    """The garden's own crop_reference.json (copied from the shipped one the first time)."""
+    path = os.path.join(data_folder, "crops", "crop_reference.json")
+    if not os.path.exists(path):
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        with open(paths.crop_reference(data_folder), encoding="utf-8") as shipped, \
+                open(path, "w", encoding="utf-8") as own:
+            own.write(shipped.read())
+    return path
+
+
+def alias_target(connection, reference, crop):
+    """(target, "row" or "reference"): a variety named exactly CROP, else a generic crop named CROP, else the only
+    variety whose name starts with CROP."""
+    try:
+        return resolve_variety(connection, crop, allow_prefix=False), "row"
+    except GardenError:
+        pass
+    generic_crops = reference.get("crops", {})
+    matches = [name for name in generic_crops if name.lower() == crop.lower()]
+    if len(matches) == 1:
+        return matches[0], "reference"
+    try:
+        return resolve_variety(connection, crop), "row"
+    except GardenError:
+        raise GardenError("%r is neither a variety nor a generic crop of crop_reference.json" % crop) from None
+
+
+def existing_alias_target(reference, alias_key):
+    if alias_key in reference.get("aliases_to_rows", {}):
+        return reference["aliases_to_rows"][alias_key]
+    for name, crop in reference.get("crops", {}).items():
+        if alias_key in [" ".join(alias.lower().split()) for alias in crop.get("aliases", [])]:
+            return name
+    return None
+
+
+def remove_alias(reference, alias_key):
+    reference.get("aliases_to_rows", {}).pop(alias_key, None)
+    for crop in reference.get("crops", {}).values():
+        if "aliases" in crop:
+            crop["aliases"] = [alias for alias in crop["aliases"] if " ".join(alias.lower().split()) != alias_key]

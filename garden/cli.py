@@ -19,6 +19,8 @@ TARGETS = {
     "plant":  ("decide what is in the plan",
                ["plant_enable", "plant_disable", "plant_cleanup", "plant_list", "plant_templates", "plant_status",
                 "plant_rollover"]),
+    "crops":  ("the varieties table: values and where they come from",
+               ["crops_list", "crops_show", "crops_set", "crops_alias"]),
     "init":   ("create a garden: settings, reference data, database (no plantings)", ["init"]),
     "config": ("this garden's settings (garden.toml) and where things live", ["config_show", "config_get", "config_set",
                                                                              "config_zone", "config_paths"]),
@@ -30,7 +32,7 @@ TARGETS = {
     "save":   ("dump the text, commit the shared data, version or archive your plan", ["save"]),
     "doctor": ("check this installation: Python environment, LibreOffice, report tools, database, data", ["doctor"]),
 }
-PLANNED = ["crops"]          # built in #76 (garden crops)
+PLANNED = []                 # every target is built (crops #76, images #77)
 
 
 COLOURS = {"red": "\033[31m", "yellow": "\033[33m", "green": "\033[32m"}

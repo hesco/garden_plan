@@ -406,7 +406,7 @@ class DataTest(unittest.TestCase):
         self.assertIn("CREATE TABLE plantings", out)
         self.assertEqual(run("data", "frobnicate")[0], cli.USAGE)
         self.assertEqual(run()[0], cli.USAGE)
-        self.assertEqual(run("images", "fetch")[0], cli.ERROR)    # planned target
+        self.assertNotIn("images", cli.PLANNED)                  # built in #77
         self.assertEqual(self.g("data", "check")[0], cli.ERROR)  # no database yet
         # global switches work before or after the target
         self.imported()

@@ -63,8 +63,10 @@ class PlantTest(unittest.TestCase):
 
     def test_answers_check_bag_sizes(self):
         asparagus = next(choice for choice in self.choices() if choice["crop"] == "Asparagus crowns")
-        self.assertIn("needs at least a 15 gal bag; your largest is 10 gal", asparagus["warnings"])
-        roomy = next(choice for choice in self.choices(bag_sizes=[5, 7, 10, 15, 20])
+        self.assertTrue(asparagus["included"], "a bag you do not own is a purchase, not a reason to leave a crop out")
+        self.assertEqual(len(asparagus["warnings"]), 1)
+        self.assertIn("on your shopping list", asparagus["warnings"][0])
+        roomy = next(choice for choice in self.choices(bag_sizes=[5, 7, 10, 15, 20, 25])
                      if choice["crop"] == "Asparagus crowns")
         self.assertEqual(roomy["warnings"], [])
         ground = next(choice for choice in self.choices(medium="ground") if choice["crop"] == "Asparagus crowns")

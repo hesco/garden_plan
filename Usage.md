@@ -303,8 +303,8 @@ a generic crop with the same first word.
 gives the same judgement as data. `perennials = no` hides perennial crops from `templates` (`--all` lists them with the
 reason; `enable` still adds one you name, with a note). `start_from = starts` marks transplant windows with `*` and
 `enable` offers them first; `start_from = seed` prefers direct sowing and flags slips, cuttings, crowns and tubers.
-`bag_sizes` flags a crop that needs a bigger bag than any you own, or whose usual bag size you do not own (the Budget
-counts those as bags to buy); `medium = ground` drops that bag advice, since in-ground beds wait on #7.
+`bag_sizes` never shrinks a planting: each crop is planned in the bag that suits it best, and a size you do not own yet
+is flagged as something to buy (the Budget counts it; a full shopping list is #72); `medium = ground` drops that bag advice, since in-ground beds wait on #7.
 Unless flags are given it prompts for the window, the number of successions and the interval, showing defaults
 (e.g. `successions [3]:`). Existing rows are never duplicated (matched on planting id, planting number and row type).
 A variety with no templates uses its generic crop's templates via the alias resolver and says so.

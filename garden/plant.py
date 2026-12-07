@@ -289,14 +289,9 @@ def judge_window(crop, window, rows, variety, preferences, crop_windows):
 
 
 def bag_size_warnings(variety, owned_sizes):
-    """A crop that needs a bigger bag than any you own, or whose usual bag size you do not own."""
-    if not owned_sizes:
+    """Shopping advice, not a limit (#72): each crop is planned in the bag that suits it best; a size you do not own
+    yet is something to buy, never a reason to plant it smaller."""
+    best = variety.get("bag_size_preferred_gal")
+    if not isinstance(best, (int, float)) or best in owned_sizes:
         return []
-    largest = max(owned_sizes)
-    smallest_workable = variety.get("bag_size_min_gal")
-    usual = variety.get("bag_size_preferred_gal")
-    if isinstance(smallest_workable, (int, float)) and smallest_workable > largest:
-        return ["needs at least a %g gal bag; your largest is %g gal" % (smallest_workable, largest)]
-    if isinstance(usual, (int, float)) and usual not in owned_sizes:
-        return ["planned in %g gal bags, a size you do not own (the Budget counts them as bags to buy)" % usual]
-    return []
+    return ["grows best in %g gal bags, a size you do not have yet: on your shopping list" % best]

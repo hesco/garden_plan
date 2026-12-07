@@ -364,6 +364,19 @@ workbook as it is). It runs the report pipeline (`scripts/build_report.py`, with
 `data/local/out/report/` (`-o DIR`; `-v` shows every step). It produces the PDF (cover, contents, Budget, Settings, variety appendix,
 Plantings, Weekly). `images fetch` uses open-licence Wikimedia Commons photos with credits; your own photos override them.
 
+### 5.8.2 `garden cal` — the plan in your calendar *(built, #14)*
+
+```
+garden cal [-o FILE] [--no-harvest] [--from YYYY-MM-DD]
+```
+
+Writes the enabled plantings as an iCalendar file (default `data/local/out/garden_plan_YEAR.ics`) for any calendar
+app: an all-day event on each action date (start seed indoors, transplant, sow in the bag, plant slips, crowns,
+tubers or cuttings), with bags, quantity and the expected first harvest, and one on the day each harvest should
+begin (`--no-harvest` leaves those out). Plantings marked `done` are left out. Each event's UID comes from the
+planting's key, so importing a newer file updates the events instead of duplicating them. The API is
+`garden/calendar_ics.py` (`calendar_events`, `ics_text`).
+
 ### 5.9 `garden save`, `garden doctor` *(built)*
 
 ```
@@ -387,7 +400,7 @@ text in `data/` and of the database, whether the text dump matches the database,
 ### 5.10 Backlog targets *(backlog)*
 
 `garden beds` (in-ground beds: size, cold frames, units in plants or beds), `garden prices` (market price placeholders by region),
-`garden shop` (seed order list with totals), `garden cal` (`.ics` export of planting dates), `garden plant rollover` (next year).
+`garden shop` (seed order list with totals), `garden plant rollover` (next year).
 
 Colour output: red for errors and failures, yellow for warnings, green for passes and ok lines (as `puppet agent`
 does), on a terminal only and never with `--no-color`. `--no-color` already exists so scripts can rely on it.

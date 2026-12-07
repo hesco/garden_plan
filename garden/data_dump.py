@@ -13,6 +13,14 @@ def add_arguments(p):
 
 def run(a, out):
     root = db.data_dir(a.data_dir)
+    if not a.check and not a.dry_run:
+        from . import model
+        connection = db.connect(root)
+        try:
+            for path in model.update(connection, root)["written"]:
+                out.info("wrote " + path)
+        finally:
+            connection.close()
     con = db.connect(root, readonly=True)
     stale = textio.stale_files(con, root)
     texts = textio.render_all(con) if stale else {}

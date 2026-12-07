@@ -38,6 +38,14 @@ def repo_root(path):
 def run(a, out):
     root = db.data_dir(a.data_dir)
     local = os.path.join(root, "local")
+    if not a.dry_run:
+        from . import model
+        connection = db.connect(root)
+        try:
+            for path in model.update(connection, root)["written"]:
+                out.detail("wrote " + path)
+        finally:
+            connection.close()
     con = db.connect(root, readonly=True)
     stale = textio.stale_files(con, root)
     texts = textio.render_all(con) if stale else {}

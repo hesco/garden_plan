@@ -172,6 +172,7 @@ garden data load [--replace|--merge]  # rebuild garden.sqlite from the text
 garden data migrate                 # apply schema migrations (PRAGMA user_version); backs up first
 garden data check                   # integrity: duplicate planting keys, unmatched pairs, missing varieties,
                                     #   orphan costs, placeholder values, impossible dates
+garden data calculate [--force]     # dates, yields, Weekly and Budget in Python; keeps the results (5.3.1)
 garden data import-ods FILE         # migrate an existing workbook into the database (see 6.1)
 garden data schema                  # print the schema
 garden data sql "SELECT ..."        # read-only query, for people who speak SQL
@@ -192,6 +193,19 @@ Dumps are deterministic (sorted by key, stable column order) so git diffs show r
 `load` refuses to replace a database that holds changes not yet dumped unless you pass `--yes` (a backup is made first).
 Import marks a variety value `researched` only when Local data records a vendor page as its source; values inherited from
 a generic row, derived, or with no recorded source are `estimated`.
+
+#### 5.3.1 Calculated values (#54)
+
+What the workbook's formulas work out is calculated in Python (`garden/model/`, one module per sheet): planting dates,
+cold-soil and winter-stall delays, harvest windows, quantities, yields and values, the pair check, Market Prices
+placeholders, Seed costs per 1000 seeds and per ounce, Weekly and Budget. `tests/test_model.py` checks every value
+against what LibreOffice calculated in the 2027 workbook.
+
+The results are kept, not recalculated on every read: in the database (tables `calculated_*`) and as text in
+`data/local/calculated/` (`plantings.csv`, `weekly.csv`, `budget_weeks.csv`, `budget_bag_sizes.csv`,
+`market_prices.csv`, `seed_costs.csv`, `seed_vendors.csv`, `varieties.csv`, `summary.csv`). They are calculated again
+when an input changed: by `garden data calculate`, `garden data dump`, `garden save` and `garden plant list --dates`.
+The workbook still calculates its own copies with formulas while it is the planning tool.
 
 ### 5.4 `garden seed` — seeds, crowns, cuttings and their prices (replaces: `seed_ingest.py`) *(planned)*
 
@@ -231,7 +245,7 @@ garden plant enable VARIETY [--window ANCHOR] [--start-method direct|transplant]
                             [--successions N] [--interval DAYS] [--bags N] [--yes]
 garden plant disable VARIETY [--yes]
 garden plant cleanup [--yes]          # remove un-enabled rows (dry run by default; see 5.6.1)
-garden plant list [--enabled|--draft|--status S]
+garden plant list [--enabled|--draft|--status S] [--dates]   # --dates: action, in-bag and harvest dates
 garden plant templates [CROP]
 garden plant status PLANTING --set planned|seeded|transplanted|direct-sown|harvesting|done [--date YYYY-MM-DD]
 ```

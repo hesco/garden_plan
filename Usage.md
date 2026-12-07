@@ -193,6 +193,7 @@ Dumps are deterministic (sorted by key, stable column order) so git diffs show r
 | planting_templates | `data/templates/planting_templates.csv` | planting key |
 | plantings, settings, local_data | `data/local/plan/*.csv` | planting key; Settings line number; whole row |
 | sheet_inputs | `data/local/plan/sheet_inputs.csv` | sheet, cell (hand-entered week-start dates on Weekly and Budget) |
+| variety_photos | `data/local/plan/variety_photos.csv` | variety, file (the vendor's product photos, #27; schema v3) |
 
 `load` refuses to replace a database that holds changes not yet dumped unless you pass `--yes` (a backup is made first).
 Import marks a variety value `researched` only when Local data records a vendor page as its source; values inherited from
@@ -235,6 +236,13 @@ garden seed rename OLD NEW
     give numbers) > derived (plants per bag when the page thins wider or closer than the generic crop) > the crop's
     generic profile (its "(variety TBD)" row, or `crop_reference.json`; `--base` chooses) > blank;
   - `provenance`: every value is `researched` (with the page's URL) or `estimated` (derived or inherited, with why).
+- **Vendor photos (#27).** `fetch` keeps up to 3 of the vendor's own product photos (the shop's product JSON, else
+  JSON-LD's `Product.image`, else `og:image`; none for marketplaces, whose pictures are seller uploads) in
+  `data/local/seed_ingest/images/<record>/`, listed in the record with source, vendor, date and "© vendor". A page saved
+  with its images (`PAGE_files/`) gives them without a download; otherwise they are downloaded politely (robots.txt of
+  the image host, `--sleep`). `--no-images` keeps none. `apply` links them to the variety (`variety_photos`), and the
+  report's appendix shows the first as "As sold (vendor)", credited to the vendor. They are the vendor's photos: for
+  your own plan, never committed; `garden report build --no-vendor-photos` makes a report you can share.
 - `fill` fills blank values from the crop's generic profile and never overwrites one; filled values are `estimated`.
 - `rename` renames a variety everywhere: varieties, seed costs, market prices, provenance, local data and plantings.
 - To correct the parser's reading, edit the record and `apply` it again with `--update`.
@@ -326,7 +334,7 @@ Pair auto-balance runs when the file is opened in LibreOffice with macros enable
 ### 5.8 `garden report` *(built)* and `garden images` *(planned)*
 
 ```
-garden report build [-o DIR] [--photos DIR] [--sheet FILE]
+garden report build [-o DIR] [--photos DIR] [--sheet FILE] [--no-vendor-photos]
 garden images fetch [--only TEXT] [--sleep SECONDS]
 garden images charts
 ```

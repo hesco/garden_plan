@@ -112,7 +112,7 @@ def fetch(arguments):
         move_old_record_folders(out_folder)
     print("seed_ingest.py is replaced by `garden seed fetch` (same options).")
     return seed.fetch_records(urls, out_folder, pause, saved_page=saved_page, saved_page_url=saved_url,
-                              use_browser=use_browser)
+                              use_browser=use_browser, with_images=False)     # as before; garden seed fetch keeps photos
 
 
 def main():

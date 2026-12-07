@@ -13,6 +13,11 @@
   "crop_guess": "Purslane",
   "cultivar_guess": "Green"
  },
+ "images": [
+  "https://www.rareseeds.com/cdn/shop/files/purslane_green.jpg?v=1782395540&width=800",
+  "https://www.rareseeds.com/cdn/shop/files/PurslaneGreen1.jpg?v=1795116782&width=800",
+  "https://www.rareseeds.com/cdn/shop/files/PurslaneGreen2.jpg?v=1795117207&width=800"
+ ],
  "offers": [
   {
    "sku": "HB151",

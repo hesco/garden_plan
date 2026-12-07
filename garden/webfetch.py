@@ -45,12 +45,17 @@ def allowed(url):
 
 def get(url, timeout=30, tries=4, say=print):
     """The page's text. Retries 429 and 5xx answers with growing pauses (or the site's Retry-After)."""
+    body, charset, _ = get_bytes(url, timeout, tries, say)
+    return body.decode(charset or "utf-8", "replace")
+
+
+def get_bytes(url, timeout=30, tries=4, say=print):
+    """(body bytes, charset or None, content type) for any URL, an image say; same retries as get()."""
     last_error = None
     for attempt in range(tries):
         try:
             with _session.open(urllib.request.Request(url, headers=HEADERS), timeout=timeout) as response:
-                charset = response.headers.get_content_charset() or "utf-8"
-                return response.read().decode(charset, "replace")
+                return response.read(), response.headers.get_content_charset(), response.headers.get_content_type()
 
         except urllib.error.HTTPError as error:
             last_error = error

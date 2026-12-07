@@ -35,7 +35,7 @@ def apply(args, out, record_paths):
             out.info("Would apply %d record(s) as %s." % (len(records), variety))
             return OK
         report = seed.apply_records(connection, records, paths.crop_reference(data_folder), name=args.name,
-                                    base=args.base, update=args.update)
+                                    base=args.base, update=args.update, data_folder=data_folder)
         model.refresh(connection)
     finally:
         connection.close()

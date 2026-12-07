@@ -34,6 +34,44 @@ class PlantTest(unittest.TestCase):
         finally:
             con.close()
 
+    def choices(self, **preferences):
+        con = db.connect(self.dd, readonly=True)
+        try:
+            answers = {"medium": "containers", "bag_sizes": [5, 7, 10], "perennials": True, "start_from": "both"}
+            answers.update(preferences)
+            return plant.template_choices(con, answers)
+        finally:
+            con.close()
+
+    def test_answers_filter_the_templates(self):
+        """#47: perennials = no leaves perennials out, with the reason; annual-grown tender perennials stay."""
+        everything = self.choices()
+        self.assertTrue(all(choice["included"] for choice in everything))
+        no_perennials = self.choices(perennials=False)
+        asparagus = next(choice for choice in no_perennials if choice["crop"] == "Asparagus crowns")
+        self.assertFalse(asparagus["included"])
+        self.assertEqual(asparagus["reasons"], ["perennial (garden.toml: perennials = no)"])
+        jalapeno = next(choice for choice in no_perennials if choice["crop"].startswith("Jalapeno"))
+        self.assertTrue(jalapeno["included"], "tender perennial (grown as annual)")
+
+    def test_answers_prefer_how_you_start_plants(self):
+        bok_choy = {choice["window"]: choice["preferred"] for choice in self.choices(start_from="starts")
+                    if choice["crop"] == "Bok choy (variety TBD)"}
+        self.assertEqual([window for window, preferred in bok_choy.items() if preferred], [("LSF27", "transplant")])
+        seed = [choice for choice in self.choices(start_from="seed") if choice["window"][1] == "slip"]
+        self.assertTrue(seed and all("not seed" in " ".join(choice["warnings"]) for choice in seed))
+
+    def test_answers_check_bag_sizes(self):
+        asparagus = next(choice for choice in self.choices() if choice["crop"] == "Asparagus crowns")
+        self.assertTrue(asparagus["included"], "a bag you do not own is a purchase, not a reason to leave a crop out")
+        self.assertEqual(len(asparagus["warnings"]), 1)
+        self.assertIn("on your shopping list", asparagus["warnings"][0])
+        roomy = next(choice for choice in self.choices(bag_sizes=[5, 7, 10, 15, 20, 25])
+                     if choice["crop"] == "Asparagus crowns")
+        self.assertEqual(roomy["warnings"], [])
+        ground = next(choice for choice in self.choices(medium="ground") if choice["crop"] == "Asparagus crowns")
+        self.assertTrue(all("bag" not in warning or "#7" in warning for warning in ground["warnings"]))
+
     def test_resolve(self):
         con = db.connect(self.dd, readonly=True)
         self.assertEqual(plant.resolve(con, "Arugula (variety TBD)")[0], "Arugula (variety TBD)")

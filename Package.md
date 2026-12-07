@@ -14,24 +14,28 @@ Notes towards installable packages (Linux first, then macOS and Windows; see #23
 | legacy pipeline | `scripts/` | only `garden report build --legacy` (build_report.py and stages); the report itself is `garden/report/` |
 | docs | README.md, Usage.md, LICENSE, `data/zones/SOURCES.md` | SOURCES.md carries the data attributions and must ship with the tables |
 
-**Blocker for any wheel-based package:** pyproject.toml packages only `garden/`. `paths.shipped_data()` is
-`code_root()/data` and `scripts/` sits beside `garden/`, so a non-editable `pip install .` has no reference data, no
-site tables and no report scripts. Options: move them under the package (`garden/_data/`, `garden/_scripts/`) and
-declare package data; or keep the layout and ship the whole tree (fpm `-s dir`, Flatpak, a frozen app). Decide this
-first; it shapes every format below.
+**Package layout (#44, done):** the checkout keeps `data/` and `scripts/` at the top; a built package (wheel, sdist,
+`pip install .`) carries them inside as `garden/_data` and `garden/_scripts` (`[tool.setuptools.package-dir]` and
+`package-data` in pyproject.toml; never `data/local/`, never fetched vendor images). `paths.shipped_data()` and
+`paths.legacy_scripts()` use the checkout's folders when they are there, else the package's. The site tables ship
+when `data/zones/` was built before the package (`garden site build`). `garden doctor` treats a command a package
+manager put in `/usr/bin` (or Flatpak's `/app/bin`, `/snap/bin`) as installed: there is no link to offer.
+
+For the git-clone route, `install.sh` makes the virtualenv (`--system-site-packages`), installs garden (`--copy` for a
+non-editable install) and links the command (`garden doctor --fix-link`).
 
 ## Version
 
-From `git describe --tags` (garden/version.py; `pep440()` for Python metadata). A package build must run in a git
-checkout with tags, or write the version into the tree first (e.g. a generated `garden/_version.py`), since a
-tarball or a Flatpak build directory has no `.git`.
+From `git describe --tags` (garden/version.py; `pep440()` for Python metadata). The package build (setup.py's
+build_py and sdist hooks) writes it into `garden/_version.py` (not tracked), so an installed copy, a source tarball
+or a Flatpak build directory, none of which has `.git`, still knows its version. Build from a checkout with tags.
 
 ## Release build steps (draft)
 
 1. Clean checkout of the tag; `python3 -m unittest discover -s tests` (with LibreOffice) and `tests/acceptance_report.sh`.
 2. `garden site build` (network; about 60 MB cached in the user cache folder). Review the printed sample ZIP codes
    and check stations against planthardiness.ars.usda.gov and NOAA. Keep the build log with the release.
-3. Freeze the version into the tree.
+3. Build the source tarball first (it records the version in `garden/_version.py`); build the other formats from it.
 4. Build each package format from that tree (below). Every format includes `data/zones/` and its SOURCES.md.
 5. Smoke test each package in a clean VM or container: `garden doctor`, `garden init --non-interactive`,
    `garden site lookup 30291`, `garden sheet build`, `garden report build`.

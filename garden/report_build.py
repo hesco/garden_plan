@@ -8,12 +8,12 @@ not minutes. If the workbook `garden sheet build` made has edits that were not p
 the database changed); --sheet FILE reports any garden_plan workbook as it is with that pipeline. Both go in a
 later release."""
 import json, os, subprocess, sys
-from . import db, plantexts, sheet
+from . import db, paths, plantexts, sheet
 from .db import GardenError
 from .cli import OK, ERROR, sheet_path, print_changes
 
 TARGET, NAME, HELP = "report", "build", "build the PDF report (rebuilds the workbook first if needed)"
-SCRIPTS = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "scripts")
+SCRIPTS = paths.legacy_scripts()
 
 
 def add_arguments(p):

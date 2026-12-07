@@ -112,6 +112,14 @@ class LauncherTest(unittest.TestCase):
         self.assertFalse(info["which_ok"])
         self.assertTrue(any("not this program" in t for _, t, _ in launcher.findings(info)))
 
+    def test_package_managed_command_needs_no_link(self):
+        """#44: a garden a package manager put in /usr/bin is on PATH already; nothing to link or repair."""
+        info = launcher.survey("/usr/bin/garden", "/usr/bin", os.path.join(self.tmp, "sys", "garden"),
+                               os.path.join(self.tmp, "user", "garden"), "linux")
+        self.assertEqual(info["state"], "packaged")
+        self.assertIsNone(info["link"])
+        self.assertEqual(launcher.findings(info)[0][0], "ok")
+
     def test_check_link(self):
         user = os.path.join(self.tmp, "home", ".local", "bin", "garden")
         info = lambda: launcher.survey(self.cmd, os.path.dirname(user), os.path.join(self.tmp, "nosys", "garden"),

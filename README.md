@@ -98,6 +98,8 @@ The scripts are being replaced by one `garden` command; the design is in `Usage.
 It needs only Python 3.9+ (no LibreOffice) and moves the workbook's data into SQLite and sorted, diffable CSV text.
 
 ```
+sh install.sh                                      # .venv with system site-packages, pip install -e ., the command link
+# or by hand:
 python3 -m venv --system-site-packages .venv && . .venv/bin/activate
 pip install -e .                                   # offline: pip install --no-build-isolation -e .
 garden data import-ods garden_plan_2027.ods --dry-run   # row counts and anything not imported

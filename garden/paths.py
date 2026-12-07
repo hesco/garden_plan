@@ -38,8 +38,21 @@ def code_root():
 
 
 def shipped_data():
-    """Reference data shipped with the program (crops, seeds, templates)."""
-    return os.path.join(code_root(), "data")
+    """Reference data shipped with the program (crops, seeds, templates, zones): data/ in a checkout, or the copy an
+    installed package carries as garden/_data (#44)."""
+    return _checkout_or_package("data", "_data", "manifest.json")
+
+
+def legacy_scripts():
+    """The legacy report scripts (scripts/ in a checkout, garden/_scripts in an installed package)."""
+    return _checkout_or_package("scripts", "_scripts", "build_report.py")
+
+
+def _checkout_or_package(checkout_folder, package_folder, marker):
+    in_checkout = os.path.join(code_root(), checkout_folder)
+    if os.path.exists(os.path.join(in_checkout, marker)):
+        return in_checkout
+    return os.path.join(os.path.dirname(os.path.abspath(__file__)), package_folder)
 
 
 def _xdg(var, default):

@@ -40,6 +40,8 @@ the templates), `garden plant list|templates|status|disable` do the rest (Usage.
 Tests: `python3 -m unittest discover -s tests` (the sheet tests need LibreOffice; about 2 minutes).
 `garden report build` makes the PDF (rebuilding the workbook first when the database changed), `garden save`
 dumps the text, commits the shared `data/` and versions or archives your plan (Usage.md 5.8, 5.9).
+`garden config paths` shows where garden finds the program, your garden and its data on this computer, and
+`garden config show|get|set` read and change your garden's `garden.toml`.
 `garden doctor` checks the installation (virtualenv, LibreOffice, report tools) and the data.
 Report-level check: `sh tests/acceptance_report.sh [WORKBOOK.ods]`.
 

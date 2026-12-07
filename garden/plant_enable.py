@@ -2,6 +2,7 @@
 import csv, os, sqlite3, sys  # noqa: F401
 from . import schema, textio, db, imp_ods, check  # noqa: F401
 from .db import GardenError  # noqa: F401
+from . import paths
 from .cli import OK, ERROR, USAGE, NOTHING, PROBLEMS, confirm, counts_table, print_changes, sheet_path, ask  # noqa: F401
 
 TARGET, NAME, HELP = 'plant', 'enable', "add a variety's plantings from the planting templates"
@@ -20,7 +21,7 @@ def run(a, out):
     from . import plant
     root = db.data_dir(a.data_dir)
     con = db.connect(root, readonly=a.dry_run)
-    crop, how = plant.resolve(con, a.variety)
+    crop, how = plant.resolve(con, a.variety, paths.crop_reference(root))
     if crop != a.variety:
         out.info("%s has no planting templates of its own; using the %s." % (a.variety, how))
     wins = plant.windows(con, crop)

@@ -28,6 +28,15 @@ Plan:
 Stats at inspection: 239 rows, 57 crops, 195 planting ids (44 pairs, 151 singles), 70 rows enabled, 7 half-enabled pairs, no status values set.
 Row types: direct sow, transplant, start indoors, plant tubers/cloves, plant cuttings, plant crowns, plant slips. Anchors: NOW26, LSF27, FFF27, LSF28.
 
+## Update 2026-12-07: issue #30 (platform paths, config) on branch issue-30-paths; #9 (garden init) next
+User answers: Python stays >= 3.9 (tomllib on 3.11+, tomli on 3.9/3.10 via pyproject marker; a venv reuses the system
+Python, so the system version matters: Ubuntu 22.04 = 3.10). Assumed (user left open): a garden is a folder with
+garden.toml at its top and data/ inside, remembered in a per-user config file; init asks zone/frost/latitude
+directly (postal lookup later, #8); any plan year (anchors renamed by year offset).
+Built: garden/paths.py (resolve order: --data-dir, GARDEN_HOME, nearest garden.toml, ./data, default garden),
+garden/config.py (read via tomllib/tomli, small writer, typed KEYS), garden config show|get|set|paths, doctor lines,
+plant enable/templates and seed_ingest.py find crop_reference.json and the seed cache via the data folder.
+
 ## Update 2026-12-06 (night): issue #1 work (branch issue-1-report-save, stacked on issue-2-cli-modules)
 - `garden report build` (garden/report_build.py): rebuilds the workbook when the DB moved since its stamp, refuses
   un-pulled edits (--force), --sheet FILE for any workbook; runs scripts/build_report.py with sys.executable into

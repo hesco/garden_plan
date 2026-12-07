@@ -17,6 +17,7 @@ WORKSPACE_IGNORE = """# garden: version your garden, not what it makes or fetche
 {data}/local/calculated/
 {data}/local/seed_ingest/**/*.html
 {data}/local/seed_ingest/**/images/
+{data}/local/photos/
 photos/
 .~lock.*
 """

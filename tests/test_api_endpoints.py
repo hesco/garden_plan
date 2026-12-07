@@ -57,6 +57,22 @@ class ApiEndpointsTest(unittest.TestCase):
         self.assertEqual(dataops.pending_migrations(self.data), (schema.SCHEMA_VERSION, []))
         self.assertEqual(dataops.migrate_database(self.data), {"backup": None, "done": []})
 
+    def test_sheet_functions_without_a_workbook(self):
+        from garden import sheet
+        connection = db.connect(self.data, readonly=True)
+        try:
+            missing = os.path.join(self.tmp, "nowhere.ods")
+            self.assertEqual(sheet.edits_not_pulled(connection, missing),
+                             {"exists": False, "made_by_garden": False, "changes": []})
+            with self.assertRaisesRegex(GardenError, "No workbook"):
+                sheet.pull_status(connection, missing)
+            with self.assertRaisesRegex(GardenError, "no build stamp"):
+                sheet.pull_status(connection, ODS)                     # a workbook garden did not build
+            with self.assertRaisesRegex(GardenError, "No template"):
+                sheet.build_workbook(connection, self.data, missing, os.path.join(self.tmp, "out.ods"))
+        finally:
+            connection.close()
+
     def test_plant_enable_status_disable(self):
         connection = db.connect(self.data)
         try:

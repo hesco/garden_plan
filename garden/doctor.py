@@ -63,6 +63,17 @@ def _python(r):
     else:
         r.fail("not running inside a virtualenv (sys.prefix is %s)" % sys.prefix,
                "python3 -m venv --system-site-packages .venv && . .venv/bin/activate && pip install -e .")
+    if in_virtualenv():
+        from . import launcher
+        cmd, link = launcher.command(), launcher.choose_link()
+        st = launcher.state(link, cmd)
+        line = "the garden command: " + launcher.describe(link, cmd)
+        if st in ("ok", "windows"):
+            r.ok(line)
+        elif st == "not-a-link":
+            r.warn(line, "move that file away, then `garden init --link` or: ln -sfn %s %s" % (cmd, link))
+        else:
+            r.warn(line, "ln -sfn %s %s (or answer yes when garden init offers it)" % (cmd, link))
     try:
         from importlib.metadata import distribution
         d = distribution("garden")
@@ -140,7 +151,7 @@ def _places(r, a):
         except Exception as e:
             r.fail("garden.toml in %s cannot be read: %s" % (ws, e), "fix the file, or `garden config show` to see it")
     else:
-        r.warn("no garden.toml for this data folder (a checkout's ./data works without one)",
+        r.warn("no garden.toml for this data folder",
                "`garden init` creates a garden; `garden config paths` shows where garden looks")
 
 

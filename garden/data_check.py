@@ -12,7 +12,9 @@ def add_arguments(p):
 
 
 def run(a, out):
-    root = db.data_dir(a.data_dir)
+    from . import paths
+    root, _, how = paths.resolve(a.data_dir)
+    out.info("Checking %s (chosen by: %s)" % (root, how))
     con = db.connect(root, readonly=True)
     errs, warns = check.run(con)
     con.close()

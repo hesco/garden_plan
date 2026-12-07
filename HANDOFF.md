@@ -28,6 +28,13 @@ Plan:
 Stats at inspection: 239 rows, 57 crops, 195 planting ids (44 pairs, 151 singles), 70 rows enabled, 7 half-enabled pairs, no status values set.
 Row types: direct sow, transplant, start indoors, plant tubers/cloves, plant cuttings, plant crowns, plant slips. Anchors: NOW26, LSF27, FFF27, LSF28.
 
+## Update 2026-12-07 (later): issue #9 garden init on branch issue-9-init (includes #30's commit)
+garden/workspace.py (logic, importable) + garden/init.py (questions). Shipped data/templates/settings.csv = the 2027
+Settings (from the fixture); plan_settings() renames anchors and moves dates by the year offset; season ranges
+"2026-27" in help texts move as pairs. plant.year_delta()/shift_anchor(): enable/templates translate template
+anchors (LSF27 -> LSF28 for a 2028 plan). Checked: a 2028 garden builds a workbook whose Napoli dates come from
+LSF28 (2028-02-19). Open: workbook texts and file names still say 2027 (#32).
+
 ## Update 2026-12-07: issue #30 (platform paths, config) on branch issue-30-paths; #9 (garden init) next
 User answers: Python stays >= 3.9 (tomllib on 3.11+, tomli on 3.9/3.10 via pyproject marker; a venv reuses the system
 Python, so the system version matters: Ubuntu 22.04 = 3.10). Assumed (user left open): a garden is a folder with

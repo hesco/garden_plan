@@ -68,11 +68,32 @@ def resolve(con, variety, ref_json=None):
                       "See `garden plant templates` for the crops that have them." % variety)
 
 
-def windows(con, crop):
-    """OrderedDict (anchor, start_method) -> template rows in order."""
+_ANCHOR = re.compile(r"^(NOW|LSF|FFF)(\d\d)$")
+
+
+def shift_anchor(anchor, delta):
+    """LSF27 -> LSF28 for delta 1; anything else unchanged."""
+    m = _ANCHOR.match(str(anchor or ""))
+    return "%s%02d" % (m.group(1), (int(m.group(2)) + delta) % 100) if m and delta else anchor
+
+
+def _first_lsf(values):
+    ys = [int(m.group(2)) for v in values for m in [_ANCHOR.match(str(v or ""))] if m and m.group(1) == "LSF"]
+    return min(ys) if ys else None
+
+
+def year_delta(con):
+    """Plan year minus the templates' year (both from their first LSF anchor); 0 when either is unknown."""
+    t = _first_lsf(r[0] for r in con.execute("SELECT DISTINCT anchor FROM planting_templates"))
+    p = _first_lsf(r[0] for r in con.execute("SELECT a FROM settings"))
+    return (p - t) if t is not None and p is not None else 0
+
+
+def windows(con, crop, delta=0):
+    """OrderedDict (anchor, start_method) -> template rows in order; anchors moved to the plan year by `delta`."""
     out = OrderedDict()
     for t in _rows(con, "SELECT * FROM planting_templates WHERE crop = ? ORDER BY ord", crop):
-        out.setdefault((t["anchor"], t["start_method"]), []).append(t)
+        out.setdefault((shift_anchor(t["anchor"], delta), t["start_method"]), []).append(t)
     return out
 
 

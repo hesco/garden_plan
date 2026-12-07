@@ -15,7 +15,7 @@ See `HANDOFF.md` for current status and the pending feature spec; `README.md` an
 - `garden/` — the `garden` command (Usage.md). One module per command, named after its path: `garden data dump` is
   `garden/data_dump.py`, `garden doctor` is `garden/doctor.py`; each defines TARGET, NAME, HELP, add_arguments(p),
   run(a, out) and is listed in `cli.TARGETS`. Shared logic lives in non-command modules (db, schema, textio, imp_ods,
-  check, sheet, plant, uno_session, version). Version comes from `git describe --tags`; never bump it by hand.
+  check, sheet, plant, uno_session, version, paths, config, workspace). Version comes from `git describe --tags`; never bump it by hand.
 - `data/` — committed shared data (incl. `crops/crop_reference.json`) and the workbook template; `data/local/` is gitignored. `tests/` — `python3 -m
   unittest discover -s tests` (LibreOffice tests skip without it); `tests/acceptance_report.sh` for the report.
 

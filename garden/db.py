@@ -18,7 +18,7 @@ class GardenError(Exception):
 
 
 def data_dir(arg=None):
-    """The data folder: --data-dir, $GARDEN_HOME, the nearest garden.toml, ./data, the default garden (garden.paths)."""
+    """The data folder: --data-dir, $GARDEN_HOME, the nearest garden.toml, the default garden (garden.paths)."""
     from . import paths
     return paths.resolve(arg)[0]
 

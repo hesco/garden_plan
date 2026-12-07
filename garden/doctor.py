@@ -58,10 +58,11 @@ def venv_system_site_packages():
     """True/False from pyvenv.cfg, None when it cannot be read."""
     cfg = os.path.join(sys.prefix, "pyvenv.cfg")
     try:
-        for line in open(cfg, encoding="utf-8"):
-            k, _, v = line.partition("=")
-            if k.strip() == "include-system-site-packages":
-                return v.strip().lower() == "true"
+        with open(cfg, encoding="utf-8") as venv_config:
+            for line in venv_config:
+                k, _, v = line.partition("=")
+                if k.strip() == "include-system-site-packages":
+                    return v.strip().lower() == "true"
     except OSError:
         return None
     return False

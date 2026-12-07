@@ -402,6 +402,17 @@ It also checks: the Python version, that garden is installed in this environment
 python3-uno, the report modules and Playwright's Chromium (`--quick` skips the slow ones), the schema version of the
 text in `data/` and of the database, whether the text dump matches the database, and `garden data check`.
 
+### 5.9.1 `garden serve` — your garden in the browser *(spike, #25)*
+
+```
+garden serve [--port 8765]          # http://127.0.0.1:8765/ ; Ctrl-C stops it
+```
+
+A read-only view: **Plan** (enabled steps with their dates), **Shopping list** (as `garden shop`) and **Health** (as
+`garden doctor --quick`). It answers on 127.0.0.1 only, so other computers can't reach it, and changes nothing;
+change the plan with the other commands and reload. It is built only on the API endpoints (`garden/webview.py`), as
+a first step toward the GUI in #25.
+
 ### 5.10 Backlog targets *(backlog)*
 
 `garden beds` (in-ground beds: size, cold frames, units in plants or beds), `garden prices` (market price placeholders by region),

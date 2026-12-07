@@ -1,0 +1,255 @@
+"""The `garden data` operations as functions (#52): load, import a workbook, dump, migrate, query.
+
+Each takes the data folder (or a connection), returns what it did, and raises GardenError. No printing and no
+prompts: the `garden data ...` command modules ask (cli.confirm) and print; a GUI (#25) asks its own way.
+"""
+import os
+import sqlite3
+
+from . import db, imp_ods, schema, textio
+from .db import GardenError
+
+
+# ----------------------------------------------------------------------------------------------- load
+def read_text(root):
+    """({table: (columns, rows)}, [warnings]) from the text dump, checked against this garden's schema: unknown
+    columns and duplicate keys are errors; a row count that differs from the manifest is a warning."""
+    manifest = textio.read_manifest(root)
+    if manifest and manifest.get("schema_version", 0) > schema.SCHEMA_VERSION:
+        raise GardenError("Text in %s was written by schema v%s; this garden knows v%d. Upgrade garden."
+                          % (root, manifest.get("schema_version"), schema.SCHEMA_VERSION))
+    data = {}
+    warnings = []
+    found = 0
+    for name in schema.TABLES:
+        table = textio.read_table(name, root)
+        if table is None:
+            warnings.append("(no %s; table %s left empty)" % (schema.TABLES[name][0], name))
+            data[name] = (textio.table_cols(name), [])
+            continue
+        found += 1
+        data[name] = checked_table(name, root, *table)
+    if not found:
+        raise GardenError("No text dump found under %s (expected e.g. %s)." % (root, schema.TABLES["varieties"][0]))
+    if manifest:
+        for name, count in manifest.get("tables", {}).items():
+            if name in data and len(data[name][1]) != count:
+                warnings.append("WARNING: manifest says %s has %d rows, text has %d" % (name, count, len(data[name][1])))
+    return data, warnings
+
+
+def checked_table(name, root, header, rows):
+    known = textio.table_cols(name)
+    unknown = [column for column in header if column not in known]
+    if unknown:
+        raise GardenError("%s: unknown column(s) %s" % (textio.table_path(name, root), ", ".join(unknown)))
+    keys = [tuple(row[header.index(column)] if column in header else None for column in known) for row in rows]
+    duplicates = imp_ods.duplicate_keys(name, keys)
+    if duplicates:
+        raise GardenError("%s: duplicate key(s): %s" % (textio.table_path(name, root), "; ".join(duplicates[:10])))
+    if "ord" in known and "ord" not in header:          # text from before the table had "ord": keep file order
+        header = ["ord"] + header
+        rows = [[10 * (index + 1)] + row for index, row in enumerate(rows)]
+    return header, rows
+
+
+def unsaved_changes(root):
+    """The text files the database differs from ([] when they match, None when there is no database): what a
+    rebuild from text would discard."""
+    path = db.db_path(root)
+    if not os.path.exists(path):
+        return None
+    try:
+        connection = db.connect(root, readonly=True, check_version=False)
+        try:
+            return textio.stale_files(connection, root)
+        finally:
+            connection.close()
+    except sqlite3.Error as error:
+        return ["(database unreadable: %s)" % error]
+
+
+def load_text(root, data, merge=False):
+    """Put the text (read_text) into the database: rebuilt from scratch, or merged (text wins). Backs up an existing
+    database first. Returns {"mode", "path", "backup", "counts"}."""
+    path = db.db_path(root)
+    exists = os.path.exists(path)
+    if merge and not exists:
+        raise GardenError("--merge needs an existing database at %s" % path)
+    backup = db.backup(path, root, "before-load") if exists else None
+
+    if merge:
+        merge_tables(root, data)
+    else:
+        replace_tables(root, data)
+
+    connection = db.connect(root, readonly=True)
+    try:
+        counts = db.counts(connection)
+    finally:
+        connection.close()
+    return {"mode": "merge" if merge else "replace", "path": path, "backup": backup, "counts": counts}
+
+
+def replace_tables(root, data):
+    connection, temporary = db.new_db_file(root)
+    try:
+        for name, (columns, rows) in data.items():
+            db.insert(connection, name, rows, columns)
+    except Exception:
+        connection.close()
+        os.remove(temporary)
+        raise
+    db.install_db_file(connection, temporary, root)
+
+
+def merge_tables(root, data):
+    connection = db.connect(root)
+    try:
+        with connection:
+            for name, (columns, rows) in data.items():
+                if schema.TABLES[name][2]:
+                    db.insert(connection, name, rows, columns, mode="replace")
+                    continue
+                quoted = ", ".join('"%s"' % column for column in columns)          # no key: add what is missing
+                present = set(connection.execute("SELECT %s FROM %s" % (quoted, name)).fetchall())
+                db.insert(connection, name, [row for row in rows if tuple(row) not in present], columns)
+    finally:
+        connection.close()
+
+
+# ----------------------------------------------------------------------------------------------- import a workbook
+def read_workbook(path):
+    """({table: rows}, [report lines]) from a garden_plan .ods; report lines starting ERROR refuse the import."""
+    if not os.path.exists(path):
+        raise GardenError("No such file: %s" % path)
+    try:
+        items, report = imp_ods.read_workbook(path)
+    except ValueError as error:
+        raise GardenError(str(error))
+    rows = {name: imp_ods.to_rows(name, items.get(name, [])) for name in schema.TABLES}
+    for name, table_rows in rows.items():
+        duplicates = imp_ods.duplicate_keys(name, table_rows)
+        if duplicates:
+            report.append("ERROR: %s: duplicate key(s) %s" % (name, "; ".join(duplicates[:10])))
+    return rows, report
+
+
+def current_counts(root):
+    """{table: rows} of the existing database, {} when unreadable, None when there is none."""
+    if not os.path.exists(db.db_path(root)):
+        return None
+    connection = db.connect(root, readonly=True, check_version=False)
+    try:
+        return db.counts(connection)
+    except sqlite3.Error:
+        return {}
+    finally:
+        connection.close()
+
+
+def install_workbook_rows(root, rows, source_path):
+    """Replace the database with a workbook's rows (read_workbook), in one step. Returns {"path", "backup"}."""
+    path = db.db_path(root)
+    backup = db.backup(path, root, "before-import") if os.path.exists(path) else None
+    connection, temporary = db.new_db_file(root)
+    try:
+        for name, table_rows in rows.items():
+            db.insert(connection, name, table_rows)
+        connection.execute("INSERT INTO meta VALUES ('imported_from', ?)", (os.path.abspath(source_path),))
+    except Exception:
+        connection.close()
+        os.remove(temporary)
+        raise
+    db.install_db_file(connection, temporary, root)
+    return {"path": path, "backup": backup}
+
+
+# ----------------------------------------------------------------------------------------------- dump
+def stale_text(root):
+    connection = db.connect(root, readonly=True)
+    try:
+        return textio.stale_files(connection, root)
+    finally:
+        connection.close()
+
+
+def dump_text(root):
+    """Bring the calculated results up to date, then write every text file that differs from the database.
+    Returns {"calculated": [paths], "written": [paths]}."""
+    from . import model
+    connection = db.connect(root)
+    try:
+        calculated = model.update(connection, root)["written"]
+    finally:
+        connection.close()
+
+    connection = db.connect(root, readonly=True)
+    try:
+        stale = textio.stale_files(connection, root)
+        texts = textio.render_all(connection) if stale else {}
+    finally:
+        connection.close()
+    written = []
+    for relative in stale:
+        textio.write_if_changed(os.path.join(root, relative), texts[relative])
+        written.append(os.path.join(root, relative))
+    return {"calculated": calculated, "written": written}
+
+
+# ----------------------------------------------------------------------------------------------- migrate
+def migrate(connection, migrations=None, target=None):
+    """Apply the schema migrations after the connection's version, up to target. Returns the versions reached."""
+    migrations = schema.MIGRATIONS if migrations is None else migrations
+    target = schema.SCHEMA_VERSION if target is None else target
+    version = db.user_version(connection)
+    done = []
+    while version < target:
+        steps = migrations.get(version + 1)
+        if steps is None:
+            raise GardenError("No migration from schema v%d to v%d." % (version, version + 1))
+        with connection:
+            for statement in steps:
+                connection.execute(statement)
+            connection.execute("PRAGMA user_version = %d" % (version + 1))
+        version += 1
+        done.append(version)
+    return done
+
+
+def pending_migrations(root):
+    """(current version, [versions to apply]); GardenError when the database is newer than this garden."""
+    connection = db.connect(root, check_version=False)
+    try:
+        version = db.user_version(connection)
+    finally:
+        connection.close()
+    if version > schema.SCHEMA_VERSION:
+        raise GardenError("Database schema v%d is newer than this garden (v%d)." % (version, schema.SCHEMA_VERSION))
+    return version, list(range(version + 1, schema.SCHEMA_VERSION + 1))
+
+
+def migrate_database(root):
+    """Back up, then migrate the garden's database to this garden's schema. Returns {"backup", "done"}."""
+    _, pending = pending_migrations(root)
+    if not pending:
+        return {"backup": None, "done": []}
+    backup = db.backup(db.db_path(root), root, "before-migrate")
+    connection = db.connect(root, check_version=False)
+    try:
+        return {"backup": backup, "done": migrate(connection)}
+    finally:
+        connection.close()
+
+
+# ----------------------------------------------------------------------------------------------- query
+def query(connection, sql):
+    """(column names, rows) of a read-only query; GardenError for SQL errors and anything that would write."""
+    connection.execute("PRAGMA query_only = ON")
+    try:
+        cursor = connection.execute(sql)
+    except sqlite3.Error as error:
+        raise GardenError("SQL error: %s" % error)
+    if not cursor.description:
+        return [], []
+    return [description[0] for description in cursor.description], cursor.fetchall()

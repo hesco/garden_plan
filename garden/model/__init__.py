@@ -37,8 +37,12 @@ class Results:
 
 def calculate(con):
     """Every calculated value of the plan, from the database's inputs."""
-    inputs = plan_inputs.read_inputs(con)
+    return calculate_from_inputs(plan_inputs.read_inputs(con))
 
+
+def calculate_from_inputs(inputs):
+    """Every calculated value, from inputs already read (see inputs.read_inputs). Lets a caller try a change, such
+    as other frost dates, before writing it."""
     price_rows, price_ratios = prices.calculate_market_prices(inputs.market_prices)
     prices_by_variety = {row["variety"]: row for row in price_rows}
 

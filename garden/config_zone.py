@@ -3,10 +3,10 @@
 Shows what would change in garden.toml and asks before writing (--yes to skip, --dry-run to only show).
 --postal CODE uses (and saves) another postal code; --probability 10|30|50 another frost-date probability.
 Frost dates: 50 = the median date; 30 = the threshold the Old Farmer's Almanac uses (default); 10 = the most cautious.
-Like `config set`, this records the new site values; it does not yet move the dates of an existing plan."""
+New frost dates move the plan the way `config set` does: it lists the plantings that move and asks first."""
 from . import config, site
 from .db import GardenError
-from .cli import OK, NOTHING, confirm
+from .cli import OK, NOTHING
 
 TARGET, NAME, HELP = "config", "zone", "look up zone, latitude and frost dates from the postal code"
 
@@ -40,23 +40,18 @@ def changes(data, postal=None, probability=None):
     return r, diff
 
 
-def run(a, out):
-    path, data = config.locate(a.data_dir)
-    r, diff = changes(data, a.postal, a.probability)
-    out.info("Postal code %s: %s." % (r["zip"], site.describe(r, metric=config.get(data, "units.system") == "metric")))
-    out.info(site.PROBABILITY_NOTE % r["probability"])
-    if not diff:
+def run(args, out):
+    from .config_set import change_site_settings
+
+    config_path, config_data = config.locate(args.data_dir)
+    lookup, differences = changes(config_data, args.postal, args.probability)
+
+    metric = config.get(config_data, "units.system") == "metric"
+    out.info("Postal code %s: %s." % (lookup["zip"], site.describe(lookup, metric=metric)))
+    out.info(site.PROBABILITY_NOTE % lookup["probability"])
+    if not differences:
         out.info("garden.toml already has these values.")
         return NOTHING
-    for k, (old, new) in diff.items():
-        out.info("  %s: %s -> %s" % (k, config._val(old) if old is not None else "(not set)", config._val(new)))
-    if a.dry_run:
-        return OK
-    if not confirm(a, out, "Write these to %s" % path):
-        return NOTHING
-    for k, (_, new) in diff.items():
-        config.set_(data, k, new)
-    config.write(path, data)
-    out.info("Saved. The plan's Settings dates are not recalculated from this yet; `garden init` writes them for a "
-             "new garden.")
-    return OK
+
+    new_values = {key: new_value for key, (_, new_value) in differences.items()}
+    return change_site_settings(args, out, config_path, config_data, new_values)

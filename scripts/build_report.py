@@ -11,6 +11,9 @@ Writes OUTDIR/garden_plan_YEAR.ods (print-ready workbook) and OUTDIR/garden_plan
 workbook's name (garden_plan_2028.ods -> 2028; 2027 for any other name), passed to the stages as GARDEN_PLAN_YEAR (#32).
 Needs LibreOffice (soffice), pandas+odfpy, playwright/chromium, pypdf."""
 import sys,os,subprocess,time,socket,json,re
+if not os.environ.get("GARDEN_LEGACY_WARNED"):
+    print("DEPRECATED: build_report.py is the legacy LibreOffice report pipeline and will be removed one release "
+          "after the new renderer (#56 phase 6). Use `garden report build`, which needs no LibreOffice.", file=sys.stderr)
 from pypdf import PdfReader,PdfWriter
 HERE=os.path.dirname(os.path.abspath(__file__))
 IN=os.path.abspath(sys.argv[1]); OUT=os.path.abspath(sys.argv[2]); os.makedirs(OUT,exist_ok=True)

@@ -364,6 +364,24 @@ workbook as it is). It runs the report pipeline (`scripts/build_report.py`, with
 `data/local/out/report/` (`-o DIR`; `-v` shows every step). It produces the PDF (cover, contents, Budget, Settings, variety appendix,
 Plantings, Weekly). `images fetch` uses open-licence Wikimedia Commons photos with credits; your own photos override them.
 
+### 5.8.1 `garden shop` — what to buy for the plan *(built, #72)*
+
+```
+garden shop [--seeds-only] [-v]
+garden config set growing.bags_owned "5:12, 7:4"    # count your bags once
+```
+
+What the enabled plantings need for their best harvest, and what is left to buy. Every planting is planned in the bag
+size it grows best in (`bag_size_preferred_gal`), never a smaller one to fit the bags you own. **Bags:** per size,
+the most in use at once (the Budget's peak), less the ones you own (`growing.bags_owned`), with Settings prices.
+**Soil:** cubic feet for the new bags, and the yearly top-up of all bags in use (`soil_topup_fraction`). **Seed:**
+seeds to sow per variety (the quantity on Plantings, with the overage on Settings) and the cheapest whole packets
+among the seed costs you recorded (`garden seed`; the latest price of each vendor's packet). **Plants to buy:**
+transplants with no indoor seed row (bought starts), slips, crowns, tubers, cloves and cuttings, with the date each is
+first needed. Anything without a price is counted and listed (`-v`), never guessed. With nothing owned, bags plus soil
+equals the Budget's total cost. The API is `garden/model/shopping.py` (`shopping_list(inputs, results, owned)`) and
+`garden/shop.py` (`shopping_for_garden(data_folder)`).
+
 ### 5.9 `garden save`, `garden doctor` *(built)*
 
 ```
@@ -387,7 +405,7 @@ text in `data/` and of the database, whether the text dump matches the database,
 ### 5.10 Backlog targets *(backlog)*
 
 `garden beds` (in-ground beds: size, cold frames, units in plants or beds), `garden prices` (market price placeholders by region),
-`garden shop` (seed order list with totals), `garden cal` (`.ics` export of planting dates), `garden plant rollover` (next year).
+`garden cal` (`.ics` export of planting dates), `garden plant rollover` (next year).
 
 Colour output: red for errors and failures, yellow for warnings, green for passes and ok lines (as `puppet agent`
 does), on a terminal only and never with `--no-color`. `--no-color` already exists so scripts can rely on it.

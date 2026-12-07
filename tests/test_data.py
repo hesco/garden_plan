@@ -387,6 +387,10 @@ class DataTest(unittest.TestCase):
         code, out, _ = self.g("doctor", "--quick")
         self.assertEqual(code, cli.PROBLEMS)
         self.assertIn("garden data migrate", out)
+        # #48: the same checks as data, for a GUI
+        findings = doctor.diagnose(self.dd, quick=True)
+        schema_finding = next(finding for finding in findings if "database schema" in finding.text)
+        self.assertEqual((schema_finding.level, schema_finding.how_to_fix), ("fail", "garden data migrate"))
 
     def test_schema_and_usage(self):
         code, out, _ = run("data", "schema")

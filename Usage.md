@@ -46,8 +46,8 @@ garden.toml                your garden's settings (garden config); absent in a p
 data/                      committed: shared facts
   crops/                   varieties, market prices, provenance, crop_reference.json (aliases, generic profiles)
   templates/               planting templates: windows, succession, offsets per crop
-  zones/                   postal code -> zone, latitude, frost dates (program data: in the repository's data/
-                           only; never copied into a garden; `garden site build`, SOURCES.md)
+  zones/                   postal code -> zone, latitude, frost dates (program data, generated and gitignored: built by
+                           `garden site build`, shipped in the package; never copied into a garden; SOURCES.md)
   seeds/                   vendors.csv, costs.csv (dated observations), varieties.csv
 data/local/                gitignored: your garden
   garden.toml              location, zone, frost dates, units, currency, plan year
@@ -101,10 +101,14 @@ It copies the shipped reference data into `DIR/data/` (files already there are k
 database with **Settings for your plan year** and **no plantings**, writes the text, writes `garden.toml` (last, so a
 failed init can simply be run again) and remembers the garden as your default (`--no-default` skips that), so
 `garden` finds it from any folder. `--from-ods` then imports a garden_plan workbook into the new garden.
-Last it checks the `garden` command (#36): a link at `/usr/local/bin/garden` (or `~/.local/bin/garden` when that is
-not writable) to this program's `venv/bin/garden`. Missing, dangling or pointing at another copy: it offers to fix it
-(`--link` without asking, `--no-link` to leave it); a real file there is never replaced. `garden doctor` reports the
-same. On Windows the program's `Scripts` folder goes on PATH instead.
+Last it checks the `garden` command (#36): a link to this program's `venv/bin/garden`. A link that already works is
+kept (the first on PATH); otherwise it goes in `/usr/local/bin` when you can write there, else `~/.local/bin`. Missing
+or broken: init offers to fix it (`--link` without asking, `--no-link` to leave it); a real file is never replaced. It
+also reports a broken or foreign `garden` elsewhere (e.g. a stale `/usr/local/bin/garden`, with the `sudo rm` line)
+and warns when the `garden` your PATH finds is not this program. `garden doctor` reports the same, and
+`garden doctor --fix-link` repairs the link at any time, with or without a garden. On Windows the program's `Scripts`
+folder goes on PATH instead. If your shell says `garden: No such file or directory` after a link moved, it remembers
+the old path: `hash -r`.
 
 Plan years: the shipped templates and Settings (`data/templates/settings.csv`) are written for 2027. For another
 year the anchors are renamed and their dates moved (a 2028 plan has NOW27, LSF28, FFF28, LSF29; the frost dates come
@@ -142,8 +146,8 @@ garden site build [--cache DIR] [--out DIR] [--prism-dir DIR] [--gazetteer FILE]
 ```
 
 `site build` downloads the three sources (about 60 MB) into your cache folder (`garden config paths`), honouring each
-site's robots.txt, reuses what is already there, writes `data/zones/` in the program folder and prints sample ZIP codes
-to check against planthardiness.ars.usda.gov before the tables are committed.
+site's robots.txt, reuses what is already there, writes `data/zones/` in the program folder (generated, gitignored; shipped in the package, see Package.md) and prints sample ZIP codes
+to check against planthardiness.ars.usda.gov before a release ships them.
 
 Settings (`config show --all` lists them): `plan.year`; `site.postal_code`, `country`, `zone`, `latitude`,
 `last_spring_frost`, `first_fall_frost` (MM-DD), `frost_probability` (10/30/50), `source`; `growing.medium` (containers / ground / both), `bag_sizes`,
@@ -324,7 +328,7 @@ Plantings, Weekly). `images fetch` uses open-licence Wikimedia Commons photos wi
 
 ```
 garden save [-m MESSAGE] [--init-local] [--no-commit]
-garden doctor [--quick]      # Python environment, LibreOffice, report tools, schema versions, data checks
+garden doctor [--quick] [--fix-link]   # the garden command, Python environment, LibreOffice, report tools, schema versions, data checks
 ```
 
 `save` runs `garden data dump`, then commits the changed shared files under `data/` in this repository (only those
@@ -479,7 +483,7 @@ exists now (0.13.0); *planned* means the legacy way is still the way.
 | `fetch_photos.py`, `make_images.py`, `insert_images.py` | Wikimedia photos; harvest charts; place them in the workbook | `garden images fetch / charts` | planned |
 | `seed_ingest.py fetch / apply / add / fill / rename` | Vendor product pages to Varieties, Seed vendors and Seed costs rows | `garden seed ...` | planned (issue #6) |
 | `local_data.py setup / capture / apply` | Protects your edits across rebuilds; status columns; pair macro | `garden data` + `garden sheet pull` | built. On a generated sheet use `sheet pull`, not `capture` |
-| `add_plantings.py`, `apply_changes.py`, `split_varieties.py`, `add_market_prices.py`, `add_fm_placeholder.py` | One-time steps that shaped the workbook (split Plan into Varieties and Plantings, add prices, fixes) | Done once; their result is the imported data and the template (`garden data import-ods`, `garden sheet template`) | built (still run by `build_report.py`, idempotent) |
+| `add_market_prices.py`, `add_fm_placeholder.py` | Steps that shaped the workbook (prices, placeholder prices); `add_plantings.py`, `apply_changes.py`, `split_varieties.py` were removed (2026-12-07): their result is in the template | Their result is the imported data and the template (`garden data import-ods`, `garden sheet template`) | built (the two price steps still run in `build_report.py`, idempotent) |
 | `gp_common.py` | Shared UNO and layout helpers for the scripts | `garden/uno_session.py`, `garden/sheet.py` | built for `garden`; scripts keep their own |
 | Manual edits on the Plantings tab | Adding and removing planting rows by hand | `garden plant enable / disable / cleanup` | built |
 

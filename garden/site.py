@@ -19,6 +19,10 @@ PROBABILITY_NOTE = ("Frost dates use the %d %% probability date (site.frost_prob
 _cache = {}
 
 
+KIND_NOTE = {"rare": "freezes are rare here, so there are no frost dates to plan around; set them by hand",
+             "cold": "frost is possible all year (NOAA cannot compute dates); set them by hand"}
+
+
 def zones_dir(root=None):
     return os.path.join(root or paths.shipped_data(), "zones")
 
@@ -59,11 +63,14 @@ def lookup(postal, probability=DEFAULT_PROBABILITY, root=None):
     if not r:
         return None
     st = stations.get(r.get("station") or "")
-    out = {"zip": z, "zone": r.get("zone") or None,
+    kind = (st.get("kind") or "dates") if st else None      # tables built before #8's kinds have dates only
+    has_dates = kind == "dates" and bool(st.get("lsf%d" % probability))
+    out = {"zip": z, "zone": r.get("zone") or None, "frost": kind,
+           "occ32": float(st["occ32"]) if st and st.get("occ32") else None,
            "latitude": round(float(r["lat"]), 1) if r.get("lat") else None,
            "longitude": round(float(r["lon"]), 1) if r.get("lon") else None,
-           "last_spring_frost": st["lsf%d" % probability] if st else None,
-           "first_fall_frost": st["fff%d" % probability] if st else None,
+           "last_spring_frost": st["lsf%d" % probability] if has_dates else None,
+           "first_fall_frost": st["fff%d" % probability] if has_dates else None,
            "station": st["station"] if st else None, "station_name": st.get("name") if st else None,
            "distance_km": float(r["dist_km"]) if r.get("dist_km") else None, "probability": int(probability)}
     parts = []
@@ -71,9 +78,12 @@ def lookup(postal, probability=DEFAULT_PROBABILITY, root=None):
         parts.append("zone: USDA PHZM 2023 by ZIP (PRISM/OSU; not the official map)")
     if out["latitude"] is not None:
         parts.append("location: Census ZCTA")
-    if st:
+    if has_dates:
         parts.append("frost: NOAA 1991-2020 normals, %s %s, %.0f km, %d %%" % (
             out["station"], out["station_name"] or "", out["distance_km"] or 0, out["probability"]))
+    elif st:
+        parts.append("frost: NOAA 1991-2020 normals, %s %s, %.0f km: %s" % (
+            out["station"], out["station_name"] or "", out["distance_km"] or 0, KIND_NOTE[kind]))
     out["source"] = "; ".join(parts)
     return out
 
@@ -92,6 +102,10 @@ def describe(r, metric=False):
         bits.append("last spring frost %s / first fall frost %s (%d %%), from station %s %s, %s away" % (
             r["last_spring_frost"], r["first_fall_frost"], r["probability"], r["station"], r["station_name"] or "",
             ("%.0f km" % dist) if metric else ("%.0f mi" % (dist / 1.609344))))
+    elif r.get("frost") in KIND_NOTE:
+        bits.append("%s (station %s %s)" % (KIND_NOTE[r["frost"]], r["station"], r["station_name"] or ""))
+    else:
+        bits.append("no weather station within 150 km with frost data; set frost dates by hand")
     return ", ".join(bits)
 
 

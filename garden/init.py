@@ -104,32 +104,45 @@ def _lookup(got, out):
     return site.config_values(r)
 
 
-def check_link(a, out, link=None, cmd=None):
-    """Report the `garden` command link (#36); fix it with --link, or after asking when interactive."""
-    if a.no_link:
-        return
-    cmd = cmd or launcher.command()
-    link = link or launcher.choose_link()
-    st = launcher.state(link, cmd)
-    if st in ("ok", "windows"):
-        out.info("  command       " + launcher.describe(link, cmd))
-        return
-    out.info("  command       " + launcher.describe(link, cmd))
-    interactive = not (a.non_interactive or a.yes) and sys.stdin.isatty()
-    if st == "not-a-link" or not (a.link or (interactive and
-                                             ask(a, "  Point %s at %s? (yes/no)" % (link, cmd), "yes").strip().lower() in ("y", "yes"))):
-        if st != "not-a-link":
-            out.info("                (garden init --link fixes it; or: ln -sfn %s %s)" % (cmd, link))
-        return
+def check_link(args, out, fix=None, info=None):
+    """Report the `garden` command (#36) and repair its link.
+
+    fix=True repairs without asking, fix=False only reports, fix=None asks when someone is at the terminal.
+    Shared by `garden init` and `garden doctor --fix-link`. Returns the survey (data), after any repair."""
+    info = info or launcher.survey()
+    for level, text, how_to_fix in launcher.findings(info):
+        out.info("  command       %s%s" % ("" if level == "ok" else "WARN ", text))
+        if how_to_fix and not (fix and how_to_fix.startswith("garden doctor --fix-link")):
+            out.info("                -> " + how_to_fix)
+
+    link, command, state = info["link"], info["command"], info["state"]
+    if state in ("ok", "windows", "not-a-link") or fix is False:
+        return info
+
+    if fix is None:
+        interactive = not (getattr(args, "non_interactive", False) or args.yes) and sys.stdin.isatty()
+        if not interactive:
+            return info
+        answer = ask(args, "  Point %s at %s? (yes/no)" % (link, command), "yes")
+        if answer.strip().lower() not in ("y", "yes"):
+            return info
+
+    if getattr(args, "dry_run", False):
+        out.info("                would link %s -> %s" % (link, command))
+        return info
+
     try:
-        launcher.fix(link, cmd)
-    except GardenError as e:
-        out.info("                " + str(e))
-        return
-    out.info("                linked %s -> %s" % (link, cmd))
+        launcher.fix(link, command)
+    except GardenError as error:
+        out.info("                " + str(error))
+        return info
+
+    out.info("                linked %s -> %s" % (link, command))
     if not launcher.on_path(os.path.dirname(link)):
         out.info("                %s is not on your PATH; add it (e.g. in ~/.profile) or open a new login shell"
                  % os.path.dirname(link))
+    out.info("                if this shell still runs an old path: hash -r")
+    return launcher.survey(command)
 
 
 def run(a, out):
@@ -168,7 +181,8 @@ def run(a, out):
             return code
         ns.check = False
         data_dump.run(ns, out)
-    check_link(a, out)
+    if not a.no_link:
+        check_link(a, out, fix=True if a.link else None)
     out.info("Next: cd %s, then `garden doctor`, `garden plant templates`, `garden plant enable VARIETY`, "
              "`garden sheet build`." % target)
     return OK

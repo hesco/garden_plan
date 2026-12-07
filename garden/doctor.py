@@ -13,6 +13,8 @@ REPORT_MODULES = ["pandas", "odf", "pypdf", "matplotlib", "playwright"]
 
 def add_arguments(p):
     p.add_argument("--quick", action="store_true", help="skip the slow checks (LibreOffice version, Chromium)")
+    p.add_argument("--fix-link", action="store_true",
+                   help="create or repair the `garden` command link first (also when there is no garden yet)")
 
 
 class Report:
@@ -65,15 +67,8 @@ def _python(r):
                "python3 -m venv --system-site-packages .venv && . .venv/bin/activate && pip install -e .")
     if in_virtualenv():
         from . import launcher
-        cmd, link = launcher.command(), launcher.choose_link()
-        st = launcher.state(link, cmd)
-        line = "the garden command: " + launcher.describe(link, cmd)
-        if st in ("ok", "windows"):
-            r.ok(line)
-        elif st == "not-a-link":
-            r.warn(line, "move that file away, then `garden init --link` or: ln -sfn %s %s" % (cmd, link))
-        else:
-            r.warn(line, "ln -sfn %s %s (or answer yes when garden init offers it)" % (cmd, link))
+        for level, text, how in launcher.findings(launcher.survey()):
+            (r.ok if level == "ok" else r.warn)("the garden command: " + text, how)
     try:
         from importlib.metadata import distribution
         d = distribution("garden")
@@ -206,6 +201,10 @@ def _data(r, a):
 
 
 def run(a, out):
+    if a.fix_link:
+        from .init import check_link
+        out.info("The garden command:")
+        check_link(a, out, fix=True)
     r = Report(out)
     _python(r)
     _libreoffice(r, a.quick)

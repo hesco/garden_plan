@@ -13,6 +13,11 @@
   "crop_guess": "Pea",
   "cultivar_guess": "Sugar Daddy Snap"
  },
+ "images": [
+  "https://www.rareseeds.com/cdn/shop/files/pea_sugar_daddy_snap.jpg?v=1782404109&width=800",
+  "https://www.rareseeds.com/cdn/shop/files/pea_sugar_daddy_snap_pea_lss_dsc_8946_850x850_59f0d062-152b-489a-a75f-55f700b7d182.jpg?v=1782404116&width=800",
+  "https://www.rareseeds.com/cdn/shop/files/pea_sugar_daddy_snap_zs012_850x850_05551124-0692-4eb0-b1d8-3db03cb5a3e5.jpg?v=1782404121&width=800"
+ ],
  "offers": [
   {
    "sku": "SN116",

@@ -28,8 +28,11 @@ from test_data import run, ODS                              # noqa: E402
 
 SPREADSHEET_DAY_ZERO = datetime.date(1899, 12, 30)          # date serial numbers count days from here
 
-STALE_PLANTING_ROW = 22                                     # sheet row whose cached values LibreOffice never refreshed
-STALE_COLUMNS = {"winter_growth_delay_days", "first_harvest_date", "harvest_window_end", "bag_weeks_occupied"}
+# Plantings row 22 (Arugula, direct sow) has a winter delay of exactly 31.5 days on paper (45 stall days x 0.7), which
+# is 31.499999999999996 in floating point. The saved workbook and LibreOffice 25.2 round it to 32, as garden does;
+# LibreOffice 24.2 rounds the binary value to 31. Its dates follow from that one day.
+HALF_DAY_PLANTING_ROW = 22
+HALF_DAY_COLUMNS = {"winter_growth_delay_days", "first_harvest_date", "harvest_window_end", "bag_weeks_occupied"}
 SEED_COST_WITHOUT_FORMULA = 35 - 5                          # Seed costs sheet row 35, as an index into the table
 
 BUDGET_SUMMARY_CELLS = {                                    # Budget cell: (results section, item)
@@ -44,6 +47,18 @@ HARVEST_VALUE_CELLS = {                                     # Budget row: harves
     25: "value_minus_cost", 26: "harvest_with_no_price_lb", 27: "share_of_harvest_with_a_price",
 }
 PRICE_KIND_BY_COLUMN = {"B": "wholesale", "C": "retail", "D": "farmers_market"}
+
+
+def libreoffice_version():
+    """(major, minor) of the installed LibreOffice ("LibreOffice 25.2.3.2 ..." -> (25, 2)), or None."""
+    import re
+    import subprocess
+    try:
+        text = subprocess.run(["soffice", "--version"], capture_output=True, text=True, timeout=60).stdout
+    except (OSError, subprocess.SubprocessError):
+        return None
+    found = re.search(r"LibreOffice (\d+)\.(\d+)", text)
+    return (int(found.group(1)), int(found.group(2))) if found else None
 
 
 def same_value(calculated, expected):
@@ -86,9 +101,7 @@ class ModelAgainstWorkbookTest(unittest.TestCase):
 
     # ------------------------------------------------------------------------------------------ the sheets
     def test_plantings(self):
-        def stale(index, column):
-            return index + 5 == STALE_PLANTING_ROW and column in STALE_COLUMNS
-        self.assert_rows_match(self.results.plantings, self.expected.plantings, skip=stale)
+        self.assert_rows_match(self.results.plantings, self.expected.plantings)
 
         compared_columns = set(self.results.plantings[0]) & set(self.expected.plantings[0])
         self.assertGreaterEqual(len(compared_columns), 45, "most Plantings columns are compared")
@@ -132,9 +145,11 @@ class ModelAgainstWorkbookTest(unittest.TestCase):
                                 "%s%d" % (column, row))
         self.assertTrue(same_value(budget["value"]["farmers_market"]["placeholder_value"], cells["D22"]))
 
-    # -------------------------------------------------------------------------------------- the known difference
+    # ---------------------------------------------------------------------------- a fresh LibreOffice recalculation
     @unittest.skipUnless(shutil.which("soffice"), "needs LibreOffice")
-    def test_stale_row_matches_a_recalculation(self):
+    def test_a_fresh_recalculation_agrees(self):
+        """The model agrees with LibreOffice recalculating the workbook now, not only with the values saved in it.
+        One row lands on an exact half (see HALF_DAY_PLANTING_ROW); LibreOffice before 25 rounds it the other way."""
         try:
             import uno  # noqa: F401  (soffice can be installed while this Python has no UNO bridge)
             from garden.uno_session import Office
@@ -146,10 +161,23 @@ class ModelAgainstWorkbookTest(unittest.TestCase):
             document.calculateAll()
             office.save(document, recalculated)
             document.close(True)
-        stale_row = read_expected(recalculated).plantings[STALE_PLANTING_ROW - 5]
-        calculated_row = self.results.plantings[STALE_PLANTING_ROW - 5]
-        for column in STALE_COLUMNS:
-            self.assertTrue(same_value(calculated_row[column], stale_row[column]), column)
+
+        version = libreoffice_version()
+
+        def rounds_halves_of_binary_noise_down(index, column):
+            older = version is not None and version < (25,)
+            return older and index + 5 == HALF_DAY_PLANTING_ROW and column in HALF_DAY_COLUMNS
+        self.assert_rows_match(self.results.plantings, read_expected(recalculated).plantings,
+                               skip=rounds_halves_of_binary_noise_down)
+
+    def test_rounding_reads_through_binary_noise(self):
+        from garden.model.numbers import round_half_away_from_zero
+        self.assertEqual(round_half_away_from_zero(45 * (1 - 0.3)), 32)          # 31.499999999999996 on paper 31.5
+        self.assertEqual(round_half_away_from_zero(2.5), 3)
+        self.assertEqual(round_half_away_from_zero(-2.5), -3)
+        self.assertEqual(round_half_away_from_zero(0.125, 2), 0.13)
+        self.assertEqual(round_half_away_from_zero(2.675, 2), 2.68)
+        self.assertEqual(round_half_away_from_zero(31.49, 0), 31)
 
     # ------------------------------------------------------------------------------------------------- cache
     def test_refresh_stores_results_once_until_inputs_change(self):

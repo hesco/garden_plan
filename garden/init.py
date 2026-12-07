@@ -42,6 +42,7 @@ QUESTIONS = [
     Question("site.first_fall_frost", "--first-fall-frost", "Average first fall frost (MM-DD)", looked_up=True),
     Question("growing.medium", "--medium", "Growing in (containers/ground/both)"),
     Question("growing.bag_sizes", "--bag-sizes", "Bag sizes you own, gallons"),
+    Question("growing.bags_owned", "--bags-owned", "How many of each you own, gallons:count (e.g. 5:12, 7:4)"),
     Question("growing.perennials", "--perennials", "Include perennials (yes/no)"),
     Question("growing.start_from", "--start-from", "Start from (seed/starts/both)"),
     Question("units.system", "--units", "Units (imperial/metric)"),

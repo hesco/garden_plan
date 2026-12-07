@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Seed ingest: turn seed-vendor product pages into a new Varieties row, a Seed vendors row and dated Seed costs rows.
 
-  seed_ingest.py fetch URL [URL ...] [--out DIR] [--sleep 5]      download + parse pages  -> DIR/<slug>.json (one record per URL)
+  seed_ingest.py fetch URL [URL ...] [--out DIR] [--sleep 5]      download + parse pages  -> DIR/<slug>.json (one record per URL;
+        default DIR: data/local/seed_ingest/ in this repository, your local data; seed_ingest_example/ holds the parser's samples)
   seed_ingest.py fetch --html saved_page.html --url URL           parse a page you saved from your browser (offline)
   fetch --render URL                                              load the page in headless Chromium first (JavaScript-built pages; needs playwright)
   seed_ingest.py apply WORKBOOK.ods REC.json [REC.json ...] [--name "Arugula 'Wild Rocket'"] [--base "Arugula (variety TBD)"] [--update]
@@ -341,8 +342,27 @@ def follow_weight_endpoint(rec,page,url,pause):
     return rec
 def slug(s): return re.sub(r"[^a-z0-9]+","-",s.lower()).strip("-")[:60] or "record"
 def cmd_fetch(args): return fetch_records(args)
+# Your fetched records and pages are local data: data/local/seed_ingest/ (gitignored). Before 2026-12 the default was
+# ./seed_ingest relative to where you ran the script (repo root or scripts/); those files are moved on the next fetch.
+# seed_ingest_example/ (tracked) holds the samples the parser is checked against: one or more per supported vendor.
+DEFAULT_OUT=os.path.normpath(os.path.join(HERE,"..","data","local","seed_ingest"))
+def migrate_legacy_out(dest=DEFAULT_OUT):
+    olds=[]
+    for c in (os.path.join(HERE,"..","seed_ingest"),os.path.join(HERE,"seed_ingest"),os.path.join(os.getcwd(),"seed_ingest")):
+        c=os.path.normpath(c)
+        if c!=dest and os.path.isdir(c) and c not in olds: olds.append(c)
+    for old in olds:
+        files=[f for f in os.listdir(old) if os.path.isfile(os.path.join(old,f))]
+        if not files: continue
+        os.makedirs(dest,exist_ok=True); moved=kept=0
+        for f in files:
+            if os.path.exists(os.path.join(dest,f)): kept+=1; continue
+            os.replace(os.path.join(old,f),os.path.join(dest,f)); moved+=1
+        print(f"moved {moved} file(s) from {old} to {dest}"+(f"; {kept} left there because {dest} already has a file of that name" if kept else ""))
+        try: os.rmdir(old)
+        except OSError: pass
 def fetch_records(args):
-    out="seed_ingest"; sl=5.0; html_file=None; url=None; urls=[]; rend=False
+    out=None; sl=5.0; html_file=None; url=None; urls=[]; rend=False
     i=0
     while i<len(args):
         a=args[i]
@@ -352,6 +372,7 @@ def fetch_records(args):
         elif a=="--url": url=args[i+1]; i+=2
         elif a=="--render": rend=True; i+=1
         else: urls.append(a); i+=1
+    if out is None: migrate_legacy_out(); out=DEFAULT_OUT
     os.makedirs(out,exist_ok=True); print(f"seed_ingest {VERSION}")
     jobs=[]; paths=[]
     if html_file: jobs.append((url or "https://unknown.invalid/"+slug(os.path.basename(html_file)),open(html_file,encoding="utf-8",errors="replace").read(),None))
@@ -420,7 +441,9 @@ def cmd_apply(args):
         shutil.rmtree(prof,ignore_errors=True)
 MARKETPLACES=("amazon.","ebay.","etsy.","walmart.","temu.","aliexpress.")
 def load_reference():
-    try: return json.load(open(os.path.join(HERE,"crop_reference.json")))
+    # data/crops/crop_reference.json (shared data, since 2026-12); a copy beside this script still works
+    cands=[os.path.join(HERE,"..","data","crops","crop_reference.json"),os.path.join(HERE,"crop_reference.json")]
+    try: return json.load(open(next((c for c in cands if os.path.exists(c)),cands[0])))
     except Exception: return {"aliases_to_rows":{},"crops":{}}
 def _norm(t): return re.sub(r"\s+"," ",re.sub(r"[^a-z0-9' ]"," ",re.sub(r"\(.*?\)","",(t or "").lower()))).strip()
 def _sing(w): return w[:-1] if len(w)>3 and w.endswith("s") and not w.endswith("ss") else w

@@ -144,6 +144,12 @@ def _data(r, a):
                "garden data load, then garden data dump (and commit data/)")
     else:
         r.ok("text in data/ is schema v%d" % schema.SCHEMA_VERSION)
+    repo = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    for old in (os.path.join(repo, "seed_ingest"), os.path.join(repo, "scripts", "seed_ingest")):
+        n = len(os.listdir(old)) if os.path.isdir(old) else 0
+        if n:
+            r.warn("%d file(s) in the old seed cache %s; your fetches now live in data/local/seed_ingest/" % (n, old),
+                   "the next `seed_ingest.py fetch` moves them, or: mv %s/* %s/" % (old, os.path.join(root, "local", "seed_ingest")))
     tpl = os.path.join(root, "templates", "workbook.ods")
     (r.ok if os.path.exists(tpl) else r.warn)("workbook template %s" % ("present" if os.path.exists(tpl) else "missing"),
                                               None if os.path.exists(tpl) else "garden sheet template WORKBOOK.ods")

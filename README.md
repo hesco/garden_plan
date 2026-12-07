@@ -4,13 +4,14 @@ a spreadsheet, plus scripts for managing its content, and generating reports, us
 Zone 8b (Fairburn, GA / metro Atlanta) grow-bag garden plan for 2027.
 
 ## Layout
-- `garden_plan_2027.ods` - the workbook (LibreOffice Calc): Varieties, Plantings, Market Prices, Seed vendors, Seed costs, Settings, Local data, Budget, Weekly and more.
-- `garden_plan_2027_report.pdf` - the generated report (cover, budget and charts, settings, variety summaries, appendices).
+- the workbook (LibreOffice Calc; not tracked, `garden sheet build` makes it in `data/local/out/`; your own copy may sit here as `garden_plan_2027.ods`, gitignored): Varieties, Plantings, Market Prices, Seed vendors, Seed costs, Settings, Local data, Budget, Weekly and more.
+- the report PDF (not tracked; `garden report build` writes it to `data/local/out/report/`): cover, budget and charts, settings, variety summaries, appendices.
+- `tests/fixtures/garden_plan_2027.ods` - frozen copy of the 2027 workbook used by the tests.
 - `scripts/` - the reproducible pipeline. Start with `scripts/README.txt`.
   - `build_report.py` rebuilds the workbook stages and the PDF report (LibreOffice + python3-uno, pandas, odfpy, pypdf, playwright/chromium).
-  - `seed_ingest.py` reads seed-vendor product pages into Varieties, Seed vendors and Seed costs (`fetch`, `apply`, `add`, `fill`, `rename`); `crop_reference.json` holds generic crop profiles.
+  - `seed_ingest.py` reads seed-vendor product pages into Varieties, Seed vendors and Seed costs (`fetch`, `apply`, `add`, `fill`, `rename`); `data/crops/crop_reference.json` holds generic crop profiles.
   - `local_data.py` keeps your own researched/observed values from being overwritten and installs the pair auto-balance macro.
-- `seed_ingest_example/` - example seed-ingest records and saved-page fixtures.
+- `seed_ingest_example/` - saved vendor pages and the records parsed from them, at least one per supported vendor: what the seed-page parser is checked against. Your own fetches go to `data/local/seed_ingest/`.
 
 ## `garden` command (in progress)
 The scripts are being replaced by one `garden` command; the design is in `Usage.md`. Built so far: `garden data`, `garden sheet` and `garden plant`.
@@ -37,6 +38,8 @@ the templates), `garden plant list|templates|status|disable` do the rest (Usage.
 `dump --check` exits 4 if the text is stale, `migrate` upgrades an older database, `schema` prints the tables and
 `sql "SELECT ..."` runs a read-only query. `data/local/` (your plan, the database, backups) is gitignored.
 Tests: `python3 -m unittest discover -s tests` (the sheet tests need LibreOffice; about 2 minutes).
+`garden report build` makes the PDF (rebuilding the workbook first when the database changed), `garden save`
+dumps the text, commits the shared `data/` and versions or archives your plan (Usage.md 5.8, 5.9).
 `garden doctor` checks the installation (virtualenv, LibreOffice, report tools) and the data.
 Report-level check: `sh tests/acceptance_report.sh [WORKBOOK.ods]`.
 

@@ -28,6 +28,22 @@ Plan:
 Stats at inspection: 239 rows, 57 crops, 195 planting ids (44 pairs, 151 singles), 70 rows enabled, 7 half-enabled pairs, no status values set.
 Row types: direct sow, transplant, start indoors, plant tubers/cloves, plant cuttings, plant crowns, plant slips. Anchors: NOW26, LSF27, FFF27, LSF28.
 
+## Update 2026-12-06 (night): issue #1 work (branch issue-1-report-save, stacked on issue-2-cli-modules)
+- `garden report build` (garden/report_build.py): rebuilds the workbook when the DB moved since its stamp, refuses
+  un-pulled edits (--force), --sheet FILE for any workbook; runs scripts/build_report.py with sys.executable into
+  data/local/out/report/. Verified from a venv made with /usr/bin/python3 --system-site-packages: 58 pages, text equal
+  to the legacy report of the fixture except the timestamp and the Appendix C status line.
+- `garden save` (garden/save.py): dump; commit changed shared data/ paths only; plan committed in data/local git repo
+  (--init-local) or archived to data/local/backup/plan-*.tar.gz.
+- garden_plan_2027.ods moved to tests/fixtures/ (test fixture, acceptance baseline); the report PDF untracked;
+  /garden_plan_*.ods and /garden_plan_*_report.pdf gitignored, so a working copy at the root stays local.
+- data/ regenerated at schema v2 from the fixture (identical content; seeds/costs.csv gains ord in workbook order).
+- scripts/crop_reference.json -> data/crops/crop_reference.json (seed_ingest.py looks there first, then beside itself).
+- User decision: seed_ingest_example/ stays (tracked parser samples, one or more per vendor; README.md inside); your
+  fetches default to data/local/seed_ingest/; old ./seed_ingest (repo root, scripts/, cwd) moved there on the next fetch
+  (never overwriting); doctor warns while an old cache exists. PR #21 (rename to seed_ingest/) is superseded.
+- `garden data sql` handles .tables, .schema [T], .indexes [T], .help (no sqlite3 program needed).
+
 ## Update 2026-12-06 (evening): issue #2 work: one module per command, garden doctor
 cli.py now holds only the parser, global switches, Out, exit codes and shared prompts; each command is
 garden/<target>_<sub>.py (TARGETS in cli.py). `garden doctor` checks virtualenv (FAIL outside one, or without

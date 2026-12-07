@@ -169,6 +169,19 @@ class SheetTest(unittest.TestCase):
             d.close(True)
         self.assertEqual(firsts, {sheet.DRAFT_STYLE})
 
+    def test_report_build_guards(self):
+        """report build: no rebuild when current; refuses un-pulled edits unless --force (dry runs: no PDF made)."""
+        code, out, err = self.g("report", "build", "--dry-run")
+        self.assertEqual(code, 0, out + err)
+        self.assertNotIn("Building the workbook", out)
+        self.assertIn("build_report.py", out)
+        uno_edit(self.built, [("Plantings", "B6", 17)])
+        code, out, err = self.g("report", "build", "--dry-run")
+        self.assertEqual(code, cli.ERROR)
+        self.assertIn("garden sheet pull", err)
+        self.assertEqual(self.g("report", "build", "--dry-run", "--force")[0], 0)
+        self.assertEqual(self.g("report", "build", "--dry-run", "--sheet", ODS)[0], 0)
+
 
 if __name__ == "__main__":
     unittest.main()

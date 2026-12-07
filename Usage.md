@@ -40,7 +40,7 @@ garden doctor               # verifies dependencies (planned)
 
 ```
 data/                      committed: shared facts
-  crops/                   crop reference, aliases, generic profiles (with provenance)
+  crops/                   varieties, market prices, provenance, crop_reference.json (aliases, generic profiles)
   templates/               planting templates: windows, succession, offsets per crop
   zones/                   zone profiles (frost-date defaults, tolerances)
   seeds/                   vendors.csv, costs.csv (dated observations), varieties.csv
@@ -48,7 +48,8 @@ data/local/                gitignored: your garden
   garden.toml              location, zone, frost dates, units, currency, plan year
   garden.sqlite            working store (generated)
   plan/                    your choices as text: plantings.csv, settings.csv, observations.csv
-  seed_ingest/             fetched pages and JSON (cache; HTML never committed)
+  seed_ingest/             fetched pages and JSON (cache; `seed_ingest.py fetch` writes here; older ./seed_ingest
+                           folders are moved here on the next fetch). Tracked samples: seed_ingest_example/
   out/                     garden_plan_<year>.ods, report PDF
 ```
 
@@ -184,7 +185,7 @@ than the template has repeats the last one further out. A succession is one row 
 Rows for a named variety get their own planting id (`arugulawildrocket|FFF27|-50|direct`) so `pair_check` does not mix
 them with the generic crop's rows; the rows go right after the variety's (or its crop's) existing rows. `--yes` takes the
 defaults without prompting. The template crop is found from, in order: the variety's own templates; the generic row its
-blanks were filled from (recorded in `date_confidence` by seed ingest); the alias list in `scripts/crop_reference.json`;
+blanks were filled from (recorded in `date_confidence` by seed ingest); the alias list in `data/crops/crop_reference.json`;
 a generic crop with the same first word.
 Unless flags are given it prompts for the window, the number of successions and the interval, showing defaults
 (e.g. `successions [3]:`). Existing rows are never duplicated (matched on planting id, planting number and row type).
@@ -230,7 +231,7 @@ garden sheet open [FILE]
 
 Pair auto-balance runs when the file is opened in LibreOffice with macros enabled (not on hidden/headless loads).
 
-### 5.8 `garden report` and `garden images` *(planned)*
+### 5.8 `garden report` *(built)* and `garden images` *(planned)*
 
 ```
 garden report build [-o DIR] [--photos DIR] [--sheet FILE]
@@ -238,15 +239,24 @@ garden images fetch [--only TEXT] [--sleep SECONDS]
 garden images charts
 ```
 
-`report build` regenerates the sheet if needed and produces the PDF (cover, contents, Budget, Settings, variety appendix,
+`report build` uses the workbook `garden sheet build` makes, rebuilds it first when the database changed after it was
+built, and stops if the workbook has edits not yet pulled (`--force` reports it as it is; `--sheet FILE` reports any
+workbook as it is). It runs the report pipeline (`scripts/build_report.py`, with the same Python) into
+`data/local/out/report/` (`-o DIR`; `-v` shows every step). It produces the PDF (cover, contents, Budget, Settings, variety appendix,
 Plantings, Weekly). `images fetch` uses open-licence Wikimedia Commons photos with credits; your own photos override them.
 
-### 5.9 `garden save` *(planned)*, `garden doctor` *(built)*
+### 5.9 `garden save`, `garden doctor` *(built)*
 
 ```
-garden save [-m MESSAGE]     # dump text, then git add + commit the data in this repo
+garden save [-m MESSAGE] [--init-local] [--no-commit]
 garden doctor [--quick]      # Python environment, LibreOffice, report tools, schema versions, data checks
 ```
+
+`save` runs `garden data dump`, then commits the changed shared files under `data/` in this repository (only those
+paths; anything else you staged is left alone). Your plan (`data/local/plan/`) is gitignored here, so it is versioned on
+its own: committed in `data/local/` if that is a git repository (`--init-local` creates it, with a `.gitignore` for the
+database, backups and output; push it to a private remote), otherwise archived to
+`data/local/backup/plan-YYYYmmdd-HHMMSS.tar.gz`. `--no-commit` dumps and archives only. Exit 3 when there is nothing to save.
 
 `doctor` prints one line per check: `ok`, `WARN` (something will not work; it says what and how to fix it) or `FAIL`
 (fix first; exit 4). It fails when garden is not run from a virtualenv, or when the virtualenv was made without
@@ -385,8 +395,8 @@ exists now (0.13.0); *planned* means the legacy way is still the way.
 
 | Script | What it does | `garden` command | Status |
 |---|---|---|---|
-| `build_report.py` | Runs the whole pipeline: workbook stages, images, PDF | `garden report build` | planned: run `build_report.py` on the file `sheet build` makes |
-| `print_setup.py`, `build_front.py`, `build_appendix.py`, `stamp_pages.py` | Print areas and workbook PDF; cover and contents; per-variety appendix; page numbers | internals of `garden report build` | planned (used by `build_report.py`) |
+| `build_report.py` | Runs the whole pipeline: workbook stages, images, PDF | `garden report build` | built (`report build` runs it on the workbook `sheet build` makes) |
+| `print_setup.py`, `build_front.py`, `build_appendix.py`, `stamp_pages.py` | Print areas and workbook PDF; cover and contents; per-variety appendix; page numbers | internals of `garden report build` | built (run by `build_report.py`) |
 | `fetch_photos.py`, `make_images.py`, `insert_images.py` | Wikimedia photos; harvest charts; place them in the workbook | `garden images fetch / charts` | planned |
 | `seed_ingest.py fetch / apply / add / fill / rename` | Vendor product pages to Varieties, Seed vendors and Seed costs rows | `garden seed ...` | planned (issue #6) |
 | `local_data.py setup / capture / apply` | Protects your edits across rebuilds; status columns; pair macro | `garden data` + `garden sheet pull` | built. On a generated sheet use `sheet pull`, not `capture` |

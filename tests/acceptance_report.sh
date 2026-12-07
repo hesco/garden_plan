@@ -3,11 +3,12 @@
 #   import WORKBOOK -> sheet template -> sheet build, then run the legacy report build on the original and on the
 #   generated workbook and compare: every sheet cell, then the text and the pixels of every PDF page.
 # usage: sh tests/acceptance_report.sh [WORKBOOK.ods] [WORKDIR]      (takes a few minutes)
+#   default WORKBOOK: tests/fixtures/garden_plan_2027.ods; the generated side uses `garden report build`
 # Needs LibreOffice, python3-uno and the report dependencies (scripts/README.txt). Use the Python that has UNO:
 #   PYTHON=/usr/bin/python3 sh tests/acceptance_report.sh
 set -eu
 HERE=$(cd "$(dirname "$0")/.." && pwd)
-WB=$(realpath "${1:-$HERE/garden_plan_2027.ods}")
+WB=$(realpath "${1:-$HERE/tests/fixtures/garden_plan_2027.ods}")
 W=${2:-$(mktemp -d /tmp/garden-accept-XXXXXX)}
 PY=${PYTHON:-python3}
 D="$W/data"
@@ -16,7 +17,8 @@ G() { (cd "$HERE" && "$PY" -m garden --data-dir "$D" "$@"); }
 echo "== workdir $W"
 G data import-ods "$WB" -y -q
 G sheet template "$WB" -o "$W/template.ods" -y -q
-G sheet build --template "$W/template.ods" -o "$W/built.ods" --force -q
+G sheet build --template "$W/template.ods" --force -q
+BUILT="$D/local/out/garden_plan_2027.ods"
 
 echo "== sheets: generated vs original as LibreOffice recalculates it"
 (cd "$HERE" && "$PY" - "$WB" "$W/recalc.ods" <<'EOF'
@@ -26,8 +28,8 @@ with Office() as lo:
     d = lo.load(sys.argv[1]); d.calculateAll(); lo.save(d, sys.argv[2]); d.close(True)
 EOF
 )
-"$PY" "$HERE/tests/compare_ods.py" "$W/recalc.ods" "$W/built.ods" -n 3 || true
-"$PY" "$HERE/tests/compare_ods.py" "$W/recalc.ods" "$W/built.ods" --sheets Weekly,Budget
+"$PY" "$HERE/tests/compare_ods.py" "$W/recalc.ods" "$BUILT" -n 3 || true
+"$PY" "$HERE/tests/compare_ods.py" "$W/recalc.ods" "$BUILT" --sheets Weekly,Budget
 
 echo "== report: legacy build_report.py on both"
 mkdir -p "$W/r_src" "$W/r_built"
@@ -35,7 +37,8 @@ mkdir -p "$W/r_src" "$W/r_built"
 report() { for i in 1 2 3; do "$PY" "$HERE/scripts/build_report.py" "$1" "$2/" > "$2.log" 2>&1 && return 0;
            echo "   build_report attempt $i failed: $(tail -1 "$2.log")"; done; return 1; }
 report "$WB" "$W/r_src"
-report "$W/built.ods" "$W/r_built"
+# the generated side goes through `garden report build` (uses the workbook built above, no rebuild)
+for i in 1 2 3; do G report build -o "$W/r_built" > "$W/r_built.log" 2>&1 && break; echo "   report build attempt $i failed"; done
 "$PY" "$HERE/tests/compare_pdf.py" "$W/r_src/garden_plan_2027_report.pdf" "$W/r_built/garden_plan_2027_report.pdf" || true
 if command -v pdftoppm >/dev/null; then
   mkdir -p "$W/px/a" "$W/px/b"
@@ -50,4 +53,5 @@ d = [(f, ImageChops.difference(Image.open(f"{p}/a/{f}").convert("RGB"), Image.op
 print("%d pages rendered; pixel differences on: %s" % (len(d), [f for f, b in d if b] or "none"))
 EOF
 fi
-echo "== expected: Weekly/Budget identical; PDF text differs only in the cover's timestamp (see HANDOFF.md)"
+echo "== expected: Weekly/Budget identical; PDF text differs only in the cover's timestamp and the status line of"
+echo "   Appendix C (page 49, status values since 2026-12-06); pixels also on page 56 (0.2 mm row heights, see HANDOFF.md)"

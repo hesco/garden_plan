@@ -9,7 +9,7 @@ sys.path.insert(0, ROOT)
 from garden import cli, db, schema, textio, imp_ods, check          # noqa: E402
 from garden.odsread import read_ods                                   # noqa: E402
 
-ODS = os.path.join(ROOT, "garden_plan_2027.ods")
+ODS = os.path.join(ROOT, "tests", "fixtures", "garden_plan_2027.ods")   # frozen copy of the 2027 workbook
 
 
 def run(*argv):
@@ -339,6 +339,39 @@ class DataTest(unittest.TestCase):
                 for attr in ("HELP", "add_arguments", "run"):
                     self.assertTrue(hasattr(mod, attr), (m, attr))
 
+    def test_save(self):
+        import subprocess
+        if not shutil.which("git"):
+            self.skipTest("git not installed")
+        G = lambda *a: subprocess.run(["git", "-C", self.tmp] + list(a), capture_output=True, text=True, check=True).stdout
+        G("init", "-q")
+        G("config", "user.email", "t@example.org")
+        G("config", "user.name", "t")
+        with open(os.path.join(self.tmp, ".gitignore"), "w") as f:
+            f.write("data/local/\n")
+        self.imported()
+        code, out, err = self.g("save", "-m", "first save")
+        self.assertEqual(code, 0, out + err)
+        self.assertIn("first save", G("log", "--format=%s"))
+        tracked = G("ls-files").split()
+        self.assertIn("data/crops/varieties.csv", tracked)
+        self.assertFalse([t for t in tracked if t.startswith("data/local/")], "the plan is not committed here")
+        self.assertTrue(os.listdir(os.path.join(self.dd, "local", "backup")), "plan archived")
+        self.assertEqual(self.g("save", "--no-commit")[0], 0)                      # archives again, commits nothing
+        self.assertEqual(self.g("save", "--init-local")[0], 0)
+        local = subprocess.run(["git", "-C", os.path.join(self.dd, "local"), "ls-files"], capture_output=True, text=True).stdout
+        self.assertIn("plan/plantings.csv", local)
+        self.assertNotIn("garden.sqlite", local)
+        self.assertEqual(self.g("save")[0], cli.NOTHING)
+        con = sqlite3.connect(db.db_path(self.dd))
+        con.execute("UPDATE plantings SET bags_to_plant = 4 WHERE ord = 10")
+        con.commit()
+        con.close()
+        code, out, _ = self.g("save")
+        self.assertEqual(code, 0)
+        self.assertIn("Committed your plan", out)
+        self.assertNotIn("Committed shared data", out)
+
     def test_doctor(self):
         from garden import doctor
         self.imported()
@@ -361,7 +394,7 @@ class DataTest(unittest.TestCase):
         self.assertIn("CREATE TABLE plantings", out)
         self.assertEqual(run("data", "frobnicate")[0], cli.USAGE)
         self.assertEqual(run()[0], cli.USAGE)
-        self.assertEqual(run("plant", "list")[0], cli.ERROR)    # planned target
+        self.assertEqual(run("images", "fetch")[0], cli.ERROR)    # planned target
         self.assertEqual(self.g("data", "check")[0], cli.ERROR)  # no database yet
         # global switches work before or after the target
         self.imported()

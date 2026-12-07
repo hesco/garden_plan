@@ -92,7 +92,7 @@ LOCAL DATA, IN-GROUND PLANTINGS, PAIR AUTO-BALANCE (local_data.py; must sit besi
    Zeroing a row does not zero the partner; pair_check still flags unbalanced pairs.
 
 SEED INGEST (seed_ingest.py; standalone, not a build_report stage; fetch needs only python3, apply needs soffice + python3-uno)
- python3 seed_ingest.py fetch URL [URL...] [--out seed_ingest] [--sleep 5]   -> one JSON record per URL (found / NOT found lists)
+ python3 seed_ingest.py fetch URL [URL...] [--out DIR, default data/local/seed_ingest/; files from the old ./seed_ingest are moved there] [--sleep 5]   -> one JSON record per URL (found / NOT found lists)
  python3 seed_ingest.py fetch --html saved_page.html --url URL                 (page saved from your browser)
  python3 seed_ingest.py apply garden_plan_2027.ods new.ods record.json [more.json] [--name "Arugula 'Wild Rocket'"] [--base "Arugula (variety TBD)"] [--update]
  New tabs: 'Seed vendors' (vendor, website, domain, ..., costs_recorded) and 'Seed costs' (observed_date, variety, vendor, sku,

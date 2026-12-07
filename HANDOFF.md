@@ -39,6 +39,10 @@ Row types: direct sow, transplant, start indoors, plant tubers/cloves, plant cut
   /garden_plan_*.ods and /garden_plan_*_report.pdf gitignored, so a working copy at the root stays local.
 - data/ regenerated at schema v2 from the fixture (identical content; seeds/costs.csv gains ord in workbook order).
 - scripts/crop_reference.json -> data/crops/crop_reference.json (seed_ingest.py looks there first, then beside itself).
+- User decision: seed_ingest_example/ stays (tracked parser samples, one or more per vendor; README.md inside); your
+  fetches default to data/local/seed_ingest/; old ./seed_ingest (repo root, scripts/, cwd) moved there on the next fetch
+  (never overwriting); doctor warns while an old cache exists. PR #21 (rename to seed_ingest/) is superseded.
+- `garden data sql` handles .tables, .schema [T], .indexes [T], .help (no sqlite3 program needed).
 
 ## Update 2026-12-06 (evening): issue #2 work: one module per command, garden doctor
 cli.py now holds only the parser, global switches, Out, exit codes and shared prompts; each command is

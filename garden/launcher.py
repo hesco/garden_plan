@@ -14,7 +14,9 @@ STATES = {
     "dangling": "a link to something that no longer exists",
     "not-a-link": "a file that is not a link (left alone)",
     "windows": "Windows: add the program's Scripts folder to PATH",
+    "packaged": "installed by a package manager, already on PATH",
 }
+PACKAGE_BIN_FOLDERS = ("/usr/bin", "/bin", "/app/bin", "/snap/bin")    # Debian/RPM packages, Flatpak, Snap
 
 
 def command(prefix=None, osname=None):
@@ -88,11 +90,20 @@ def survey(program_command=None, env_path=None, system_link=SYSTEM_LINK, user=No
                                                      == os.path.normcase(os.path.realpath(program_command)))
         return {"command": program_command, "link": None, "state": "windows", "stale": [], "which": found_on_path,
                 "which_ok": runs_this_program}
+    if is_package_managed(program_command):
+        found_on_path = on_path_command(env_path)
+        return {"command": program_command, "link": None, "state": "packaged", "stale": [], "which": found_on_path,
+                "which_ok": bool(found_on_path) and os.path.realpath(found_on_path) == os.path.realpath(program_command)}
     link = choose_link(program_command, system_link, user, env_path)
     found_on_path = on_path_command(env_path)
     return {"command": program_command, "link": link, "state": state(link, program_command, "linux"),
             "stale": stale(link, program_command, system_link, user), "which": found_on_path,
             "which_ok": bool(found_on_path) and os.path.realpath(found_on_path) == os.path.realpath(program_command)}
+
+
+def is_package_managed(program_command):
+    """True when a package manager put the command in a system folder: no link to make, nothing to repair."""
+    return os.path.dirname(os.path.abspath(program_command)) in PACKAGE_BIN_FOLDERS
 
 
 def on_path(folder, env_path=None):
@@ -150,7 +161,7 @@ def findings(info):
     """[(level, text, how to fix or None)] for a survey(): level is "ok" or "warn". Used by init and doctor."""
     out = []
     program_command, link, link_state = info["command"], info["link"], info["state"]
-    if link_state == "windows":
+    if link_state in ("windows", "packaged"):
         out.append(("ok", "%s (%s)" % (STATES[link_state], os.path.dirname(program_command)), None))
     elif link_state == "ok":
         out.append(("ok", "%s %s" % (link, STATES[link_state]), None))
@@ -160,7 +171,7 @@ def findings(info):
         out.append(("warn", describe(link, program_command), "garden doctor --fix-link (or: ln -sfn %s %s)" % (program_command, link)))
     for path, _ in info["stale"]:
         out.append(("warn", describe(path, program_command), remove_hint(path)))
-    if link_state != "windows" and link and not on_path(os.path.dirname(link)):
+    if link_state not in ("windows", "packaged") and link and not on_path(os.path.dirname(link)):
         d = os.path.dirname(link)
         out.append(("warn", "%s is not on your PATH" % d,
                     "open a new login shell (Debian's ~/.profile adds ~/.local/bin once it exists)"

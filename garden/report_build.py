@@ -6,12 +6,12 @@ DATA/local/out/report/. If the workbook has edits that were not pulled, it stops
 the report and the database agree, or pass --force to report the workbook as it is.
 --sheet FILE reports any garden_plan workbook as it is (no rebuild, no stamp check), e.g. the legacy one."""
 import os, subprocess, sys
-from . import db, sheet
+from . import db, paths, sheet
 from .db import GardenError
 from .cli import OK, ERROR, sheet_path, print_changes
 
 TARGET, NAME, HELP = "report", "build", "build the PDF report (rebuilds the workbook first if needed)"
-SCRIPTS = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "scripts")
+SCRIPTS = paths.legacy_scripts()
 
 
 def add_arguments(p):

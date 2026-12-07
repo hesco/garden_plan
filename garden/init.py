@@ -116,7 +116,7 @@ def check_link(args, out, fix=None, info=None):
             out.info("                -> " + how_to_fix)
 
     link, command, state = info["link"], info["command"], info["state"]
-    if state in ("ok", "windows", "not-a-link") or fix is False:
+    if state in ("ok", "windows", "not-a-link", "packaged") or fix is False:
         return info
 
     if fix is None:

@@ -77,7 +77,8 @@ odfpy path for sheets (built "both ways", see #10). This is the main cross-platf
 - Fits best once there is a GUI (#25): Flatpak is for desktop apps (a .desktop file, an icon, an app id).
 
 ### Snap, AppImage (Linux)
-- Snap: cross-distribution, confined like Flatpak; needs snapd (default on Ubuntu, not on Debian).
+- Snap: Linux only (across distributions, not across operating systems); confined like Flatpak; needs snapd
+  (default on Ubuntu, not on Debian). Flatpak covers the same ground and Briefcase builds it; Snap is not planned.
 - AppImage: one self-contained file, no install, no sandbox; the app bundles its own Python. Good for a GUI.
 
 ### Cross-OS options
@@ -87,8 +88,14 @@ odfpy path for sheets (built "both ways", see #10). This is the main cross-platf
   dependencies (pandas, matplotlib). LibreOffice is not on conda-forge as far as I know *(verify)*.
 - **Nix**: Linux and macOS; reproducible; packages LibreOffice. Small audience among non-technical users.
 - **Homebrew**: macOS (and Linux); a formula for the CLI, a cask for a GUI app.
-- **Briefcase (BeeWare)**: builds native installers from one Python project: .deb, .rpm, Flatpak, AppImage on Linux;
-  .app/.dmg on macOS; .msi on Windows *(verify the current list)*. Worth considering together with the GUI toolkit (#25).
+- **Briefcase (BeeWare)**: the likely route. It turns a Python project into native installers: Linux system
+  packages (.deb, .rpm, .pkg.tar.zst), Flatpak and AppImage; a .app as .dmg or .pkg on macOS (signed and notarized);
+  .msi or .zip on Windows. Configured in pyproject.toml (`[tool.briefcase]`). It is Python-specific: it bundles a
+  Python, your app and its pip dependencies (system packages use the distribution's Python). It is not a general
+  packager for non-Python projects, though other files (our data/, scripts/) ride along as app resources. Recent
+  releases require a newer Python to run Briefcase (0.4.5 dropped 3.10). Pairs naturally with BeeWare's Toga for the
+  GUI (#25), but works with any Python GUI. Debian packages it (python-briefcase in sid). Builds per OS: macOS and
+  Windows packages are built on those systems; Linux packages can be built in Docker.
 - **PyInstaller**: freezes the app plus Python into a folder or single file per OS; no installer by itself.
 
 ### macOS and Windows installers
@@ -98,12 +105,12 @@ odfpy path for sheets (built "both ways", see #10). This is the main cross-platf
   `%LOCALAPPDATA%\Programs\garden`, command on PATH (launcher.py reports the Scripts folder).
 
 ## Open questions
-1. Which formats first? Proposal: .deb with fpm for Debian/Ubuntu now (CLI); PyPI/pipx next; Flatpak and the
-   macOS/Windows installers with the GUI (#25), possibly all from Briefcase.
+1. Which formats first? Proposal: Briefcase for all of them (.deb/.rpm, Flatpak, .dmg, .msi), driven by Jenkins (#38);
+   fpm stays the fallback for a quick CLI-only .deb.
 2. Move `data/` and `scripts/` inside the package, or keep the tree and package it whole?
 3. UNO on macOS/Windows: LibreOffice's Python as a helper process, or the odfpy path?
 4. Where packaged builds put the command (`/usr/bin`) and how `garden doctor --fix-link` treats a package-managed link.
-5. Release automation: a CI job that runs `garden site build` needs network and about 60 MB; or the maintainer builds
-   the tables locally and attaches them to the release.
+5. Release automation: our Jenkins (`Jenkinsfile.build_garden_packages`, #38). A job that runs `garden site build`
+   needs network and about 60 MB; or the maintainer builds the tables locally and the job reuses them.
 6. Data licences in the package: PRISM's statement ("not the official USDA Plant Hardiness Zone Map"), NOAA and
    Census attribution, all in `data/zones/SOURCES.md`; mention them in the package's copyright file.

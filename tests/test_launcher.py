@@ -4,7 +4,7 @@ from unittest import mock
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
-from garden import init, launcher                               # noqa: E402
+from garden import cli, launcher                                # noqa: E402
 from garden.db import GardenError                               # noqa: E402
 
 
@@ -118,19 +118,33 @@ class LauncherTest(unittest.TestCase):
                                        user, "linux")
         a = argparse.Namespace(non_interactive=True, yes=False, dry_run=False)
         out = Out()
-        init.check_link(a, out, fix=None, info=info())                      # non-interactive: reports only
+        cli.check_link(a, out, fix=None, info=info())                      # non-interactive: reports only
         self.assertFalse(os.path.lexists(user))
         self.assertTrue(any("--fix-link" in l for l in out.lines))
         a.dry_run = True
-        init.check_link(a, out, fix=True, info=info())
+        cli.check_link(a, out, fix=True, info=info())
         self.assertFalse(os.path.lexists(user))
         a.dry_run = False
         with mock.patch.object(launcher.paths, "system", return_value="linux"):
-            init.check_link(a, out, fix=True, info=info())
+            cli.check_link(a, out, fix=True, info=info())
         self.assertEqual(os.readlink(user), self.cmd)
         out = Out()
-        init.check_link(a, out, fix=False, info=info())
+        cli.check_link(a, out, fix=False, info=info())
         self.assertIn("links to this program", out.lines[0])
+
+    def test_repair_returns_what_it_did(self):
+        """launcher.repair: the decision without the terminal (#48)."""
+        user = os.path.join(self.tmp, "home2", ".local", "bin", "garden")
+        info = lambda: launcher.survey(self.cmd, os.path.dirname(user), os.path.join(self.tmp, "nosys2", "garden"),
+                                       user, "linux")
+        self.assertTrue(launcher.needs_repair(info()))
+        self.assertEqual(launcher.repair(info(), dry_run=True)["action"], "would link")
+        self.assertFalse(os.path.lexists(user))
+        with mock.patch.object(launcher.paths, "system", return_value="linux"):
+            result = launcher.repair(info())
+        self.assertEqual(result["action"], "linked")
+        self.assertEqual(os.readlink(user), self.cmd)
+        self.assertEqual(launcher.repair(info())["action"], "nothing")
 
 
 if __name__ == "__main__":

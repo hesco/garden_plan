@@ -37,12 +37,12 @@ LSF28 (2028-02-19). Open: workbook texts and file names still say 2027 (#32).
 
 ## Update 2026-12-07: issue #8 (postal-code lookup) on branch issue-8-site-lookup (on top of #30, #9)
 Accepted plan: offline tables in the program's data store (data/zones/, never copied into a garden), built by
-scripts/build_site_data.py (stdlib; robots.txt honoured; honest User-Agent) from PRISM's PHZM 2023 ZIP listings,
+`garden site build` (stdlib; robots.txt honoured; honest User-Agent) from PRISM's PHZM 2023 ZIP listings,
 the Census 2026 ZCTA gazetteer and NOAA 1991-2020 normals (AWS Open Data copy: NCEI disallows /data to robots).
 Frost dates at site.frost_probability 30 (default; Almanac), 50 (median) or 10 (cautious); note shown in init,
 `config show --all`, `config zone`, garden.toml. garden/site.py lookup; init offers looked-up defaults;
 `garden config zone [--postal] [--probability]`. **The tables are not built yet**: the sandbox has no network, so run
-`python3 scripts/build_site_data.py` on a networked machine, check its printed sample ZIPs against
+`garden site build` on a networked machine, check its printed sample ZIPs against
 planthardiness.ars.usda.gov and NOAA, and commit data/zones/. Unverified: whether NOAA writes the dates as MMDD or day
 of year (the script detects it and stops if unclear). Not yet: moving an existing plan's Settings dates.
 

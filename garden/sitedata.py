@@ -1,27 +1,23 @@
 #!/usr/bin/env python3
 """Build garden's site tables (US postal code -> hardiness zone, latitude/longitude, frost dates) from public sources.
+The logic behind `garden site build` (a maintainer's command; garden/site_build.py); garden/site.py reads the result.
 
-usage: python3 scripts/build_site_data.py [--out DIR] [--cache DIR] [--sleep SECONDS]
-                                          [--prism-dir DIR] [--gazetteer FILE.zip] [--normals FILE.tar.gz]
-
-Writes, into the program's data store (default data/zones/; never a user's garden):
-  us_zip.csv          zip, lat, lon, zone, station, dist_km     (about 41,000 ZIP codes)
+Writes, into the program's data store (paths.shipped_data()/zones; never a user's garden):
+  us_zip.csv             zip, lat, lon, zone, station, dist_km     (about 41,000 ZIP codes)
   us_frost_stations.csv  station, name, lat, lon, lsf10, lsf30, lsf50, fff10, fff30, fff50  (dates MM-DD)
-  SOURCES.md          where every column came from, when, and the terms (incl. the USDA map statement)
+  SOURCES.md             where every column came from, when, and the terms (incl. the USDA map statement)
 
-Sources (downloaded into --cache unless given as files; robots.txt is honoured; the requests say who is asking):
+Sources (downloaded into the user cache unless given as files; robots.txt is honoured; requests say who is asking):
   zone      USDA Plant Hardiness Zone Map 2023, ZIP listings by the PRISM Climate Group, Oregon State University
-            https://prism.oregonstate.edu/phzm  (CONUS, AK, HI, PR)
   lat/lon   US Census Bureau Gazetteer, ZIP Code Tabulation Areas (INTPTLAT, INTPTLONG)
   frost     NOAA NCEI U.S. Climate Normals 1991-2020, annual/seasonal, by station: 32 F last-spring / first-fall dates at
             10/30/50 % probability; the NOAA Open Data (AWS) copy, since www.ncei.noaa.gov disallows /data to robots
-Each ZIP gets the nearest normals station that has all six frost dates (great-circle distance from the ZIP's point).
-Needs only python3. Run it when a source is updated (new PHZM, new normals in 2031), review the printed checks, commit."""
-import argparse, csv, datetime as dt, io, math, os, re, sys, tarfile, time, urllib.parse, urllib.request
+Each ZIP gets the nearest normals station that has all six frost dates. Stdlib only."""
+import csv, datetime as dt, io, math, os, re, tarfile, time, urllib.parse, urllib.request
 import urllib.error, urllib.robotparser, zipfile
 
-HERE = os.path.dirname(os.path.abspath(__file__))
-ROOT = os.path.dirname(HERE)
+from .db import GardenError
+
 UA = "garden_plan site-data builder (+https://github.com/hesco/garden_plan; one-time download of public data)"
 PRISM = "https://prism.oregonstate.edu/phzm/data/2023/phzm_%s_zipcode_2023.csv"
 PRISM_REGIONS = ["us", "ak", "hi", "pr"]
@@ -55,16 +51,16 @@ def allowed(url):
     return _robots[host].can_fetch(UA, url)
 
 
-def download(url, cache, sleep):
+def download(url, cache, sleep, say=print):
     os.makedirs(cache, exist_ok=True)
     dest = os.path.join(cache, os.path.basename(urllib.parse.urlsplit(url).path))
     if os.path.exists(dest) and os.path.getsize(dest) > 0:
-        print("  cached   %s" % dest)
+        say("  cached   %s" % dest)
         return dest
     if not allowed(url):
-        sys.exit("robots.txt of %s does not allow automated download of\n  %s\nDownload it in a browser and pass it "
+        raise GardenError("robots.txt of %s does not allow automated download of\n  %s\nDownload it in a browser and pass it "
                  "with --prism-dir / --gazetteer / --normals." % (urllib.parse.urlsplit(url).netloc, url))
-    print("  download %s" % url)
+    say("  download %s" % url)
     req = urllib.request.Request(url, headers={"User-Agent": UA})
     with urllib.request.urlopen(req, timeout=600) as r, open(dest + ".part", "wb") as f:
         while True:
@@ -87,7 +83,7 @@ def read_prism(paths):
             cols = {c.strip().lower(): c for c in rd.fieldnames or []}
             zc, zn = cols.get("zipcode") or cols.get("zip"), cols.get("zone")
             if not zc or not zn:
-                sys.exit("%s: expected columns zipcode and zone, found %s" % (p, rd.fieldnames))
+                raise GardenError("%s: expected columns zipcode and zone, found %s" % (p, rd.fieldnames))
             for r in rd:
                 z, zone = r[zc].strip().zfill(5), r[zn].strip()
                 if ZONE.match(zone):
@@ -102,7 +98,7 @@ def read_gazetteer(path):
         with zipfile.ZipFile(path) as z:
             names = [n for n in z.namelist() if n.lower().endswith((".txt", ".csv"))]
             if not names:
-                sys.exit("%s: no .txt or .csv inside (found %s)" % (path, z.namelist()))
+                raise GardenError("%s: no .txt or .csv inside (found %s)" % (path, z.namelist()))
             name = next((n for n in names if "zcta" in n.lower()), names[0])
             text = z.read(name).decode("utf-8-sig", "replace")
     else:
@@ -121,7 +117,7 @@ def read_gazetteer(path):
         for i, h in enumerate(head):
             if any(h.startswith(n) for n in names):
                 return i
-        sys.exit("%s: no column %s in the header (delimiter %r): %s" % (name, " or ".join(names), delim, head))
+        raise GardenError("%s: no column %s in the header (delimiter %r): %s" % (name, " or ".join(names), delim, head))
     gi, la, lo = col("GEOID", "ZCTA5", "ZCTA"), col("INTPTLAT"), col("INTPTLONG", "INTPTLON")
     out = {}
     for r in rd:
@@ -131,32 +127,46 @@ def read_gazetteer(path):
             except ValueError:
                 continue
     if not out:
-        sys.exit("%s: no rows read (delimiter %r, header %s)" % (name, delim, head))
+        raise GardenError("%s: no rows read (delimiter %r, header %s)" % (name, delim, head))
     return out
 
 
+def _key(k):
+    return str(k or "").strip().strip('"').strip().upper()
+
+
 def _csv_rows(path):
-    """(member name, first data row as dict) for each station CSV in the normals archive (or a folder of CSVs)."""
+    """(member name, header, first data row as {NORMALISED KEY: value}) for each station CSV in the normals archive
+    (or a folder of CSVs). Keys are stripped of spaces and quotes and upper-cased."""
+    def rows(f):
+        rd = csv.reader(f, skipinitialspace=True)
+        head = next(rd, None)
+        row = next(rd, None)
+        if head is None:
+            return None, None
+        keys = [_key(h) for h in head]
+        return keys, (dict(zip(keys, (v.strip() for v in row))) if row else None)
     if os.path.isdir(path):
         for n in sorted(os.listdir(path)):
             if n.lower().endswith(".csv"):
                 with open(os.path.join(path, n), newline="", encoding="utf-8", errors="replace") as f:
-                    yield n, next(csv.DictReader(f), None)
+                    yield (n,) + rows(f)
         return
     with tarfile.open(path, "r:*") as t:
         for m in t:
             if m.isfile() and m.name.lower().endswith(".csv"):
-                f = t.extractfile(m)
-                rd = csv.DictReader(io.TextIOWrapper(f, encoding="utf-8", errors="replace", newline=""))
-                yield m.name, next(rd, None)
+                f = io.TextIOWrapper(t.extractfile(m), encoding="utf-8", errors="replace", newline="")
+                yield (m.name,) + rows(f)
 
 
 def _num(v):
+    """A number, or None for blanks and NOAA's special values (-9999 missing; -7777, -6666, -5555 etc. are codes
+    such as 'no freeze in most years', never dates)."""
     try:
         x = float(str(v).strip())
     except ValueError:
         return None
-    return None if x <= -9999 else x
+    return None if x < 0 else x
 
 
 def decide_encoding(values):
@@ -165,14 +175,14 @@ def decide_encoding(values):
     Exits when the two tests disagree."""
     vals = [int(v) for v in values if v is not None]
     if not vals:
-        sys.exit("no frost dates found in the normals")
+        raise GardenError("no frost dates found in the normals")
     ok = sum(1 for v in vals if 1 <= v // 100 <= 12 and 1 <= v % 100 <= 31)
     share = ok / len(vals)
     if share > 0.98 and max(vals) > 366:
         return "mmdd", share
     if share < 0.9 and max(vals) <= 366:
         return "doy", share
-    sys.exit("cannot tell how the frost dates are written (%.0f %% look like MMDD, largest %d); check a station by hand"
+    raise GardenError("cannot tell how the frost dates are written (%.0f %% look like MMDD, largest %d); check a station by hand"
              % (100 * share, max(vals)))
 
 
@@ -184,22 +194,47 @@ def to_mmdd(v, enc):
     return d.strftime("%m-%d")
 
 
-def read_normals(path):
-    """[station dict] with the six frost dates (MM-DD), only stations that have all six; and the encoding found."""
-    raw = []
-    for name, r in _csv_rows(path):
+def read_normals(path, say=print):
+    """([station dict] with the six frost dates as MM-DD, only stations that have all six; encoding; MMDD share).
+    When none qualify, GardenError says what was read, so the cause shows (names, values)."""
+    raw, n_files, no_cols, partial, sample_head, sample_vals = [], 0, 0, 0, None, None
+    for name, head, r in _csv_rows(path):
+        n_files += 1
+        if n_files % 2000 == 0:
+            say("  read %d station files ..." % n_files)
+        if sample_head is None and head:
+            sample_head = (name, head)
         if not r:
             continue
-        cols = {k.strip().upper(): k for k in r}
-        vals = {k: _num(r.get(cols.get(c, ""), "")) for k, c in FROST.items()}
+        if not any(c in r for c in FROST.values()):
+            no_cols += 1
+            continue
+        vals = {k: _num(r.get(c, "")) for k, c in FROST.items()}
         if any(v is None for v in vals.values()):
+            partial += 1
+            if sample_vals is None and any(v is not None for v in vals.values()):
+                sample_vals = (name, {c: r.get(c) for c in FROST.values()})
             continue
         try:
-            lat, lon = float(r[cols["LATITUDE"]]), float(r[cols["LONGITUDE"]])
+            lat, lon = float(r["LATITUDE"]), float(r["LONGITUDE"])
         except (KeyError, ValueError):
             continue
-        raw.append({"station": r[cols["STATION"]].strip(), "name": r[cols.get("NAME", "")].strip() if cols.get("NAME") else "",
+        raw.append({"station": r.get("STATION", name).strip(), "name": r.get("NAME", "").strip(),
                     "lat": lat, "lon": lon, **vals})
+    say("  %d station files: %d with all six frost dates, %d with some, %d without the frost columns"
+        % (n_files, len(raw), partial, no_cols))
+    if not raw:
+        lines = ["no station in %s has all six frost dates (%s)." % (path, ", ".join(FROST.values())),
+                 "  station files read: %d; without those columns: %d; with some dates missing: %d"
+                 % (n_files, no_cols, partial)]
+        if sample_head:
+            frost_like = [h for h in sample_head[1] if "PRBLST" in h or "PRBFST" in h or "T32" in h]
+            lines.append("  %s has %d columns; frost-like ones: %s" % (sample_head[0], len(sample_head[1]),
+                                                                     ", ".join(frost_like[:12]) or "(none)"))
+            lines.append("  its first columns: %s" % ", ".join(sample_head[1][:10]))
+        if sample_vals:
+            lines.append("  e.g. %s: %s" % sample_vals)
+        raise GardenError("\n".join(lines))
     enc, share = decide_encoding([s[k] for s in raw for k in FROST])
     for s in raw:
         for k in FROST:
@@ -272,7 +307,7 @@ def write(out, rows, stations, meta):
 
 SOURCES = """# Site tables: sources and terms
 
-Built %(built)s by `scripts/build_site_data.py`. Program data (not part of any user's garden); used by `garden init
+Built %(built)s by `garden site build`. Program data (not part of any user's garden); used by `garden init
 --postal` and `garden config zone`.
 
 | File | Rows |
@@ -300,48 +335,35 @@ the threshold the Old Farmer's Almanac uses, 10 %% is the cautious choice.
 """
 
 
-def main():
-    ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
-    ap.add_argument("--out", default=os.path.join(ROOT, "data", "zones"))
-    ap.add_argument("--cache", default=os.path.join(ROOT, "data", "local", "site_build"))
-    ap.add_argument("--sleep", type=float, default=2.0)
-    ap.add_argument("--prism-dir", help="folder with phzm_*_zipcode_2023.csv you downloaded")
-    ap.add_argument("--gazetteer", help="the Census *_Gaz_zcta_national.zip you downloaded")
-    ap.add_argument("--gazetteer-year", type=int, default=2026)
-    ap.add_argument("--normals", help="the normals annual/seasonal by-station .tar.gz (or a folder of station CSVs)")
-    a = ap.parse_args()
-    print("PRISM zone listings:")
-    prism = [os.path.join(a.prism_dir, os.path.basename(PRISM % r)) for r in PRISM_REGIONS] if a.prism_dir else \
-        [download(PRISM % r, a.cache, a.sleep) for r in PRISM_REGIONS]
-    print("Census ZCTA gazetteer:")
-    gaz = a.gazetteer or download(GAZETTEER % (a.gazetteer_year, a.gazetteer_year), a.cache, a.sleep)
-    print("NOAA normals:")
-    nor = a.normals or download(NORMALS, a.cache, a.sleep)
+def build_all(out=None, cache=None, sleep=2.0, prism_dir=None, gazetteer=None, gazetteer_year=2026, normals=None,
+              say=print, today=None):
+    """Download (or take) the sources, write the tables into `out`. Returns a summary dict incl. check rows."""
+    from . import paths
+    out = out or os.path.join(paths.shipped_data(), "zones")
+    cache = cache or os.path.join(paths.user_cache_dir(), "site_build")
+    say("PRISM zone listings:")
+    prism = [os.path.join(prism_dir, os.path.basename(PRISM % r)) for r in PRISM_REGIONS] if prism_dir else \
+        [download(PRISM % r, cache, sleep, say) for r in PRISM_REGIONS]
+    say("Census ZCTA gazetteer:")
+    gaz = gazetteer or download(GAZETTEER % (gazetteer_year, gazetteer_year), cache, sleep, say)
+    say("NOAA normals:")
+    nor = normals or download(NORMALS, cache, sleep, say)
     zones = read_prism([p for p in prism if os.path.exists(p)])
     points = read_gazetteer(gaz)
-    stations, enc, share = read_normals(nor)
-    print("read %d zone rows, %d ZCTA points, %d stations with all six frost dates (dates as %s, %.1f %% MMDD-shaped)"
-          % (len(zones), len(points), len(stations), enc, 100 * share))
+    stations, enc, share = read_normals(nor, say)
+    say("read %d zone rows, %d ZCTA points, %d stations (dates as %s, %.1f %% MMDD-shaped)"
+        % (len(zones), len(points), len(stations), enc, 100 * share))
     rows = build(zones, points, stations)
-    meta = {"built": dt.date.today().isoformat(), "zips": len(rows), "with_zone": sum(1 for r in rows if r["zone"]),
+    built = (today or dt.date.today()).isoformat()
+    meta = {"built": built, "zips": len(rows), "with_zone": sum(1 for r in rows if r["zone"]),
             "with_point": sum(1 for r in rows if r["lat"]), "stations": len({r["station"] for r in rows if r["station"]}),
             "prism": ", ".join(PRISM % r for r in PRISM_REGIONS),
             "gazetteer": os.path.basename(gaz), "normals": NORMALS, "encoding": "MMDD" if enc == "mmdd" else "day of year"}
-    write(a.out, rows, stations, meta)
+    write(out, rows, stations, meta)
     by_zip = {r["zip"]: r for r in rows}
     st = {s["station"]: s for s in stations}
-    print("\nCheck these against https://planthardiness.ars.usda.gov and the stations' NOAA pages:")
+    checks = []
     for z in CHECK_ZIPS:
         r = by_zip.get(z)
-        if not r:
-            print("  %s  (not in the table)" % z)
-            continue
-        s = st.get(r["station"], {})
-        print("  %s  zone %-3s  %s,%s  station %s %s (%s km)  last spring %s/%s/%s  first fall %s/%s/%s (10/30/50 %%)"
-              % (z, r["zone"], r["lat"], r["lon"], r["station"], s.get("name", ""), r["dist_km"],
-                 s.get("lsf10"), s.get("lsf30"), s.get("lsf50"), s.get("fff10"), s.get("fff30"), s.get("fff50")))
-    print("\nWrote %s (us_zip.csv, us_frost_stations.csv, SOURCES.md)." % a.out)
-
-
-if __name__ == "__main__":
-    main()
+        checks.append((z, r, st.get(r["station"]) if r else None))
+    return {"out": out, "cache": cache, "meta": meta, "checks": checks}

@@ -1,5 +1,5 @@
 """#8: postal code -> zone, latitude, frost dates (garden.site, garden config zone, init --postal) and the table builder
-(scripts/build_site_data.py) on small synthetic inputs. Stdlib only, no network, no LibreOffice.
+(garden/sitedata.py, `garden site build`) on small synthetic inputs. Stdlib only, no network, no LibreOffice.
 The stations and dates here are made up for the tests; they are not NOAA values."""
 import csv, datetime as dt, importlib.util, io, os, shutil, sys, tempfile, unittest, zipfile
 from unittest import mock
@@ -10,9 +10,7 @@ sys.path.insert(0, os.path.join(ROOT, "tests"))
 from garden import cli, config, paths, site                       # noqa: E402
 from test_data import run                                         # noqa: E402
 
-spec = importlib.util.spec_from_file_location("build_site_data", os.path.join(ROOT, "scripts", "build_site_data.py"))
-bsd = importlib.util.module_from_spec(spec)
-spec.loader.exec_module(bsd)
+from garden import sitedata as bsd                                # noqa: E402
 
 ZIPS = [  # zip, lat, lon, zone, station, dist_km
     ("30213", "33.5640", "-84.5810", "8a", "TEST0001", "12.3"),
@@ -211,6 +209,27 @@ class BuilderTest(unittest.TestCase):
         self.assertEqual((r["zone"], r["last_spring_frost"], r["station"]), ("8a", "03-31", "TESTA"))
         with open(os.path.join(out, "SOURCES.md")) as f:
             self.assertIn("not the official USDA Plant Hardiness Zone Map", f.read())
+
+    def test_normals_quoted_headers_codes_and_diagnostics(self):
+        nd = os.path.join(self.tmp, "n2")
+        os.makedirs(nd)
+        cols = list(bsd.FROST.values())
+        with open(os.path.join(nd, "Q.csv"), "w") as f:                  # quoted, space after commas
+            f.write(", ".join('"%s"' % c for c in ["STATION", "LATITUDE", "LONGITUDE", "NAME"] + cols) + "\n")
+            f.write(", ".join('"%s"' % v for v in ["Q1", "33.6", "-84.4", "Q TOWN", " 410", "331", "324",
+                                                   "1028", "1106", "1112"]) + "\n")
+        with open(os.path.join(nd, "W.csv"), "w") as f:                  # warm station: -7777 codes, not dates
+            f.write(",".join(["STATION", "LATITUDE", "LONGITUDE"] + cols) + "\n")
+            f.write(",".join(["W1", "25.8", "-80.2"] + ["-7777"] * 6) + "\n")
+        stations, enc, _ = bsd.read_normals(nd, say=lambda s: None)
+        self.assertEqual([(s["station"], s["lsf10"]) for s in stations], [("Q1", "04-10")])
+        bad = os.path.join(self.tmp, "n3")
+        os.makedirs(bad)
+        with open(os.path.join(bad, "X.csv"), "w") as f:
+            f.write("STATION,LATITUDE,LONGITUDE,ANN-TMIN-PRBLST-T28FP10\nX1,1,1,410\n")
+        with self.assertRaises(bsd.GardenError) as e:
+            bsd.read_normals(bad, say=lambda s: None)
+        self.assertIn("ANN-TMIN-PRBLST-T28FP10", str(e.exception))           # shows what it did find
 
     def test_nearest_far_away(self):
         g = bsd.Grid([{"station": "X", "lat": 21.3, "lon": -157.9}, {"station": "Y", "lat": 61.2, "lon": -149.9}])

@@ -47,7 +47,7 @@ data/                      committed: shared facts
   crops/                   varieties, market prices, provenance, crop_reference.json (aliases, generic profiles)
   templates/               planting templates: windows, succession, offsets per crop
   zones/                   postal code -> zone, latitude, frost dates (program data: in the repository's data/
-                           only; never copied into a garden; scripts/build_site_data.py, SOURCES.md)
+                           only; never copied into a garden; `garden site build`, SOURCES.md)
   seeds/                   vendors.csv, costs.csv (dated observations), varieties.csv
 data/local/                gitignored: your garden
   garden.toml              location, zone, frost dates, units, currency, plan year
@@ -134,7 +134,16 @@ output says which, and how far), at the probability in `site.frost_probability`:
 
 To change it: `garden config set site.frost_probability 10`, then `garden config zone` (or `garden config zone
 --probability 10`, which does both). The tables live with the program (`data/zones/`, built by
-`scripts/build_site_data.py`; sources and terms in `data/zones/SOURCES.md`), not in your garden.
+`garden site build`; sources and terms in `data/zones/SOURCES.md`), not in your garden.
+
+```
+garden site lookup ZIP [--probability 10|30|50]   # what the tables say for a ZIP code; changes nothing
+garden site build [--cache DIR] [--out DIR] [--prism-dir DIR] [--gazetteer FILE] [--normals FILE]   # maintainers
+```
+
+`site build` downloads the three sources (about 60 MB) into your cache folder (`garden config paths`), honouring each
+site's robots.txt, reuses what is already there, writes `data/zones/` in the program folder and prints sample ZIP codes
+to check against planthardiness.ars.usda.gov before the tables are committed.
 
 Settings (`config show --all` lists them): `plan.year`; `site.postal_code`, `country`, `zone`, `latitude`,
 `last_spring_frost`, `first_fall_frost` (MM-DD), `frost_probability` (10/30/50), `source`; `growing.medium` (containers / ground / both), `bag_sizes`,

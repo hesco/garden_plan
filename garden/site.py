@@ -1,6 +1,6 @@
 """US postal code -> hardiness zone, latitude, frost dates, offline (#8).
 
-Reads the site tables in the program's data store (paths.shipped_data()/zones, built by scripts/build_site_data.py);
+Reads the site tables in the program's data store (paths.shipped_data()/zones, built by `garden site build`);
 they are never copied into a user's garden. Sources and terms: data/zones/SOURCES.md.
 
 Frost dates are NOAA 1991-2020 normals for the nearest station, at a chosen probability:
@@ -114,4 +114,4 @@ def config_values(r):
 
 def missing_note():
     return ("The postal-code tables are not installed with this copy of garden (%s); zone, latitude and frost dates "
-            "keep their defaults. A maintainer builds them with scripts/build_site_data.py." % zones_dir())
+            "keep their defaults. A maintainer builds them with `garden site build`." % zones_dir())

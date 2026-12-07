@@ -75,6 +75,16 @@ def user_config_dir(osname=None):
     return os.path.join(_xdg("XDG_CONFIG_HOME", ".config"), APP)
 
 
+def user_cache_dir(osname=None):
+    """Downloads garden can fetch again (e.g. `garden site build` sources); safe to delete."""
+    osname = osname or system()
+    if osname == "windows":
+        return os.path.join(os.environ.get("LOCALAPPDATA", os.path.join(home(), "AppData", "Local")), APP, "Cache")
+    if osname == "macos":
+        return os.path.join(home(), "Library", "Caches", APP)
+    return os.path.join(_xdg("XDG_CACHE_HOME", ".cache"), APP)
+
+
 def user_config_file(osname=None):
     return os.path.join(user_config_dir(osname), USER_CONFIG_NAME)
 

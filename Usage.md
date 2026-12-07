@@ -68,7 +68,7 @@ garden --help        garden <target> --help        garden <target> <subcommand> 
 | `--dry-run` | Show what would change; write nothing. Default for anything that deletes or rewrites. |
 | `--yes`, `-y` | Apply without prompting. Required in non-interactive runs. |
 | `--verbose`, `-v` / `--quiet`, `-q` | Output level. |
-| `--no-color` | Plain output. |
+| `--no-color` | Plain output. Output has no colour yet (backlog: red errors, yellow warnings, green passes). |
 
 Rules: destructive commands default to a dry run and make a timestamped backup under `data/local/backup/`
 before applying. Exit code 0 = success, 1 = error, 2 = usage error, 3 = nothing to do, 4 = check found problems.
@@ -241,17 +241,27 @@ garden images charts
 `report build` regenerates the sheet if needed and produces the PDF (cover, contents, Budget, Settings, variety appendix,
 Plantings, Weekly). `images fetch` uses open-licence Wikimedia Commons photos with credits; your own photos override them.
 
-### 5.9 `garden save`, `garden doctor` *(planned)*
+### 5.9 `garden save` *(planned)*, `garden doctor` *(built)*
 
 ```
 garden save [-m MESSAGE]     # dump text, then git add + commit the data in this repo
-garden doctor                # dependencies, schema version, data checks, git state
+garden doctor [--quick]      # Python environment, LibreOffice, report tools, schema versions, data checks
 ```
+
+`doctor` prints one line per check: `ok`, `WARN` (something will not work; it says what and how to fix it) or `FAIL`
+(fix first; exit 4). It fails when garden is not run from a virtualenv, or when the virtualenv was made without
+`--system-site-packages` (LibreOffice's `uno` comes from the system Python, python3-uno, and cannot be pip-installed).
+It also checks: the Python version, that garden is installed in this environment, the git version tag, LibreOffice and
+python3-uno, the report modules and Playwright's Chromium (`--quick` skips the slow ones), the schema version of the
+text in `data/` and of the database, whether the text dump matches the database, and `garden data check`.
 
 ### 5.10 Backlog targets *(backlog)*
 
 `garden beds` (in-ground beds: size, cold frames, units in plants or beds), `garden prices` (market price placeholders by region),
 `garden shop` (seed order list with totals), `garden cal` (`.ics` export of planting dates), `garden plant rollover` (next year).
+
+Colour output: red for errors and failures, yellow for warnings, green for passes and ok lines (as `puppet agent`
+does), on a terminal only and never with `--no-color`. `--no-color` already exists so scripts can rely on it.
 
 ## 6. Life cycle with examples
 

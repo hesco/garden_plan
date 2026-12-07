@@ -37,6 +37,7 @@ the templates), `garden plant list|templates|status|disable` do the rest (Usage.
 `dump --check` exits 4 if the text is stale, `migrate` upgrades an older database, `schema` prints the tables and
 `sql "SELECT ..."` runs a read-only query. `data/local/` (your plan, the database, backups) is gitignored.
 Tests: `python3 -m unittest discover -s tests` (the sheet tests need LibreOffice; about 2 minutes).
+`garden doctor` checks the installation (virtualenv, LibreOffice, report tools) and the data.
 Report-level check: `sh tests/acceptance_report.sh [WORKBOOK.ods]`.
 
 ## Notes

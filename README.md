@@ -107,6 +107,51 @@ this, not by garden.
 page by page; it needs LibreOffice and the report tools from `scripts/README.txt`. Its last lines say what differences
 are expected.
 
+### Acceptance tests (`tests/acceptance/`)
+
+These run the real `garden` command the way a gardener would, and check what it prints and what it changes. They are
+plain bash scripts that report in TAP. Each one works in a throwaway home folder made for the run and deleted
+afterwards: it never touches your own garden, your settings or the network.
+
+**One-time setup**, in addition to the setup above:
+
+```
+sudo apt install perl          # provides `prove`, the TAP runner; usually already installed on Debian/Ubuntu
+garden site build              # optional: the postal-code tables (about 60 MB to download, once; kept in ~/.cache/garden)
+```
+
+Without the postal-code tables, the tests that need them are skipped, not failed. LibreOffice is not needed for these
+tests.
+
+**Every time**, from the repository's top folder:
+
+```
+. .venv/bin/activate           # puts this checkout's `garden` command on PATH
+prove tests/acceptance/        # summary; the last line is "Result: PASS" or "Result: FAIL"
+prove -v tests/acceptance/     # every test, one line each
+```
+
+How to read the output:
+
+| Line | Meaning |
+|---|---|
+| `ok 5 - init a 2027 garden ...` | passed |
+| `not ok 9 - ... # TODO #40: ...` | behaviour issue #40 has not built yet: expected, does not fail the run |
+| `ok 1 # SKIP no site tables ...` | not run, and why (here: run `garden site build`) |
+| `not ok 12 - ...` (no TODO) | a real failure: the `#` lines under it show what was expected and what came out |
+
+Variations:
+
+| To | Run |
+|---|---|
+| test another install of garden | `GARDEN=/path/to/venv/bin/garden prove tests/acceptance/` |
+| see the raw TAP of one file | `bash tests/acceptance/site_reanchor.t` |
+| without `prove` (macOS, Windows Git Bash) | `bash tests/acceptance/site_reanchor.t`; count the `not ok` lines that have no `# TODO` |
+
+`prove` exits 0 when everything passed (TODO and SKIP lines included), so `prove tests/acceptance/ && echo all good`
+works in scripts and in CI. If it says `no garden command on PATH`, the virtual environment is not active.
+`tests/acceptance/README.md` explains how to write a new test.
+
 **When something goes wrong**
 
 - `No module named garden`: you are not in the repository's top folder, or `pip install -e .` was not run.

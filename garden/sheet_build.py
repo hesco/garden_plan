@@ -1,8 +1,9 @@
-"""`garden sheet build`: generate the workbook from the database."""
-import csv, os, sqlite3, sys  # noqa: F401
-from . import schema, textio, db, imp_ods, check, plantexts  # noqa: F401
-from .db import GardenError  # noqa: F401
-from .cli import OK, ERROR, USAGE, NOTHING, PROBLEMS, confirm, counts_table, print_changes, sheet_path, ask  # noqa: F401
+"""`garden sheet build`: generate the workbook from the database (sheet.edits_not_pulled / build_workbook)."""
+import os
+
+from . import db
+from .db import GardenError
+from .cli import OK, ERROR, print_changes, sheet_path
 
 TARGET, NAME, HELP = 'sheet', 'build', 'generate the workbook from the database'
 
@@ -15,34 +16,33 @@ def add_arguments(p):
 
 def run(a, out):
     from . import sheet
-    from .uno_session import Office
     root = db.data_dir(a.data_dir)
-    con = db.connect(root, readonly=True)
-    tpl = os.path.abspath(a.template or sheet.default_template(root))
-    if not os.path.exists(tpl):
-        raise GardenError("No template at %s. Make one: `garden sheet template WORKBOOK.ods`." % tpl)
-    dst = sheet_path(a, root, con)
-    if os.path.exists(dst):
-        props = sheet.user_props(dst)
-        if sheet.PROP_BUILD in props:
-            changes = [c for c in sheet.diff_sheet(con, dst) if c[0] == "change"]
-            if changes and not a.force:
-                out.info("%s has %d edit(s) that are not in the database:" % (dst, len(changes)))
-                print_changes(changes, out)
-                out.err("Run `garden sheet pull` first, or build with --force to discard them.")
-                return ERROR
-        elif not a.force:
-            out.err("%s exists and was not made by `garden sheet build`; use -o for another file or --force." % dst)
+    connection = db.connect(root, readonly=True)
+    try:
+        template = os.path.abspath(a.template or sheet.default_template(root))
+        if not os.path.exists(template):
+            raise GardenError("No template at %s. Make one: `garden sheet template WORKBOOK.ods`." % template)
+        destination = sheet_path(a, root, connection)
+        existing = sheet.edits_not_pulled(connection, destination)
+        if existing["changes"] and not a.force:
+            out.info("%s has %d edit(s) that are not in the database:" % (destination, len(existing["changes"])))
+            print_changes(existing["changes"], out)
+            out.err("Run `garden sheet pull` first, or build with --force to discard them.")
             return ERROR
-    if a.dry_run:
-        out.info("Would build %s from %s and %s." % (dst, db.db_path(root), tpl))
-        return OK
-    if os.path.exists(dst):
-        out.detail("backup: %s" % db.backup(dst, root, "before-build"))
-    report = []
-    with Office() as lo:
-        stamp = sheet.build(lo, con, tpl, dst, report, plantexts.filled_texts(con, root))
-    for line in report:
+        if existing["exists"] and not existing["made_by_garden"] and not a.force:
+            out.err("%s exists and was not made by `garden sheet build`; use -o for another file or --force."
+                    % destination)
+            return ERROR
+        if a.dry_run:
+            out.info("Would build %s from %s and %s." % (destination, db.db_path(root), template))
+            return OK
+        built = sheet.build_workbook(connection, root, template, destination)
+    finally:
+        connection.close()
+
+    if built["backup"]:
+        out.detail("backup: %s" % built["backup"])
+    for line in built["report"]:
         out.info("  " + line)
-    out.info("Built %s (stamp %s)." % (dst, stamp))
+    out.info("Built %s (stamp %s)." % (built["path"], built["stamp"]))
     return OK

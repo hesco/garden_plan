@@ -37,7 +37,7 @@ the templates), `garden plant list|templates|status|disable` do the rest (Usage.
 `garden data load` rebuilds `data/local/garden.sqlite` from the text (`--merge` upserts into the existing one),
 `dump --check` exits 4 if the text is stale, `migrate` upgrades an older database, `schema` prints the tables and
 `sql "SELECT ..."` runs a read-only query. `data/local/` (your plan, the database, backups) is gitignored.
-Tests: `python3 -m unittest discover -s tests` (the sheet tests need LibreOffice; about 2 minutes).
+See *Running the tests* below.
 `garden report build` makes the PDF (rebuilding the workbook first when the database changed), `garden save`
 dumps the text, commits the shared `data/` and versions or archives your plan (Usage.md 5.8, 5.9).
 `garden init` creates a garden for a new gardener (asks plan year, site, what you grow; no plantings yet; Usage.md 5.1).
@@ -49,6 +49,72 @@ offline (frost dates at 30 % probability by default, the Almanac's choice; `site
 `garden doctor` checks the installation (virtualenv, LibreOffice, report tools) and the data.
 Report-level check: `sh tests/acceptance_report.sh [WORKBOOK.ods]`.
 
-## Notes
+## Running the tests
+
+The tests check that `garden` still reproduces the 2027 workbook, that its commands behave, and that nothing earlier
+broke. They use the copy of the workbook in `tests/fixtures/`; they never touch your own garden or workbook.
+
+**One-time setup** (in a terminal, from the top folder of this repository, the one with `README.md` in it):
+
+```
+sudo apt install python3-venv libreoffice-calc python3-uno     # Debian/Ubuntu; LibreOffice is optional, see below
+python3 -m venv --system-site-packages .venv                   # a private Python environment in .venv/
+. .venv/bin/activate                                           # the prompt now starts with (.venv)
+pip install -e .                                               # offline: pip install --no-build-isolation -e .
+```
+
+**Every time** you open a new terminal, activate the environment again from the repository's top folder, then run:
+
+```
+. .venv/bin/activate
+python3 -m unittest discover -s tests
+```
+
+It takes about a minute and a half with LibreOffice installed (a few seconds without). Dots are printed as tests pass;
+the last lines tell you the result:
+
+```
+Ran 46 tests in 91.7s
+
+OK                      <- everything passed (the number of tests grows over time)
+OK (skipped=6)          <- passed; some tests were skipped, usually because LibreOffice is not installed
+FAILED (failures=1)     <- something broke: the lines starting with FAIL: or ERROR: above say which test and why
+```
+
+The command also returns an exit status: `echo $?` right after it prints `0` when everything passed.
+
+**Useful variations**
+
+| To | Run |
+|---|---|
+| see each test's name as it runs | `python3 -m unittest discover -s tests -v` |
+| run one file of tests | `python3 -m unittest tests.test_plant` |
+| run a single test | `python3 -m unittest tests.test_plant.PlantTest.test_enable_new_variety` |
+| stop at the first failure | `python3 -m unittest discover -s tests -f` |
+| check the whole PDF report too (several minutes) | `sh tests/acceptance_report.sh` |
+
+**TAP output** (Test Anything Protocol, for tools that read it), with the tap.py package in the environment:
+
+```
+pip install tap.py
+python3 -m tap discover -s tests
+```
+
+It runs the same tests and prints `ok N - ...` / `not ok N - ...` lines instead of dots; tap.py is only needed for
+this, not by garden.
+
+`tests/acceptance_report.sh` builds the report from the fixture workbook the old way and the new way and compares them
+page by page; it needs LibreOffice and the report tools from `scripts/README.txt`. Its last lines say what differences
+are expected.
+
+**When something goes wrong**
+
+- `No module named garden`: you are not in the repository's top folder, or `pip install -e .` was not run.
+- `No module named uno` or many tests *skipped*: LibreOffice's Python bridge is missing. Install `python3-uno`, and make
+  sure `.venv` was created with `--system-site-packages` (if not: `rm -rf .venv` and repeat the setup).
+  `garden doctor` checks all of this and says what to fix.
+- Lines with `ResourceWarning` are notices, not failures; only the final `OK` / `FAILED` line counts.
+
+
 - The workbook is a binary `.ods`: git cannot show readable diffs of it, and the Local data tab holds hand-entered research, so keep backups.
 - Scripts expect to sit together in one folder; run them from `scripts/` with the workbook path `../garden_plan_2027.ods`.

@@ -14,7 +14,7 @@ d=connect(); doc=load_doc(d,IN); S=doc.Sheets
 def save(msg):
     doc.calculateAll(); doc.storeToURL("file://"+OUT,(pv("FilterName","calc8"),)); doc.close(True); print(msg); sys.exit(0)
 if S.hasByName("Market Prices"): save("Market Prices tab already present; copied")
-if not S.hasByName("Varieties"): sys.exit("Run split_varieties.py first: the Market Prices tab is keyed to the Varieties tab.")
+if not S.hasByName("Varieties"): sys.exit("This workbook has no Varieties tab: it predates the Varieties/Plantings layout, which is no longer supported. Make a current one with `garden sheet build`.")
 seed=json.load(open(os.path.join(HERE,"market_prices_seed.json")))
 pl=S.getByName("Plantings"); HDR=find_header(pl); H=header_map(pl,HDR); LAST=last_row_with(pl,0,HDR+1)
 vs=S.getByName("Varieties"); nV=last_row_with(vs,0,5)-4

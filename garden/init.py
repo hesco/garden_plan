@@ -1,13 +1,14 @@
 """`garden init [DIR]`: create a garden.
 
 Asks for the plan year, your site (postal code, zone, latitude, frost dates), what and how you grow, units, currency
-and market region; every question has a default, and each has a flag. DIR defaults to the folder recommended for
+and market region; every question has a default, and each has a flag. For a US postal code the zone, latitude and
+frost dates are looked up (offline, garden/site.py) and offered as the defaults. DIR defaults to the folder recommended for
 this computer (`garden config paths`). It copies the shipped reference data (keeping files already there), writes
 garden.toml, builds the database with Settings for your plan year and no plantings, writes the text, and remembers
 the garden as your default (--no-default to skip). --from-ods FILE then imports that workbook into the new garden.
 --non-interactive (or --yes) takes the defaults and flags without asking."""
 import argparse, datetime as dt, os, sys
-from . import config, launcher, paths, workspace
+from . import config, launcher, paths, site, workspace
 from .db import GardenError
 from .cli import OK, ask
 
@@ -17,6 +18,7 @@ TARGET, NAME, HELP = "init", None, "create a garden: settings, reference data, d
 QUESTIONS = [
     ("plan.year", "--year", "Plan year"),
     ("site.postal_code", "--postal", "Postal code"),
+    ("site.frost_probability", "--frost-probability", "Frost-date probability, % (50/30/10)"),
     ("site.zone", "--zone", "Hardiness zone"),
     ("site.latitude", "--latitude", "Latitude"),
     ("site.last_spring_frost", "--last-spring-frost", "Average last spring frost (MM-DD)"),
@@ -51,10 +53,17 @@ def _fmt(v):
 def answers(a, out):
     """{key: value} from flags, else prompts (interactive), else defaults. Values are validated."""
     interactive = not (a.non_interactive or a.yes) and sys.stdin.isatty()
-    got = {}
+    got, looked_up = {}, {}
     for key, flag, prompt in QUESTIONS:
         flagged = getattr(a, key.replace(".", "__"))
-        default = workspace.default_year() if key == "plan.year" else config.KEYS[key][1]
+        default = workspace.default_year() if key == "plan.year" else looked_up.get(key, config.KEYS[key][1])
+        if key == "site.frost_probability" and interactive and flagged is None:
+            out.info("  " + site.PROBABILITY_NOTE % config.KEYS[key][1])
+        if key == "site.zone":
+            looked_up = _lookup(got, out)
+            default = looked_up.get(key, default)
+            if looked_up:
+                got["site.source"] = looked_up["site.source"]
         if flagged is not None:
             got[key] = config.convert(key, flagged)
             continue
@@ -62,9 +71,6 @@ def answers(a, out):
             if default not in (None, ""):
                 got[key] = default
             continue
-        if key == "site.zone":
-            out.info("  (Zone, latitude and frost dates are not looked up from the postal code yet; the defaults are "
-                     "for Fairburn, GA, zone 8b.)")
         while True:
             v = ask(a, "  " + prompt, _fmt(default) if default not in (None, "") else "")
             if v in (None, ""):
@@ -74,38 +80,69 @@ def answers(a, out):
                 break
             except GardenError as e:
                 out.info("    " + str(e))
+    changed = [k for k, v in looked_up.items() if k != "site.source" and got.get(k) != v]
+    if changed:
+        got["site.source"] += "; changed by you: " + ", ".join(k.split(".", 1)[1] for k in changed)
     return got
 
 
-def check_link(a, out, fix=None, info=None):
-    """Report the `garden` command (#36) and fix its link: fix=True without asking, False never, None after asking
-    when interactive. Shared by `garden init` and `garden doctor --fix-link`. Returns the survey (data)."""
+def _lookup(got, out):
+    """Zone, latitude and frost dates for the postal code answered so far (US only): {config key: value}."""
+    postal = got.get("site.postal_code")
+    if not postal or (got.get("site.country") or "US").upper() != "US":
+        if not postal:
+            out.info("  (No postal code: zone, latitude and frost dates default to Fairburn, GA, zone 8b.)")
+        return {}
+    if not site.available():
+        out.info("  (" + site.missing_note() + ")")
+        return {}
+    r = site.lookup(postal, got.get("site.frost_probability", config.KEYS["site.frost_probability"][1]))
+    if not r:
+        out.info("  (%s is not in the postal-code tables; zone, latitude and frost dates keep their defaults.)" % postal)
+        return {}
+    out.info("  Postal code %s: %s." % (r["zip"], site.describe(r, metric=got.get("units.system") == "metric")))
+    return site.config_values(r)
+
+
+def check_link(args, out, fix=None, info=None):
+    """Report the `garden` command (#36) and repair its link.
+
+    fix=True repairs without asking, fix=False only reports, fix=None asks when someone is at the terminal.
+    Shared by `garden init` and `garden doctor --fix-link`. Returns the survey (data), after any repair."""
     info = info or launcher.survey()
-    for level, text, how in launcher.findings(info):
+    for level, text, how_to_fix in launcher.findings(info):
         out.info("  command       %s%s" % ("" if level == "ok" else "WARN ", text))
-        if how and not (fix and how.startswith("garden doctor --fix-link")):
-            out.info("                -> " + how)
-    link, cmd, st = info["link"], info["command"], info["state"]
-    if st in ("ok", "windows", "not-a-link") or fix is False:
+        if how_to_fix and not (fix and how_to_fix.startswith("garden doctor --fix-link")):
+            out.info("                -> " + how_to_fix)
+
+    link, command, state = info["link"], info["command"], info["state"]
+    if state in ("ok", "windows", "not-a-link") or fix is False:
         return info
+
     if fix is None:
-        interactive = not (getattr(a, "non_interactive", False) or a.yes) and sys.stdin.isatty()
-        if not interactive or ask(a, "  Point %s at %s? (yes/no)" % (link, cmd), "yes").strip().lower() not in ("y", "yes"):
+        interactive = not (getattr(args, "non_interactive", False) or args.yes) and sys.stdin.isatty()
+        if not interactive:
             return info
-    if getattr(a, "dry_run", False):
-        out.info("                would link %s -> %s" % (link, cmd))
+        answer = ask(args, "  Point %s at %s? (yes/no)" % (link, command), "yes")
+        if answer.strip().lower() not in ("y", "yes"):
+            return info
+
+    if getattr(args, "dry_run", False):
+        out.info("                would link %s -> %s" % (link, command))
         return info
+
     try:
-        launcher.fix(link, cmd)
-    except GardenError as e:
-        out.info("                " + str(e))
+        launcher.fix(link, command)
+    except GardenError as error:
+        out.info("                " + str(error))
         return info
-    out.info("                linked %s -> %s" % (link, cmd))
+
+    out.info("                linked %s -> %s" % (link, command))
     if not launcher.on_path(os.path.dirname(link)):
         out.info("                %s is not on your PATH; add it (e.g. in ~/.profile) or open a new login shell"
                  % os.path.dirname(link))
     out.info("                if this shell still runs an old path: hash -r")
-    return launcher.survey(cmd)
+    return launcher.survey(command)
 
 
 def run(a, out):

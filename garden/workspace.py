@@ -121,6 +121,11 @@ def read_settings_template(src_data):
         return [{k: textio.coerce(k, v) for k, v in r.items()} for r in csv.DictReader(f)]
 
 
+SITE_COMMENT = ("Your site. For a US postal code, `garden config zone` looks up zone, latitude and frost dates.\n"
+                "frost_probability: 50 = median date; 30 = the Old Farmer's Almanac's threshold (default); "
+                "10 = most cautious.")
+
+
 def create(target, answers, source=None, set_default=True, start=None, today=None):
     """Make a garden in `target`. answers: {dotted config key: value} (validated). Returns a summary dict.
 
@@ -195,7 +200,7 @@ def create(target, answers, source=None, set_default=True, start=None, today=Non
     from .version import describe
     config.write(toml, {"garden": {"format": config.FORMAT, "created": (today or dt.date.today()).isoformat(),
                                    "created_by": "garden " + describe()}, **cfg},
-                 comments={"site": "Your site. Zone and frost dates from the postal code come later (#8).",
+                 comments={"site": SITE_COMMENT,
                            "paths": "data: the data folder, relative to this file. code: the program that made it."})
 
     default = None

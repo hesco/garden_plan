@@ -71,7 +71,11 @@ def _python(r):
     v = sys.version_info
     (r.ok if v >= (3, 9) else r.fail)("Python %d.%d.%d at %s" % (v[0], v[1], v[2], sys.executable),
                                        None if v >= (3, 9) else "garden needs Python 3.9 or newer")
-    if in_virtualenv():
+    from . import launcher
+    packaged = launcher.is_package_managed(launcher.command())
+    if packaged:
+        r.ok("installed by a package manager (%s)" % os.path.dirname(os.path.abspath(__file__)))
+    elif in_virtualenv():
         r.ok("running inside a virtualenv (%s)" % sys.prefix)
         ssp = venv_system_site_packages()
         if ssp is False:
@@ -82,8 +86,7 @@ def _python(r):
     else:
         r.fail("not running inside a virtualenv (sys.prefix is %s)" % sys.prefix,
                "python3 -m venv --system-site-packages .venv && . .venv/bin/activate && pip install -e .")
-    if in_virtualenv():
-        from . import launcher
+    if in_virtualenv() or packaged:
         for level, text, how in launcher.findings(launcher.survey()):
             (r.ok if level == "ok" else r.warn)("the garden command: " + text, how)
     try:
@@ -92,7 +95,7 @@ def _python(r):
         here = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
         r.ok("garden %s installed in this environment" % d.version)
         direct = d.read_text("direct_url.json") or ""
-        if direct and "file://" in direct and here not in direct:
+        if direct and "file://" in direct and here not in direct and not packaged:
             r.warn("the installed garden points at another checkout: %s" % direct.strip(), "pip install -e . from this checkout")
     except Exception:
         r.warn("garden is not installed in this environment (python3 -m garden still works)", "pip install -e .")

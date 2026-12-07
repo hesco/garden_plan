@@ -21,8 +21,9 @@ def git(folder, *arguments):
     return subprocess.run(["git", "-C", folder] + list(arguments), capture_output=True, text=True, check=True).stdout
 
 
-@unittest.skipUnless(gitrepo.available(), "needs git")
-class WorkspaceGitTest(unittest.TestCase):
+class ScratchGarden:
+    """A garden in a temporary folder, with its own HOME and a git identity."""
+
     def setUp(self):
         self.tmp = os.path.realpath(tempfile.mkdtemp(prefix="garden-git-"))
         home = os.path.join(self.tmp, "home")
@@ -46,6 +47,10 @@ class WorkspaceGitTest(unittest.TestCase):
 
     def save(self, *extra):
         return run("--data-dir", self.data, "save", *extra)
+
+
+@unittest.skipUnless(gitrepo.available(), "needs git")
+class WorkspaceGitTest(ScratchGarden, unittest.TestCase):
 
     def test_init_makes_a_repository_with_a_first_commit(self):
         out = self.init()
@@ -120,3 +125,30 @@ class WorkspaceGitTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+@unittest.skipUnless(gitrepo.available(), "needs git")
+class SaveApiTest(ScratchGarden, unittest.TestCase):
+    """#52: `save.save()` is the endpoint a GUI calls; it returns what happened instead of printing it."""
+
+    def test_save_returns_its_commit(self):
+        from garden import save
+        self.init()
+        result = save.save(self.data, message="from the API")
+        self.assertEqual(result.committed, [])
+        self.assertIn("Nothing to commit", " ".join(result.messages))
+
+        code, out, err = run("--data-dir", self.data, "-y", "plant", "enable", "Kale 'Dwarf Siberian'")
+        self.assertEqual(code, 0, out + err)
+        result = save.save(self.data, message="from the API")
+        self.assertEqual(len(result.committed), 1)
+        self.assertTrue(result.committed[0].endswith("from the API"))
+        self.assertIn("local/plan/plantings.csv", result.dumped)
+
+    def test_dry_run_changes_nothing(self):
+        from garden import save
+        self.init()
+        before = git(self.workspace, "rev-parse", "HEAD")
+        result = save.save(self.data, dry_run=True)
+        self.assertEqual(git(self.workspace, "rev-parse", "HEAD"), before)
+        self.assertEqual((result.committed, result.archived), ([], None))

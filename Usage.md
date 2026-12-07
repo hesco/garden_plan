@@ -350,13 +350,26 @@ garden sheet open [FILE]
 
 Pair auto-balance runs when the file is opened in LibreOffice with macros enabled (not on hidden/headless loads).
 
-### 5.8 `garden report` *(built)* and `garden images` *(planned)*
+### 5.8 `garden report` and `garden images` *(built)*
 
 ```
 garden report build [-o DIR] [--photos DIR] [--no-vendor-photos] [--force] [--legacy | --sheet FILE]
-garden images fetch [--only TEXT] [--sleep SECONDS]
-garden images charts
+garden images fetch [--only TEXT] [--sleep SECONDS] [--folder DIR]
+garden images charts [--png] [--only TEXT] [-o DIR]
 ```
+
+`images fetch` gets three identification photos (young plant, mature plant, edible part) for every variety with a
+planting enabled from Wikimedia Commons, open licences only (CC0, public domain, CC BY, CC BY-SA), with their credits,
+into `data/local/photos/` (the report looks there; `--folder` for elsewhere). Only missing photos are searched for:
+delete a wrong one and run again for the next candidate (the rejected one is remembered); save your own photo as
+`seedling`, `plant` or `edible` `.jpg`/`.jpeg`/`.png` in the variety's folder to use it instead. The vendors' own
+product photos (#27) come first on the report's variety pages. Look at the results: an image search can return the
+wrong species. Commons is searched through its API under Wikimedia's API access policy (an honest User-Agent naming
+the project, one request at a time with a pause, `maxlag`, backing off when asked); the wiki's robots.txt, which keeps
+crawlers off `/w/`, is for crawling its pages. `images charts` writes the weekly harvest chart of each enabled variety
+(the report's own chart, from the database) to `data/local/out/images/`, SVG or `--png`. The API is
+`garden/images.py` (`fetch_photos`, `make_charts`). `scripts/fetch_photos.py` is now a wrapper that runs `garden images
+fetch`.
 
 `report build` makes the PDF from the database and the Python model (`garden/report`, #56) into
 `data/local/out/report/` (`-o DIR`; `-v` lists the sections and their pages): cover, contents, Budget with its
@@ -516,7 +529,7 @@ exists now (0.13.0); *planned* means the legacy way is still the way.
 | Seed vendors, Seed costs | Where seed comes from and dated price observations | `seed_vendors`, `seed_costs` (`data/seeds/`) | tables built; `garden seed` planned (use `seed_ingest.py`) |
 | Plantings | Every planting: when, how (seed / starts / pair), how many bags, status | `plantings` (your plan, `data/local/plan/`) from `planting_templates` (`data/templates/`); `plant enable / cleanup / status`, `sheet pull` | built |
 | Weekly, Budget | Computed views: work per week, costs, yield, value, charts | Formulas in the template; `sheet build` recalculates them; the start dates in Weekly A5 / Budget A32 are in `sheet_inputs` | built |
-| Plant images | Per-variety harvest charts and photos for the report | Made by the report build | planned: `garden images` |
+| Plant images | Per-variety harvest charts and photos for the report | `garden images fetch` (photos), `garden images charts`; the report draws its own | built |
 
 ### 7.2 Legacy scripts
 
@@ -524,7 +537,7 @@ exists now (0.13.0); *planned* means the legacy way is still the way.
 |---|---|---|---|
 | `build_report.py` | Runs the whole pipeline: workbook stages, images, PDF | `garden report build` | built (`report build` runs it on the workbook `sheet build` makes) |
 | `print_setup.py`, `build_front.py`, `build_appendix.py`, `stamp_pages.py` | Print areas and workbook PDF; cover and contents; per-variety appendix; page numbers | internals of `garden report build` | built (run by `build_report.py`) |
-| `fetch_photos.py`, `make_images.py`, `insert_images.py` | Wikimedia photos; harvest charts; place them in the workbook | `garden images fetch / charts` | planned |
+| `fetch_photos.py`, `make_images.py`, `insert_images.py` | Wikimedia photos; harvest charts; place them in the workbook | `garden images fetch / charts` | built: `fetch_photos.py` is a wrapper for `garden images fetch`; `make_images.py` and `insert_images.py` remain legacy report stages (`--legacy`) until it is retired (#56 phase 6) |
 | `seed_ingest.py fetch / apply / add / fill / rename` | Vendor product pages to Varieties, Seed vendors and Seed costs rows | `garden seed ...` | planned (issue #6) |
 | `local_data.py setup / capture / apply` | Protects your edits across rebuilds; status columns; pair macro | `garden data` + `garden sheet pull` | built. On a generated sheet use `sheet pull`, not `capture` |
 | `add_market_prices.py`, `add_fm_placeholder.py` | Steps that shaped the workbook (prices, placeholder prices); `add_plantings.py`, `apply_changes.py`, `split_varieties.py` were removed (2026-12-07): their result is in the template | Their result is the imported data and the template (`garden data import-ods`, `garden sheet template`) | built (the two price steps still run in `build_report.py`, idempotent) |

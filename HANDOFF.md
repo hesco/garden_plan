@@ -43,7 +43,8 @@ Frost dates at site.frost_probability 30 (default; Almanac), 50 (median) or 10 (
 `config show --all`, `config zone`, garden.toml. garden/site.py lookup; init offers looked-up defaults;
 `garden config zone [--postal] [--probability]`. **The tables are not built yet**: the sandbox has no network, so run
 `garden site build` on a networked machine, check its printed sample ZIPs against
-planthardiness.ars.usda.gov and NOAA, and commit data/zones/. Unverified: whether NOAA writes the dates as MMDD or day
+planthardiness.ars.usda.gov and NOAA. data/zones/ is gitignored: a generated artifact built for each release and
+shipped in the package (Package.md). Unverified: whether NOAA writes the dates as MMDD or day
 of year (the script detects it and stops if unclear). Not yet: moving an existing plan's Settings dates.
 
 ## Update 2026-12-07: issue #30 (platform paths, config) on branch issue-30-paths; #9 (garden init) next

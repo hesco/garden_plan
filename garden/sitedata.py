@@ -4,7 +4,9 @@ The logic behind `garden site build` (a maintainer's command; garden/site_build.
 
 Writes, into the program's data store (paths.shipped_data()/zones; never a user's garden):
   us_zip.csv             zip, lat, lon, zone, station, dist_km     (about 41,000 ZIP codes)
-  us_frost_stations.csv  station, name, lat, lon, lsf10, lsf30, lsf50, fff10, fff30, fff50  (dates MM-DD)
+  us_frost_stations.csv  station, name, lat, lon, kind, occ32, lsf10, lsf30, lsf50, fff10, fff30, fff50  (dates MM-DD)
+                         kind: dates | rare (freezes in under OCC_MIN % of years, or the season wraps the new year)
+                               | cold (NOAA flag V: frost risk all year)
   SOURCES.md             where every column came from, when, and the terms (incl. the USDA map statement)
 
 Sources (downloaded into the user cache unless given as files; robots.txt is honoured; requests say who is asking):
@@ -26,7 +28,11 @@ NORMALS = ("https://noaa-normals-pds.s3.amazonaws.com/normals-annualseasonal/199
            "us-climate-normals_1991-2020_v1.0.1_annualseasonal_multivariate_by-station_c20230404.tar.gz")
 FROST = {"lsf10": "ANN-TMIN-PRBLST-T32FP10", "lsf30": "ANN-TMIN-PRBLST-T32FP30", "lsf50": "ANN-TMIN-PRBLST-T32FP50",
          "fff10": "ANN-TMIN-PRBFST-T32FP10", "fff30": "ANN-TMIN-PRBFST-T32FP30", "fff50": "ANN-TMIN-PRBFST-T32FP50"}
+OCC = "ANN-TMIN-PRBOCC-LSTH032"      # probability that the year has a minimum of 32 F or lower at all
+OCC_MIN = 50.0                       # below this (% of years), freezes are rare: the dates are not a plan's anchors
+MAX_KM = 150.0                       # farther than this, a station says little about a ZIP's frost
 CHECK_ZIPS = ["30213", "10001", "60601", "80202", "98101", "33101", "99501", "96813"]
+CHECK_STATIONS = ["USW00013874", "USW00012839", "USC00087020", "USW00022521", "USC00513099"]
 ZONE = re.compile(r"^\d{1,2}[ab]$")
 
 
@@ -205,10 +211,28 @@ def to_mmdd(v, enc):
     return d.strftime("%m-%d")
 
 
+def _flag(r, col):
+    return (r.get("MEAS_FLAG_" + col) or "").strip().upper()
+
+
+def classify(dates, occ, flags):
+    """'dates', 'rare' or 'cold' for a station, or None when it says nothing usable about frost.
+    dates: {lsf10..fff50: number or None}; occ: % of years with a 32 F minimum (or None); flags: NOAA measurement flags."""
+    if "V" in flags:
+        return "cold"
+    if occ is not None and occ < OCC_MIN:
+        return "rare"
+    if all(v is not None for v in dates.values()):
+        return "dates"
+    if occ is not None and occ < 100 and all(v is None for v in dates.values()):
+        return "rare"                         # NOAA leaves the dates out where freezes are too rare to compute
+    return None
+
+
 def read_normals(path, say=print):
-    """([station dict] with the six frost dates as MM-DD, only stations that have all six; encoding; MMDD share).
-    When none qualify, GardenError says what was read, so the cause shows (names, values)."""
-    raw, n_files, no_cols, partial, sample_head, sample_vals = [], 0, 0, 0, None, None
+    """([station dict], encoding, MMDD share). Each station: station, name, lat, lon, kind (see classify), occ32 and
+    the six frost dates as MM-DD ('' when none). When no station has dates, GardenError says what was read."""
+    raw, n_files, no_cols, unknown, sample_head, sample_vals, seen = [], 0, 0, 0, None, None, {}
     for name, head, r in _csv_rows(path):
         n_files += 1
         if n_files % 2000 == 0:
@@ -218,27 +242,39 @@ def read_normals(path, say=print):
             sample_head = (name, head)
         if not r:
             continue
-        if not any(c in r for c in FROST.values()):
+        if not any(c in r for c in FROST.values()) and OCC not in r:
             no_cols += 1
             continue
         vals = {k: _num(r.get(c, "")) for k, c in FROST.items()}
-        if any(v is None for v in vals.values()):
-            partial += 1
+        occ = _num(r.get(OCC, ""))
+        if occ is not None and occ > 100:
+            occ = occ / 10.0                   # tenths of a percent
+        flags = {_flag(r, c) for c in list(FROST.values()) + [OCC]} - {""}
+        station = r.get("STATION", name).strip()
+        if station in CHECK_STATIONS:
+            seen[station] = {"name": r.get("NAME", ""), OCC: r.get(OCC), "flags": sorted(flags),
+                             **{c: r.get(c) for c in FROST.values()}}
+        kind = classify(vals, occ, flags)
+        if kind is None:
+            unknown += 1
             if sample_vals is None:
-                sample_vals = (name, {c: r.get(c) for c in FROST.values()})
+                sample_vals = (name, {c: r.get(c) for c in list(FROST.values()) + [OCC]})
             continue
         try:
             lat, lon = float(r["LATITUDE"]), float(r["LONGITUDE"])
         except (KeyError, ValueError):
             continue
-        raw.append({"station": r.get("STATION", name).strip(), "name": r.get("NAME", "").strip(),
-                    "lat": lat, "lon": lon, **vals})
-    say("  %d station files: %d with all six frost dates, %d with some, %d without the frost columns"
-        % (n_files, len(raw), partial, no_cols))
-    if not raw:
+        raw.append({"station": station, "name": r.get("NAME", "").strip(), "lat": lat, "lon": lon, "kind": kind,
+                    "occ32": "" if occ is None else "%g" % occ, **vals})
+    kinds = {k: sum(1 for x in raw if x["kind"] == k) for k in ("dates", "rare", "cold")}
+    say("  %d station files: %d with frost dates, %d where freezes are rare, %d too cold to compute, %d unclear, "
+        "%d without frost columns" % (n_files, kinds["dates"], kinds["rare"], kinds["cold"], unknown, no_cols))
+    for st in CHECK_STATIONS:
+        if st in seen:
+            say("  check %s: %s" % (st, seen[st]))
+    if not kinds["dates"]:
         lines = ["no station in %s has all six frost dates (%s)." % (path, ", ".join(FROST.values())),
-                 "  station files read: %d; without those columns: %d; with some dates missing: %d"
-                 % (n_files, no_cols, partial)]
+                 "  station files read: %d; without those columns: %d; unclear: %d" % (n_files, no_cols, unknown)]
         if sample_head:
             frost_like = [h for h in sample_head[1] if ("PRBLST" in h or "PRBFST" in h or "T32" in h)
                           and not h.startswith(("MEAS_FLAG", "COMP_FLAG", "YEARS_"))]
@@ -248,10 +284,14 @@ def read_normals(path, say=print):
         if sample_vals:
             lines.append("  e.g. %s has the columns, with values %s" % sample_vals)
         raise GardenError("\n".join(lines))
-    enc, share = decide_encoding([s[k] for s in raw for k in FROST])
-    for s in raw:
+    enc, share = decide_encoding([x[k] for x in raw if x["kind"] == "dates" for k in FROST])
+    for x in raw:
         for k in FROST:
-            s[k] = to_mmdd(s[k], enc)
+            x[k] = to_mmdd(x[k], enc) if x[k] is not None and x["kind"] == "dates" else ""
+        if x["kind"] == "dates" and (x["fff10"] < x["lsf10"] or x["fff50"] < x["lsf50"]):
+            x["kind"] = "rare"                 # first fall freeze in the next calendar year: subtropical
+            for k in FROST:
+                x[k] = ""
     return raw, enc, share
 
 
@@ -289,12 +329,15 @@ class Grid:
 
 
 # ------------------------------------------------------------------ build
-def build(zones, points, stations):
+def build(zones, points, stations, max_km=MAX_KM):
+    """One row per ZIP: its nearest station that says something about frost (dates, rare, cold), within max_km."""
     grid = Grid(stations)
     rows = []
     for z in sorted(set(zones) | set(points)):
         pt = points.get(z)
         st, d = grid.nearest(pt) if pt else (None, None)
+        if d is not None and d > max_km:
+            st, d = None, None
         rows.append({"zip": z, "lat": "%.4f" % pt[0] if pt else "", "lon": "%.4f" % pt[1] if pt else "",
                      "zone": zones.get(z, ""), "station": st["station"] if st else "",
                      "dist_km": "%.1f" % d if d is not None else ""})
@@ -309,7 +352,7 @@ def write(out, rows, stations, meta):
         w.writerows(rows)
     used = {r["station"] for r in rows if r["station"]}
     with open(os.path.join(out, "us_frost_stations.csv"), "w", newline="", encoding="utf-8") as f:
-        w = csv.DictWriter(f, ["station", "name", "lat", "lon"] + list(FROST), lineterminator="\n")
+        w = csv.DictWriter(f, ["station", "name", "lat", "lon", "kind", "occ32"] + list(FROST), lineterminator="\n")
         w.writeheader()
         for s in sorted(stations, key=lambda s: s["station"]):
             if s["station"] in used:
@@ -338,8 +381,12 @@ have no ZCTA, so no location or frost dates here. Public domain.
 
 **Frost dates.** NOAA National Centers for Environmental Information, U.S. Climate Normals 1991-2020, annual/seasonal
 normals by station (%(normals)s), elements ANN-TMIN-PRBLST-T32FP10/30/50 (last spring 32 F) and
-ANN-TMIN-PRBFST-T32FP10/30/50 (first fall 32 F). Dates in the source were written as %(encoding)s. Each ZIP is matched
-to the nearest station with all six dates (great-circle distance from the ZCTA point); `dist_km` says how far.
+ANN-TMIN-PRBFST-T32FP10/30/50 (first fall 32 F), with ANN-TMIN-PRBOCC-LSTH032 (share of years with a 32 F minimum at
+all; `occ32`, %%) and NOAA's measurement flags. Dates in the source were written as %(encoding)s. Each station has a
+`kind`: `dates`; `rare` (freezes in under 50 %% of years, NOAA gives no dates, or the first fall freeze falls in the
+next calendar year: NOAA's dates there are conditional on a freeze happening, so they are not used); `cold` (flag V,
+frost risk all year). Each ZIP is matched to the nearest such station within 150 km (great-circle distance from the
+ZCTA point; `dist_km` says how far); farther than that, no frost data. Elevation is not considered.
 NOAA data disseminated through the NOAA Open Data Dissemination program are open to the public.
 Cite as: NOAA U.S. Climate Normals, accessed %(built)s from https://registry.opendata.aws/noaa-climate-normals.
 

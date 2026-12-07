@@ -254,3 +254,7 @@ CLAUDE.local.md
 
 # written by the package build (setup.py, #44)
 /garden/_version.py
+ci-results/
+.ci-home/
+.venv-ci/
+.venv-ci-plain/

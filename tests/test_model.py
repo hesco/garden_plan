@@ -136,6 +136,7 @@ class ModelAgainstWorkbookTest(unittest.TestCase):
     @unittest.skipUnless(shutil.which("soffice"), "needs LibreOffice")
     def test_stale_row_matches_a_recalculation(self):
         try:
+            import uno  # noqa: F401  (soffice can be installed while this Python has no UNO bridge)
             from garden.uno_session import Office
         except ImportError:
             self.skipTest("needs python3-uno")

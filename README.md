@@ -154,6 +154,23 @@ Variations:
 works in scripts and in CI. If it says `no garden command on PATH`, the virtual environment is not active.
 `tests/acceptance/README.md` explains how to write a new test.
 
+### Continuous integration (Jenkins)
+
+`Jenkinsfile` runs the tests on every push and pull request when it is used from a Jenkins **Multibranch Pipeline**
+job on this repository; Jenkins reports the result to GitHub. It needs Docker on the agent (the Docker Pipeline
+plugin); the TAP plugin is optional. Each build runs on Debian bookworm (Python 3.11) and trixie (Python 3.13), in the
+image `ci/Dockerfile` describes. The report acceptance runs nightly on master, or when `RUN_REPORT` is ticked.
+
+All the work is in one script, which runs the same way on your machine:
+
+```sh
+ci/run_tests.sh                    # unit-plain unit acceptance; TAP results in ci-results/
+ci/run_tests.sh unit-plain         # unit tests in a virtualenv without LibreOffice: those tests skip, the rest run
+ci/run_tests.sh report             # the PDF report from the test workbook (minutes)
+```
+
+It uses its own home folder (`.ci-home/`) and virtualenvs (`.venv-ci*/`), so it does not touch yours.
+
 **When something goes wrong**
 
 - `No module named garden`: you are not in the repository's top folder, or `pip install -e .` was not run.

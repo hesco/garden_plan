@@ -165,8 +165,27 @@ recommended for the platform (`garden init` proposes them):
 | the command | link `/usr/local/bin/garden` to the program's `venv/bin/garden` | same | `...\venv\Scripts\garden.exe` (add to PATH) |
 | default garden file | `~/.config/garden/config.toml` | `~/Library/Application Support/garden/config.toml` | `%APPDATA%\garden\config.toml` |
 
-Changing `plan.year` or a frost date records the value; moving the plan's Settings dates to match is not done by
-`config set` yet (it prints a note). Changing zone or frost dates should report which plantings move (planned).
+**A frost date change moves the plan (#40).** `config set site.last_spring_frost` (or `first_fall_frost`), and
+`config zone` when the lookup brings new frost dates, move the anchors on Settings (LSF27, LSF28 ... or FFF27 ...) and
+every planting counted from them. Before writing, they show what moves and ask (`--yes` skips the question; without a
+terminal and without `--yes` they write nothing and exit 3; `--dry-run` only shows):
+
+```
+site.last_spring_frost: "03-20" -> "04-01"
+Anchors:
+  LSF27  2027-03-20 -> 2027-04-01  (+12 days)
+  LSF28  2028-03-20 -> 2028-04-01  (+12 days)
+Plantings that move (2):
+  beets|LSF27|-7|direct          direct sow     #2   sow 2027-03-13 -> 2027-03-25
+  beets|LSF27|14|direct          direct sow     #3   sow 2027-04-03 -> 2027-04-15
+Not moved: 1 already planted; 2 on other anchors.
+```
+
+Listed are the enabled plantings (bags above 0); rows with 0 bags follow the anchors and are counted. Plantings with an
+actual planting date (`garden plant status ... --date`) keep it. Then garden.toml, Settings, the text dump and the
+calculated values (5.3.1) are written; `garden sheet build` brings the workbook up to date. A zone change alone moves
+no dates; latitude does not either; `plan.year` is recorded, but a plan for another year is a new garden
+(`garden init --year`). The logic is `garden/reanchor.py` (`preview()` returns the report as data, `apply()` writes).
 
 ### 5.3 `garden data` — the database and its text form *(built)*
 

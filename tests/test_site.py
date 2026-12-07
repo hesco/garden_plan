@@ -128,6 +128,7 @@ class SiteCommandTest(unittest.TestCase):
         code, out, err = run("config", "zone", "--probability", "10", "--dry-run")
         self.assertEqual(code, 0, err)
         self.assertIn("site.first_fall_frost: \"11-01\" -> \"10-28\"", out)
+        self.assertIn("LSF27  2027-03-31 -> 2027-04-10  (+10 days)", out)    # the plan's anchors move with it (#40)
         self.assertEqual(self.toml(target)["site"]["frost_probability"], 30)  # dry run wrote nothing
         code, out, err = run("config", "zone", "--probability", "10", "--yes")
         self.assertEqual(code, 0, err)

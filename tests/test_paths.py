@@ -117,7 +117,7 @@ class PathsTest(unittest.TestCase):
         self.assertEqual(run("config", "get", "site.zone")[1].strip(), "8b")
         code, out, _ = run("config", "set", "site.last_spring_frost", "04-02")
         self.assertEqual(code, 0)
-        self.assertIn("not recalculated", out)
+        self.assertIn("\"03-20\" -> \"04-02\"", out)          # no plan database here: recorded only
         self.assertEqual(config.read(os.path.join(ws, paths.CONFIG_NAME))["site"]["last_spring_frost"], "04-02")
         self.assertEqual(run("config", "set", "site.last_spring_frost", "04-02")[0], cli.NOTHING)
         self.assertEqual(run("config", "set", "growing.medium", "pots")[0], cli.ERROR)

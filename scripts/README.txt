@@ -114,4 +114,4 @@ SEED INGEST (seed_ingest.py; standalone, not a build_report stage; fetch needs o
    chard, leek, parsnip, eggplant, peppers, winter squash, melon, herbs ...; general horticultural estimates for 8b grow bags - NOT looked up per crop, unverified).
    Precedence per cell: value on the page > derived > generic profile > blank. Inherited cells are orange italic and say so on the Local data tab.
    'fill WORKBOOK.ods' fills the BLANK cells of rows already imported (never overwrites); --variety/--crop to target one; 'rename' fixes a variety name everywhere.
-   crop_reference.json must sit beside seed_ingest.py; extend it (aliases + values) as you verify crops from packets or Extension sheets.
+   crop_reference.json lives in data/crops/ (a copy beside seed_ingest.py is used if that one is missing); extend it (aliases + values) as you verify crops from packets or Extension sheets.

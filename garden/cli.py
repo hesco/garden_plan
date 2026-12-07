@@ -17,9 +17,11 @@ TARGETS = {
                ["sheet_template", "sheet_build", "sheet_pull", "sheet_status", "sheet_open"]),
     "plant":  ("decide what is in the plan",
                ["plant_enable", "plant_disable", "plant_cleanup", "plant_list", "plant_templates", "plant_status"]),
+    "report": ("the PDF report", ["report_build"]),
+    "save":   ("dump the text, commit the shared data, version or archive your plan", ["save"]),
     "doctor": ("check this installation: Python environment, LibreOffice, report tools, database, data", ["doctor"]),
 }
-PLANNED = ["init", "config", "seed", "crops", "report", "images", "save"]
+PLANNED = ["init", "config", "seed", "crops", "images"]
 
 
 class Out:

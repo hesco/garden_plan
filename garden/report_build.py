@@ -1,0 +1,92 @@
+"""`garden report build`: the PDF report from the database.
+
+It uses the workbook `garden sheet build` makes (DATA/local/out/garden_plan_YEAR.ods), rebuilding it first when the
+database changed after it was built, then runs the report pipeline (scripts/build_report.py, with this Python) into
+DATA/local/out/report/. If the workbook has edits that were not pulled, it stops: pull them (`garden sheet pull`) so
+the report and the database agree, or pass --force to report the workbook as it is.
+--sheet FILE reports any garden_plan workbook as it is (no rebuild, no stamp check), e.g. the legacy one."""
+import os, subprocess, sys
+from . import db, sheet
+from .db import GardenError
+from .cli import OK, ERROR, sheet_path, print_changes
+
+TARGET, NAME, HELP = "report", "build", "build the PDF report (rebuilds the workbook first if needed)"
+SCRIPTS = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "scripts")
+
+
+def add_arguments(p):
+    p.add_argument("-o", "--output", metavar="DIR", help="default DATA/local/out/report")
+    p.add_argument("--photos", metavar="DIR", help="plant photos (scripts/fetch_photos.py); default: build_report.py's search")
+    p.add_argument("--sheet", metavar="FILE", help="report this workbook as it is")
+    p.add_argument("--template", metavar="FILE", help="template for a rebuild (default DATA/templates/workbook.ods)")
+    p.add_argument("--force", action="store_true", help="report the workbook even if it has edits not yet pulled")
+
+
+def _ensure_sheet(a, out, root):
+    """The workbook to report: built or rebuilt from the database when needed."""
+    con = db.connect(root, readonly=True)
+    a.file = None
+    a_out = a.output
+    a.output = None
+    path = sheet_path(a, root, con)
+    a.output = a_out
+    reason = None
+    if not os.path.exists(path):
+        reason = "no workbook yet"
+    else:
+        stamp = sheet.user_props(path).get(sheet.PROP_BUILD)
+        if stamp is None:
+            raise GardenError("%s was not made by `garden sheet build`; use --sheet to report it as it is" % path)
+        changes = [c for c in sheet.diff_sheet(con, path) if c[0] == "change"]
+        if changes:
+            out.info("%s has %d edit(s) not in the database:" % (path, len(changes)))
+            print_changes(changes, out)
+            if not a.force:
+                out.err("Run `garden sheet pull` first, or --force to report the workbook as it is.")
+                return None
+            return path
+        now = sheet.db_hash(con)
+        synced = dict(con.execute("SELECT key, value FROM meta").fetchall()).get("sheet_synced:" + stamp)
+        if now not in (stamp, synced):
+            reason = "the database changed after the workbook was built"
+    if reason:
+        tpl = os.path.abspath(a.template or sheet.default_template(root))
+        if not os.path.exists(tpl):
+            raise GardenError("No template at %s. Make one: `garden sheet template WORKBOOK.ods`." % tpl)
+        out.info("Building the workbook (%s)." % reason)
+        if a.dry_run:
+            return path
+        from .uno_session import Office
+        report = []
+        with Office() as lo:
+            sheet.build(lo, con, tpl, path, report)
+        for line in report:
+            out.detail("  " + line)
+    return path
+
+
+def run(a, out):
+    root = db.data_dir(a.data_dir)
+    if a.sheet:
+        path = os.path.abspath(a.sheet)
+        if not os.path.exists(path):
+            raise GardenError("No such file: %s" % path)
+    else:
+        path = _ensure_sheet(a, out, root)
+        if path is None:
+            return ERROR
+    dest = os.path.abspath(a.output or os.path.join(root, "local", "out", "report"))
+    cmd = [sys.executable, os.path.join(SCRIPTS, "build_report.py"), path, dest] + ([os.path.abspath(a.photos)] if a.photos else [])
+    if a.dry_run:
+        out.info("Would run: %s" % " ".join(cmd))
+        return OK
+    out.info("Report from %s into %s (takes a few minutes)." % (path, dest))
+    r = subprocess.run(cmd, stdout=None if a.verbose else subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+    if r.returncode != 0:
+        tail = "\n".join((r.stdout or "").strip().splitlines()[-12:])
+        out.err(tail)
+        raise GardenError("the report pipeline failed (exit %s); rerun with -v to see every step" % r.returncode)
+    pdfs = sorted(f for f in os.listdir(dest) if f.endswith("_report.pdf"))
+    for f in pdfs:
+        out.info("Wrote %s" % os.path.join(dest, f))
+    return OK

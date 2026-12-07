@@ -6,19 +6,22 @@ See `HANDOFF.md` for current status and the pending feature spec; `README.md` an
 `scripts/README.txt` for user docs.
 
 ## Layout
-- `garden_plan_2027.ods` — the working workbook (a build output; edited in place by tools).
-- `garden_plan_2027_report.pdf` — latest report (58 pages).
+- `garden_plan_*.ods`, `garden_plan_*_report.pdf` at the repo root — the user's working copies; gitignored, not tracked
+  (since #1). `garden sheet build` / `garden report build` write theirs to `data/local/out/`.
+- `tests/fixtures/garden_plan_2027.ods` — frozen copy of the 2027 workbook: the test fixture and the acceptance baseline.
 - `scripts/` — source of truth. All scripts must stay together in this one folder.
 - `seed_ingest_example/` — sample fetch output. `seed_ingest/`, `photos/` are local and gitignored.
 - `garden/` — the `garden` command (Usage.md). One module per command, named after its path: `garden data dump` is
   `garden/data_dump.py`, `garden doctor` is `garden/doctor.py`; each defines TARGET, NAME, HELP, add_arguments(p),
   run(a, out) and is listed in `cli.TARGETS`. Shared logic lives in non-command modules (db, schema, textio, imp_ods,
   check, sheet, plant, uno_session, version). Version comes from `git describe --tags`; never bump it by hand.
-- `data/` — committed shared data and the workbook template; `data/local/` is gitignored. `tests/` — `python3 -m
+- `data/` — committed shared data (incl. `crops/crop_reference.json`) and the workbook template; `data/local/` is gitignored. `tests/` — `python3 -m
   unittest discover -s tests` (LibreOffice tests skip without it); `tests/acceptance_report.sh` for the report.
 
 ## Run
-- Build: `python3 scripts/build_report.py garden_plan_2027.ods out/` -> `out/garden_plan_2027.ods` + PDF.
+- Build: `garden report build` (rebuilds the workbook from the database if needed, then the PDF in
+  `data/local/out/report/`); legacy: `python3 scripts/build_report.py WORKBOOK.ods out/`.
+- Save: `garden save` (dump; commit shared `data/`; plan committed in `data/local` git repo or archived).
 - Stage order: local_data setup -> capture -> add_plantings -> apply_changes -> split_varieties ->
   add_market_prices -> add_fm_placeholder -> local_data apply -> make_images -> insert_images ->
   print_setup -> build_appendix -> merge -> stamp_pages. Every stage must stay idempotent.
@@ -50,4 +53,4 @@ See `HANDOFF.md` for current status and the pending feature spec; `README.md` an
 - Pair auto-balance macro (`GardenPairs.Pairs`, OnLoad) only fires on non-hidden loads with macros enabled.
 
 ## Git
-Remote `hesco/garden_plan`, branch main. Commit only when asked. Keep binary workbook/PDF updates deliberate.
+Remote `hesco/garden_plan`, default branch master; the user tags releases (`git describe --tags`). Commit only when asked. Keep binary workbook/PDF updates deliberate.

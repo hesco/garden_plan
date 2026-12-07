@@ -1,5 +1,5 @@
 {
-  "schema_version": 1,
+  "schema_version": 2,
   "tables": {
     "market_prices": 57,
     "planting_templates": 239,

@@ -420,7 +420,9 @@ def cmd_apply(args):
         shutil.rmtree(prof,ignore_errors=True)
 MARKETPLACES=("amazon.","ebay.","etsy.","walmart.","temu.","aliexpress.")
 def load_reference():
-    try: return json.load(open(os.path.join(HERE,"crop_reference.json")))
+    # data/crops/crop_reference.json (shared data, since 2026-12); a copy beside this script still works
+    cands=[os.path.join(HERE,"..","data","crops","crop_reference.json"),os.path.join(HERE,"crop_reference.json")]
+    try: return json.load(open(next((c for c in cands if os.path.exists(c)),cands[0])))
     except Exception: return {"aliases_to_rows":{},"crops":{}}
 def _norm(t): return re.sub(r"\s+"," ",re.sub(r"[^a-z0-9' ]"," ",re.sub(r"\(.*?\)","",(t or "").lower()))).strip()
 def _sing(w): return w[:-1] if len(w)>3 and w.endswith("s") and not w.endswith("ss") else w

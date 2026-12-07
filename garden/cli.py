@@ -21,12 +21,14 @@ TARGETS = {
     "init":   ("create a garden: settings, reference data, database (no plantings)", ["init"]),
     "config": ("this garden's settings (garden.toml) and where things live", ["config_show", "config_get", "config_set",
                                                                              "config_zone", "config_paths"]),
+    "seed":   ("seeds: vendor pages into varieties, vendors and dated prices",
+               ["seed_fetch", "seed_apply", "seed_add", "seed_fill", "seed_rename"]),
     "site":   ("postal code -> zone, latitude, frost dates (offline tables)", ["site_lookup", "site_build"]),
     "report": ("the PDF report", ["report_build"]),
     "save":   ("dump the text, commit the shared data, version or archive your plan", ["save"]),
     "doctor": ("check this installation: Python environment, LibreOffice, report tools, database, data", ["doctor"]),
 }
-PLANNED = ["seed", "crops", "images"]
+PLANNED = ["crops", "images"]
 
 
 class Out:

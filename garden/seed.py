@@ -1,0 +1,628 @@
+"""Seeds into the plan: vendor pages become a variety, its vendor and dated seed prices, in the database (#46).
+
+    paths = fetch_records(["https://www.rareseeds.com/products/arugula-wild-rocket"], out_folder)   # pages -> records
+    report = apply_records(connection, [read_record(path) for path in paths], reference_path)       # records -> tables
+    fill_blanks(connection, reference_path, variety="Arugula 'Wild Rocket'")                         # gaps from the crop
+    rename_variety(connection, "Arugula 'Wild Rocket'", "Arugula 'Wild Rocket' (Baker Creek)")
+
+A record (seedpage.parse_page) holds what one page says: vendor, product, price options, growing facts. Applying records
+for one variety:
+  - seed_vendors: one row per vendor, matched by web domain;
+  - seed_costs: one dated row per price option per record; the same record applied again on the same day corrects its
+    rows instead of adding new ones;
+  - varieties: a new row (an existing one is left alone unless update=True). Each value comes from the page(s) (the
+    median when several pages give numbers), else from the crop's generic profile (its "(variety TBD)" row, or
+    crop_reference.json), else blank. Every value gets a provenance row: researched (the page's URL), or estimated
+    (derived, or inherited from the profile; rule 8).
+Nothing here prints or prompts: functions return data, and `say` receives progress lines.
+"""
+import dataclasses
+import datetime
+import html
+import json
+import os
+import re
+import statistics
+import time
+import urllib.parse
+
+from . import schema, seedpage, webfetch
+from .db import GardenError
+
+MARKETPLACES = ("amazon.", "ebay.", "etsy.", "walmart.", "temu.", "aliexpress.")
+VARIETY_VALUE_COLUMNS = [column for column in schema.VARIETY_COLS if column not in ("variety", "date_confidence")]
+FACT_FOR_COLUMN = {                     # varieties column: the page fact it is taken from
+    "days_to_harvest": "days_to_maturity",
+    "days_to_germinate": "days_to_germination",
+    "planting_depth_in": "planting_depth_in",
+    "thin_to_in": "thin_to_in",
+    "spacing_in": "spacing_in",
+}
+FACTS_CHECKED_FOR_DISAGREEMENT = ("days_to_maturity", "days_to_germination", "planting_depth_in", "thin_to_in")
+URL_PATH_WORDS_TO_IGNORE = seedpage.URL_PATH_WORDS_TO_IGNORE
+
+
+# =========================================================================================== fetching pages
+def fetch_records(urls, out_folder, pause_seconds=5.0, saved_page=None, saved_page_url=None, use_browser=False,
+                  say=print, today=None):
+    """Read product pages into record files (<out_folder>/<site-product>.json, the raw page beside it).
+
+    saved_page: a page saved from a browser (for sites that refuse automated requests), with saved_page_url its
+    address. Returns the paths of the records written."""
+    os.makedirs(out_folder, exist_ok=True)
+    pages = []                                  # (url, page html, shop json)
+    if saved_page:
+        with open(saved_page, encoding="utf-8", errors="replace") as page_file:
+            url = saved_page_url or "https://unknown.invalid/" + seedpage.record_file_name(os.path.basename(saved_page))
+            pages.append((url, page_file.read(), None))
+
+    for index, url in enumerate(urls):
+        if index:
+            time.sleep(pause_seconds)
+        page = download_page(url, use_browser, say)
+        if page is not None:
+            pages.append((url, page, shop_json(url)))
+
+    record_paths = []
+    for url, page, shop in pages:
+        record = seedpage.parse_page(page, url, shop, today=today)
+        if not saved_page:
+            follow_size_pages(record, page, url, pause_seconds, say)
+            follow_weight_endpoint(record, page, url, pause_seconds, say)
+
+        path = os.path.join(out_folder, seedpage.record_file_name(url) + ".json")
+        with open(path, "w", encoding="utf-8") as record_file:
+            json.dump(record, record_file, indent=1, ensure_ascii=False)
+        if page and not saved_page:
+            with open(path[:-len(".json")] + ".html", "w", encoding="utf-8") as page_file:
+                page_file.write(page)                   # kept beside the record, to check it or parse it again
+        record_paths.append(path)
+        say(record_summary(path, record))
+    return record_paths
+
+
+def download_page(url, use_browser, say):
+    """The page's HTML, or None (with the reason said) when robots.txt forbids it or the site refuses."""
+    if not webfetch.allowed(url):
+        say("skipped %s: the site's robots.txt asks automated tools not to fetch it. Save the page from your browser "
+            "and use: garden seed fetch --html saved.html --url %s" % (url, url))
+        return None
+    try:
+        return webfetch.render(url) if use_browser else webfetch.get(url, say=say)
+    except Exception as error:
+        say("could not fetch %s: %s" % (url, error))
+        if webfetch.is_refusal(error):
+            say("   The site is refusing automated requests (common for large retailers). Not worked around: open "
+                "the page in your browser, save it (Webpage, HTML only), then: garden seed fetch --html saved.html "
+                "--url " + url)
+        return None
+
+
+def shop_json(url):
+    """Shopify shops publish each product as JSON at the product URL + '.js'; None for other shops."""
+    if not re.search(r"/products/[^/?#]+", url):
+        return None
+    try:
+        time.sleep(1)
+        return json.loads(webfetch.get(re.sub(r"[?#].*$", "", url).rstrip("/") + ".js", say=lambda line: None))
+    except Exception:
+        return None
+
+
+def follow_size_pages(record, page, url, pause_seconds, say):
+    """Shops that show one size's price at a time (Demandware/Salesforce) give each size its own URL (.NN.html):
+    read each one when the first page listed fewer prices than sizes."""
+    size_links = {label: link for label, link in seedpage.variation_links(page, url).items()
+                  if seedpage.SIZE_TEXT.search(label)}
+    if len(size_links) < 2 or len(record["offers"]) >= len(size_links):
+        return
+
+    product_id = re.search(r"-([0-9A-Za-z]+)\.\d+\.html", url)
+    product_id = product_id.group(1) if product_id else ""
+    offers = []
+    for label, (code, written_label) in size_links.items():
+        size_url = re.sub(r"\.\d+\.html", ".%s.html" % code, re.sub(r"[?#].*$", "", url))
+        try:
+            time.sleep(pause_seconds)
+            size_page = webfetch.get(size_url, say=say)
+        except Exception as error:
+            say("   could not read size page %s: %s" % (size_url, error))
+            continue
+
+        size_record = seedpage.parse_page(size_page, size_url)
+        priced = [item for item in size_record["offers"] if item["price_usd"] is not None]
+        matching = [item for item in priced if re.sub(r"\s+", " ", item["label"]).lower() == label] or priced[:1]
+        if not matching:
+            continue
+
+        size_offer = dict(matching[0])
+        seed_count, weight_g = seedpage.packet_size(label)
+        size_offer.update({"label": re.sub(r"\s+", " ", written_label).strip(),
+                           "sku": "%s.%s" % (product_id, code) if product_id else code,
+                           "seed_count": seed_count or size_offer.get("seed_count"),
+                           "weight_g": weight_g or size_offer.get("weight_g")})
+        offers.append(size_offer)
+
+    if len(offers) > len(record["offers"]):
+        record["offers"] = offers
+        record["found_offers_from"] = "one page per size option"
+
+
+def follow_weight_endpoint(record, page, url, pause_seconds, say):
+    """The 'Avg. N seeds/lb' line often shows only once a bulk size is chosen: ask the shop's size endpoint for one
+    weight-only size, so weight-only offers get an estimated seed count."""
+    if "seeds_per_lb" in record["facts"]:
+        return
+    for item in record["offers"]:
+        if not (item.get("weight_g") and not item.get("seed_count")) or not item.get("sku"):
+            continue
+        endpoint = re.search(r'data-product="' + re.escape(item["sku"]) + r'"[^>]*?href="([^"]+)"', page or "")
+        if not endpoint:
+            continue
+        try:
+            time.sleep(pause_seconds)
+            body = webfetch.get(html.unescape(endpoint.group(1)), say=say)
+        except Exception as error:
+            say("   could not read size data: %s" % error)
+            return
+        text = html.unescape(re.sub(r"<[^>]+>", " ", body.replace("\\u003c", "<").replace("\\n", " ")))
+        seeds_per_lb = seedpage.find_seeds_per_lb(text)
+        if seeds_per_lb:
+            record["facts"]["seeds_per_lb"] = seeds_per_lb
+            record["found"].append("seeds_per_lb")
+            seedpage.apply_seed_estimates(record)
+        return
+
+
+def record_summary(path, record):
+    options = [(item["label"], item["price_usd"]) for item in record["offers"]]
+    return ("%s\n   vendor: %s (%s)  product: %s\n   %d price option(s): %s\n   found: %s\n   NOT found: %s"
+            % (path, record["vendor"]["name"], record["vendor"]["domain"], record["product"]["name"], len(options),
+               options, ", ".join(record["found"]) or "-", ", ".join(record["missing"]) or "-"))
+
+
+def read_record(path):
+    if not os.path.isfile(path):
+        raise GardenError("record file not found: %s" % os.path.abspath(path))
+    with open(path, encoding="utf-8") as record_file:
+        return json.load(record_file)
+
+
+# ======================================================================================= the crop's profile
+@dataclasses.dataclass
+class Profile:
+    """Generic values for a crop: a '(variety TBD)' row of the varieties table, or an entry of crop_reference.json."""
+    kind: str               # "row" or "reference"
+    name: str
+    values: dict
+
+    @property
+    def source(self):
+        if self.kind == "row":
+            return "inherited from '%s' (generic estimate, not on the page)" % self.name
+        return "inherited from generic reference '%s' (general horticultural estimate for zone 8b, unverified)" % self.name
+
+    @property
+    def described(self):
+        return "%s: %s" % ("varieties row" if self.kind == "row" else "crop_reference.json", self.name)
+
+
+def load_reference(reference_path):
+    try:
+        with open(reference_path, encoding="utf-8") as reference_file:
+            return json.load(reference_file)
+    except (OSError, ValueError):
+        return {"aliases_to_rows": {}, "crops": {}}
+
+
+def normalised(text):
+    """'Carrots (variety TBD)' -> 'carrots': lower case, no brackets, letters, digits and apostrophes only."""
+    text = re.sub(r"\(.*?\)", "", (text or "").lower())
+    return re.sub(r"\s+", " ", re.sub(r"[^a-z0-9' ]", " ", text)).strip()
+
+
+def singular(word):
+    return word[:-1] if len(word) > 3 and word.endswith("s") and not word.endswith("ss") else word
+
+
+def first_word(text):
+    words = normalised(text).split()
+    return singular(words[0]) if words else ""
+
+
+def profile_search_texts(variety, crop_guess, urls, crop_override=None):
+    """The texts tried, in order, to find the crop: an explicit crop, the page's crop, the variety name without its
+    cultivar, the variety name, and the category words of the page URLs ('/carrots/napoli' -> 'carrots')."""
+    texts = [text for text in (crop_override, crop_guess, re.sub(r"'.*?'", "", variety or ""), variety) if text]
+    for url in urls:
+        segments = urllib.parse.urlparse(url).path.strip("/").split("/")[:-1]
+        texts += [segment.replace("-", " ") for segment in segments
+                  if segment and segment not in URL_PATH_WORDS_TO_IGNORE]
+    return texts
+
+
+def resolve_profile(search_texts, varieties, reference, exclude=None):
+    """The crop's Profile, or None. For each text: an alias of a varieties row, then a varieties row whose first word
+    matches (a '(variety TBD)' row first), then a crop of crop_reference.json."""
+    aliases = reference.get("aliases_to_rows", {})
+    reference_crops = reference.get("crops", {})
+    reference_names = {}
+    for crop_name, crop in reference_crops.items():
+        reference_names[crop_name] = crop_name
+        for alias in crop.get("aliases", []):
+            reference_names[alias.lower()] = crop_name
+
+    candidates = [name for name in varieties if name != exclude]
+    for text in search_texts:
+        words = normalised(text).split()
+        phrase = " ".join(words)
+        tries = ([phrase, singular(phrase)] + [" ".join(words[i:i + 2]) for i in range(len(words) - 1)]
+                 + words + [singular(word) for word in words])
+        for attempt in tries:
+            if not attempt:
+                continue
+            if attempt in aliases and aliases[attempt] in varieties and aliases[attempt] != exclude:
+                return Profile("row", aliases[attempt], varieties[aliases[attempt]])
+
+            same_crop = [name for name in candidates if first_word(name) == singular(attempt)]
+            generic = [name for name in same_crop if "variety tbd" in name.lower()]
+            if (generic or same_crop) and len(attempt) > 2:
+                chosen = (generic or same_crop)[0]
+                return Profile("row", chosen, varieties[chosen])
+
+            if attempt in reference_names:
+                crop_name = reference_names[attempt]
+                return Profile("reference", crop_name, dict(reference_crops[crop_name]["values"]))
+    return None
+
+
+# =========================================================================================== applying records
+@dataclasses.dataclass
+class ApplyReport:
+    variety: str
+    is_new_variety: bool
+    costs_added: int = 0
+    cost_cells_corrected: int = 0
+    variety_written: bool = False
+    profile: object = None                  # Profile or None
+    from_pages: list = dataclasses.field(default_factory=list)
+    derived: list = dataclasses.field(default_factory=list)
+    inherited: list = dataclasses.field(default_factory=list)
+    not_found: dict = dataclasses.field(default_factory=dict)     # {url: [facts]}
+    disagreements: dict = dataclasses.field(default_factory=dict)  # {fact: [values]}
+
+    def lines(self):
+        lines = ["variety: %s  (%s)" % (self.variety, "new" if self.is_new_variety else "exists"),
+                 "seed costs rows added: %d, existing same-day rows corrected: %d value(s)"
+                 % (self.costs_added, self.cost_cells_corrected)]
+        if not self.variety_written:
+            lines.append("varieties row already exists: left unchanged (--update refreshes it from these pages)")
+            return lines
+        lines.append("generic profile for values the pages do not give: " + (
+            self.profile.described if self.profile else
+            "(none found: left blank; pass --base VARIETY or add the crop to crop_reference.json)"))
+        lines.append("  from the page(s): " + (", ".join(self.from_pages) or "-"))
+        lines.append("  derived: " + (", ".join(self.derived) or "-"))
+        lines.append("  inherited from the profile (check these!): " + (", ".join(self.inherited) or "-"))
+        for url, facts in self.not_found.items():
+            lines.append("  not found on %s: %s" % (url, ", ".join(facts) or "-"))
+        for fact, values in self.disagreements.items():
+            lines.append("  sources disagree on %s: %s (median used)" % (fact, values))
+        return lines
+
+
+def variety_name(records, name=None):
+    """The name for the varieties row: given, else "Crop 'Cultivar'" from the first page."""
+    if name:
+        return name
+    if any(marker in record["vendor"]["domain"] for record in records for marker in MARKETPLACES):
+        raise GardenError("Marketplace listings (Amazon etc.) have seller-written titles, so the variety name can't be "
+                          "guessed reliably. Pass --name \"Crop 'Cultivar'\".")
+    product = records[0]["product"]
+    crop = product.get("crop_guess") or ""
+    cultivar = product.get("cultivar_guess") or ""
+    guessed = "%s '%s'" % (crop, cultivar) if cultivar else crop
+    if not guessed:
+        raise GardenError("could not work out the variety name; pass --name")
+    return guessed
+
+
+def apply_records(connection, records, reference_path, name=None, base=None, update=False, today=None):
+    """Add the records' vendor, prices and variety to the database, in one transaction. Returns an ApplyReport."""
+    if not records:
+        raise GardenError("no records given")
+    today = (today or datetime.date.today()).isoformat()
+    variety = variety_name(records, name)
+    varieties = read_varieties(connection)
+    report = ApplyReport(variety, is_new_variety=variety not in varieties)
+
+    with connection:
+        for record in records:
+            vendor = ensure_vendor(connection, record)
+            add_seed_costs(connection, record, variety, vendor, report)
+
+        if report.is_new_variety or update:
+            profile = choose_profile(records, variety, base, varieties, reference_path)
+            write_variety(connection, records, variety, profile, report, today)
+    return report
+
+
+def read_varieties(connection):
+    cursor = connection.execute("SELECT * FROM varieties ORDER BY ord")
+    names = [column[0] for column in cursor.description]
+    return {row[names.index("variety")]: dict(zip(names, row)) for row in cursor}
+
+
+def next_ord(connection, table):
+    highest = connection.execute("SELECT MAX(ord) FROM %s" % table).fetchone()[0]
+    return (highest or 0) + 10
+
+
+def ensure_vendor(connection, record):
+    """The vendor's name as the seed_vendors table has it, matched by domain; a new row when there is none."""
+    vendor = record["vendor"]
+    row = connection.execute("SELECT vendor FROM seed_vendors WHERE domain = ?", (vendor["domain"],)).fetchone()
+    if row:
+        return row[0]
+    connection.execute("INSERT INTO seed_vendors (vendor, website, domain, shipping_or_location, notes, first_recorded) "
+                       "VALUES (?, ?, ?, NULL, NULL, ?)",
+                       (vendor["name"], vendor["website"], vendor["domain"], record["retrieved"]))
+    return vendor["name"]
+
+
+def add_seed_costs(connection, record, variety, vendor, report):
+    """One dated seed_costs row per price option. The same option from the same page on the same day is the same
+    observation: its row is corrected, not added again."""
+    existing = connection.execute(
+        "SELECT rowid, sku, packet_label, seed_count, weight_g FROM seed_costs "
+        "WHERE variety = ? AND vendor = ? AND source_url = ? AND observed_date = ?",
+        (variety, vendor, record["source_url"], record["retrieved"])).fetchall()
+    already_matched = set()
+
+    for item in record["offers"]:
+        match = next((row for row in existing if row[0] not in already_matched and same_option(row, item)), None)
+        in_stock = None if item["in_stock"] is None else ("yes" if item["in_stock"] else "no")
+
+        if match:
+            already_matched.add(match[0])
+            report.cost_cells_corrected += correct_seed_cost(connection, match[0], item, in_stock)
+            continue
+
+        connection.execute(
+            "INSERT INTO seed_costs (ord, observed_date, variety, vendor, sku, packet_label, seed_count, weight_g, "
+            "price_usd, in_stock, source_url, notes) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+            (next_ord(connection, "seed_costs"), record["retrieved"], variety, vendor, item["sku"] or None,
+             item["label"] or None, item["seed_count"], item["weight_g"], item["price_usd"], in_stock,
+             record["source_url"], seed_cost_note(record, item)))
+        report.costs_added += 1
+
+
+def same_option(row, item):
+    """Is this seed_costs row the same packet option as the offer? The SKU decides when both have one; otherwise the
+    label, and the seed count and weight where both give them."""
+    _, sku, label, seed_count, weight_g = row
+    if sku and item["sku"]:
+        return sku == item["sku"]
+    if (label or "") != (item["label"] or ""):
+        return False
+    same_count = not seed_count or not item["seed_count"] or seed_count == item["seed_count"]
+    same_weight = not weight_g or not item["weight_g"] or abs(weight_g - item["weight_g"]) < 0.01
+    return same_count and same_weight
+
+
+def correct_seed_cost(connection, rowid, item, in_stock):
+    """Write the offer's non-blank values into an existing row; returns how many values changed."""
+    current = connection.execute("SELECT sku, packet_label, seed_count, weight_g, price_usd, in_stock FROM seed_costs "
+                                 "WHERE rowid = ?", (rowid,)).fetchone()
+    new_values = [item["sku"], item["label"], item["seed_count"], item["weight_g"], item["price_usd"], in_stock]
+    columns = ["sku", "packet_label", "seed_count", "weight_g", "price_usd", "in_stock"]
+    changed = 0
+    for column, old_value, new_value in zip(columns, current, new_values):
+        if new_value in (None, "") or new_value == old_value:
+            continue
+        connection.execute("UPDATE seed_costs SET %s = ? WHERE rowid = ?" % column, (new_value, rowid))
+        changed += 1
+    return changed
+
+
+def seed_cost_note(record, item):
+    note = "price as listed on the page; read by garden seed"
+    if "reconstructed" in record.get("retrieved_via", ""):
+        note += " (reconstructed record)"
+    seeds_per_lb = record["facts"].get("seeds_per_lb")
+    if item.get("seed_count_estimated") and seeds_per_lb:
+        note += "; seed_count ESTIMATED = weight x avg %s seeds/lb from the page" % format(seeds_per_lb["num"], ",.0f")
+    return note
+
+
+def choose_profile(records, variety, base, varieties, reference_path):
+    if base is not None:
+        if base not in varieties:
+            raise GardenError("base variety %r is not in the varieties table" % base)
+        return Profile("row", base, varieties[base])
+    search_texts = profile_search_texts(variety, records[0]["product"].get("crop_guess") or "",
+                                        [record["source_url"] for record in records])
+    return resolve_profile(search_texts, varieties, load_reference(reference_path), exclude=variety)
+
+
+def write_variety(connection, records, variety, profile, report, today):
+    """The varieties row and the provenance of each of its values."""
+    values, sources = page_values_over_profile(records, profile, report)
+    derive_plants_per_bag(values, sources, profile)
+
+    domains = ", ".join(sorted({record["vendor"]["domain"] for record in records}))
+    values["date_confidence"] = "vendor listing (%s, %s)" % (domains, today)
+    if profile:
+        values["date_confidence"] += "; unlisted fields from '%s'" % profile.name
+
+    columns = ["variety"] + VARIETY_VALUE_COLUMNS + ["date_confidence"]
+    row = [variety] + [values.get(column) for column in VARIETY_VALUE_COLUMNS] + [values["date_confidence"]]
+    existing_ord = connection.execute("SELECT ord FROM varieties WHERE variety = ?", (variety,)).fetchone()
+    ord_value = existing_ord[0] if existing_ord else next_ord(connection, "varieties")
+    connection.execute("INSERT OR REPLACE INTO varieties (ord, %s) VALUES (?, %s)"
+                       % (", ".join('"%s"' % column for column in columns), ", ".join("?" for _ in columns)),
+                       [ord_value] + row)
+
+    connection.execute("DELETE FROM provenance WHERE table_name = 'varieties' AND key = ?", (variety,))
+    for column in VARIETY_VALUE_COLUMNS:
+        if values.get(column) is None:
+            continue
+        source = sources[column]
+        kind = "researched" if source.startswith("http") else "estimated"
+        connection.execute("INSERT INTO provenance (table_name, key, \"column\", provenance, source) "
+                           "VALUES ('varieties', ?, ?, ?, ?)", (variety, column, kind, source))
+
+    report.variety_written = True
+    report.profile = profile
+    report.from_pages = [column for column in VARIETY_VALUE_COLUMNS if sources.get(column, "").startswith("http")]
+    report.derived = [column for column in VARIETY_VALUE_COLUMNS if sources.get(column, "").startswith("derived")]
+    report.inherited = [column for column in VARIETY_VALUE_COLUMNS
+                        if sources.get(column, "").startswith("inherited") and values.get(column) is not None]
+    report.not_found = {record["source_url"]: record["missing"] for record in records}
+
+
+def page_values_over_profile(records, profile, report):
+    """({column: value}, {column: source}): the profile's values, replaced by what the pages say."""
+    values, sources = {}, {}
+    for column in VARIETY_VALUE_COLUMNS:
+        values[column] = profile.values.get(column) if profile else None
+        sources[column] = profile.source if profile else "no source (blank)"
+
+    for column, fact in FACT_FOR_COLUMN.items():
+        numbers = fact_numbers(records, fact)
+        if numbers:
+            values[column] = round(statistics.median(numbers), 3)
+            sources[column] = fact_sources(records, fact) + (" (median of %d sources)" % len(numbers)
+                                                              if len(numbers) > 1 else "")
+    life_cycles = [record["facts"]["annual_perennial"]["value"] for record in records
+                   if record["facts"].get("annual_perennial", {}).get("value")]
+    if life_cycles:
+        values["annual_perennial"] = life_cycles[0]
+        sources["annual_perennial"] = fact_sources(records, "annual_perennial")
+
+    for fact in FACTS_CHECKED_FOR_DISAGREEMENT:
+        numbers = fact_numbers(records, fact)
+        if len(numbers) > 1 and max(numbers) != min(numbers):
+            report.disagreements[fact] = numbers
+    return values, sources
+
+
+def fact_numbers(records, fact):
+    return [record["facts"][fact]["num"] for record in records
+            if fact in record["facts"] and record["facts"][fact].get("num") is not None]
+
+
+def fact_sources(records, fact):
+    return ", ".join(sorted({record["source_url"] for record in records if fact in record["facts"]}))
+
+
+def derive_plants_per_bag(values, sources, profile):
+    """A page that thins wider than the generic crop: fewer plants per bag (same plants per area), and more pounds per
+    plant (same yield per bag). Estimates, so labelled 'derived'."""
+    thin_to = values.get("thin_to_in")
+    if not profile or not isinstance(thin_to, (int, float)) or not sources["thin_to_in"].startswith("http"):
+        return
+    base_thin_to = profile.values.get("thin_to_in") or 0
+    base_plants = values.get("plants_per_bag")
+    base_yield = values.get("est_yield_lb_per_plant")
+    if not base_thin_to or not isinstance(base_plants, (int, float)) or base_plants <= 0:
+        return
+
+    plants = max(1, int(base_plants * (base_thin_to / thin_to) ** 2 + 0.5))
+    values["plants_per_bag"] = float(plants)
+    sources["plants_per_bag"] = ("derived: base %g per bag x (base thin-to %g in / %g in)^2, rounded"
+                                 % (base_plants, base_thin_to, thin_to))
+    if isinstance(base_yield, (int, float)):
+        values["est_yield_lb_per_plant"] = round(base_yield * base_plants / plants, 3)
+        sources["est_yield_lb_per_plant"] = ("derived: base %g lb/plant x %g/%d so the yield per bag stays the same"
+                                             % (base_yield, base_plants, plants))
+
+
+# ============================================================================================== filling blanks
+def fill_blanks(connection, reference_path, variety=None, crop=None, all_rows=False):
+    """Fill BLANK values of varieties rows from their crop's generic profile; never overwrites a value.
+
+    Which rows: the named variety; else every row made from a vendor listing (date_confidence 'vendor listing ...');
+    with all_rows, every row. Returns [(variety, profile or None, [filled columns], [still blank])]."""
+    varieties = read_varieties(connection)
+    if variety and variety not in varieties:
+        raise GardenError("no variety named %r" % variety)
+    page_urls = {}
+    for name, url in connection.execute("SELECT variety, source_url FROM seed_costs WHERE source_url IS NOT NULL"):
+        page_urls.setdefault(name, set()).add(url)
+
+    chosen = [name for name, row in varieties.items()
+              if (variety and name == variety)
+              or (not variety and (all_rows or str(row.get("date_confidence") or "").startswith("vendor listing")))]
+    reference = load_reference(reference_path)
+    results = []
+    with connection:
+        for name in chosen:
+            search_texts = profile_search_texts(name, "", sorted(page_urls.get(name, [])), crop_override=crop)
+            profile = resolve_profile(search_texts, varieties, reference, exclude=name)
+            if not profile:
+                results.append((name, None, [], []))
+                continue
+            filled, still_blank = fill_one(connection, varieties[name], profile)
+            results.append((name, profile, filled, still_blank))
+    return results
+
+
+def fill_one(connection, row, profile):
+    filled, still_blank = [], []
+    for column in VARIETY_VALUE_COLUMNS:
+        if row.get(column) not in (None, ""):
+            continue
+        value = profile.values.get(column)
+        if value is None:
+            if column != "indoor_lead_days":
+                still_blank.append(column)
+            continue
+        connection.execute('UPDATE varieties SET "%s" = ? WHERE variety = ?' % column, (value, row["variety"]))
+        connection.execute("INSERT OR REPLACE INTO provenance (table_name, key, \"column\", provenance, source) "
+                           "VALUES ('varieties', ?, ?, 'estimated', ?)", (row["variety"], column, profile.source))
+        filled.append(column)
+
+    confidence = row.get("date_confidence") or ""
+    if filled and "inherited" not in confidence and "generic" not in confidence:
+        note = "blanks filled from %s '%s' (unverified)" % (
+            "varieties row" if profile.kind == "row" else "crop_reference.json", profile.name)
+        connection.execute("UPDATE varieties SET date_confidence = ? WHERE variety = ?",
+                           ((confidence + "; " if confidence else "") + note, row["variety"]))
+    return filled, still_blank
+
+
+# ================================================================================================== renaming
+def rename_variety(connection, old_name, new_name):
+    """Rename a variety everywhere it is used. Returns {table: rows changed}."""
+    varieties = read_varieties(connection)
+    if old_name not in varieties:
+        raise GardenError("no variety named %r" % old_name)
+    if new_name in varieties:
+        raise GardenError("a variety named %r already exists" % new_name)
+
+    changed = {}
+    with connection:
+        changed["varieties"] = connection.execute(
+            "UPDATE varieties SET variety = ? WHERE variety = ?", (new_name, old_name)).rowcount
+        changed["seed_costs"] = connection.execute(
+            "UPDATE seed_costs SET variety = ? WHERE variety = ?", (new_name, old_name)).rowcount
+        changed["market_prices"] = connection.execute(
+            "UPDATE market_prices SET variety = ? WHERE variety = ?", (new_name, old_name)).rowcount
+        changed["provenance"] = connection.execute(
+            "UPDATE provenance SET key = ? WHERE key = ? AND table_name IN ('varieties', 'market_prices')",
+            (new_name, old_name)).rowcount
+        changed["local_data"] = connection.execute(
+            "UPDATE local_data SET key = ? WHERE key = ? AND sheet = 'Varieties'", (new_name, old_name)).rowcount
+        changed["plantings"] = rename_plantings(connection, old_name, new_name)
+    return changed
+
+
+def rename_plantings(connection, old_name, new_name):
+    """Plantings name the variety in species_variety, alone or as 'Variety — seed' / 'Variety — starts'."""
+    rows = connection.execute("SELECT rowid, species_variety FROM plantings WHERE species_variety = ? "
+                              "OR species_variety LIKE ?", (old_name, old_name + " — %")).fetchall()
+    for rowid, species_variety in rows:
+        connection.execute("UPDATE plantings SET species_variety = ? WHERE rowid = ?",
+                           (new_name + species_variety[len(old_name):], rowid))
+    return len(rows)

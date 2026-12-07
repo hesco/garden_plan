@@ -1,0 +1,93 @@
+{
+ "source_url": "https://www.johnnyseeds.com/vegetables/carrots/early-carrots/napoli-organic-f1-carrot-seed-209G.11.html",
+ "retrieved": "2026-12-05",
+ "retrieved_via": "fetch",
+ "vendor": {
+  "name": "Johnny's Selected Seeds",
+  "domain": "johnnyseeds.com",
+  "website": "https://johnnyseeds.com"
+ },
+ "product": {
+  "name": "Napoli",
+  "crop_guess": "Napoli",
+  "cultivar_guess": ""
+ },
+ "offers": [
+  {
+   "sku": "209G.11-750",
+   "label": "Napoli",
+   "price_usd": 7.15,
+   "seed_count": 750,
+   "weight_g": null,
+   "in_stock": true
+  },
+  {
+   "sku": "209G.11-5k",
+   "label": "Napoli",
+   "price_usd": 19.85,
+   "seed_count": 5000,
+   "weight_g": null,
+   "in_stock": true
+  },
+  {
+   "sku": "209G.11-25k",
+   "label": "Napoli",
+   "price_usd": 65.5,
+   "seed_count": 25000,
+   "weight_g": null,
+   "in_stock": true
+  },
+  {
+   "sku": "209G.11-100k",
+   "label": "Napoli",
+   "price_usd": 235.0,
+   "seed_count": 100000,
+   "weight_g": null,
+   "in_stock": true
+  },
+  {
+   "sku": "209G.11-500k",
+   "label": "Napoli",
+   "price_usd": 1005.0,
+   "seed_count": 500000,
+   "weight_g": null,
+   "in_stock": true
+  }
+ ],
+ "facts": {
+  "days_to_germination": {
+   "text": "emergence of seedlings, which takes 1–3 weeks",
+   "num": 14.0
+  },
+  "row_spacing_in": {
+   "text": "rows 16–24\" apart",
+   "num": 20.0
+  },
+  "annual_perennial": {
+   "text": "Perennial Herb",
+   "value": "perennial"
+  },
+  "sowing_season": {
+   "text": "for a Winter Harvest"
+  },
+  "latin_name": {
+   "text": "Daucus carota var. sativus"
+  }
+ },
+ "found": [
+  "days_to_germination",
+  "row_spacing_in",
+  "annual_perennial",
+  "sowing_season",
+  "latin_name"
+ ],
+ "missing": [
+  "days_to_maturity",
+  "planting_depth_in",
+  "thin_to_in",
+  "spacing_in",
+  "sun",
+  "frost_hardy",
+  "height"
+ ]
+}

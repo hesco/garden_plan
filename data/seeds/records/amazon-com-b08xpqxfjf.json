@@ -1,0 +1,47 @@
+{
+ "source_url": "https://www.amazon.com/January-King-Cabbage-Seeds-Seed/dp/B08XPQXFJF/",
+ "retrieved": "2026-12-06",
+ "retrieved_via": "fetch",
+ "vendor": {
+  "name": "amazon.com",
+  "domain": "amazon.com",
+  "website": "https://amazon.com"
+ },
+ "product": {
+  "name": "January King No. 3 Cabbage Seeds (40 Seed Pack) : Patio, Lawn & Garden",
+  "crop_guess": "January King No. 3 Cabbage  (40  Pack) : Patio",
+  "cultivar_guess": "Lawn & Garden"
+ },
+ "offers": [
+  {
+   "sku": "",
+   "label": "Amazon.com : January King No. 3 Cabbage Seeds (40 Seed Pack) : Patio, Lawn & Garden",
+   "price_usd": 10.0,
+   "seed_count": 40,
+   "weight_g": null,
+   "in_stock": null
+  }
+ ],
+ "facts": {
+  "sun": {
+   "text": "Full Sun"
+  }
+ },
+ "found": [
+  "sun"
+ ],
+ "missing": [
+  "days_to_maturity",
+  "days_to_germination",
+  "planting_depth_in",
+  "thin_to_in",
+  "spacing_in",
+  "row_spacing_in",
+  "annual_perennial",
+  "frost_hardy",
+  "sowing_season",
+  "latin_name",
+  "height",
+  "seeds_per_lb"
+ ]
+}

@@ -1,0 +1,81 @@
+{
+ "source_url": "https://www.rareseeds.com/products/arugula-wild-rocket",
+ "retrieved": "2026-12-06",
+ "retrieved_via": "fetch",
+ "vendor": {
+  "name": "Baker Creek Heirloom Seeds",
+  "domain": "rareseeds.com",
+  "website": "https://rareseeds.com"
+ },
+ "product": {
+  "name": "Arugula Seeds, Wild Rocket",
+  "crop_guess": "Arugula",
+  "cultivar_guess": "Wild Rocket"
+ },
+ "offers": [
+  {
+   "sku": "OG107",
+   "label": "Arugula Seeds, Wild Rocket",
+   "price_usd": 3.25,
+   "seed_count": 200,
+   "weight_g": null,
+   "in_stock": true
+  }
+ ],
+ "facts": {
+  "days_to_maturity": {
+   "text": "Days to Maturity\n40",
+   "num": 40.0
+  },
+  "days_to_germination": {
+   "text": "Days to Germinate\n5–7",
+   "num": 6.0
+  },
+  "planting_depth_in": {
+   "text": "Planting Depth\n⅛ in",
+   "num": 0.125
+  },
+  "thin_to_in": {
+   "text": "Thin to 6 in",
+   "num": 6.0
+  },
+  "row_spacing_in": {
+   "text": "rows 12 to 18 inches apart",
+   "num": 15.0
+  },
+  "annual_perennial": {
+   "text": "Life Cycle\nAnnual",
+   "value": "annual"
+  },
+  "sun": {
+   "text": "Full sun to partial shade"
+  },
+  "frost_hardy": {
+   "text": "Frost Hardy\nYes",
+   "value": "yes"
+  },
+  "sowing_season": {
+   "text": ". Saving seeds from Wild Rocket ensures you can continue to grow this flavorful variety year after year​."
+  },
+  "latin_name": {
+   "text": "Diplotaxis tenuifolia"
+  }
+ },
+ "found": [
+  "days_to_maturity",
+  "days_to_germination",
+  "planting_depth_in",
+  "thin_to_in",
+  "row_spacing_in",
+  "annual_perennial",
+  "sun",
+  "frost_hardy",
+  "sowing_season",
+  "latin_name"
+ ],
+ "missing": [
+  "spacing_in",
+  "height",
+  "seeds_per_lb"
+ ]
+}

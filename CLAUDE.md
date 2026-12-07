@@ -10,8 +10,8 @@ See `HANDOFF.md` for current status and the pending feature spec; `README.md` an
   (since #1). `garden sheet build` / `garden report build` write theirs to `data/local/out/`.
 - `tests/fixtures/garden_plan_2027.ods` — frozen copy of the 2027 workbook: the test fixture and the acceptance baseline.
 - `scripts/` — source of truth. All scripts must stay together in this one folder.
-- `seed_ingest_example/` — tracked samples the seed-page parser is checked against, at least one per supported vendor
-  (README.md inside). Your own fetches go to `data/local/seed_ingest/` (gitignored); `photos/` is local and gitignored.
+- `seed_ingest_example/` — parser fixtures: page excerpts (only what the parser reads; `tests/seed_fixture.py` makes them)
+  and the records they must give, at least one per supported vendor (README.md inside). Seed facts: `data/seeds/` (records/, CSVs). Your own fetches go to `data/local/seed_ingest/` (gitignored); `photos/` is local and gitignored.
 - `garden/` — the `garden` command (Usage.md). One module per command, named after its path: `garden data dump` is
   `garden/data_dump.py`, `garden doctor` is `garden/doctor.py`; each defines TARGET, NAME, HELP, add_arguments(p),
   run(a, out) and is listed in `cli.TARGETS`. Shared logic lives in non-command modules (db, schema, textio, imp_ods,

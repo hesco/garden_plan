@@ -1,0 +1,71 @@
+{
+ "source_url": "https://www.rareseeds.com/products/kale-dwarf-siberian",
+ "retrieved": "2026-12-06",
+ "retrieved_via": "fetch",
+ "vendor": {
+  "name": "Baker Creek Heirloom Seeds",
+  "domain": "rareseeds.com",
+  "website": "https://rareseeds.com"
+ },
+ "product": {
+  "name": "Kale Seeds, Dwarf Siberian",
+  "crop_guess": "Kale",
+  "cultivar_guess": "Dwarf Siberian"
+ },
+ "offers": [
+  {
+   "sku": "KA102",
+   "label": "Kale Seeds, Dwarf Siberian",
+   "price_usd": 3.25,
+   "seed_count": 250,
+   "weight_g": null,
+   "in_stock": true
+  }
+ ],
+ "facts": {
+  "days_to_maturity": {
+   "text": "Days to Maturity\n50",
+   "num": 50.0
+  },
+  "days_to_germination": {
+   "text": "Days to Germinate\n6–9",
+   "num": 7.5
+  },
+  "planting_depth_in": {
+   "text": "Planting Depth\n¼ in",
+   "num": 0.25
+  },
+  "thin_to_in": {
+   "text": "Thin seedlings to about 8 inch",
+   "num": 8.0
+  },
+  "annual_perennial": {
+   "text": "Life Cycle\nBiennial",
+   "value": "biennial"
+  },
+  "frost_hardy": {
+   "text": "Frost Hardy\nYes",
+   "value": "yes"
+  },
+  "latin_name": {
+   "text": "Brassica napus var. pabularia"
+  }
+ },
+ "found": [
+  "days_to_maturity",
+  "days_to_germination",
+  "planting_depth_in",
+  "thin_to_in",
+  "annual_perennial",
+  "frost_hardy",
+  "latin_name"
+ ],
+ "missing": [
+  "spacing_in",
+  "row_spacing_in",
+  "sun",
+  "sowing_season",
+  "height",
+  "seeds_per_lb"
+ ]
+}

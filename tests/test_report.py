@@ -173,3 +173,17 @@ class ReportPdfTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class LegacyDeprecationTest(unittest.TestCase):
+    """#56 phase 6: one release in which --legacy still works but says it is going away."""
+
+    def test_legacy_dry_run_warns(self):
+        folder = tempfile.mkdtemp()
+        try:
+            code, printed, errors = run("--data-dir", os.path.join(folder, "data"), "--dry-run", "report", "build",
+                                        "--legacy", "--sheet", ODS, "-o", os.path.join(folder, "out"))
+            self.assertEqual(code, 0, printed + errors)
+            self.assertIn("--legacy is deprecated", printed + errors)
+        finally:
+            shutil.rmtree(folder)

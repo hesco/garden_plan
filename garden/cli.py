@@ -12,7 +12,8 @@ OK, ERROR, USAGE, NOTHING, PROBLEMS = 0, 1, 2, 3, 4
 # target -> (help, [command modules]); a target whose only module has NAME None takes no subcommand
 TARGETS = {
     "data":   ("the database and its text form",
-               ["data_dump", "data_load", "data_migrate", "data_check", "data_import_ods", "data_schema", "data_sql"]),
+               ["data_dump", "data_load", "data_migrate", "data_check", "data_calculate", "data_import_ods",
+                "data_schema", "data_sql"]),
     "sheet":  ("the workbook you plan in",
                ["sheet_template", "sheet_build", "sheet_pull", "sheet_status", "sheet_open"]),
     "plant":  ("decide what is in the plan",

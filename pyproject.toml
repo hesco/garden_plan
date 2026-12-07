@@ -15,7 +15,7 @@ dependencies = ['tomli>=1.1; python_version < "3.11"']    # garden.toml reader; 
 garden = "garden.cli:main"
 
 [tool.setuptools]
-packages = ["garden"]
+packages = ["garden", "garden.model"]
 
 [tool.setuptools.dynamic]
 version = { attr = "garden.__version__" }

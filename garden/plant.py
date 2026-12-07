@@ -216,3 +216,87 @@ def apply_cleanup(con, remove):
             con.execute("INSERT INTO planting_templates (%s) VALUES (%s)" % (", ".join('"%s"' % c for c in tcols),
                         ", ".join("?" * len(tcols))), [t.get(c) for c in tcols])
         con.execute("DELETE FROM plantings WHERE %s" % " AND ".join('"%s" = ?' % k for k in schema.PLANTING_KEY), key)
+
+
+# ------------------------------------------------------------------------------------------------ the gardener's answers
+# What `garden init` asked (garden.toml [growing]) applied to the planting templates (#47). Data, not printing, so a
+# GUI can show the same filtered list with the same reasons.
+NOT_FROM_SEED = {"slip", "cutting", "crown", "tuber"}       # start methods that need bought plant material
+
+
+def growing_preferences(data_folder):
+    """{"medium", "bag_sizes", "perennials", "start_from"} from the garden's garden.toml, defaults where unset."""
+    from . import config
+    workspace = paths._ws_of(data_folder)
+    settings = {}
+    if workspace:
+        try:
+            settings = config.read(os.path.join(workspace, paths.CONFIG_NAME))
+        except (OSError, ValueError):
+            settings = {}
+    preferences = {}
+    for name in ("medium", "bag_sizes", "perennials", "start_from"):
+        key = "growing." + name
+        preferences[name] = config.get(settings, key, config.KEYS[key][1])
+    return preferences
+
+
+def is_perennial(annual_perennial):
+    """Perennials stay in their bag for years; "tender perennial (grown as annual)" and "annual (...)" do not."""
+    return str(annual_perennial or "").strip().lower().startswith("perennial")
+
+
+def template_choices(con, preferences, delta=0):
+    """Every crop's planting windows judged against the gardener's answers:
+    [{"crop", "window": (anchor, start_method), "rows", "included", "preferred", "reasons": [why left out],
+      "warnings": [what to watch]}], in template order."""
+    varieties = {row["variety"]: row for row in _rows(con, "SELECT * FROM varieties")}
+    crops = [crop for (crop,) in con.execute("SELECT crop FROM planting_templates GROUP BY crop ORDER BY MIN(ord)")]
+    choices = []
+    for crop in crops:
+        variety = varieties.get(crop, {})
+        crop_windows = windows(con, crop, delta)
+        for window, rows in crop_windows.items():
+            choices.append(judge_window(crop, window, rows, variety, preferences, crop_windows))
+    return choices
+
+
+def judge_window(crop, window, rows, variety, preferences, crop_windows):
+    _, start_method = window
+    reasons = []
+    warnings = []
+
+    if preferences.get("perennials") is False and is_perennial(variety.get("annual_perennial")):
+        reasons.append("perennial (garden.toml: perennials = no)")
+
+    start_from = preferences.get("start_from") or "both"
+    methods = {method for _, method in crop_windows}
+    preferred = True
+    if start_from == "starts" and "transplant" in methods:
+        preferred = start_method == "transplant"
+    elif start_from == "seed" and "direct" in methods:
+        preferred = start_method == "direct"
+    if start_from == "seed" and start_method in NOT_FROM_SEED:
+        warnings.append("grown from %ss, not seed: you will need to buy or root them" % start_method)
+
+    if preferences.get("medium") == "ground":
+        warnings.append("in-ground beds: bag sizes and bag counts do not apply yet (#7); bags_to_plant counts plantings")
+    else:
+        warnings.extend(bag_size_warnings(variety, preferences.get("bag_sizes") or []))
+
+    return {"crop": crop, "window": window, "rows": rows, "included": not reasons, "preferred": preferred,
+            "reasons": reasons, "warnings": warnings}
+
+
+def bag_size_warnings(variety, owned_sizes):
+    """A crop that needs a bigger bag than any you own, or whose usual bag size you do not own."""
+    if not owned_sizes:
+        return []
+    largest = max(owned_sizes)
+    smallest_workable = variety.get("bag_size_min_gal")
+    usual = variety.get("bag_size_preferred_gal")
+    if isinstance(smallest_workable, (int, float)) and smallest_workable > largest:
+        return ["needs at least a %g gal bag; your largest is %g gal" % (smallest_workable, largest)]
+    if isinstance(usual, (int, float)) and usual not in owned_sizes:
+        return ["planned in %g gal bags, a size you do not own (the Budget counts them as bags to buy)" % usual]
+    return []

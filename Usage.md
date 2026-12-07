@@ -282,7 +282,7 @@ garden plant enable VARIETY [--window ANCHOR] [--start-method direct|transplant]
 garden plant disable VARIETY [--yes]
 garden plant cleanup [--yes]          # remove un-enabled rows (dry run by default; see 5.6.1)
 garden plant list [--enabled|--draft|--status S] [--dates]   # --dates: action, in-bag and harvest dates
-garden plant templates [CROP]
+garden plant templates [CROP] [--all]
 garden plant status PLANTING --set planned|seeded|transplanted|direct-sown|harvesting|done [--date YYYY-MM-DD]
 ```
 
@@ -298,6 +298,13 @@ them with the generic crop's rows; the rows go right after the variety's (or its
 defaults without prompting. The template crop is found from, in order: the variety's own templates; the generic row its
 blanks were filled from (recorded in `date_confidence` by seed ingest); the alias list in `data/crops/crop_reference.json`;
 a generic crop with the same first word.
+
+`templates` and `enable` use your `garden init` answers in `garden.toml` [growing] (#47); `plant.template_choices()`
+gives the same judgement as data. `perennials = no` hides perennial crops from `templates` (`--all` lists them with the
+reason; `enable` still adds one you name, with a note). `start_from = starts` marks transplant windows with `*` and
+`enable` offers them first; `start_from = seed` prefers direct sowing and flags slips, cuttings, crowns and tubers.
+`bag_sizes` flags a crop that needs a bigger bag than any you own, or whose usual bag size you do not own (the Budget
+counts those as bags to buy); `medium = ground` drops that bag advice, since in-ground beds wait on #7.
 Unless flags are given it prompts for the window, the number of successions and the interval, showing defaults
 (e.g. `successions [3]:`). Existing rows are never duplicated (matched on planting id, planting number and row type).
 A variety with no templates uses its generic crop's templates via the alias resolver and says so.

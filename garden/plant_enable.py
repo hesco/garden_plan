@@ -28,7 +28,11 @@ def run(a, out):
     if delta:
         out.detail("Templates are written for another year; anchors moved by %+d year(s)." % delta)
     wins = plant.windows(con, crop, delta)
-    keys = list(wins)
+    choices = {choice["window"]: choice for choice in plant.template_choices(con, plant.growing_preferences(root), delta)
+               if choice["crop"] == crop}
+    for reason in sorted({reason for choice in choices.values() for reason in choice["reasons"]}):
+        out.info("Note: %s; enabling it as you asked." % reason)
+    keys = sorted(wins, key=lambda window: not choices.get(window, {}).get("preferred", True))   # your way first
     if a.window:
         keys = [k for k in keys if k[0] == a.window and (not a.start_method or k[1] == a.start_method)]
         if not keys:
@@ -48,6 +52,8 @@ def run(a, out):
             if not 1 <= i <= len(keys):
                 raise GardenError("window %d is not listed" % i)
             key = keys[i - 1]
+    for warning in choices.get(key, {}).get("warnings", []):
+        out.info("  ! " + warning)
     n0, iv0 = plant.defaults(wins[key])
     n = a.successions if a.successions is not None else ask(a, "Successions", n0, int)
     iv = a.interval if a.interval is not None else (ask(a, "Interval days", iv0 or 14, int) if n > 1 else iv0)
@@ -72,5 +78,9 @@ def run(a, out):
     out.detail("backup: %s" % db.backup(db.db_path(root), root, "before-enable"))
     with con:
         plant.insert_rows(con, a.variety, crop, add)
-    out.info("Next: `garden sheet build`, set bags_to_plant in the highlighted rows, `garden sheet pull`.")
+    if plant.growing_preferences(root)["medium"] == "ground":
+        out.info("Next: `garden sheet build`, set bags_to_plant (plantings, for in-ground beds) in the highlighted "
+                 "rows, `garden sheet pull`.")
+    else:
+        out.info("Next: `garden sheet build`, set bags_to_plant in the highlighted rows, `garden sheet pull`.")
     return OK

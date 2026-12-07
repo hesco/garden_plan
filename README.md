@@ -118,7 +118,7 @@ the templates), `garden plant list|templates|status|disable` do the rest (Usage.
 `dump --check` exits 4 if the text is stale, `migrate` upgrades an older database, `schema` prints the tables and
 `sql "SELECT ..."` runs a read-only query. `data/local/` (your plan, the database, backups) is gitignored.
 See *Running the tests* below.
-`garden report build` makes the PDF (rebuilding the workbook first when the database changed), `garden save`
+`garden report build` makes the PDF from the database in seconds, without LibreOffice (Usage.md 5.8), `garden save`
 dumps the text, commits the shared `data/` and versions or archives your plan (Usage.md 5.8, 5.9).
 `garden init` creates a garden for a new gardener (asks plan year, site, what you grow; no plantings yet; Usage.md 5.1).
 `garden config paths` shows where garden finds the program, your garden and its data on this computer, and

@@ -11,6 +11,9 @@ IMG=os.path.abspath(sys.argv[5]) if len(sys.argv)>5 else None
 PH=os.path.abspath(sys.argv[6]) if len(sys.argv)>6 else None
 cred=json.load(open(os.path.join(PH,'credits.json'))) if PH and os.path.exists(os.path.join(PH,'credits.json')) else {}
 imgs=json.load(open(os.path.join(IMG,"index.json"))) if IMG and os.path.exists(os.path.join(IMG,"index.json")) else {}
+# The vendors' own product photos of each variety (#27): written by `garden report build` unless --no-vendor-photos.
+_vendor_photo_list = os.environ.get("GARDEN_VENDOR_PHOTOS")
+vendor_photos = json.load(open(_vendor_photo_list, encoding="utf-8")) if _vendor_photo_list and os.path.exists(_vendor_photo_list) else {}
 SHEET='Plantings' if 'Plantings' in pd.ExcelFile(IN,engine='odf').sheet_names else 'Plan'
 _raw=pd.read_excel(IN,engine='odf',sheet_name=SHEET,header=None)
 _h=int(_raw.index[_raw.iloc[:,0]=='species_variety'][0])
@@ -73,10 +76,20 @@ def _pf(sl,kind):
     for e in ('.jpg','.jpeg','.png'):
         f=os.path.join(PH,sl,kind+e)
         if os.path.exists(f): return f
+def vendor_photo_cell(crop):
+    """The vendor's photo of this variety as sold, first in the row of photos, with its credit (the vendor's)."""
+    photo = (vendor_photos.get(crop) or [None])[0]
+    if not photo:
+        return None, None
+    cell = f"<figure><img src='file://{photo['file']}'><figcaption>As sold ({e(photo['vendor'])})</figcaption></figure>"
+    return cell, f"As sold: {photo['credit']}"
 def photos(crop):
-    if not PH: return ""
     cap={"seedling":"Young plant, first true leaves","plant":"Mature plant","edible":"Edible part"}; cells=[]; cr=[]
-    for kind in ("seedling","plant","edible"):
+    vendor_cell, vendor_credit = vendor_photo_cell(crop)
+    if vendor_cell:
+        cells.append(vendor_cell); cr.append(vendor_credit)
+    if not PH and not cells: return ""
+    for kind in (("seedling","plant","edible") if PH else ()):
         f=_pf(_slug(crop),kind)
         if f:
             cells.append(f"<figure><img src='file://{f}'><figcaption>{cap[kind]}</figcaption></figure>")

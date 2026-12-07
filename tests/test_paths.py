@@ -51,13 +51,17 @@ class PathsTest(unittest.TestCase):
         nowhere = self.mk("nowhere")
         # 3. nearest garden.toml at or above the current folder
         self.assertEqual(paths.resolve(cwd=sub)[:2], (os.path.join(ws, "data"), ws))
-        # 4. ./data in a checkout without garden.toml
-        self.assertEqual(paths.resolve(cwd=other)[0], os.path.join(other, "data"))
+        # a bare ./data (e.g. the program's own checkout) is never chosen
+        self.mk("checkout", "data", "local")
+        open(os.path.join(other, "data", "local", "garden.sqlite"), "w").close()
+        self.assertIsNone(paths.resolve(cwd=other)[1])
+        self.assertIn("--data-dir data", paths.resolve(cwd=other)[2])
         # 6. nothing found
         self.assertIn("garden init", paths.resolve(cwd=nowhere)[2])
-        # 5. the default garden remembered in the user config file
+        # 4. the default garden remembered in the user config file, also from a checkout with its own data/
         config.write(paths.user_config_file(), {"default": {"workspace": ws}})
         self.assertEqual(paths.resolve(cwd=nowhere)[:2], (os.path.join(ws, "data"), ws))
+        self.assertEqual(paths.resolve(cwd=other)[:2], (os.path.join(ws, "data"), ws))
         # 2. $GARDEN_HOME, 1. --data-dir win over everything
         with mock.patch.dict(os.environ, {"GARDEN_HOME": other}):
             self.assertEqual(paths.resolve(cwd=sub)[0], other)

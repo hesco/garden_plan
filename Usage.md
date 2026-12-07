@@ -69,7 +69,7 @@ garden --help        garden <target> --help        garden <target> <subcommand> 
 
 | Switch | Meaning |
 |---|---|
-| `--data-dir DIR` | The data folder. Without it garden uses, in order: `$GARDEN_HOME`; the nearest `garden.toml` at or above the current folder (its `[paths] data`, default `data`); `./data`; the default garden remembered by `garden init`. `garden config paths` shows which one is in use. |
+| `--data-dir DIR` | The data folder. Without it garden uses, in order: `$GARDEN_HOME`; the nearest `garden.toml` at or above the current folder (its `[paths] data`, default `data`); the default garden remembered by `garden init`. A bare `./data` is never used: in the program's own folder it is the program's data, not a garden (use `--data-dir data` to work on it deliberately). `garden config paths` shows which one is in use. |
 | `--dry-run` | Show what would change; write nothing. Default for anything that deletes or rewrites. |
 | `--yes`, `-y` | Apply without prompting. Required in non-interactive runs. |
 | `--verbose`, `-v` / `--quiet`, `-q` | Output level. |
@@ -87,7 +87,7 @@ garden init [DIR] [--year 2027] [--postal 30213] [--zone 8b] [--latitude 33.5]
             [--last-spring-frost MM-DD] [--first-fall-frost MM-DD]
             [--medium containers|ground|both] [--bag-sizes 5,7,10] [--perennials yes|no]
             [--start-from seed|starts|both] [--units imperial|metric] [--currency USD] [--market-region TEXT]
-            [--start-date YYYY-MM-DD] [--non-interactive] [--no-default] [--from-ods FILE]
+            [--start-date YYYY-MM-DD] [--non-interactive] [--no-default] [--from-ods FILE] [--link | --no-link]
 ```
 
 `DIR` defaults to the folder recommended for this computer (`garden config paths`; `~/Documents/garden_plan` on
@@ -99,6 +99,10 @@ It copies the shipped reference data into `DIR/data/` (files already there are k
 database with **Settings for your plan year** and **no plantings**, writes the text, writes `garden.toml` (last, so a
 failed init can simply be run again) and remembers the garden as your default (`--no-default` skips that), so
 `garden` finds it from any folder. `--from-ods` then imports a garden_plan workbook into the new garden.
+Last it checks the `garden` command (#36): a link at `/usr/local/bin/garden` (or `~/.local/bin/garden` when that is
+not writable) to this program's `venv/bin/garden`. Missing, dangling or pointing at another copy: it offers to fix it
+(`--link` without asking, `--no-link` to leave it); a real file there is never replaced. `garden doctor` reports the
+same. On Windows the program's `Scripts` folder goes on PATH instead.
 
 Plan years: the shipped templates and Settings (`data/templates/settings.csv`) are written for 2027. For another
 year the anchors are renamed and their dates moved (a 2028 plan has NOW27, LSF28, FFF28, LSF29; the frost dates come

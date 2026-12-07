@@ -7,7 +7,7 @@ garden.toml, builds the database with Settings for your plan year and no plantin
 the garden as your default (--no-default to skip). --from-ods FILE then imports that workbook into the new garden.
 --non-interactive (or --yes) takes the defaults and flags without asking."""
 import argparse, datetime as dt, os, sys
-from . import config, paths, workspace
+from . import config, launcher, paths, workspace
 from .db import GardenError
 from .cli import OK, ask
 
@@ -39,6 +39,9 @@ def add_arguments(p):
     p.add_argument("--non-interactive", action="store_true", help="take defaults and flags; ask nothing (also --yes)")
     p.add_argument("--no-default", action="store_true", help="do not make this your default garden")
     p.add_argument("--from-ods", metavar="FILE", help="then import this garden_plan workbook into the new garden")
+    g = p.add_mutually_exclusive_group()
+    g.add_argument("--link", action="store_true", help="create or repair the `garden` command link without asking")
+    g.add_argument("--no-link", action="store_true", help="leave the `garden` command link alone")
 
 
 def _fmt(v):
@@ -72,6 +75,34 @@ def answers(a, out):
             except GardenError as e:
                 out.info("    " + str(e))
     return got
+
+
+def check_link(a, out, link=None, cmd=None):
+    """Report the `garden` command link (#36); fix it with --link, or after asking when interactive."""
+    if a.no_link:
+        return
+    cmd = cmd or launcher.command()
+    link = link or launcher.choose_link()
+    st = launcher.state(link, cmd)
+    if st in ("ok", "windows"):
+        out.info("  command       " + launcher.describe(link, cmd))
+        return
+    out.info("  command       " + launcher.describe(link, cmd))
+    interactive = not (a.non_interactive or a.yes) and sys.stdin.isatty()
+    if st == "not-a-link" or not (a.link or (interactive and
+                                             ask(a, "  Point %s at %s? (yes/no)" % (link, cmd), "yes").strip().lower() in ("y", "yes"))):
+        if st != "not-a-link":
+            out.info("                (garden init --link fixes it; or: ln -sfn %s %s)" % (cmd, link))
+        return
+    try:
+        launcher.fix(link, cmd)
+    except GardenError as e:
+        out.info("                " + str(e))
+        return
+    out.info("                linked %s -> %s" % (link, cmd))
+    if not launcher.on_path(os.path.dirname(link)):
+        out.info("                %s is not on your PATH; add it (e.g. in ~/.profile) or open a new login shell"
+                 % os.path.dirname(link))
 
 
 def run(a, out):
@@ -110,6 +141,7 @@ def run(a, out):
             return code
         ns.check = False
         data_dump.run(ns, out)
+    check_link(a, out)
     out.info("Next: cd %s, then `garden doctor`, `garden plant templates`, `garden plant enable VARIETY`, "
              "`garden sheet build`." % target)
     return OK

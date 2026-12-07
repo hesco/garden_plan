@@ -133,7 +133,12 @@ def workspace_data(ws):
 
 
 def resolve(arg=None, cwd=None):
-    """(data folder, workspace or None, how it was chosen)."""
+    """(data folder, workspace or None, how it was chosen).
+
+    Order: --data-dir, $GARDEN_HOME, the nearest garden.toml at or above `cwd`, the default garden remembered in the
+    user config file. A bare ./data is not a garden: in the program's own folder it is the program's data (templates,
+    crops, zones), never a user's. Nothing changes the current directory: the data folder comes back absolute, so a
+    GUI or another process can use the same rule."""
     cwd = os.path.abspath(cwd or os.getcwd())
     if arg:
         d = os.path.abspath(arg)
@@ -144,13 +149,13 @@ def resolve(arg=None, cwd=None):
     ws = find_workspace(cwd)
     if ws:
         return workspace_data(ws), ws, "garden.toml in %s" % ws
-    if os.path.isdir(os.path.join(cwd, "data")):
-        d = os.path.join(cwd, "data")
-        return d, None, "./data"
     ws = default_workspace()
     if ws:
         return workspace_data(ws), ws, "default garden (%s)" % user_config_file()
-    return os.path.join(cwd, "data"), None, "none found (run garden init)"
+    hint = "none found: run `garden init`, or pass --data-dir"
+    if os.path.exists(os.path.join(cwd, "data", "local", "garden.sqlite")):
+        hint += " (./data here is not used unless you pass --data-dir data)"
+    return os.path.join(cwd, "data"), None, hint
 
 
 def _ws_of(data):

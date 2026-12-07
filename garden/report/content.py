@@ -154,7 +154,7 @@ def report_content(connection, data_folder, photo_folder=None, vendor_photos=Non
     plan = PlanView(inputs, results, connection)
     year = plan_year(inputs.settings)
     title = "%d Grow-Bag Garden Plan" % year
-    template_workbook = template_workbook or os.path.join(data_folder, "templates", "workbook.ods")
+    template_workbook = template_workbook or default_template_workbook(data_folder)
     texts = workbook_texts(template_workbook)
 
     return Report(
@@ -169,6 +169,14 @@ def report_content(connection, data_folder, photo_folder=None, vendor_photos=Non
         plantings=plantings_section(plan),
         weekly=weekly_section(plan),
     )
+
+
+def default_template_workbook(data_folder):
+    """The garden's own workbook template, else the one shipped with the program (a data folder made by
+    `garden data import-ods` alone has no templates/)."""
+    from .. import paths
+    own = os.path.join(data_folder, "templates", "workbook.ods")
+    return own if os.path.exists(own) else os.path.join(paths.shipped_data(), "templates", "workbook.ods")
 
 
 def plan_year(settings):

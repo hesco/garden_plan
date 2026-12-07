@@ -49,12 +49,14 @@ def get(url, timeout=30, tries=4, say=print):
     return body.decode(charset or "utf-8", "replace")
 
 
-def get_bytes(url, timeout=30, tries=4, say=print):
-    """(body bytes, charset or None, content type) for any URL, an image say; same retries as get()."""
+def get_bytes(url, timeout=30, tries=4, say=print, headers=None):
+    """(body bytes, charset or None, content type) for any URL, an image say; same retries as get(). headers: extra
+    or replacement headers (an API's own User-Agent policy, say)."""
     last_error = None
+    request_headers = dict(HEADERS, **(headers or {}))
     for attempt in range(tries):
         try:
-            with _session.open(urllib.request.Request(url, headers=HEADERS), timeout=timeout) as response:
+            with _session.open(urllib.request.Request(url, headers=request_headers), timeout=timeout) as response:
                 return response.read(), response.headers.get_content_charset(), response.headers.get_content_type()
 
         except urllib.error.HTTPError as error:

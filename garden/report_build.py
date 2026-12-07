@@ -144,7 +144,9 @@ def run_legacy(a, out, root):
         if path is None:
             return ERROR
     dest = os.path.abspath(a.output or os.path.join(root, "local", "out", "report"))
-    cmd = [sys.executable, os.path.join(SCRIPTS, "build_report.py"), path, dest] + ([os.path.abspath(a.photos)] if a.photos else [])
+    from .report import default_photo_folder
+    photos = os.path.abspath(a.photos) if a.photos else default_photo_folder(root)       # garden images fetch (#29)
+    cmd = [sys.executable, os.path.join(SCRIPTS, "build_report.py"), path, dest] + ([photos] if photos else [])
     if a.dry_run:
         out.info("Would run: %s" % " ".join(cmd))
         return OK

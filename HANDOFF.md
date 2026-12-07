@@ -28,6 +28,13 @@ Plan:
 Stats at inspection: 239 rows, 57 crops, 195 planting ids (44 pairs, 151 singles), 70 rows enabled, 7 half-enabled pairs, no status values set.
 Row types: direct sow, transplant, start indoors, plant tubers/cloves, plant cuttings, plant crowns, plant slips. Anchors: NOW26, LSF27, FFF27, LSF28.
 
+## Update 2026-12-06 (evening): issue #2 work: one module per command, garden doctor
+cli.py now holds only the parser, global switches, Out, exit codes and shared prompts; each command is
+garden/<target>_<sub>.py (TARGETS in cli.py). `garden doctor` checks virtualenv (FAIL outside one, or without
+--system-site-packages), LibreOffice/uno, report modules, Chromium, schema versions, dump staleness, data check.
+--no-color is kept; colour output (red/yellow/green) is in the Usage.md backlog. Next: issue #1 PR (report build,
+save, fixtures and untracking the .ods/PDF, regenerated data/, crop_reference.json to data/crops) stacked on this.
+
 ## Update 2026-12-06 (afternoon): status direct-sown; units; odfpy decision
 Status values: new, planned, seeded (sown indoors), transplanted, direct-sown, harvesting, done. The old "in ground" is
 mapped by row type (start indoors -> seeded, transplant -> transplanted, else direct-sown) on import and pull, warned

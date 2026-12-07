@@ -327,6 +327,34 @@ class DataTest(unittest.TestCase):
         code, out, _ = run("--version")
         self.assertEqual((code, out.strip()), (0, "garden " + describe()))
 
+    def test_one_module_per_command(self):
+        """garden TARGET SUB lives in garden/TARGET_SUB.py (dashes become underscores); garden doctor in doctor.py."""
+        import importlib
+        for target, (_, mods) in cli.TARGETS.items():
+            for m in mods:
+                mod = importlib.import_module("garden." + m)
+                expect = target if mod.NAME is None else "%s_%s" % (target, mod.NAME.replace("-", "_"))
+                self.assertEqual(m, expect)
+                self.assertEqual(mod.TARGET, target)
+                for attr in ("HELP", "add_arguments", "run"):
+                    self.assertTrue(hasattr(mod, attr), (m, attr))
+
+    def test_doctor(self):
+        from garden import doctor
+        self.imported()
+        code, out, _ = self.g("doctor", "--quick")
+        self.assertIn(code, (0, cli.PROBLEMS))
+        self.assertIn("database schema v%d" % schema.SCHEMA_VERSION, out)
+        self.assertEqual("not running inside a virtualenv" in out, not doctor.in_virtualenv())
+        self.assertEqual(code == cli.PROBLEMS, "FAIL" in out)
+        con = sqlite3.connect(db.db_path(self.dd))
+        con.execute("PRAGMA user_version = 1")
+        con.commit()
+        con.close()
+        code, out, _ = self.g("doctor", "--quick")
+        self.assertEqual(code, cli.PROBLEMS)
+        self.assertIn("garden data migrate", out)
+
     def test_schema_and_usage(self):
         code, out, _ = run("data", "schema")
         self.assertEqual(code, 0)

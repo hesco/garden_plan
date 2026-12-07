@@ -1,0 +1,181 @@
+"""`garden doctor`: check this installation and the data. Each line is ok, WARN (something will not work, say
+what) or FAIL (fix this first). Exit 0 when nothing failed, 4 when something did.
+
+Python environment: garden runs from a virtualenv made with --system-site-packages, because LibreOffice's `uno`
+module comes from the system Python (python3-uno) and cannot be pip-installed."""
+import importlib, os, shutil, subprocess, sys
+from . import schema, db, textio, check as checks
+from .cli import OK, PROBLEMS
+
+TARGET, NAME, HELP = "doctor", None, "check the installation and the data"
+REPORT_MODULES = ["pandas", "odf", "pypdf", "matplotlib", "playwright"]
+
+
+def add_arguments(p):
+    p.add_argument("--quick", action="store_true", help="skip the slow checks (LibreOffice version, Chromium)")
+
+
+class Report:
+    def __init__(self, out):
+        self.out, self.fails, self.warns = out, 0, 0
+
+    def ok(self, what, fix=None):
+        self.out.info("ok    " + what)
+
+    def warn(self, what, fix=None):
+        self.warns += 1
+        self.out.info("WARN  " + what + ("\n      -> " + fix if fix else ""))
+
+    def fail(self, what, fix=None):
+        self.fails += 1
+        self.out.info("FAIL  " + what + ("\n      -> " + fix if fix else ""))
+
+
+def in_virtualenv():
+    return sys.prefix != getattr(sys, "base_prefix", sys.prefix) or bool(os.environ.get("VIRTUAL_ENV"))
+
+
+def venv_system_site_packages():
+    """True/False from pyvenv.cfg, None when it cannot be read."""
+    cfg = os.path.join(sys.prefix, "pyvenv.cfg")
+    try:
+        for line in open(cfg, encoding="utf-8"):
+            k, _, v = line.partition("=")
+            if k.strip() == "include-system-site-packages":
+                return v.strip().lower() == "true"
+    except OSError:
+        return None
+    return False
+
+
+def _python(r):
+    v = sys.version_info
+    (r.ok if v >= (3, 9) else r.fail)("Python %d.%d.%d at %s" % (v[0], v[1], v[2], sys.executable),
+                                       None if v >= (3, 9) else "garden needs Python 3.9 or newer")
+    if in_virtualenv():
+        r.ok("running inside a virtualenv (%s)" % sys.prefix)
+        ssp = venv_system_site_packages()
+        if ssp is False:
+            r.fail("the virtualenv cannot see system packages, so python3-uno (LibreOffice) is out of reach",
+                   "recreate it: python3 -m venv --system-site-packages .venv && . .venv/bin/activate && pip install -e .")
+        elif ssp:
+            r.ok("virtualenv includes system site-packages (needed for python3-uno)")
+    else:
+        r.fail("not running inside a virtualenv (sys.prefix is %s)" % sys.prefix,
+               "python3 -m venv --system-site-packages .venv && . .venv/bin/activate && pip install -e .")
+    try:
+        from importlib.metadata import distribution
+        d = distribution("garden")
+        here = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+        r.ok("garden %s installed in this environment" % d.version)
+        direct = d.read_text("direct_url.json") or ""
+        if direct and "file://" in direct and here not in direct:
+            r.warn("the installed garden points at another checkout: %s" % direct.strip(), "pip install -e . from this checkout")
+    except Exception:
+        r.warn("garden is not installed in this environment (python3 -m garden still works)", "pip install -e .")
+    from .version import describe
+    git = shutil.which("git")
+    if git:
+        r.ok("version %s (git describe --tags)" % describe())
+    else:
+        r.warn("git not found: no version from tags, no `garden save`", "sudo apt install git")
+
+
+def _libreoffice(r, quick):
+    so = shutil.which("soffice")
+    if not so:
+        r.warn("LibreOffice (soffice) not found: `garden sheet build|template` and the report need it",
+               "sudo apt install libreoffice-calc python3-uno")
+    elif quick:
+        r.ok("LibreOffice at %s" % so)
+    else:
+        try:
+            v = subprocess.run([so, "--version"], capture_output=True, text=True, timeout=60).stdout.strip()
+            r.ok("LibreOffice: %s" % (v.splitlines()[0] if v else so))
+        except (OSError, subprocess.SubprocessError) as e:
+            r.warn("soffice did not answer --version (%s)" % e)
+    try:
+        import uno  # noqa: F401
+        r.ok("python3-uno importable")
+    except ImportError:
+        hint = ("this Python is %s; python3-uno belongs to the system Python (try /usr/bin/python3 -m venv "
+                "--system-site-packages)" % sys.executable)
+        r.warn("python3-uno is not importable: `garden sheet build|template` and the report need it", hint)
+
+
+def _report_tools(r, quick):
+    missing = []
+    for m in REPORT_MODULES:
+        try:
+            importlib.import_module(m)
+        except Exception:
+            missing.append(m)
+    if missing:
+        r.warn("report modules missing: %s (garden data/plant/sheet work without them)" % ", ".join(missing),
+               "sudo apt install python3-pandas python3-odf python3-pypdf python3-matplotlib; pip install playwright")
+    else:
+        r.ok("report modules: %s" % ", ".join(REPORT_MODULES))
+    if "playwright" not in missing and not quick:
+        try:
+            from playwright.sync_api import sync_playwright
+            with sync_playwright() as p:
+                path = p.chromium.executable_path
+            (r.ok if os.path.exists(path) else r.warn)("Chromium for Playwright: %s" % path,
+                                                       None if os.path.exists(path) else "python3 -m playwright install chromium")
+        except Exception as e:
+            r.warn("Playwright cannot locate Chromium (%s)" % str(e).splitlines()[0][:120],
+                   "python3 -m playwright install chromium")
+
+
+def _data(r, a):
+    root = db.data_dir(a.data_dir)
+    if not os.path.isdir(root):
+        r.warn("no data directory at %s" % root, "run garden from your checkout, or pass --data-dir")
+        return
+    r.ok("data directory %s" % root)
+    man = textio.read_manifest(root)
+    if man is None:
+        r.warn("no text dump (data/manifest.json)", "garden data import-ods WORKBOOK.ods, then garden data dump")
+    elif man.get("schema_version", 0) > schema.SCHEMA_VERSION:
+        r.fail("text in data/ is schema v%s, newer than this garden (v%d)" % (man["schema_version"], schema.SCHEMA_VERSION),
+               "update garden (git pull)")
+    elif man.get("schema_version", 0) < schema.SCHEMA_VERSION:
+        r.warn("text in data/ is schema v%s; this garden writes v%d" % (man["schema_version"], schema.SCHEMA_VERSION),
+               "garden data load, then garden data dump (and commit data/)")
+    else:
+        r.ok("text in data/ is schema v%d" % schema.SCHEMA_VERSION)
+    tpl = os.path.join(root, "templates", "workbook.ods")
+    (r.ok if os.path.exists(tpl) else r.warn)("workbook template %s" % ("present" if os.path.exists(tpl) else "missing"),
+                                              None if os.path.exists(tpl) else "garden sheet template WORKBOOK.ods")
+    p = db.db_path(root)
+    if not os.path.exists(p):
+        r.warn("no database at %s" % p, "garden data load (from the text) or garden data import-ods WORKBOOK.ods")
+        return
+    con = db.connect(root, readonly=True, check_version=False)
+    v = db.user_version(con)
+    if v != schema.SCHEMA_VERSION:
+        r.fail("database schema v%d, this garden needs v%d" % (v, schema.SCHEMA_VERSION),
+               "garden data migrate" if v < schema.SCHEMA_VERSION else "update garden (git pull)")
+        return
+    r.ok("database schema v%d" % v)
+    stale = textio.stale_files(con, root)
+    if stale:
+        r.warn("text dump differs from the database in %d file(s): %s" % (len(stale), ", ".join(stale[:4])),
+               "garden data dump (or garden data load to take the text's side)")
+    else:
+        r.ok("text dump matches the database")
+    errs, warns = checks.run(con)
+    if errs:
+        r.fail("garden data check: %d error(s), %d warning(s)" % (len(errs), len(warns)), "garden data check")
+    else:
+        r.ok("garden data check: no errors, %d warning(s)" % len(warns))
+
+
+def run(a, out):
+    r = Report(out)
+    _python(r)
+    _libreoffice(r, a.quick)
+    _report_tools(r, a.quick)
+    _data(r, a)
+    out.info("%d failure(s), %d warning(s)." % (r.fails, r.warns))
+    return PROBLEMS if r.fails else OK

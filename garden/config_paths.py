@@ -22,7 +22,8 @@ def report(data_dir_arg=None, osname=None):
            ("program (code)", paths.code_root()),
            ("data folder", "%s   [%s]%s" % (data, how, "" if os.path.isdir(data) else "  (does not exist)")),
            ("garden (workspace)", ws or "(none: no garden.toml)"),
-           ("default garden file", "%s%s" % (uc, "" if os.path.exists(uc) else "  (not written yet)"))]
+           ("default garden file", "%s%s" % (uc, "" if os.path.exists(uc) else "  (not written yet)")),
+           ("cache (downloads)", paths.user_cache_dir())]
     rec = [(k, v[0], v[1]) for k, v in paths.recommend(osname).items()]
     return {"in use": use, "recommended": rec}
 

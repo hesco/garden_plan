@@ -43,6 +43,9 @@ dumps the text, commits the shared `data/` and versions or archives your plan (U
 `garden init` creates a garden for a new gardener (asks plan year, site, what you grow; no plantings yet; Usage.md 5.1).
 `garden config paths` shows where garden finds the program, your garden and its data on this computer, and
 `garden config show|get|set` read and change your garden's `garden.toml`.
+For a US postal code, `garden init` and `garden config zone` look up the hardiness zone, latitude and frost dates
+offline (frost dates at 30 % probability by default, the Almanac's choice; `site.frost_probability` 50 is the median,
+10 the most cautious; Usage.md 5.2). Sources and terms: `data/zones/SOURCES.md`.
 `garden doctor` checks the installation (virtualenv, LibreOffice, report tools) and the data.
 Report-level check: `sh tests/acceptance_report.sh [WORKBOOK.ods]`.
 

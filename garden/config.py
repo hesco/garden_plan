@@ -70,15 +70,27 @@ def _text(v):
     return str(v).strip()
 
 
+def _prob(v):
+    x = int(str(v).strip().rstrip("%").strip())
+    if x not in (10, 30, 50):
+        raise ValueError("10, 30 or 50")
+    return x
+_prob.choices = ("10", "30", "50")
+
+
 # dotted key -> (type converter, default, help)
 KEYS = {
     "plan.year":             (_year, None, "the season you are planning (spring frost of this year)"),
-    "site.postal_code":      (_text, "", "postal code (zone and frost dates from it: later, #8)"),
+    "site.postal_code":      (_text, "", "postal code; `garden config zone` looks up zone, latitude, frost dates (US)"),
     "site.country":          (_text, "US", "country code"),
     "site.zone":             (_text, "8b", "hardiness zone"),
     "site.latitude":         (_lat, 33.5, "latitude, for day length (winter slowdown)"),
     "site.last_spring_frost": (_mmdd, "03-20", "average last spring frost, MM-DD"),
     "site.first_fall_frost": (_mmdd, "11-15", "average first fall frost, MM-DD"),
+    "site.frost_probability": (_prob, 30, "frost dates at 50 (median date), 30 (the Almanac's; default) or 10 % "
+                                          "(most cautious); change: garden config set site.frost_probability 10, "
+                                          "then garden config zone"),
+    "site.source":           (_text, "", "where zone, latitude and frost dates came from (written by the lookup)"),
     "growing.medium":        (_choice("containers", "ground", "both"), "containers", "where you grow"),
     "growing.bag_sizes":     (_ints, [5, 7, 10], "grow-bag sizes you own, gallons"),
     "growing.perennials":    (_bool, True, "include perennials"),

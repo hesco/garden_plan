@@ -1,7 +1,8 @@
 #!/bin/sh
-# Acceptance test for issues #3 and #10 at report level:
+# Acceptance test for issues #3, #10 and #56 at report level:
 #   import WORKBOOK -> sheet template -> sheet build, then run the legacy report build on the original and on the
 #   generated workbook and compare: every sheet cell, then the text and the pixels of every PDF page.
+#   Then the new report (garden report build, no LibreOffice): every value of the legacy report, section by section.
 # usage: sh tests/acceptance_report.sh [WORKBOOK.ods] [WORKDIR]      (takes a few minutes)
 #   default WORKBOOK: tests/fixtures/garden_plan_2027.ods; the generated side uses `garden report build`
 # Needs LibreOffice, python3-uno and the report dependencies (scripts/README.txt). Use the Python that has UNO:
@@ -38,7 +39,7 @@ report() { for i in 1 2 3; do "$PY" "$HERE/scripts/build_report.py" "$1" "$2/" >
            echo "   build_report attempt $i failed: $(tail -1 "$2.log")"; done; return 1; }
 report "$WB" "$W/r_src"
 # the generated side goes through `garden report build` (uses the workbook built above, no rebuild)
-for i in 1 2 3; do G report build -o "$W/r_built" > "$W/r_built.log" 2>&1 && break; echo "   report build attempt $i failed"; done
+for i in 1 2 3; do G report build --legacy -o "$W/r_built" > "$W/r_built.log" 2>&1 && break; echo "   report build attempt $i failed"; done
 "$PY" "$HERE/tests/compare_pdf.py" "$W/r_src/garden_plan_2027_report.pdf" "$W/r_built/garden_plan_2027_report.pdf" || true
 if command -v pdftoppm >/dev/null; then
   mkdir -p "$W/px/a" "$W/px/b"
@@ -53,5 +54,9 @@ d = [(f, ImageChops.difference(Image.open(f"{p}/a/{f}").convert("RGB"), Image.op
 print("%d pages rendered; pixel differences on: %s" % (len(d), [f for f, b in d if b] or "none"))
 EOF
 fi
+echo "== report: the new report (no LibreOffice) has every value of the legacy one"
+G report build -o "$W/r_new"
+"$PY" "$HERE/tests/compare_report_values.py" "$W/r_src/garden_plan_2027_report.pdf" "$W/r_new/garden_plan_2027_report.pdf"
 echo "== expected: Weekly/Budget identical; PDF text differs only in the cover's timestamp and the status line of"
-echo "   Appendix C (page 49, status values since 2026-12-06); pixels also on page 56 (0.2 mm row heights, see HANDOFF.md)"
+echo "   Appendix C (page 49, status values since 2026-12-06); pixels also on page 56 (0.2 mm row heights, see HANDOFF.md);"
+echo "   new report: every section ok"

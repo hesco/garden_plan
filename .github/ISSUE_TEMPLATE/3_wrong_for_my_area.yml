@@ -1,0 +1,38 @@
+name: Wrong for my area
+description: A planting date, a crop value or an estimate that does not fit where you garden
+labels: [data]
+body:
+  - type: textarea
+    id: user_story
+    attributes:
+      label: User story
+      description: "As a gardener in ..., I want ..., so that ..."
+      placeholder: As a gardener in zone 6a, I want garden to plant garlic in October, not November, so that it roots before the ground freezes.
+    validations:
+      required: true
+  - type: textarea
+    id: steps_to_reproduce
+    attributes:
+      label: Steps to reproduce
+      description: Where you garden (postal code, or zone and frost dates), the crop or variety, and where you saw the value (report page, workbook column, `garden plant list --dates`).
+      placeholder: |
+        1. garden init --postal 12345 --non-interactive
+        2. garden plant enable "Garlic (variety TBD)" --yes
+        3. garden plant list --dates: action date 2027-11-20
+    validations:
+      required: true
+  - type: textarea
+    id: anticipated_acceptance_tests
+    attributes:
+      label: Anticipated acceptance tests
+      description: The value or date you know to be right, and how you know it (seed packet, Extension sheet, your own seasons).
+      placeholder: Planting garlic for postal code 12345 lands between Oct 1 and Oct 20 (UGA Extension C 857).
+    validations:
+      required: true
+  - type: dropdown
+    id: growing_in
+    attributes:
+      label: Growing in
+      options: [bags, in the ground, both]
+    validations:
+      required: false

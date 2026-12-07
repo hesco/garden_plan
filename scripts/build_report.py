@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """One-command build of the garden-plan report.
 usage: python3 build_report.py garden_plan.ods OUTDIR [PHOTODIR]   (run fetch_photos.py first for the photos)
-  0. add_plantings.py  - asparagus seed rows removed; sweet corn, soft-neck garlic and salsa plantings added (disabled)
-  1. apply_changes.py  - pair alerts, left-hand columns, chart titles, doc fixes (skips if already applied)
+  0. local_data.py setup + capture, add_market_prices.py, add_fm_placeholder.py, local_data.py apply
+     (the workbook must already have the Varieties/Plantings layout: `garden sheet build` makes one)
   1b. make_images.py + insert_images.py - per-variety harvest charts + plant photos, stored on a 'Plant images' tab (not printed)
   2. print_setup.py    - print areas, repeating headings, page setup; exports the workbook pages to PDF
   3. build_appendix.py - one page per enabled variety
@@ -13,7 +13,7 @@ import sys,os,subprocess,time,socket,json,re
 from pypdf import PdfReader,PdfWriter
 HERE=os.path.dirname(os.path.abspath(__file__))
 IN=os.path.abspath(sys.argv[1]); OUT=os.path.abspath(sys.argv[2]); os.makedirs(OUT,exist_ok=True)
-S0=os.path.join(OUT,"_stage0.ods"); S1=os.path.join(OUT,"_stage1.ods"); S2=os.path.join(OUT,"_stage2.ods"); S1V=os.path.join(OUT,"_stage1v.ods"); S1M=os.path.join(OUT,"_stage1m.ods"); S1P=os.path.join(OUT,"_stage1p.ods"); SL0=os.path.join(OUT,"_stagel0.ods"); SL1=os.path.join(OUT,"_stagel1.ods"); SL2=os.path.join(OUT,"_stagel2.ods"); IMG=os.path.join(OUT,"_images"); ODS=os.path.join(OUT,"garden_plan_2027.ods")
+S2=os.path.join(OUT,"_stage2.ods"); S1M=os.path.join(OUT,"_stage1m.ods"); S1P=os.path.join(OUT,"_stage1p.ods"); SL0=os.path.join(OUT,"_stagel0.ods"); SL1=os.path.join(OUT,"_stagel1.ods"); SL2=os.path.join(OUT,"_stagel2.ods"); IMG=os.path.join(OUT,"_images"); ODS=os.path.join(OUT,"garden_plan_2027.ods")
 def _njpg(d): return sum(f.lower().endswith((".jpg",".jpeg",".png")) for _,_,fs in os.walk(d) for f in fs) if os.path.isdir(d) else 0
 if len(sys.argv)>3: PHOTOS=os.path.abspath(sys.argv[3])
 else:   # same default as fetch_photos.py: 'photos' next to the .ods; also tries the old location and the current folder
@@ -33,7 +33,7 @@ PROFILE=tempfile.mkdtemp(prefix="garden_lo_profile_")     # private profile: can
 def up():
     try: socket.create_connection(("localhost",PORT),1).close(); return True
     except OSError: return False
-_need=["gp_common","split_varieties","add_market_prices","add_fm_placeholder","local_data","build_front","stamp_pages","add_plantings","apply_changes","make_images","insert_images","print_setup","build_appendix"]
+_need=["gp_common","add_market_prices","add_fm_placeholder","local_data","build_front","stamp_pages","make_images","insert_images","print_setup","build_appendix"]
 _miss=[n+".py" for n in _need if not os.path.exists(os.path.join(HERE,n+".py"))]
 if _miss: sys.exit("These scripts must sit in the same folder as build_report.py but are missing: "+", ".join(_miss))
 import glob
@@ -50,10 +50,7 @@ def run(*a): subprocess.run([sys.executable,*a],check=True)
 try:
     run(os.path.join(HERE,"local_data.py"),"setup",IN,SL0)
     run(os.path.join(HERE,"local_data.py"),"capture",SL0,SL1)
-    run(os.path.join(HERE,"add_plantings.py"),SL1,S0)
-    run(os.path.join(HERE,"apply_changes.py"),S0,S1)
-    run(os.path.join(HERE,"split_varieties.py"),S1,S1V)
-    run(os.path.join(HERE,"add_market_prices.py"),S1V,S1M)
+    run(os.path.join(HERE,"add_market_prices.py"),SL1,S1M)
     run(os.path.join(HERE,"add_fm_placeholder.py"),S1M,S1P)
     run(os.path.join(HERE,"local_data.py"),"apply",S1P,SL2)
     run(os.path.join(HERE,"make_images.py"),SL2,IMG)
@@ -115,6 +112,6 @@ for x in idx: w.add_outline_item(x["crop"],x["page"]-1,parent=root)
 for nm,pp in order: w.add_outline_item(nm,pp-1)
 w.add_metadata({"/Title":"2027 Grow-Bag Garden Plan report","/Creator":"garden plan build_report.py"})
 w.write(PDF)
-for f in (S0,S1,S1V,S1M,S1P,SL0,SL1,SL2,S2,WB,APP,FRONTPDF,tmpall,os.path.join(OUT,"_appendix.json"),os.path.join(OUT,"_sections.json")): os.remove(f)
+for f in (S1M,S1P,SL0,SL1,SL2,S2,WB,APP,FRONTPDF,tmpall,os.path.join(OUT,"_appendix.json"),os.path.join(OUT,"_sections.json")): os.remove(f)
 shutil.rmtree(IMG,ignore_errors=True)
 print("pages",len(PdfReader(PDF).pages),"| sections",[(s["title"],s["page"]) for s in sections])

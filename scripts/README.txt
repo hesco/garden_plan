@@ -43,7 +43,7 @@ In the appendix each photo is shown in an equal-width tile 120 px high, scaled t
 Report order (build_report.py): cover, contents, Budget (tables + charts), Appendix A (variety summaries), then Read me, Columns, Settings, Plan, Weekly.
 Cover and contents come from build_front.py; "Page N of M" is stamped on the merged PDF by stamp_pages.py (cover excluded).
 The "Plant images" tab stays in the .ods as image storage and is never printed.
-All of these must sit in one folder: gp_common, build_front, stamp_pages, add_plantings, apply_changes, make_images, insert_images, print_setup, build_appendix, build_report (fetch_photos is separate).
+All of these must sit in one folder: gp_common, build_front, stamp_pages, make_images, insert_images, print_setup, build_appendix, build_report, local_data, add_market_prices, add_fm_placeholder (fetch_photos is separate).
 
 ---- Varieties / Plantings split (2026-11-29) ----
 split_varieties.py (new, runs inside build_report.py after apply_changes) turns the old Plan tab into
@@ -115,3 +115,10 @@ SEED INGEST (seed_ingest.py; standalone, not a build_report stage; fetch needs o
    Precedence per cell: value on the page > derived > generic profile > blank. Inherited cells are orange italic and say so on the Local data tab.
    'fill WORKBOOK.ods' fills the BLANK cells of rows already imported (never overwrites); --variety/--crop to target one; 'rename' fixes a variety name everywhere.
    crop_reference.json lives in data/crops/ (a copy beside seed_ingest.py is used if that one is missing); extend it (aliases + values) as you verify crops from packets or Extension sheets.
+
+---- Removed: add_plantings, apply_changes, split_varieties (2026-12-07) ----
+These three one-time steps changed workbooks from before the Varieties/Plantings split. Every workbook `garden sheet build`
+makes already has their result (the template), so in build_report.py they only copied the file three times. They are
+gone; build_report.py now needs a workbook with the Varieties/Plantings layout (add_market_prices.py says so otherwise).
+Checked: on the workbook from `garden sheet build`, and on tests/fixtures/garden_plan_2027.ods, the old and the new
+pipeline give identical workbooks (every cell) and identical report text on all 58 pages, apart from the build time.

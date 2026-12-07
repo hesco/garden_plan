@@ -24,7 +24,7 @@ See `HANDOFF.md` for current status and the pending feature spec; `README.md` an
 - Build: `garden report build` (rebuilds the workbook from the database if needed, then the PDF in
   `data/local/out/report/`); legacy: `python3 scripts/build_report.py WORKBOOK.ods out/`.
 - Save: `garden save` (dump; commit shared `data/`; plan committed in `data/local` git repo or archived).
-- Stage order: local_data setup -> capture -> add_plantings -> apply_changes -> split_varieties ->
+- Stage order: local_data setup -> capture ->
   add_market_prices -> add_fm_placeholder -> local_data apply -> make_images -> insert_images ->
   print_setup -> build_appendix -> merge -> stamp_pages. Every stage must stay idempotent.
 - Seeds: `scripts/seed_ingest.py fetch|apply|add|fill|rename` (edits the workbook in place, makes `.before-ingest.ods`).

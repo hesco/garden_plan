@@ -63,7 +63,7 @@ export HOME="$TRY/home"
 export XDG_CONFIG_HOME="$TRY/home/.config"
 export XDG_CACHE_HOME="$TRY/home/.cache"
 export GIT_CONFIG_GLOBAL="$REAL_HOME/.gitconfig"
-export PLAYWRIGHT_BROWSERS_PATH="$REAL_HOME/.cache/ms-playwright"
+export PLAYWRIGHT_BROWSERS_PATH="${PLAYWRIGHT_BROWSERS_PATH:-$REAL_HOME/.cache/ms-playwright}"
 export PATH="$TRY/venv/bin:\$PATH"
 unset GARDEN_HOME
 cd "$TRY/garden" 2>/dev/null || true

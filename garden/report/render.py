@@ -347,8 +347,18 @@ class Printer:
         except ImportError as error:
             from ..db import GardenError
             raise GardenError("the report needs Playwright: pip install playwright && playwright install chromium") from error
+        from playwright.sync_api import Error as PlaywrightError
         self.playwright = sync_playwright().start()
-        self.browser = self.playwright.chromium.launch()
+        try:
+            self.browser = self.playwright.chromium.launch()
+        except PlaywrightError as error:              # Playwright is there, its Chromium is not (or not where it looks)
+            self.playwright.stop()
+            self.playwright = None
+            from ..db import GardenError
+            where = os.environ.get("PLAYWRIGHT_BROWSERS_PATH")
+            raise GardenError("the report needs Playwright's Chromium, which is not installed%s: "
+                              "python3 -m playwright install chromium"
+                              % (" in PLAYWRIGHT_BROWSERS_PATH=%s" % where if where else "")) from error
         return self
 
     def __exit__(self, *exception):

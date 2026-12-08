@@ -4,7 +4,7 @@
 #   unit-plain    unit tests in a virtualenv WITHOUT system packages: LibreOffice tests skip, everything else runs
 #   unit          unit tests in a virtualenv WITH system packages (LibreOffice + python3-uno when installed)
 #   acceptance    the bash/TAP acceptance tests (tests/acceptance/*.t); TODO lines are expected, not failures
-#   report        the report acceptance (tests/acceptance_report.sh): minutes; needs LibreOffice, pandas, odf, pypdf,
+#   report        the report acceptance (tests/acceptance_report.sh): a minute or two; needs LibreOffice, pypdf,
 #                 matplotlib and Playwright's Chromium
 #
 # No STAGE: unit-plain unit acceptance. Results (TAP) go to ci-results/; the exit status is non-zero if any stage

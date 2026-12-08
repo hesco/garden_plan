@@ -1,7 +1,7 @@
 # garden_plan — project guide for Claude
 
-Zone 8b (Fairburn, GA / metro Atlanta) grow-bag garden plan. A LibreOffice workbook
-(`garden_plan_2027.ods`) plus a reproducible Python/UNO pipeline that builds a PDF report.
+Zone 8b (Fairburn, GA / metro Atlanta) grow-bag garden plan. The `garden` command keeps the plan in a database,
+calculates it in Python and builds a PDF report; a LibreOffice workbook (`garden_plan_2027.ods`) is an optional view.
 See `HANDOFF.md` for current status and the pending feature spec; `README.md` and
 `scripts/README.txt` for user docs.
 
@@ -22,17 +22,18 @@ See `HANDOFF.md` for current status and the pending feature spec; `README.md` an
   unittest discover -s tests` (LibreOffice tests skip without it); `tests/acceptance_report.sh` for the report.
 
 ## Run
-- Build: `garden report build` (rebuilds the workbook from the database if needed, then the PDF in
-  `data/local/out/report/`); legacy: `python3 scripts/build_report.py WORKBOOK.ods out/`.
+- Build: `garden report build` (the PDF from the database and `garden/model`, in `data/local/out/report/`; no
+  LibreOffice: `garden/report/` content -> charts -> render). The legacy LibreOffice pipeline
+  (`scripts/build_report.py` and its stages) was removed after 0.29.0 (#56 phase 6); its last report of the 2027
+  fixture is kept as values in `tests/fixtures/legacy_report_values_2027.json` for the acceptance test.
 - Save: `garden save` (dump; commit shared `data/`; plan committed in `data/local` git repo or archived).
-- Stage order: local_data setup -> capture ->
-  add_market_prices -> add_fm_placeholder -> local_data apply -> make_images -> insert_images ->
-  print_setup -> build_appendix -> merge -> stamp_pages. Every stage must stay idempotent.
 - Seeds: `garden seed fetch|apply|add|fill|rename` (#46): pages -> records -> database (seed_vendors, seed_costs,
   varieties, provenance); `garden/seedpage.py` parses, `garden/seed.py` applies. `scripts/seed_ingest.py` is a wrapper.
-- Local data: `scripts/local_data.py setup|capture|apply` preserves user edits across rebuilds.
-- Dependencies: Debian + open source only (libreoffice-calc, python3-uno, pandas, odf, pypdf, matplotlib, playwright).
-  Headless soffice uses a private profile and `GARDEN_UNO_PORT`. Shared helpers are in `gp_common.py`.
+- Local data: the database is the record; `garden sheet pull` brings workbook edits back (the pair macro ships in
+  the workbook template).
+- Dependencies: Debian + open source only (libreoffice-calc, python3-uno, pypdf, matplotlib, playwright; pandas only for
+  `scripts/fetch_photos.py`).
+  Headless soffice (for `garden sheet`) uses a private profile and `GARDEN_UNO_PORT`.
 
 ## Code style (the user's code review)
 Write for a human reviewer (McConnell, *Code Complete*): descriptive names (`in_bag_date`, `harvest_window_end`, not
@@ -50,6 +51,10 @@ function, small functions named for what they do, a docstring that says why. `ga
 6. Scripts must run on the user's Debian machine; do not add heavy or closed dependencies.
 7. Do not disguise scrapers as browsers or evade bot protection; respect robots.txt. Use `--html` on saved pages.
 8. Inherited/estimated values are shown orange italic; do not silently present estimates as researched.
+9. garden is a planning tool: it helps, it never blocks. A grower tests hypotheses about feeding themselves months
+   ahead with details still undecided, so every feature works with what it has and gets more precise as blanks are
+   filled in. A planting shows in the projections the moment it is enabled. Missing details become warnings and
+   reminders, never refusals or gates. "Warn and remind, not refuse and frustrate" (the user, 2026-12-08).
 
 ## Direction: the `garden` API should be able to carry a GUI (#25)
 The long-term aim is a cross-platform GUI client (Linux, macOS, Windows) built on this package. Code written now
@@ -76,3 +81,6 @@ should not make that harder:
 
 ## Git
 Remote `hesco/garden_plan`, default branch master; the user tags releases (`git describe --tags`). Commit only when asked. Keep binary workbook/PDF updates deliberate.
+Issues: every ticket has the sections **User story**, **Steps to reproduce** and **Anticipated acceptance tests**
+(`.github/ISSUE_TEMPLATE/`, required on the web form). Tickets made through the API (`gh api .../issues`) skip the
+form, so write those three headings into the body yourself.

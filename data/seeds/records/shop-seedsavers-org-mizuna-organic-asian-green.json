@@ -1,34 +1,92 @@
 {
  "source_url": "https://shop.seedsavers.org/mizuna-organic-asian-green",
- "retrieved": "2026-12-06",
+ "retrieved": "2026-12-08",
  "retrieved_via": "fetch",
  "vendor": {
-  "name": "shop.seedsavers.org",
+  "name": "Seed Savers Exchange",
   "domain": "shop.seedsavers.org",
   "website": "https://shop.seedsavers.org"
  },
  "product": {
-  "name": "",
-  "crop_guess": "",
+  "name": "Mizuna Asian Green (Organic)",
+  "description": "With its narrow white stems and bright green lacy-edged leaves, this elegant Japanese green has a delicious spicy flavor and a texture similar to arugula, but with a milder taste. As a salad green, Mizuna is best eaten young and can be used as a cut-and-come-again crop, but it is also excellent in stir-fries and soups as plants mature. Harvest leaves as needed or simply pick the whole head. 21 days for baby greens, 40 days for mature heads. ±16,000 seeds/oz.",
+  "crop_guess": "Mizuna Asian Green",
   "cultivar_guess": ""
  },
- "offers": [],
- "facts": {},
- "found": [],
- "missing": [
+ "offers": [
+  {
+   "sku": "1557A",
+   "label": "Packet 200 seeds",
+   "price_usd": 4.25,
+   "seed_count": 200,
+   "weight_g": null,
+   "in_stock": null,
+   "price_matched_by_range": "4.25-9.35"
+  },
+  {
+   "sku": "",
+   "label": "Bulk 1/2oz",
+   "price_usd": 9.35,
+   "seed_count": 8000,
+   "weight_g": 14.175,
+   "in_stock": null,
+   "price_matched_by_range": "4.25-9.35",
+   "seed_count_estimated": true
+  }
+ ],
+ "facts": {
+  "days_to_maturity": {
+   "text": "21 days baby greens, 40 days mature heads",
+   "num": 40,
+   "baby": 21
+  },
+  "days_to_germination": {
+   "text": "germinate in 4-7 days",
+   "num": 5.5
+  },
+  "planting_depth_in": {
+   "text": "Seed Depth: 1/4\"",
+   "num": 0.25
+  },
+  "thin_to_in": {
+   "text": "Thin: 6-12\" Apart",
+   "num": 9
+  },
+  "row_spacing_in": {
+   "text": "Rows Apart: 18\"",
+   "num": 18
+  },
+  "sun": {
+   "text": "full sun to partial shade"
+  },
+  "latin_name": {
+   "text": "Brassica rapa"
+  },
+  "seeds_per_lb": {
+   "text": "16,000 seeds/oz",
+   "num": 256000
+  }
+ },
+ "found": [
   "days_to_maturity",
   "days_to_germination",
   "planting_depth_in",
   "thin_to_in",
-  "spacing_in",
   "row_spacing_in",
-  "annual_perennial",
   "sun",
+  "latin_name",
+  "seeds_per_lb"
+ ],
+ "missing": [
+  "spacing_in",
+  "annual_perennial",
   "frost_hardy",
   "sowing_season",
-  "latin_name",
-  "height",
-  "seeds_per_lb",
-  "price"
- ]
+  "height"
+ ],
+ "images": [
+  "https://shop.seedsavers.org/site/img/seo-images/1557-1-mizuna-asian-greens.jpg"
+ ],
+ "found_offers_from": "size buttons on the page, prices matched to sizes from the page's price range",
+ "image_files": []
 }

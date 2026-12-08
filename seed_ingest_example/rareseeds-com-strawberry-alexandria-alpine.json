@@ -13,6 +13,11 @@
   "crop_guess": "Strawberry",
   "cultivar_guess": "Alexandria Alpine"
  },
+ "images": [
+  "https://www.rareseeds.com/cdn/shop/files/strawberry_alexandria_alpine.jpg?v=1782394044&width=800",
+  "https://www.rareseeds.com/cdn/shop/files/strawberry-alpine-alexandria-lss-dsc_6327.jpg?v=1782394050&width=800",
+  "https://www.rareseeds.com/cdn/shop/files/strawberry-alpine-alexandria-lss-dsc_4417.jpg?v=1782394056&width=800"
+ ],
  "offers": [
   {
    "sku": "GR221",

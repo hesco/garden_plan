@@ -19,7 +19,7 @@ class SeedPathsTest(unittest.TestCase):
         shutil.rmtree(self.tmp)
 
     # vendors with a parsed record but no saved page yet (seed_ingest_example/README.md says so)
-    PAGE_MISSING = {"victoryseeds-com-"}
+    PAGE_MISSING = set()                    # every vendor has a saved page (#59, #60)
 
     def test_every_vendor_has_a_sample(self):
         names = os.listdir(os.path.join(ROOT, "seed_ingest_example"))

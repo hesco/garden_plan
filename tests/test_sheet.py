@@ -2,7 +2,7 @@
 
 import-ods -> sheet template -> sheet build must reproduce the source workbook as LibreOffice recalculates it.
 Run: python3 -m unittest tests.test_sheet  (about 2 minutes; skipped without soffice/uno).
-The report-level check (legacy build_report.py on both, compare PDFs) is tests/acceptance_report.sh."""
+The report-level check (every value of the legacy report, from its frozen values) is tests/acceptance_report.sh."""
 import os, shutil, sqlite3, sys, tempfile, unittest
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -170,18 +170,15 @@ class SheetTest(unittest.TestCase):
         self.assertEqual(firsts, {sheet.DRAFT_STYLE})
 
     def test_report_build_guards(self):
-        """report build: no rebuild when current; refuses un-pulled edits unless --force (dry runs: no PDF made)."""
+        """report build: refuses un-pulled workbook edits unless --force (dry runs: no PDF made)."""
         code, out, err = self.g("report", "build", "--dry-run")
         self.assertEqual(code, 0, out + err)
-        self.assertNotIn("Building the workbook", out)
-        self.assertIn("build_report.py", out)
+        self.assertIn("Would write the report", out)
         uno_edit(self.built, [("Plantings", "B6", 17)])
         code, out, err = self.g("report", "build", "--dry-run")
         self.assertEqual(code, cli.ERROR)
         self.assertIn("garden sheet pull", err)
         self.assertEqual(self.g("report", "build", "--dry-run", "--force")[0], 0)
-        self.assertEqual(self.g("report", "build", "--dry-run", "--sheet", ODS)[0], 0)
-
 
 if __name__ == "__main__":
     unittest.main()

@@ -11,7 +11,7 @@ Notes towards installable packages (Linux first, then macOS and Windows; see #23
 | the `garden` command | `[project.scripts]` in pyproject.toml | a link on PATH: `garden/launcher.py` (#36) |
 | shipped reference data | `data/crops`, `data/seeds`, `data/templates`, `data/manifest.json` | tracked; `garden init` copies it into a new garden |
 | site tables | `data/zones/` | **generated, gitignored**: `garden site build` at release time (below); never copied into a garden |
-| legacy pipeline | `scripts/` | still used by `garden report build` (build_report.py and stages) |
+| legacy pipeline | `scripts/` | only `garden report build --legacy` (build_report.py and stages); the report itself is `garden/report/` |
 | docs | README.md, Usage.md, LICENSE, `data/zones/SOURCES.md` | SOURCES.md carries the data attributions and must ship with the tables |
 
 **Package layout (#44, done):** the checkout keeps `data/` and `scripts/` at the top; a built package (wheel, sdist,
@@ -48,9 +48,9 @@ A release can reuse the previous build's `data/zones/` when no source changed; S
 | Need | For | Debian | Notes |
 |---|---|---|---|
 | Python >= 3.9 | everything | python3 | tomli on 3.9/3.10 (python3-tomli) |
-| LibreOffice + its Python bridge | `sheet build/pull/open`, `report build` | libreoffice-calc, python3-uno | optional: commands fail with a clear message without it |
-| pandas, odfpy, pypdf, matplotlib | `report build` | python3-pandas, python3-odf, python3-pypdf, python3-matplotlib | |
-| Playwright + Chromium | seed ingest of some vendor pages, report images | not packaged in Debian | optional; large; pip-installed today |
+| LibreOffice + its Python bridge | `sheet build/pull/open`, `report build --legacy` | libreoffice-calc, python3-uno | optional: commands fail with a clear message without it |
+| pypdf, matplotlib | `report build` | python3-pypdf, python3-matplotlib | pandas and odfpy only for `--legacy` |
+| Playwright + Chromium | `report build` (prints the PDF), seed ingest of some vendor pages | not packaged in Debian | optional; large; pip-installed today |
 | git | `garden save`, version | git | optional at run time |
 
 **The UNO constraint.** `uno` comes from LibreOffice's own Python bridge, not from pip. On Debian that is

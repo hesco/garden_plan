@@ -221,7 +221,7 @@ shopping) are identical before and after (rule 2).
 
 ## Build order
 1. **Catalogue and spaces.** Tables, the shipped types for the bag sizes on Settings (each value looked up, or marked
-   estimated), `garden spaces types|list|add|set|remove`, and `bags_owned` converted. Nothing else changes yet.
+   estimated), `garden space types|type|list|add|set|remove`, and `bags_owned` converted. Nothing else changes yet.
 2. **Filled bags in shopping.** `garden shop` buys soil for empty owned bags first.
 3. **Assignment and capacity.** `plantings.space`, the per-size capacity check against filled bags, and the flags.
 4. **Warnings.** Sun from the varieties' existing `sun_hours_needed`; then the `habit` column (with #28) for spreading

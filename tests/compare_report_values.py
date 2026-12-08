@@ -1,0 +1,139 @@
+"""Check that every number in one garden report is in another, section by section (#56).
+
+    python3 tests/compare_report_values.py LEGACY.pdf NEW.pdf
+
+The legacy report (LibreOffice prints) and the new one (garden/report) are laid out differently, so this compares
+values, not pages: for each section, every number, money amount, percentage and date printed in the legacy section
+must appear in the new section, at the precision the legacy report printed it. Page numbers, the generation time and
+the report's own page references are left out. Exit status 1 when a section is missing values.
+"""
+import collections
+import re
+import sys
+
+from pypdf import PdfReader
+
+SECTION_TITLES = (                 # (name, pattern that starts the section in either report)
+    ("cover", r"AT A GLANCE|At a glance"),
+    ("contents", r"^Contents"),
+    ("budget", r"Budget\b"),
+    ("settings", r"Settings"),
+    ("varieties", r"(?i)appendix a"),
+    ("read me", r"(?i)appendix b"),
+    ("columns", r"(?i)appendix c"),
+    ("plantings", r"(?i)appendix d"),
+    ("weekly", r"(?i)appendix e"),
+)
+IGNORED = [
+    r"Page \d+ of \d+", r"Report page \d+", r"(?i)variety \d+ of \d+",
+    r"Report generated.*?(EST|EDT|UTC|[A-Z]{3,4})\b", r"last saved [^)]*\)", r"built \d{4}-\d{2}-\d{2}",
+]
+# Text extraction runs neighbouring cells together in the legacy PDF; these "values" are not values
+KNOWN_EXTRACTION_ARTIFACTS = {
+    "settings": {"0.13371"},      # "0.1337" then "1 US gallon = ..." in the next cell
+}
+DATE = r"\d{4}-\d{2}-\d{2}"
+NUMBER = r"(?:(?<![\w-])-)?\$?(?<![\d.,])\d[\d,]*(?:\.\d+)?%?"     # a minus sign only where it is not a hyphen
+TOKEN = re.compile(r"%s|%s" % (DATE, NUMBER))
+
+
+def page_sections(path, footers):
+    """[(section name, page text)] for each page, by the section marker each page carries."""
+    pages = [page.extract_text() or "" for page in PdfReader(path).pages]
+    named = []
+    current = "cover"
+    for number, text in enumerate(pages, start=1):
+        marker = footers(number, text)
+        if marker:
+            current = marker
+        named.append((current, text))
+    return named
+
+
+def legacy_marker(number, text):
+    if number == 1:
+        return "cover"
+    if number == 2:
+        return "contents"
+    head = text[:200]
+    for name, pattern in reversed(SECTION_TITLES[2:]):
+        if re.search(pattern, head):
+            return name
+    return None
+
+
+def new_marker(number, text):
+    if number == 1:
+        return "cover"
+    footer = text[-160:]
+    labels = {"Contents": "contents", "Budget": "budget", "Settings": "settings", "Appendix A": "varieties",
+              "Appendix B": "read me", "Appendix C": "columns", "Appendix D": "plantings", "Appendix E": "weekly"}
+    for label, name in labels.items():
+        if "· " + label in footer or "· " + label in footer:
+            return name
+    return None
+
+
+def values(text):
+    text = text.replace("\ue088", "-").replace("\ue082", ")")     # glyphs a font maps to private-use code points
+    text = text.replace("-\n", "-")                       # a date wrapped in a narrow cell: 2028-\n05-31
+    # LibreOffice's PDFs lose the hyphens in dates (20271016): put them back
+    text = re.sub(r"\b(20\d\d)(\d\d)(\d\d)\b", r"\1-\2-\3", text)
+    for pattern in IGNORED:
+        text = re.sub(pattern, " ", text)
+    return [token for token in TOKEN.findall(text)]
+
+
+def as_number(token):
+    """(value, decimals) for a numeric token; (token, None) for a date."""
+    if re.fullmatch(DATE, token):
+        return token, None
+    plain = token.replace("$", "").replace(",", "").replace("%", "")
+    decimals = len(plain.split(".")[1]) if "." in plain else 0
+    value = float(plain)
+    if token.endswith("%"):
+        value /= 100
+        decimals += 2
+    return value, decimals
+
+
+def present(token, new_values):
+    value, decimals = as_number(token)
+    if decimals is None:
+        return value in new_values["dates"]
+    rounded = round(value, decimals)
+    return any(round(candidate, decimals) == rounded for candidate in new_values["numbers"])
+
+
+def section_values(named_pages):
+    by_section = collections.defaultdict(list)
+    for name, text in named_pages:
+        by_section[name].extend(values(text))
+    return by_section
+
+
+def compare(legacy_path, new_path):
+    legacy = section_values(page_sections(legacy_path, legacy_marker))
+    new = section_values(page_sections(new_path, new_marker))
+    missing_any = False
+    for name, _ in SECTION_TITLES:
+        if name == "contents":
+            continue                                  # page numbers only: they move with the layout
+        new_tokens = new.get(name, [])
+        new_values = {"dates": set(), "numbers": []}
+        for token in new_tokens:
+            value, decimals = as_number(token)
+            (new_values["dates"].add(value) if decimals is None else new_values["numbers"].append(value))
+        legacy_tokens = sorted(set(legacy.get(name, [])))
+        artifacts = KNOWN_EXTRACTION_ARTIFACTS.get(name, set())
+        missing = [token for token in legacy_tokens if token not in artifacts and not present(token, new_values)]
+        status = "ok" if not missing else "%d missing" % len(missing)
+        print("%-10s legacy %4d distinct values, new %4d: %s" % (name, len(legacy_tokens), len(set(new_tokens)), status))
+        if missing:
+            missing_any = True
+            print("           missing: %s" % " ".join(missing[:40]))
+    return 1 if missing_any else 0
+
+
+if __name__ == "__main__":
+    sys.exit(compare(sys.argv[1], sys.argv[2]))

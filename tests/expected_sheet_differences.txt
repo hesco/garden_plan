@@ -1,0 +1,8 @@
+# Cells where a workbook garden builds differs from the source workbook on purpose (tests/compare_ods.py --expected).
+# One entry per line: SHEET!CELLS  # why. CELLS is a cell (C81), a range in one column (J5:J16), or a column (D).
+# Numbers that agree to within the --rel tolerance are not differences at all and need no entry here.
+
+Columns!C81      # every build writes the current status help (new/planned/seeded/...): the source has the old list
+Local data!D     # the database records each value's source more fully than the source workbook's Local data tab
+Seed costs!M35   # the source's row 35 lacks the latest_for_vendor formula; a build copies it to every row
+Seed costs!N35   # (same row)

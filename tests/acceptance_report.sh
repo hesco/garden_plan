@@ -29,8 +29,12 @@ with Office() as lo:
     d = lo.load(sys.argv[1]); d.calculateAll(); lo.save(d, sys.argv[2]); d.close(True)
 EOF
 )
-"$PY" "$HERE/tests/compare_ods.py" "$W/recalc.ods" "$BUILT" -n 3 || true
-"$PY" "$HERE/tests/compare_ods.py" "$W/recalc.ods" "$BUILT" --sheets Weekly,Budget
+# numbers equal to within 0.01 % are the same; the cells listed in expected_sheet_differences.txt differ on purpose
+FAILED=""
+"$PY" "$HERE/tests/compare_ods.py" "$W/recalc.ods" "$BUILT" -n 3 --rel 1e-4 \
+    --expected "$HERE/tests/expected_sheet_differences.txt" || FAILED="$FAILED sheets"
+"$PY" "$HERE/tests/compare_ods.py" "$W/recalc.ods" "$BUILT" --sheets Weekly,Budget \
+    || FAILED="$FAILED weekly-budget"                                              # exact, not merely close
 
 echo "== report: legacy build_report.py on both"
 mkdir -p "$W/r_src" "$W/r_built"
@@ -55,8 +59,17 @@ print("%d pages rendered; pixel differences on: %s" % (len(d), [f for f, b in d 
 EOF
 fi
 echo "== report: the new report (no LibreOffice) has every value of the legacy one"
+# LibreOffice before 25 rounds row 22's 31.5-day winter delay down (#79): its legacy report has one date garden's lacks
+GARDEN_OLD_LIBREOFFICE_ROUNDING=$("$PY" -c 'import sys; sys.path.insert(0, "'"$HERE"'/tests"); from test_model import libreoffice_version as v; print(1 if (v() or (99, 0)) < (25, 0) else 0)')
+export GARDEN_OLD_LIBREOFFICE_ROUNDING
 G report build -o "$W/r_new"
-"$PY" "$HERE/tests/compare_report_values.py" "$W/r_src/garden_plan_2027_report.pdf" "$W/r_new/garden_plan_2027_report.pdf"
-echo "== expected: Weekly/Budget identical; PDF text differs only in the cover's timestamp and the status line of"
+"$PY" "$HERE/tests/compare_report_values.py" "$W/r_src/garden_plan_2027_report.pdf" "$W/r_new/garden_plan_2027_report.pdf" \
+    || FAILED="$FAILED new-report"
+echo "== expected: sheets: no unexpected differences; Weekly/Budget identical; PDF text differs only in the cover's timestamp and the status line of"
 echo "   Appendix C (page 49, status values since 2026-12-06); pixels also on page 56 (0.2 mm row heights, see HANDOFF.md);"
 echo "   new report: every section ok"
+if [ -n "$FAILED" ]; then
+    echo "== FAILED:$FAILED (workdir $W)"
+    exit 1
+fi
+echo "== PASSED (workdir $W)"

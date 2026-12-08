@@ -193,19 +193,20 @@ class ReportPdfTest(unittest.TestCase):
         self.assertNotIn("", " ".join(self.pages), "text extracts cleanly (no private-use glyphs)")
 
 
-if __name__ == "__main__":
-    unittest.main()
+class LegacyRemovedTest(unittest.TestCase):
+    """#56 phase 6: the LibreOffice pipeline is gone after 0.29.0; asking for it says so and what to use instead."""
 
-
-class LegacyDeprecationTest(unittest.TestCase):
-    """#56 phase 6: one release in which --legacy still works but says it is going away."""
-
-    def test_legacy_dry_run_warns(self):
+    def test_legacy_options_explain_the_removal(self):
         folder = tempfile.mkdtemp()
         try:
-            code, printed, errors = run("--data-dir", os.path.join(folder, "data"), "--dry-run", "report", "build",
-                                        "--legacy", "--sheet", ODS, "-o", os.path.join(folder, "out"))
-            self.assertEqual(code, 0, printed + errors)
-            self.assertIn("--legacy is deprecated", printed + errors)
+            for option in (["--legacy"], ["--sheet", ODS]):
+                code, printed, errors = run("--data-dir", os.path.join(folder, "data"), "report", "build", *option)
+                self.assertNotEqual(code, 0, option)
+                self.assertIn("was removed after 0.29.0", errors)
+                self.assertIn("garden report build", errors)
         finally:
             shutil.rmtree(folder)
+
+
+if __name__ == "__main__":
+    unittest.main()

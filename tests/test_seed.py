@@ -13,7 +13,7 @@ from unittest import mock
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
 sys.path.insert(0, os.path.join(ROOT, "tests"))
-from garden import cli, paths, report_build, seed, webfetch  # noqa: E402
+from garden import cli, db, paths, seed, webfetch  # noqa: E402
 from test_data import run, ODS                              # noqa: E402
 
 SAMPLES = os.path.join(ROOT, "seed_ingest_example")
@@ -57,6 +57,17 @@ class GardenSeedTest(unittest.TestCase):
         record = os.path.join(self.data, "local", "seed_ingest", "rareseeds-com-kale-dwarf-siberian.json")
         self.assertTrue(os.path.exists(record), out)
         return record
+
+    def test_a_page_with_no_product_writes_no_record(self):
+        """#59: a challenge or placeholder page (Seed Savers sent one) gives a note, not an empty record."""
+        empty_page = os.path.join(self.folder, "challenge.html")
+        with open(empty_page, "w") as page_file:
+            page_file.write("<html><head><title></title></head><body><div id='challenge'></div></body></html>")
+        code, out, error = self.garden("seed", "fetch", "--html", empty_page, "--url", "https://shop.example/mizuna")
+        self.assertIn("no product found", out + error)
+        self.assertIn("garden seed fetch --html saved.html --url https://shop.example/mizuna", out + error)
+        records = os.path.join(self.data, "local", "seed_ingest")
+        self.assertFalse(os.path.isdir(records) and [name for name in os.listdir(records) if name.endswith(".json")])
 
     # ------------------------------------------------------------------------------------------ apply
     def test_new_variety_takes_page_values_then_the_crops_profile(self):
@@ -169,9 +180,11 @@ class GardenSeedTest(unittest.TestCase):
                                                   "rareseeds-com-kale-dwarf-siberian", "1.jpg"),
                                      "Baker Creek Heirloom Seeds"), "stored relative to the data folder")
 
-        photo_list = report_build.write_vendor_photo_list(self.data, os.path.join(self.folder, "report"))
-        with open(photo_list, encoding="utf-8") as listed:
-            photos = json.load(listed)
+        connection = db.connect(self.data, readonly=True)                # what the report's variety pages read
+        try:
+            photos = seed.variety_photos(connection, self.data)
+        finally:
+            connection.close()
         self.assertEqual(len(photos["Kale 'Pictured'"]), 3)
         self.assertTrue(os.path.isabs(photos["Kale 'Pictured'"][0]["file"]))
 

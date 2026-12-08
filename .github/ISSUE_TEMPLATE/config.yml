@@ -1,0 +1,3 @@
+# Every issue uses one of the forms in this folder: each asks for a user story, steps to reproduce and the
+# acceptance tests that would show it done. Blank issues are off.
+blank_issues_enabled: false

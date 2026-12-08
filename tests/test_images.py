@@ -174,5 +174,23 @@ class ImagesTest(unittest.TestCase):
             shutil.rmtree(out)
 
 
+class NetworkRetryTest(unittest.TestCase):
+    """A request a person waits for says what is happening while it retries an unreachable site (found while writing
+    #77's test recipe: a search with no network was silent for over two minutes)."""
+
+    def test_each_retry_is_announced(self):
+        import urllib.error
+        from unittest import mock
+        from garden import webfetch
+        said = []
+        with mock.patch.object(webfetch._session, "open", side_effect=urllib.error.URLError("no route")), \
+                mock.patch.object(webfetch.time, "sleep"):
+            with self.assertRaises(urllib.error.URLError):
+                webfetch.get_bytes("https://commons.wikimedia.org/w/api.php", tries=3, say=said.append,
+                                   for_a_person=True)
+        self.assertEqual(len(said), 2)
+        self.assertIn("cannot reach commons.wikimedia.org (no route); trying again in 3s (try 1/2)", said[0])
+
+
 if __name__ == "__main__":
     unittest.main()

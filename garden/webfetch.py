@@ -87,7 +87,10 @@ def get_bytes(url, timeout=30, tries=4, say=print, headers=None, for_a_person=Fa
             last_error = error
             if attempt == tries - 1:
                 break
-            time.sleep(3 * 2 ** attempt)
+            wait = 3 * 2 ** attempt
+            say("   cannot reach %s (%s); trying again in %ds (try %d/%d)"       # never silent while a person waits
+                % (urllib.parse.urlparse(url).netloc, getattr(error, "reason", error), wait, attempt + 1, tries - 1))
+            time.sleep(wait)
     raise last_error
 
 

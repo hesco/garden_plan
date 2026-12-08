@@ -8,6 +8,7 @@ must appear in the new section, at the precision the legacy report printed it. P
 the report's own page references are left out. Exit status 1 when a section is missing values.
 """
 import collections
+import os
 import re
 import sys
 
@@ -112,6 +113,12 @@ def section_values(named_pages):
     return by_section
 
 
+# Plantings row 22's winter delay is 31.5 days, stored as 31.4999...: LibreOffice before 25 rounds it to 31, garden
+# and LibreOffice 25 to 32 (#79). With an older LibreOffice the legacy report carries the day-earlier harvest date.
+KNOWN_WITH_LIBREOFFICE_24 = {"varieties": {"2027-02-22"}}
+OLD_ROUNDING = os.environ.get("GARDEN_OLD_LIBREOFFICE_ROUNDING") == "1"
+
+
 def compare(legacy_path, new_path):
     legacy = section_values(page_sections(legacy_path, legacy_marker))
     new = section_values(page_sections(new_path, new_marker))
@@ -125,7 +132,9 @@ def compare(legacy_path, new_path):
             value, decimals = as_number(token)
             (new_values["dates"].add(value) if decimals is None else new_values["numbers"].append(value))
         legacy_tokens = sorted(set(legacy.get(name, [])))
-        artifacts = KNOWN_EXTRACTION_ARTIFACTS.get(name, set())
+        artifacts = set(KNOWN_EXTRACTION_ARTIFACTS.get(name, set()))
+        if OLD_ROUNDING:
+            artifacts |= KNOWN_WITH_LIBREOFFICE_24.get(name, set())
         missing = [token for token in legacy_tokens if token not in artifacts and not present(token, new_values)]
         status = "ok" if not missing else "%d missing" % len(missing)
         print("%-10s legacy %4d distinct values, new %4d: %s" % (name, len(legacy_tokens), len(set(new_tokens)), status))

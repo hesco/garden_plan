@@ -39,6 +39,8 @@ units.
 | `drainage` | free · moderate · slow | |
 | `holds_water` | low · medium · high | fabric dries fastest |
 | `holds_heat` | low · medium · high | dark plastic and steel warm up early in spring and can cook roots in summer |
+| `medium` | `soil` | `soil` · `soilless` · `hydroponic` · `aquaponic` (section 1d) |
+| `plant_sites` | 36 | soilless and water media: how many plants it holds |
 | `notes` | | |
 
 Every default has a provenance row: `researched` with a source (a manufacturer's page, an extension service), or
@@ -57,7 +59,8 @@ raised beds. A double-dug bed and a no-dig bed on hardpan come with beds.
 | `kind` | `container` | `place` or `container` (section 1c) |
 | `within` | `south patio` | the place a container group sits in (a place may sit within a larger place) |
 | `plantable` | no | places: can you plant straight into it? (an in-ground bed: yes; a patio: no) |
-| `area_sq_ft` | 36 | places: floor area; plantable places: the area you plant |
+| `area_sq_ft` | 36 | places: floor area, or a wall's face (`surface = wall`); plantable places: the area you plant |
+| `surface`, `facing` | `wall`, `S` | places: `floor` (default) or `wall`, and which way a wall faces (section 1d) |
 | `water` | `hose` | places: `drip` · `hose` · `hand` · `rain only` |
 | `location` | east fence | free text |
 | `sun` | `full` · `part` · `shade` | required |
@@ -126,6 +129,33 @@ a catalogue figure), with provenance `user`.
 
 Supports stay a column (`support_id`) for now: a trellis tends to stay put. If you move supports by season too, they
 get the same pair of tables.
+
+### 1d. Walls and hydroponics (maintainer, 2026-12-08)
+> "many folks will plant on vertical walls. we should also account for hydroponic operations somehow."
+
+**Vertical walls are places that stand up.** A place gets a `surface`: `floor` (the default) or `wall`. A wall's
+`area_sq_ft` is its face (8 ft x 6 ft = 48 sq ft), and its sun depends on which way it faces, so a wall records
+`facing` (S, SE, E …) as well as sun. What grows on it is containers mounted on it: pocket planters, gutters, wall
+boxes, a stacked tower. They sit `within` the wall the way bags sit within a patio, and their type gives a wall
+footprint instead of a floor footprint. The same counting holds: food comes from the planters, and the wall's face is
+a fit check ("30 pockets need 60 sq ft; the south wall has 48"). A climbing crop on a trellis is different: it grows
+from a container or bed on the floor, and the trellis is that space's support.
+
+**Hydroponics: a container that holds water, not soil.** A space type gets a `medium`: `soil` (all of today's types),
+`soilless` (coco or perlite, hand-fed), `hydroponic` (a nutrient solution: NFT channels, deep-water culture, Kratky
+jars, Dutch buckets, towers) or `aquaponic` (fish feed the plants). For a soilless or water medium:
+- **Capacity is plant sites, not gallons.** A 36-site NFT rail holds 36 plants, whatever their spacing in soil. It is
+  #7's `plants` unit (a planting of 12 plants in a 36-site system), and the fit check counts sites in use by week.
+- **Yields come from per-plant facts, not per-bag ones.** They are estimates for hydroponic culture, which can differ
+  from soil, and need their own provenance (rule 8).
+- **What to buy changes.** No soil. Instead: growing medium (rockwool, clay pebbles), nutrient concentrate by the
+  reservoir volume and weeks in use, net pots, and the pump's power. `garden shop` prices them from the space types'
+  stock values.
+- **Feeding is a schedule** (EC/pH, solution changes), which is #100's subject.
+- **Aquaponics also keeps fish,** which is livestock: the purpose `livestock` and its own feed. That is a later
+  question for its own ticket.
+
+Both arrive after containers (build order: walls with beds in step 5; hydroponics as its own step, ticket #122).
 
 ### 1b. Your own space types, next to the shipped ones (maintainer, 2026-12-08)
 > "growing_space_types should ship with app, but I wonder if user variations on the out-of-the-box options might
@@ -303,9 +333,9 @@ shopping) are identical before and after (rule 2).
 4. **Warnings only,** never a refusal, for sun, spreading and climbing? *Suggestion: warnings.* A gardener may know
    better (a shade-tolerant cultivar, a pot sunk on a paver).
 5. ~~Name~~ **Decided (2026-12-08): `garden space`.**
-8. **Places and containers (section 1c):** one table with `kind` and `within`, food only from what is planted into,
-   and a place's area as a fit check. Does that match how you count? (Settled 2026-12-08: it is **shelter**,
-   `growing_shelter_types` and `growing_spaces_shelter`, not protection.)
+8. ~~Places and containers~~ **Decided (2026-12-08):** one table with `kind` and `within`; food only from what is
+   planted into; a place's area (floor or wall face) is a fit check. Shelter, not protection. Walls and hydroponics:
+   section 1d.
 6. ~~Purposes~~ **Decided (2026-12-08):** kitchen, market, livestock, seed, soil. Purpose is the grower's intent: on
    the planting (defaulting from its space), **one purpose per planting** for now, with soil intents (nitrogen,
    minerals, drainage, green manure, cover).

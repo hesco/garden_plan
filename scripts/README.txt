@@ -127,3 +127,12 @@ makes already has their result (the template), so in build_report.py they only c
 gone; build_report.py now needs a workbook with the Varieties/Plantings layout (add_market_prices.py says so otherwise).
 Checked: on the workbook from `garden sheet build`, and on tests/fixtures/garden_plan_2027.ods, the old and the new
 pipeline give identical workbooks (every cell) and identical report text on all 58 pages, apart from the build time.
+
+Trying a pull request -- garden-try
+  scripts/garden-try 123          # PR #123's code in /tmp/garden-try-123-XXXX: its own git worktree, venv and HOME,
+                                  # with the 2027 fixture garden loaded (--empty: a new garden from `garden init`)
+  bash --rcfile /tmp/garden-try-123-XXXX/env     # the shell it prints: `garden` there is the PR's
+  scripts/garden-try --clean      # afterwards: removes every try folder, worktree and try-* branch
+  Nothing of yours is touched. It uses the clone it lives in (GARDEN_REPO overrides); to run it from anywhere:
+  ln -s "$PWD/scripts/garden-try" ~/bin/garden-try
+

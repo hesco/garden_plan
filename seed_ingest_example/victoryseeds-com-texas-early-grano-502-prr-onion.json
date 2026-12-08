@@ -50,7 +50,7 @@
  "facts": {
   "days_to_maturity": {
    "text": "110 days -",
-   "num": 110.0
+   "num": 110
   },
   "planting_depth_in": {
    "text": "Plant onion seeds ½ inch deep",
@@ -58,11 +58,11 @@
   },
   "thin_to_in": {
    "text": "Thin the plants to 4 inch",
-   "num": 4.0
+   "num": 4
   },
   "row_spacing_in": {
    "text": "rows spaced 12 to 16 inches apart",
-   "num": 14.0
+   "num": 14
   }
  },
  "found": [

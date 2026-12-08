@@ -737,7 +737,7 @@ def inches(text):
         value /= 2.54
     elif unit.startswith(("mm", "millim")):
         value /= 25.4
-    return round(value, 3)
+    return whole_if_whole(round(value, 3))
 
 
 def inches_midpoint(text):
@@ -750,14 +750,20 @@ def inches_midpoint(text):
     if upper:
         high = inches(upper.group(1))
         if high is not None and high >= low:
-            return round((low + high) / 2, 3)
-    return low
+            return whole_if_whole(round((low + high) / 2, 3))
+    return whole_if_whole(low)
 
 
 def midpoint(low, high):
-    """The middle of 'low-high', or low when there is no high."""
+    """The middle of 'low-high', or low when there is no high; a whole number stays whole (110, not 110.0), so the
+    varieties table shows it as the page did."""
     low = float(low)
-    return (low + float(high)) / 2 if high else low
+    middle = (low + float(high)) / 2 if high else low
+    return whole_if_whole(middle)
+
+
+def whole_if_whole(number):
+    return int(number) if number is not None and float(number).is_integer() else number
 
 
 def record_file_name(url):

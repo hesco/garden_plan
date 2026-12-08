@@ -50,11 +50,11 @@
   },
   "thin_to_in": {
    "text": "Thin: 6-12\" Apart",
-   "num": 9.0
+   "num": 9
   },
   "row_spacing_in": {
    "text": "Rows Apart: 18\"",
-   "num": 18.0
+   "num": 18
   },
   "sun": {
    "text": "full sun to partial shade"

@@ -559,7 +559,9 @@ def correct_seed_cost(connection, rowid, item, in_stock):
 
 
 def seed_cost_note(record, item):
-    note = "price as listed on the page; read by garden seed"
+    listed = "price matched from the page's price range" if item.get("price_matched_by_range") else \
+        "price as listed on the page"
+    note = listed + "; read by garden seed"
     if "reconstructed" in record.get("retrieved_via", ""):
         note += " (reconstructed record)"
     seeds_per_lb = record["facts"].get("seeds_per_lb")
@@ -665,7 +667,7 @@ def derive_plants_per_bag(values, sources, profile):
         return
 
     plants = max(1, int(base_plants * (base_thin_to / thin_to) ** 2 + 0.5))
-    values["plants_per_bag"] = float(plants)
+    values["plants_per_bag"] = plants                       # a count: 8, not 8.0, in varieties.csv
     sources["plants_per_bag"] = ("derived: base %g per bag x (base thin-to %g in / %g in)^2, rounded"
                                  % (base_plants, base_thin_to, thin_to))
     if isinstance(base_yield, (int, float)):

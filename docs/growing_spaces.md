@@ -7,6 +7,9 @@ them, and the order to build it in. **Containers first**: beds and in-ground spa
 units.
 
 ## The principle: a planning tool helps, it never blocks (maintainer, 2026-12-08)
+
+This is how the whole tool is meant to work, not a rule of this design alone: CLAUDE.md rule 9 and Usage.md's
+design principles (#123). It was said while settling this note, in these words:
 > "This application is a planning tool. As a user, I want to be able to test hypothesis about how I might feed myself
 > four or six months from now. If I say I want to grow okra, with a `garden seed add`, then use `garden plant` to tell
 > it I want a patch of two dozen plants started at two week intervals for four plantings, I want to see that harvest
@@ -15,7 +18,7 @@ units.
 > as much planning benefit as possible as I sort out these questions for myself. … Warn and remind, not refuse and
 > frustrate."
 
-Everything in this note serves that:
+How growing spaces follow it:
 - **Spaces are optional, always.** A garden with no spaces at all plans as it does today: every enabled planting
   counts in yields, the harvest charts, hungry gaps and lean weeks (#119), and `garden shop`, from the moment you
   enable it.

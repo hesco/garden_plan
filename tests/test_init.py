@@ -68,11 +68,13 @@ class InitTest(unittest.TestCase):
     # ------------------------------------------------------------ create
     def test_create_and_refuse_twice(self):
         target = os.path.join(self.tmp, "Documents", "garden_plan")
-        s = workspace.create(target, {"plan.year": 2027, "site.postal_code": "30213", "growing.bag_sizes": "5,10"},
+        s = workspace.create(target, {"plan.year": 2027, "site.postal_code": "30213", "growing.bag_sizes": "5,10",
+                                      "growing.bags_owned": "5:12, 10:2"},
                              start=dt.date(2026, 11, 28), today=TODAY)
         cfg = config.read(s["garden_toml"])
         self.assertEqual(config.get(cfg, "site.postal_code"), "30213")
         self.assertEqual(config.get(cfg, "growing.bag_sizes"), [5, 10])
+        self.assertEqual(config.bags_owned(cfg), {5.0: 12, 10.0: 2})
         self.assertEqual(config.get(cfg, "paths.code"), paths.code_root())
         data = s["data"]
         for rel in ("crops/varieties.csv", "crops/crop_reference.json", "seeds/costs.csv", "templates/workbook.ods",

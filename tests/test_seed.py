@@ -13,7 +13,7 @@ from unittest import mock
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
 sys.path.insert(0, os.path.join(ROOT, "tests"))
-from garden import cli, paths, report_build, seed, webfetch  # noqa: E402
+from garden import cli, db, paths, seed, webfetch  # noqa: E402
 from test_data import run, ODS                              # noqa: E402
 
 SAMPLES = os.path.join(ROOT, "seed_ingest_example")
@@ -169,9 +169,11 @@ class GardenSeedTest(unittest.TestCase):
                                                   "rareseeds-com-kale-dwarf-siberian", "1.jpg"),
                                      "Baker Creek Heirloom Seeds"), "stored relative to the data folder")
 
-        photo_list = report_build.write_vendor_photo_list(self.data, os.path.join(self.folder, "report"))
-        with open(photo_list, encoding="utf-8") as listed:
-            photos = json.load(listed)
+        connection = db.connect(self.data, readonly=True)                # what the report's variety pages read
+        try:
+            photos = seed.variety_photos(connection, self.data)
+        finally:
+            connection.close()
         self.assertEqual(len(photos["Kale 'Pictured'"]), 3)
         self.assertTrue(os.path.isabs(photos["Kale 'Pictured'"][0]["file"]))
 

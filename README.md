@@ -1,16 +1,94 @@
 # garden_plan
-a spreadsheet, plus scripts for managing its content, and generating reports, useful for developing a garden work plan.
 
-Zone 8b (Fairburn, GA / metro Atlanta) grow-bag garden plan for 2027.
+Plan a grow-bag (or in-ground) vegetable garden: what to plant, when to start seed, when to transplant, how many bags
+and how much soil to buy, what the harvest is worth, week by week. You work in a LibreOffice workbook; the `garden`
+command keeps the plan, does the calculations and builds a PDF report.
+
+**Status: alpha.** Built in zone 8b (Fairburn, GA). The planting templates and crop estimates are tuned for zone 8b and
+not yet checked elsewhere: telling us what is wrong for your area is exactly the feedback wanted (see *Feedback*).
+
+## Try it
+
+You need: Debian or Ubuntu (other Linux, or macOS, should work but are untested), Python 3.9 or newer, git, and for
+the workbook and report LibreOffice Calc. About 15 minutes.
+
+**1. Install** (once):
+
+```
+sudo apt install git python3-venv libreoffice-calc python3-uno python3-pypdf python3-matplotlib
+git clone https://github.com/hesco/garden_plan.git && cd garden_plan
+python3 -m venv --system-site-packages .venv          # --system-site-packages: LibreOffice's python3-uno lives there
+. .venv/bin/activate                                  # your prompt starts with (.venv)
+pip install -e .
+pip install playwright && playwright install chromium # the report prints its pages with Chromium
+garden doctor --fix-link                              # puts `garden` on your PATH (~/.local/bin or /usr/local/bin)
+```
+
+`garden doctor` then lists what is installed: every line `ok`, or `WARN` with the fix.
+
+**2. Postal-code tables** (once, needs internet, about 60 MB to download, a few minutes):
+
+```
+garden site build
+garden site lookup 30291        # zone 8a, latitude 33.6, last spring frost 03-23 ... (try your own ZIP code)
+```
+
+Without them, `garden init` asks for zone and frost dates instead (defaults: Fairburn, GA).
+
+**3. Make your garden:**
+
+```
+garden init --postal 12345      # your ZIP code; answer the questions (Enter keeps the default)
+cd ~/Documents/garden_plan      # where it was made (`garden config paths` shows it)
+garden doctor                   # 0 failure(s)
+```
+
+It prints the plan year and its anchor dates: `NOW26` (today), `LSF27` (last spring frost 2027), `FFF27` (first fall
+frost) ... Every planting date is counted from one of these.
+
+**4. Choose what to grow:**
+
+```
+garden plant templates                                   # crops with planting templates, and their windows
+garden plant templates "Kale (variety TBD)"              # one crop's windows: start indoors, transplant, sow ...
+garden plant enable "Kale (variety TBD)" --window LSF27 --bags 2 --yes
+garden plant list --enabled --dates                      # what you added, with sowing and harvest dates
+```
+
+**5. The workbook and the report:**
+
+```
+garden sheet build              # data/local/out/garden_plan_2027.ods (about 10 s)
+garden sheet open               # opens it in LibreOffice: plan there, adjust bags, save
+garden sheet pull               # reads your edits back
+garden report build             # data/local/out/report/garden_plan_2027_report.pdf (1-3 minutes)
+```
+
+**6. Keep it:** `garden save` writes your plan as text and, with `--init-local` the first time, keeps its history in a
+git repository of its own (git needs your name and email: `git config --global user.name ...` and `user.email`).
+
+**Good to know:**
+- Changing a frost date moves the plan: `garden config set site.last_spring_frost 04-01` lists the plantings that move
+  and asks first. `garden config zone` does the same from your postal code.
+- Add a variety from a seed vendor's page: `garden seed add URL` (Usage.md 5.4).
+- The workbook titles and file names say 2027 whatever the plan year (#32).
+- Every command has `--help`; `Usage.md` describes them all.
+
+## Feedback
+
+Open an issue at https://github.com/hesco/garden_plan/issues and pick a template:
+- **Something broke**: what you ran, what it printed, and the output of `garden doctor` and `garden --version`.
+- **Wrong for my area**: your postal code (or zone and frost dates), the crop, what the plan said, and what you know
+  to be right (a seed packet, your Extension service, your own seasons).
+
+Ideas and questions are welcome as issues too.
 
 ## Layout
 - the workbook (LibreOffice Calc; not tracked, `garden sheet build` makes it in `data/local/out/`; your own copy may sit here as `garden_plan_2027.ods`, gitignored): Varieties, Plantings, Market Prices, Seed vendors, Seed costs, Settings, Local data, Budget, Weekly and more.
 - the report PDF (not tracked; `garden report build` writes it to `data/local/out/report/`): cover, budget and charts, settings, variety summaries, appendices.
 - `tests/fixtures/garden_plan_2027.ods` - frozen copy of the 2027 workbook used by the tests.
-- `scripts/` - the reproducible pipeline. Start with `scripts/README.txt`.
-  - `build_report.py` rebuilds the workbook stages and the PDF report (LibreOffice + python3-uno, pandas, odfpy, pypdf, playwright/chromium).
+- `scripts/` - `fetch_photos.py` (plant photos for the report) and the `seed_ingest.py` wrapper; `scripts/README.txt`. The report is `garden report build` (no LibreOffice); the old `build_report.py` pipeline was removed after 0.29.0.
   - `garden seed` reads seed-vendor product pages into the varieties, seed vendors and seed costs tables (`fetch`, `apply`, `add`, `fill`, `rename`; Usage.md 5.4); `data/crops/crop_reference.json` holds generic crop profiles. `seed_ingest.py` remains as a wrapper.
-  - `local_data.py` keeps your own researched/observed values from being overwritten and installs the pair auto-balance macro.
 - `seed_ingest_example/` - parser fixtures: excerpts of saved vendor pages and the records they must give, at least one per supported vendor. Seed facts are in `data/seeds/`; your own fetches go to `data/local/seed_ingest/`.
 
 ## `garden` command (in progress)
@@ -151,6 +229,23 @@ Variations:
 `prove` exits 0 when everything passed (TODO and SKIP lines included), so `prove tests/acceptance/ && echo all good`
 works in scripts and in CI. If it says `no garden command on PATH`, the virtual environment is not active.
 `tests/acceptance/README.md` explains how to write a new test.
+
+### Continuous integration (Jenkins)
+
+`Jenkinsfile` runs the tests on every push and pull request when it is used from a Jenkins **Multibranch Pipeline**
+job on this repository; Jenkins reports the result to GitHub. It needs Docker on the agent (the Docker Pipeline
+plugin); the TAP plugin is optional. Each build runs on Debian bookworm (Python 3.11) and trixie (Python 3.13), in the
+image `ci/Dockerfile` describes. The report acceptance runs nightly on master, or when `RUN_REPORT` is ticked.
+
+All the work is in one script, which runs the same way on your machine:
+
+```sh
+ci/run_tests.sh                    # unit-plain unit acceptance; TAP results in ci-results/
+ci/run_tests.sh unit-plain         # unit tests in a virtualenv without LibreOffice: those tests skip, the rest run
+ci/run_tests.sh report             # the PDF report from the test workbook (minutes)
+```
+
+It uses its own home folder (`.ci-home/`) and virtualenvs (`.venv-ci*/`), so it does not touch yours.
 
 **When something goes wrong**
 

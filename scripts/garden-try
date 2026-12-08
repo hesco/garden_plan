@@ -1,0 +1,86 @@
+#!/bin/sh
+# garden-try PR [--empty]: a clean, throwaway environment for trying one pull request.
+#
+#   garden-try 82            # PR #82 in /tmp/garden-try-82-XXXX, the 2027 fixture garden loaded
+#   garden-try 82 --empty    # a new, empty garden from `garden init` instead of the 2027 fixture
+#   garden-try --clean       # afterwards: removes every try folder, worktree and try-* branch
+#
+# Nothing of yours is touched: the PR's code is a git worktree, garden is installed into its own venv, and HOME is a
+# fresh folder, so `garden init` cannot change your default garden and nothing reads your ~/.config/garden. Your git
+# identity and Playwright's browsers are still found.
+#
+# The repository is the one this script lives in (scripts/garden-try, also through a symlink in ~/bin), or
+# GARDEN_REPO when set. Put it on your PATH once:  ln -s "$PWD/scripts/garden-try" ~/bin/garden-try
+set -eu
+
+SCRIPT=$(realpath "$0")
+REPO=${GARDEN_REPO:-$(cd "$(dirname "$SCRIPT")/.." && pwd)}
+
+if [ "${1:-}" = "-h" ] || [ "${1:-}" = "--help" ] || [ -z "${1:-}" ]; then
+    sed -n '2,13p' "$SCRIPT" | sed 's/^# \{0,1\}//'
+    [ -n "${1:-}" ] && exit 0 || exit 2
+fi
+if ! git -C "$REPO" rev-parse --git-dir >/dev/null 2>&1; then
+    echo "garden-try: $REPO is not a git clone of garden_plan; set GARDEN_REPO" >&2
+    exit 2
+fi
+
+if [ "${1:-}" = "--clean" ]; then
+    for folder in /tmp/garden-try-*; do
+        [ -d "$folder/code" ] && git -C "$REPO" worktree remove --force "$folder/code" 2>/dev/null || true
+        rm -rf "$folder"
+    done
+    git -C "$REPO" worktree prune
+    for branch in $(git -C "$REPO" branch --list 'try-*' --format='%(refname:short)'); do
+        git -C "$REPO" branch -D "$branch" >/dev/null
+    done
+    echo "Removed every garden-try folder, worktree and try-* branch."
+    exit 0
+fi
+
+PR=${1:?usage: garden-try PR [--empty] | garden-try --clean}
+MODE=${2:-fixture}
+REAL_HOME=$HOME
+TRY=$(mktemp -d "/tmp/garden-try-$PR-XXXX")
+
+echo "== PR #$PR's code"
+git -C "$REPO" fetch -q origin "pull/$PR/head:try-$PR-$(basename "$TRY")"
+git -C "$REPO" worktree add -q "$TRY/code" "try-$PR-$(basename "$TRY")"
+git -C "$TRY/code" log --oneline -1
+
+if [ -d "$REPO/data/zones" ]; then                       # your postal-code tables (gitignored, built once)
+    cp -r "$REPO/data/zones" "$TRY/code/data/"
+fi
+
+echo "== garden in its own venv"
+python3 -m venv --system-site-packages "$TRY/venv"        # --system-site-packages: LibreOffice's python3-uno
+"$TRY/venv/bin/pip" install -q --no-build-isolation -e "$TRY/code"   # system setuptools: works offline
+
+echo "== a fresh HOME"
+mkdir -p "$TRY/home"
+cat > "$TRY/env" <<EOF
+export HOME="$TRY/home"
+export XDG_CONFIG_HOME="$TRY/home/.config"
+export XDG_CACHE_HOME="$TRY/home/.cache"
+export GIT_CONFIG_GLOBAL="$REAL_HOME/.gitconfig"
+export PLAYWRIGHT_BROWSERS_PATH="$REAL_HOME/.cache/ms-playwright"
+export PATH="$TRY/venv/bin:\$PATH"
+unset GARDEN_HOME
+cd "$TRY/garden" 2>/dev/null || true
+PS1="(try #$PR) \$PS1"
+EOF
+. "$TRY/env"
+
+echo "== a garden"
+if [ "$MODE" = "--empty" ]; then
+    garden init "$TRY/garden" --postal 30213 --non-interactive --no-default --no-link
+else
+    garden init "$TRY/garden" --year 2027 --non-interactive --no-default --no-link >/dev/null
+    garden --data-dir "$TRY/garden/data" -y -q data import-ods "$TRY/code/tests/fixtures/garden_plan_2027.ods"
+    echo "the 2027 fixture garden (your workbook's plan)"
+fi
+
+echo
+echo "Ready. Start a shell in it with:"
+echo "    bash --rcfile $TRY/env"
+echo "Then run the PR's command from the review checklist on #81. Code: $TRY/code"

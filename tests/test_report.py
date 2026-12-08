@@ -52,6 +52,19 @@ class ReportContentTest(unittest.TestCase):
     def fact(self, facts, label):
         return next(fact.value for fact in facts if fact.label == label)
 
+    def test_the_vendors_photo_comes_first_on_its_variety_page(self):
+        """#27: the photo of the variety as sold, credited to the vendor, ahead of other photos."""
+        variety = self.report.varieties[0].variety
+        vendor_photos = {variety: [{"file": "seed_ingest/images/x/1.jpg", "vendor": "Test Seed Co",
+                                    "credit": "© Test Seed Co"}]}
+        report = content.report_content(self.connection, self.data, vendor_photos=vendor_photos,
+                                        template_workbook=TEMPLATE, now=FIXED_TIME)
+        page = next(page for page in report.varieties if page.variety == variety)
+        self.assertEqual(page.photos[0]["caption"], "As sold (Test Seed Co)")
+        self.assertEqual(page.photos[0]["credit"], "As sold: © Test Seed Co")
+        other = next(page for page in report.varieties if page.variety != variety)
+        self.assertFalse(any(photo["caption"].startswith("As sold") for photo in other.photos))
+
     def test_title_comes_from_the_frost_dates(self):
         self.assertEqual(self.report.year, 2027)
         self.assertEqual(self.report.title, "2027 Grow-Bag Garden Plan")
@@ -178,6 +191,21 @@ class ReportPdfTest(unittest.TestCase):
         weekly_text = " ".join(self.pages[weekly_first - 1:])
         self.assertIn("2026-11-23", weekly_text)
         self.assertNotIn("", " ".join(self.pages), "text extracts cleanly (no private-use glyphs)")
+
+
+class LegacyRemovedTest(unittest.TestCase):
+    """#56 phase 6: the LibreOffice pipeline is gone after 0.29.0; asking for it says so and what to use instead."""
+
+    def test_legacy_options_explain_the_removal(self):
+        folder = tempfile.mkdtemp()
+        try:
+            for option in (["--legacy"], ["--sheet", ODS]):
+                code, printed, errors = run("--data-dir", os.path.join(folder, "data"), "report", "build", *option)
+                self.assertNotEqual(code, 0, option)
+                self.assertIn("was removed after 0.29.0", errors)
+                self.assertIn("garden report build", errors)
+        finally:
+            shutil.rmtree(folder)
 
 
 if __name__ == "__main__":

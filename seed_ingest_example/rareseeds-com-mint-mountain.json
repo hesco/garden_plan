@@ -13,6 +13,11 @@
   "crop_guess": "Mint",
   "cultivar_guess": "Hairy Mountain"
  },
+ "images": [
+  "https://www.rareseeds.com/cdn/shop/files/mint_mountain.jpg?v=1782402786&width=800",
+  "https://www.rareseeds.com/cdn/shop/files/mint_mountain_lss_dsc_5329_850x850_13aa0963-5004-4e21-b04b-1f57e607c78b.jpg?v=1782402792&width=800",
+  "https://www.rareseeds.com/cdn/shop/files/mint_hairy_mountain_tea_lss_dsc_3118_850x850_6b469469-d209-48b7-880b-a930c766ceb5.jpg?v=1782402798&width=800"
+ ],
  "offers": [
   {
    "sku": "HB270",

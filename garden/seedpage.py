@@ -20,6 +20,9 @@ GRAMS_PER_UNIT = {"kg": 1000, "g": 1, "gram": 1, "grams": 1,
                   "oz": 28.349523, "ounce": 28.349523, "ounces": 28.349523,
                   "lb": 453.59237, "lbs": 453.59237, "pound": 453.59237, "pounds": 453.59237}
 GRAMS_PER_POUND = 453.59237
+IMAGES_KEPT = 3
+SHOPIFY_IMAGE_WIDTH = 800             # Shopify's CDN serves any width: 800 px is plenty for a report page
+MARKETPLACES = ("amazon.", "ebay.", "etsy.", "walmart.", "temu.", "aliexpress.")
 FACTS_WANTED = ["days_to_maturity", "days_to_germination", "planting_depth_in", "thin_to_in", "spacing_in",
                 "row_spacing_in", "annual_perennial", "sun", "frost_hardy", "sowing_season", "latin_name", "height",
                 "seeds_per_lb"]
@@ -46,6 +49,7 @@ def parse_page(page_html, url, shop_json=None, today=None):
     name = product_name(shop, products, meta, title)
     record["vendor"] = vendor_of(shop, products, meta, title, domain)
     record["product"] = {"name": name.strip(), "description": description_of(shop, products, meta)}
+    record["images"] = product_images(shop, products, meta, domain, url)
 
     record["offers"] = structured_offers(shop, products, name)
     if not record["offers"] or all(offer["price_usd"] is None for offer in record["offers"]):
@@ -86,6 +90,61 @@ def description_of(shop, products, meta):
     description = (shop.get("description") or (products[0].get("description") if products else "")
                    or meta.get("og:description") or meta.get("description") or "")
     return re.sub(r"<[^>]+>", " ", html.unescape(description)).strip()[:600]
+
+
+# ============================================================================================ product images
+def product_images(shop, products, meta, domain, page_url):
+    """Up to 3 URLs of the vendor's own photos of the product (#27): the shop JSON's images, else JSON-LD's
+    Product.image, else og:image. None for marketplaces, whose pictures are seller uploads, often not the variety."""
+    if any(marker in domain for marker in MARKETPLACES):
+        return []
+
+    candidates = list(shop.get("images") or [])
+    for product in products:
+        candidates += image_values(product.get("image"))
+    if not candidates and meta.get("og:image"):
+        candidates.append(meta["og:image"])
+
+    images, seen = [], set()
+    for candidate in candidates:
+        url = absolute_image_url(candidate, page_url)
+        if not url:
+            continue
+        without_query = url.split("?")[0]
+        if without_query in seen:
+            continue
+        seen.add(without_query)
+        images.append(url)
+        if len(images) == IMAGES_KEPT:
+            break
+    return images
+
+
+def image_values(value):
+    """schema.org image: a URL, a list of them, or ImageObject(s) with url / contentUrl."""
+    if not value:
+        return []
+    if isinstance(value, str):
+        return [value]
+    if isinstance(value, dict):
+        return [value.get("url") or value.get("contentUrl") or ""]
+    if isinstance(value, list):
+        return [url for item in value for url in image_values(item)]
+    return []
+
+
+def absolute_image_url(url, page_url):
+    """An https URL for an image ('//cdn...' and '/path' made absolute); Shopify images asked at 800 px wide."""
+    url = (url or "").strip()
+    if not url or url.startswith("data:"):
+        return None
+    url = urllib.parse.urljoin(page_url, url)
+    if "/cdn/shop/" in url or "cdn.shopify.com" in url:
+        parts = urllib.parse.urlsplit(url)
+        query = [(key, value) for key, value in urllib.parse.parse_qsl(parts.query) if key != "width"]
+        query.append(("width", str(SHOPIFY_IMAGE_WIDTH)))
+        url = urllib.parse.urlunsplit(parts._replace(query=urllib.parse.urlencode(query)))
+    return url
 
 
 # ===================================================================================== price options (offers)

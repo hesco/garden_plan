@@ -13,6 +13,11 @@
   "crop_guess": "Radish",
   "cultivar_guess": "French Breakfast"
  },
+ "images": [
+  "https://www.rareseeds.com/cdn/shop/files/radish_french_breakfast.jpg?v=1782397238&width=800",
+  "https://www.rareseeds.com/cdn/shop/files/radish-french-breakfast-lss-dsc_5528.jpg?v=1782397244&width=800",
+  "https://www.rareseeds.com/cdn/shop/files/radish-french-breakfast-rd108-lss-dsc_9290.jpg?v=1782397250&width=800"
+ ],
  "offers": [
   {
    "sku": "RD108",

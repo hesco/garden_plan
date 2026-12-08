@@ -22,6 +22,7 @@ import html
 import json
 import os
 import re
+import shutil
 import statistics
 import time
 import urllib.parse
@@ -43,8 +44,12 @@ URL_PATH_WORDS_TO_IGNORE = seedpage.URL_PATH_WORDS_TO_IGNORE
 
 
 # =========================================================================================== fetching pages
+IMAGE_EXTENSIONS = {"image/jpeg": ".jpg", "image/png": ".png", "image/webp": ".webp", "image/gif": ".gif"}
+IMAGES_FOLDER = "images"
+
+
 def fetch_records(urls, out_folder, pause_seconds=5.0, saved_page=None, saved_page_url=None, use_browser=False,
-                  say=print, today=None):
+                  say=print, today=None, with_images=True):
     """Read product pages into record files (<out_folder>/<site-product>.json, the raw page beside it).
 
     saved_page: a page saved from a browser (for sites that refuse automated requests), with saved_page_url its
@@ -74,6 +79,9 @@ def fetch_records(urls, out_folder, pause_seconds=5.0, saved_page=None, saved_pa
             say(NO_PRODUCT_NOTE % (url, url))
             continue
         path = os.path.join(out_folder, seedpage.record_file_name(url) + ".json")
+        if with_images:
+            save_product_images(record, out_folder, seedpage.record_file_name(url), pause_seconds, say,
+                                saved_page=saved_page)
         with open(path, "w", encoding="utf-8") as record_file:
             json.dump(record, record_file, indent=1, ensure_ascii=False)
         if page and not saved_page:
@@ -187,18 +195,94 @@ def follow_weight_endpoint(record, page, url, pause_seconds, say):
         return
 
 
+def save_product_images(record, out_folder, record_name, pause_seconds, say, saved_page=None):
+    """Keep the vendor's product photos with the record (#27): <out_folder>/images/<record_name>/1.jpg ...
+
+    A page saved from a browser brings its images in PAGE_files/: those are used first, without a download. Others are
+    downloaded politely (robots.txt of the image host, a pause between images). Each kept photo is listed in the
+    record's image_files with its source, vendor, date and credit. They are the vendor's copyrighted photos: for your
+    own plan, not committed (data/local is gitignored)."""
+    images_folder = os.path.join(out_folder, IMAGES_FOLDER, record_name)
+    saved_files = saved_page_files(saved_page)
+    kept = []
+    for number, image_url in enumerate(record.get("images", []), start=1):
+        target_stem = os.path.join(images_folder, str(number))
+        file_path = copy_saved_image(image_url, saved_files, target_stem) or \
+            download_image(image_url, target_stem, pause_seconds, say)
+        if not file_path:
+            continue
+        kept.append({
+            "file": os.path.relpath(file_path, out_folder),
+            "source_url": image_url,
+            "vendor": record["vendor"]["name"],
+            "retrieved": record["retrieved"],
+            "credit": "© %s" % record["vendor"]["name"],
+        })
+    record["image_files"] = kept
+
+
+def saved_page_files(saved_page):
+    """{file name: path} of what a browser saved beside a page ('Page.html' -> 'Page_files/')."""
+    if not saved_page:
+        return {}
+    folder = os.path.splitext(saved_page)[0] + "_files"
+    if not os.path.isdir(folder):
+        return {}
+    return {name: os.path.join(folder, name) for name in os.listdir(folder)}
+
+
+def copy_saved_image(image_url, saved_files, target_stem):
+    """Copy the browser's saved copy of the image, matched by file name; None when there is none."""
+    url_name = os.path.basename(urllib.parse.urlsplit(image_url).path)
+    url_stem = os.path.splitext(url_name)[0]
+    for name, path in saved_files.items():
+        if name == url_name or os.path.splitext(name)[0] == url_stem:
+            target = target_stem + (os.path.splitext(name)[1].lower() or ".jpg")
+            os.makedirs(os.path.dirname(target), exist_ok=True)
+            shutil.copyfile(path, target)
+            return target
+    return None
+
+
+def download_image(image_url, target_stem, pause_seconds, say):
+    """Download one image; None (with the reason said) when robots.txt forbids it, it fails, or it is no image."""
+    if not webfetch.allowed(image_url):
+        say("   image skipped (robots.txt of %s): %s" % (urllib.parse.urlsplit(image_url).netloc, image_url))
+        return None
+    try:
+        time.sleep(pause_seconds)
+        body, _, content_type = webfetch.get_bytes(image_url, say=say)
+    except Exception as error:
+        say("   could not read image %s: %s" % (image_url, error))
+        return None
+    extension = IMAGE_EXTENSIONS.get(content_type)
+    if not extension:
+        say("   not an image (%s): %s" % (content_type, image_url))
+        return None
+    target = target_stem + extension
+    os.makedirs(os.path.dirname(target), exist_ok=True)
+    with open(target, "wb") as image_file:
+        image_file.write(body)
+    return target
+
+
 def record_summary(path, record):
     options = [(item["label"], item["price_usd"]) for item in record["offers"]]
     return ("%s\n   vendor: %s (%s)  product: %s\n   %d price option(s): %s\n   found: %s\n   NOT found: %s"
             % (path, record["vendor"]["name"], record["vendor"]["domain"], record["product"]["name"], len(options),
-               options, ", ".join(record["found"]) or "-", ", ".join(record["missing"]) or "-"))
+               options, ", ".join(record["found"]) or "-", ", ".join(record["missing"]) or "-")
+            + ("\n   photos: %d kept of %d found" % (len(record.get("image_files", [])), len(record.get("images", [])))
+               if record.get("images") else ""))
 
 
 def read_record(path):
+    """A record from its file; record["_folder"] (not saved) says where its photos' relative paths start."""
     if not os.path.isfile(path):
         raise GardenError("record file not found: %s" % os.path.abspath(path))
     with open(path, encoding="utf-8") as record_file:
-        return json.load(record_file)
+        record = json.load(record_file)
+    record["_folder"] = os.path.dirname(os.path.abspath(path))
+    return record
 
 
 # ======================================================================================= the crop's profile
@@ -296,6 +380,7 @@ class ApplyReport:
     is_new_variety: bool
     costs_added: int = 0
     cost_cells_corrected: int = 0
+    photos_added: int = 0
     variety_written: bool = False
     profile: object = None                  # Profile or None
     from_pages: list = dataclasses.field(default_factory=list)
@@ -308,6 +393,8 @@ class ApplyReport:
         lines = ["variety: %s  (%s)" % (self.variety, "new" if self.is_new_variety else "exists"),
                  "seed costs rows added: %d, existing same-day rows corrected: %d value(s)"
                  % (self.costs_added, self.cost_cells_corrected)]
+        if self.photos_added:
+            lines.append("vendor photos linked to the variety: %d" % self.photos_added)
         if not self.variety_written:
             lines.append("varieties row already exists: left unchanged (--update refreshes it from these pages)")
             return lines
@@ -340,8 +427,10 @@ def variety_name(records, name=None):
     return guessed
 
 
-def apply_records(connection, records, reference_path, name=None, base=None, update=False, today=None):
-    """Add the records' vendor, prices and variety to the database, in one transaction. Returns an ApplyReport."""
+def apply_records(connection, records, reference_path, name=None, base=None, update=False, today=None,
+                  data_folder=None):
+    """Add the records' vendor, prices, photos and variety to the database, in one transaction. Returns an
+    ApplyReport. data_folder: photo paths inside it are stored relative to it, so the garden can move."""
     if not records:
         raise GardenError("no records given")
     today = (today or datetime.date.today()).isoformat()
@@ -353,6 +442,7 @@ def apply_records(connection, records, reference_path, name=None, base=None, upd
         for record in records:
             vendor = ensure_vendor(connection, record)
             add_seed_costs(connection, record, variety, vendor, report)
+            report.photos_added += add_variety_photos(connection, record, variety, data_folder)
 
         if report.is_new_variety or update:
             profile = choose_profile(records, variety, base, varieties, reference_path)
@@ -408,6 +498,36 @@ def add_seed_costs(connection, record, variety, vendor, report):
              item["label"] or None, item["seed_count"], item["weight_g"], item["price_usd"], in_stock,
              record["source_url"], seed_cost_note(record, item)))
         report.costs_added += 1
+
+
+def add_variety_photos(connection, record, variety, data_folder):
+    """Link the record's kept product photos to the variety (variety_photos); returns how many are new."""
+    added = 0
+    for photo in record.get("image_files", []):
+        file_path = os.path.normpath(os.path.join(record.get("_folder", ""), photo["file"]))
+        if not os.path.exists(file_path):
+            continue
+        if data_folder and file_path.startswith(os.path.abspath(data_folder) + os.sep):
+            file_path = os.path.relpath(file_path, data_folder)
+        exists = connection.execute("SELECT 1 FROM variety_photos WHERE variety = ? AND file = ?",
+                                    (variety, file_path)).fetchone()
+        connection.execute("INSERT OR REPLACE INTO variety_photos (variety, file, source_url, vendor, retrieved, credit) "
+                           "VALUES (?, ?, ?, ?, ?, ?)", (variety, file_path, photo["source_url"], photo["vendor"],
+                                                         photo["retrieved"], photo["credit"]))
+        added += 0 if exists else 1
+    return added
+
+
+def variety_photos(connection, data_folder):
+    """{variety: [{"file": absolute path, "credit", "vendor", "source_url"}]} for the photos whose files exist."""
+    photos = {}
+    rows = connection.execute("SELECT variety, file, credit, vendor, source_url FROM variety_photos ORDER BY variety, file")
+    for variety, file_path, credit, vendor, source_url in rows:
+        absolute = file_path if os.path.isabs(file_path) else os.path.join(data_folder, file_path)
+        if os.path.exists(absolute):
+            photos.setdefault(variety, []).append({"file": absolute, "credit": credit, "vendor": vendor,
+                                                   "source_url": source_url})
+    return photos
 
 
 def same_option(row, item):
@@ -625,6 +745,8 @@ def rename_variety(connection, old_name, new_name):
         changed["provenance"] = connection.execute(
             "UPDATE provenance SET key = ? WHERE key = ? AND table_name IN ('varieties', 'market_prices')",
             (new_name, old_name)).rowcount
+        changed["variety_photos"] = connection.execute(
+            "UPDATE variety_photos SET variety = ? WHERE variety = ?", (new_name, old_name)).rowcount
         changed["local_data"] = connection.execute(
             "UPDATE local_data SET key = ? WHERE key = ? AND sheet = 'Varieties'", (new_name, old_name)).rowcount
         changed["plantings"] = rename_plantings(connection, old_name, new_name)

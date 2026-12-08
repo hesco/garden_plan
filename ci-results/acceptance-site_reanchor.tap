@@ -1,0 +1,27 @@
+1..26
+ok 1 # SKIP no site tables: run garden site build
+ok 2 # SKIP no site tables: run garden site build
+ok 3 # SKIP no site tables: run garden site build
+ok 4 # SKIP no site tables: run garden site build
+ok 5 - init a 2027 garden, frost 03-20 / 11-15
+ok 6 - Settings: LSF27 is 2027-03-20
+ok 7 - enable Beets on LSF27 (offsets -28, -7, +14)
+ok 8 - enable Beets on FFF27
+ok 9 - plant list --dates: Beets \#1 sown 2027-02-20 (LSF27 - 28)
+ok 10 - config set site.last_spring_frost 04-01 --dry-run
+ok 11 - shows the setting's old and new value
+ok 12 - shows the LSF27 anchor moving 12 days
+ok 13 - counts the 3 LSF27 plantings that move
+ok 14 - lists Beets \#2: sow 2027-03-13 -> 2027-03-25
+ok 15 - does not list FFF27 plantings
+ok 16 - dry run: garden.toml unchanged
+ok 17 - dry run: Settings unchanged
+ok 18 - Beets \#1 recorded as seeded on 2027-02-20
+ok 19 - no terminal and no --yes: writes nothing, exit 3
+ok 20 - the seeded Beets row is reported as not moved
+ok 21 - Settings: LSF27 is now 2027-04-01
+ok 22 - Beets \#2 now sown 2027-03-25
+ok 23 - text dump matches the database after the change
+ok 24 - a zone change alone says no dates move
+ok 25 - setting the same value again: exit 3, nothing to do
+ok 26 # SKIP no site tables: run garden site build

@@ -1,10 +1,31 @@
 # Growing spaces: where a planting grows, and what that place is like (#98). Design note
 
-Status: **proposal, for the maintainer's decision.** No code yet. It builds on the growing-units note
+Status: **decided** (decisions 1–8, maintainer, 2026-12-07 and 2026-12-08); no code yet. It builds on the growing-units note
 (`docs/growing_units.md`, #7): a planting is an `amount` in a `unit`, and it has an optional `space`. Schema v4 (#107)
 adds that column, empty. This note says what a space is, how the bags you own become spaces, what the model does with
 them, and the order to build it in. **Containers first**: beds and in-ground spaces follow #7's `sq_ft` and `row_ft`
 units.
+
+## The principle: a planning tool helps, it never blocks (maintainer, 2026-12-08)
+> "This application is a planning tool. As a user, I want to be able to test hypothesis about how I might feed myself
+> four or six months from now. If I say I want to grow okra, with a `garden seed add`, then use `garden plant` to tell
+> it I want a patch of two dozen plants started at two week intervals for four plantings, I want to see that harvest
+> show up immediately in yield projections, even if I'm still figuring out where exactly I'm going to put them. Even
+> if I never define a space in the application to host the containers, the application should still help me derive
+> as much planning benefit as possible as I sort out these questions for myself. … Warn and remind, not refuse and
+> frustrate."
+
+Everything in this note serves that:
+- **Spaces are optional, always.** A garden with no spaces at all plans as it does today: every enabled planting
+  counts in yields, the harvest charts, hungry gaps and lean weeks (#119), and `garden shop`, from the moment you
+  enable it.
+- **What's missing becomes a reminder, not a gate.** No space yet: "not placed yet". No sun readings: the estimate,
+  flagged. Bags of unknown fill: said so. A place too small, too shady, or without a trellis: a warning, with where
+  it would do better. None of these removes a planting from the projections.
+- **Every number keeps working with blanks,** and gets more precise as you fill them in.
+
+(The okra example also needs #7 step 2's `plants` unit, "two dozen plants", so a planting can be sized in plants as
+well as bags.)
 
 ## Today
 - garden knows bag **sizes** (Settings: size and price per bag) and, since #88, how many bags of each size you **own**
@@ -13,16 +34,20 @@ units.
   wet it is, or whether it has a trellis or a root barrier.
 - A variety already says `sun_hours_needed` and `sun_fit_6hr`, and `bag_size_min_gal` / `bag_size_preferred_gal`.
 
-## Proposal
+## Design
 
-### 1. Three catalogues and one table of your own
+### 1. The tables
 
 | table | whose | what a row is |
 |---|---|---|
 | `growing_space_types` | stock **and** custom, in one table (section 1b) | a kind of space: "cloth grow bag 10 gal", "half barrel", "galvanized raised bed 4x8", "double-dug bed" … |
-| `growing_supports` | shipped, extendable (`data/spaces/supports.csv`) | a way to hold plants up: "cattle-panel arch", "string trellis", "A-frame", "stakes", "cage" |
-| `growing_spaces` | yours (`local/plan/spaces.csv`) | a space you have, made from a type and adapted |
-| `provenance` (exists) | both | where each shipped default came from (rule 8), as for varieties today |
+| `growing_supports` | stock and custom (`data/spaces/supports.csv`) | a way to hold plants up: "cattle-panel arch", "string trellis", "A-frame", "stakes", "cage" |
+| `growing_shelter_types` | stock and custom (section 1c) | a kind of shelter: greenhouse, grow tunnel, cold frame, cloche, row cover, thermal mass |
+| `growing_purposes` | stock and custom (section 1a) | kitchen, market, livestock, seed, soil; soil intents |
+| `growing_spaces` | yours (`local/plan/spaces.csv`) | a place or container group you have, made from a type and adapted (section 1c) |
+| `growing_spaces_shelter` | yours | a shelter on a space for a period (section 1c) |
+| `growing_spaces_sun` | yours | your readings of a place's direct sun at the solstices and equinoxes (section 1e) |
+| `provenance` (exists) | both | where each stock default came from (rule 8), as for varieties today |
 
 **`growing_space_types`**
 
@@ -73,6 +98,87 @@ raised beds. A double-dug bed and a no-dig bed on hardpan come with beds.
 
 A space overrides only what differs from its type. A blank means "as the type says", so a corrected catalogue value
 reaches every space that didn't override it.
+
+### 1a. What a space is for: its purpose (maintainer, 2026-12-08)
+> "for larger operations, a farm family might maintain a quarter or half acre cut-and-come-again kitchen garden to
+> feed the family, while working the back forty with a harvest-at-once cash crop, or feed for the livestock. … we will
+> want to account for which planting beds are designated for which of these purposes, and to present those purposes
+> in their own distinct graphs for easy visualization, anticipating a lean week or month."
+
+Each space has a **purpose**, from a short shipped list that you can extend (`growing_purposes`, shared text):
+
+| purpose | what it feeds | how its harvest is judged |
+|---|---|---|
+| `kitchen` | the household, through the year | steady weekly food: hungry gaps and lean weeks (#119) matter most |
+| `market` | sales (a cash crop) | harvest-at-once is fine; what matters is the total, its value and timing for market |
+| `livestock` | animals (feed, forage) | the animals' feed calendar: totals by month and gaps in the feed |
+| `seed` | next year's seed | days to seed maturity, isolation; no food in the weekly count |
+| `soil` | cover crops, green manure | no harvest; occupies the space |
+
+**Purpose is the grower's intent, so it belongs to the planting** (maintainer, 2026-12-08, decision 6):
+> "Its about the gardener / farmer intent more than the variety of seed planted."
+
+A space has a default purpose; each **planting** has its own, which starts as its space's (or `kitchen` with no
+space), so every number stays as it is today. **One purpose per planting** (maintainer, 2026-12-08: serving several
+"unnecessarily complicates matters … we can always rethink this later"). The maintainer's comfrey along the tree line
+is `soil`: grown mostly as a green fertilizer for the kitchen garden, its leaves going into compost tea, with only a
+little dried for tea and a few plants let go to seed at a season's end.
+
+**How a soil planting helps** is part of its purpose (`soil:` + one or more of these), because the same seed serves
+different intents:
+
+| soil intent | for example |
+|---|---|
+| `nitrogen` | legumes or clover in rotation after heavy feeders |
+| `minerals` | comfrey and other deep-rooted plants feeding compost or compost tea |
+| `drainage` | radishes (daikon) to break up heavy, compacted clay |
+| `green manure` | any crop, edible or not, grown to be turned under |
+| `cover` | keeping soil covered between crops |
+
+So the purpose list stays as decided: kitchen, market, livestock, seed and soil, with intents under soil. The list
+is shipped as shared text and can be extended.
+
+**Graphs by purpose.** The Budget's harvest charts (food crops in harvest and projected pounds by week) get one chart
+per purpose in use, with its own scale, so a quarter-acre kitchen garden isn't flattened by the back forty's harvest
+week. Hungry gaps and lean weeks are worked out **per purpose**, against that purpose's own average week:
+`garden plant gaps --purpose kitchen`, which is the default. A cash crop's harvest-at-once spike doesn't hide a lean
+month in the kitchen garden. The report's Budget page shows a gap-and-lean panel per food purpose (kitchen,
+livestock).
+
+**Scale.** A kitchen garden of a quarter or half acre, and fields, need area units beyond bags: #7's `sq_ft` and
+`row_ft` cover beds and rows. Fields want acres and bed-feet at farm scale, a unit to add with beds (build step 5).
+Yields per area come from the variety facts, as estimates (rule 8).
+
+### 1b. Your own space types, next to the stock ones (maintainer, 2026-12-08)
+> "growing_space_types should ship with app, but I wonder if user variations on the out-of-the-box options might
+> also be added to this table … As a local customization it should be stored with the garden instance … so a query
+> can be made on a single table … the type_id key must be unique across both … for user_defined options, the source
+> of truth must be the isolated user db, not the apps db. But any changes on the garden object's definition must be
+> immediately ported to the app's db."
+
+How that maps onto garden as it is built: **each garden has one database** (`data/local/garden.sqlite`). The program
+ships no database, only text (`data/…csv`), which `garden init` and `garden data load` load into the garden's
+database next to your plan. So "one table to query" is simply one table in your garden's database:
+
+- `growing_space_types` holds both kinds of row, with an `origin` column: `stock` (shipped with garden) or
+  `custom` (yours).
+- **Stock rows** come from the program's text (`data/spaces/types.csv`). An upgrade refreshes them, and never
+  touches a `custom` row.
+- **Your rows** (`origin = custom`) are written by `garden space type add|set|remove`, in the same short transaction
+  as anything else, so they are in the table the moment the command returns. Their source of truth is your garden:
+  `data dump` writes them to your own plan's text (`local/plan/space_types.csv`), versioned with your plan (`garden
+  save`), never to the shared catalogue. A type you'd like everyone to have can be proposed for the catalogue with
+  `export-shared` (#71).
+- **One key across both:** `type_id` is the table's primary key, so the database itself refuses a duplicate. Your
+  types are prefixed `custom:` (`custom:fabric-bed-3x6`), so a later stock type can never take an id you've used.
+  Code also checks, on load and on upgrade, that no stock row and custom row share an id, and stops with a message
+  if they do (a type you copied in by hand, say).
+- A custom type can start as a copy of a stock one: `garden space type add "custom:cloth-bag-12" --like
+  cloth-bag-10 --volume 12`.
+
+If someday there is a separate program database (a hosted garden, #103, or a shared catalogue service), the same rule
+holds: your garden is the source of truth for its own types, and they are copied to the shared table whenever they
+change.
 
 ### 1c. Places and containers; shelter (maintainer, 2026-12-08)
 > "a grow bag doesn't feed anyone unless it has a place to sit in the sun and get watered. For a container garden, we
@@ -191,87 +297,6 @@ place gets over the planting's own weeks in the ground. It compares that with th
 warns when it falls short: "Tomato on the patio: about 4 h of direct sun a day in May–August (you observed sun from
 1 pm); tomatoes want 6–8. The south wall gets 9–11 h then." It says where the sun is better instead.
 
-### 1b. Your own space types, next to the shipped ones (maintainer, 2026-12-08)
-> "growing_space_types should ship with app, but I wonder if user variations on the out-of-the-box options might
-> also be added to this table … As a local customization it should be stored with the garden instance … so a query
-> can be made on a single table … the type_id key must be unique across both … for user_defined options, the source
-> of truth must be the isolated user db, not the apps db. But any changes on the garden object's definition must be
-> immediately ported to the app's db."
-
-How that maps onto garden as it is built: **each garden has one database** (`data/local/garden.sqlite`). The program
-ships no database, only text (`data/…csv`), which `garden init` and `garden data load` load into the garden's
-database next to your plan. So "one table to query" is simply one table in your garden's database:
-
-- `growing_space_types` holds both kinds of row, with an `origin` column: `stock` (shipped with garden) or
-  `custom` (yours).
-- **Stock rows** come from the program's text (`data/spaces/types.csv`). An upgrade refreshes them, and never
-  touches a `custom` row.
-- **Your rows** (`origin = custom`) are written by `garden space type add|set|remove`, in the same short transaction
-  as anything else, so they are in the table the moment the command returns. Their source of truth is your garden:
-  `data dump` writes them to your own plan's text (`local/plan/space_types.csv`), versioned with your plan (`garden
-  save`), never to the shared catalogue. A type you'd like everyone to have can be proposed for the catalogue with
-  `export-shared` (#71).
-- **One key across both:** `type_id` is the table's primary key, so the database itself refuses a duplicate. Your
-  types are prefixed `custom:` (`custom:fabric-bed-3x6`), so a later stock type can never take an id you've used.
-  Code also checks, on load and on upgrade, that no stock row and custom row share an id, and stops with a message
-  if they do (a type you copied in by hand, say).
-- A custom type can start as a copy of a stock one: `garden space type add "custom:cloth-bag-12" --like
-  cloth-bag-10 --volume 12`.
-
-If someday there is a separate program database (a hosted garden, #103, or a shared catalogue service), the same rule
-holds: your garden is the source of truth for its own types, and they are copied to the shared table whenever they
-change.
-
-### 1a. What a space is for: its purpose (maintainer, 2026-12-08)
-> "for larger operations, a farm family might maintain a quarter or half acre cut-and-come-again kitchen garden to
-> feed the family, while working the back forty with a harvest-at-once cash crop, or feed for the livestock. … we will
-> want to account for which planting beds are designated for which of these purposes, and to present those purposes
-> in their own distinct graphs for easy visualization, anticipating a lean week or month."
-
-Each space has a **purpose**, from a short shipped list that you can extend (`growing_purposes`, shared text):
-
-| purpose | what it feeds | how its harvest is judged |
-|---|---|---|
-| `kitchen` | the household, through the year | steady weekly food: hungry gaps and lean weeks (#119) matter most |
-| `market` | sales (a cash crop) | harvest-at-once is fine; what matters is the total, its value and timing for market |
-| `livestock` | animals (feed, forage) | the animals' feed calendar: totals by month and gaps in the feed |
-| `seed` | next year's seed | days to seed maturity, isolation; no food in the weekly count |
-| `soil` | cover crops, green manure | no harvest; occupies the space |
-
-**Purpose is the grower's intent, so it belongs to the planting** (maintainer, 2026-12-08, decision 6):
-> "Its about the gardener / farmer intent more than the variety of seed planted."
-
-A space has a default purpose; each **planting** has its own, which starts as its space's (or `kitchen` with no
-space), so every number stays as it is today. **One purpose per planting** (maintainer, 2026-12-08: serving several
-"unnecessarily complicates matters … we can always rethink this later"). The maintainer's comfrey along the tree line
-is `soil`: grown mostly as a green fertilizer for the kitchen garden, its leaves going into compost tea, with only a
-little dried for tea and a few plants let go to seed at a season's end.
-
-**How a soil planting helps** is part of its purpose (`soil:` + one or more of these), because the same seed serves
-different intents:
-
-| soil intent | for example |
-|---|---|
-| `nitrogen` | legumes or clover in rotation after heavy feeders |
-| `minerals` | comfrey and other deep-rooted plants feeding compost or compost tea |
-| `drainage` | radishes (daikon) to break up heavy, compacted clay |
-| `green manure` | any crop, edible or not, grown to be turned under |
-| `cover` | keeping soil covered between crops |
-
-So the purpose list stays as decided: kitchen, market, livestock, seed and soil, with intents under soil. The list
-is shipped as shared text and can be extended.
-
-**Graphs by purpose.** The Budget's harvest charts (food crops in harvest and projected pounds by week) get one chart
-per purpose in use, with its own scale, so a quarter-acre kitchen garden isn't flattened by the back forty's harvest
-week. Hungry gaps and lean weeks are worked out **per purpose**, against that purpose's own average week:
-`garden plant gaps --purpose kitchen`, which is the default. A cash crop's harvest-at-once spike doesn't hide a lean
-month in the kitchen garden. The report's Budget page shows a gap-and-lean panel per food purpose (kitchen,
-livestock).
-
-**Scale.** A kitchen garden of a quarter or half acre, and fields, need area units beyond bags: #7's `sq_ft` and
-`row_ft` cover beds and rows. Fields want acres and bed-feet at farm scale, a unit to add with beds (build step 5).
-Yields per area come from the variety facts, as estimates (rule 8).
-
 ### 2. The bags you own become spaces
 `growing.bags_owned` moves into `growing_spaces` (decision 3 of #7): `"5:12, 7:4"` becomes two spaces, "5 gal bags"
 (count 12) and "7 gal bags" (count 4), of the cloth-bag types. `sun` is `full` (what garden assumes today). **How
@@ -339,9 +364,10 @@ API (#101): `GET /spaces`, `GET /spaces/types`, `POST /spaces`, `PATCH /spaces/{
 /spaces/{space_id}` (with confirm), and `POST/PATCH/DELETE /spaces/types/{type_id}` for your own types. Forms in `garden serve` (#102) follow.
 
 ## Migration
-One schema version, after v5 (#106); the number is whatever is next when this merges. It creates the four tables
-(three catalogues and yours), loads the shipped catalogues, and converts `growing.bags_owned` as in section 2.
-Plantings keep `space` blank. **Acceptance:** with every `space` blank, the model's tables (Plantings, Weekly, Budget,
+One schema version, after v5 (#106); the number is whatever is next when this merges. It creates the tables of
+section 1 (or those of the build step being merged: step 1 needs only the space types and your spaces), loads the
+stock catalogues, and moves `growing.bags_owned` in, asking how many bags are filled (section 2). Plantings keep
+`space` blank, and a blank counts as today (decision 2). **Acceptance:** with every `space` blank, the model's tables (Plantings, Weekly, Budget,
 shopping) are identical before and after (rule 2).
 
 ## Build order
@@ -353,34 +379,21 @@ shopping) are identical before and after (rule 2).
    and climbing.
 5. **Beds,** after #7 step 2 (`sq_ft`, `row_ft`): raised and in-ground types, area capacity, root barriers, #99
    density.
-6. **Purposes:** `purpose` on spaces (a default) and on plantings (main + secondary, soil intents), the shipped list, charts per purpose, and gaps and lean weeks per purpose
+6. **Purposes:** `purpose` on spaces (a default) and on plantings (one each, with soil intents), the shipped list, charts per purpose, and gaps and lean weeks per purpose
    (#119). Purposes can come earlier, right after step 1, because they work with blank spaces too (everything is
    `kitchen`). Fields and acres follow beds.
 
-## Decisions wanted
+## Decisions
 1. ~~Filled or empty?~~ **Decided (2026-12-08): ask, never assume.** "I own far more bags, than I have soil to fill
    them." Unknown stays unknown, and `shop`/`doctor` say so (section 2).
-2. **Plantings you haven't put anywhere yet.** Each planting gets a `space` column saying where it grows ("east
-   bags", "south wall"). Every planting in your plan today has it blank, because spaces don't exist yet. Even
-   afterwards you'll often enable a crop before deciding where it goes. The question is what garden does with such a
-   planting:
-   - (a) **count it against any space that suits it:** your kale wants 10-gallon bags, you own 18 filled 10-gallon
-     bags (12 on the patio, 6 by the south wall), so the capacity check counts kale against all 18, as the Budget does
-     today. It can't warn about sun, because it doesn't know which of those places the kale will sit in, so `plant
-     list` marks it "not placed yet" and asks you to place it when its sowing date comes close; or
-   - (b) **leave it out until you place it:** the kale isn't counted in capacity, sun or harvest until you say
-     "south wall". Stricter, but every number changes the day spaces arrive, and a half-made plan looks emptier than
-     it is.
-
-   *Suggestion: (a).* Nothing changes until you start placing things, and placing becomes a prompt rather than a
-   requirement.
+2. ~~Plantings not placed yet~~ **Decided (2026-12-08): (a), count them.** A planting with no space counts against
+   any space that suits it (or, with no spaces defined at all, exactly as today), and shows in every projection at
+   once. `plant list` marks it "not placed yet", and garden reminds you to place it as its sowing date nears. See "The
+   principle" at the top.
 3. ~~Sun~~ **Decided (2026-12-08):** your own readings at the solstices and equinoxes (section 1e), interpolated
    along the day length; full/part/shade only as a first estimate until you record them.
 4. ~~Warnings only~~ **Decided (2026-12-08): warn, never refuse.**
 5. ~~Name~~ **Decided (2026-12-08): `garden space`.**
-8. ~~Places and containers~~ **Decided (2026-12-08):** one table with `kind` and `within`; food only from what is
-   planted into; a place's area (floor or wall face) is a fit check. Shelter, not protection. Walls and hydroponics:
-   section 1d.
 6. ~~Purposes~~ **Decided (2026-12-08):** kitchen, market, livestock, seed, soil. Purpose is the grower's intent: on
    the planting (defaulting from its space), **one purpose per planting** for now, with soil intents (nitrogen,
    minerals, drainage, green manure, cover).
@@ -389,3 +402,6 @@ shopping) are identical before and after (rule 2).
    lb a week for a household), any week below the need is a lean, hunger-gap week: a 14 lb week is short. garden then
    prompts ahead, because preventing a shortfall usually means sowing two to four months before it. Per purpose
    once purposes exist (`kitchen` first; a livestock ration later). The whole-plan version is in #120.
+8. ~~Places and containers~~ **Decided (2026-12-08):** one table with `kind` and `within`; food only from what is
+   planted into; a place's area (floor or wall face) is a fit check. Shelter, not protection. Walls and hydroponics:
+   section 1d.

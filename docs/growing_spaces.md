@@ -61,10 +61,41 @@ raised beds. A double-dug bed and a no-dig bed on hardpan come with beds.
 | `soil_depth_in`, `impervious_bottom` | | blank = the type's value; set = your override |
 | `root_barrier` | yes | for beds; containers use `impervious_bottom` |
 | `support_id` | `string-trellis` | optional, from `growing_supports` |
+| `purpose` | `kitchen` | what the space is for (section 1a); blank = `kitchen` |
 | `notes` | | |
 
 A space overrides only what differs from its type. A blank means "as the type says", so a corrected catalogue value
 reaches every space that didn't override it.
+
+### 1a. What a space is for: its purpose (maintainer, 2026-12-08)
+> "for larger operations, a farm family might maintain a quarter or half acre cut-and-come-again kitchen garden to
+> feed the family, while working the back forty with a harvest-at-once cash crop, or feed for the livestock. … we will
+> want to account for which planting beds are designated for which of these purposes, and to present those purposes
+> in their own distinct graphs for easy visualization, anticipating a lean week or month."
+
+Each space has a **purpose**, from a short shipped list that you can extend (`growing_purposes`, shared text):
+
+| purpose | what it feeds | how its harvest is judged |
+|---|---|---|
+| `kitchen` | the household, through the year | steady weekly food: hungry gaps and lean weeks (#119) matter most |
+| `market` | sales (a cash crop) | harvest-at-once is fine; what matters is the total, its value and timing for market |
+| `livestock` | animals (feed, forage) | the animals' feed calendar: totals by month and gaps in the feed |
+| `seed` | next year's seed | days to seed maturity, isolation; no food in the weekly count |
+| `soil` | cover crops, green manure | no harvest; occupies the space |
+
+A planting takes the purpose of its space, or `kitchen` while it has no space. That keeps every number as it is
+today, because today's plan is one kitchen garden.
+
+**Graphs by purpose.** The Budget's harvest charts (food crops in harvest and projected pounds by week) get one chart
+per purpose in use, with its own scale, so a quarter-acre kitchen garden isn't flattened by the back forty's harvest
+week. Hungry gaps and lean weeks are worked out **per purpose**, against that purpose's own average week:
+`garden plant gaps --purpose kitchen`, which is the default. A cash crop's harvest-at-once spike doesn't hide a lean
+month in the kitchen garden. The report's Budget page shows a gap-and-lean panel per food purpose (kitchen,
+livestock).
+
+**Scale.** A kitchen garden of a quarter or half acre, and fields, need area units beyond bags: #7's `sq_ft` and
+`row_ft` cover beds and rows. Fields want acres and bed-feet at farm scale, a unit to add with beds (build step 5).
+Yields per area come from the variety facts, as estimates (rule 8).
 
 ### 2. The bags you own become spaces
 `growing.bags_owned` moves into `growing_spaces` (decision 3 of #7): `"5:12, 7:4"` becomes two spaces, "5 gal bags"
@@ -123,6 +154,9 @@ shopping) are identical before and after (rule 2).
    and climbing.
 5. **Beds,** after #7 step 2 (`sq_ft`, `row_ft`): raised and in-ground types, area capacity, root barriers, #99
    density.
+6. **Purposes:** the `purpose` column and shipped list, charts per purpose, and gaps and lean weeks per purpose
+   (#119). Purposes can come earlier, right after step 1, because they work with blank spaces too (everything is
+   `kitchen`). Fields and acres follow beds.
 
 ## Decisions wanted
 1. **Bags you own, converted: filled or empty?** garden.toml doesn't say. (a) all filled, which is today's assumption,
@@ -135,3 +169,9 @@ shopping) are identical before and after (rule 2).
 4. **Warnings only,** never a refusal, for sun, spreading and climbing? *Suggestion: warnings.* A gardener may know
    better (a shade-tolerant cultivar, a pot sunk on a paver).
 5. **Name:** `garden spaces` (plural, like the table), or `garden space`?
+6. **Purposes:** is the list right (kitchen, market, livestock, seed, soil)? Should one space be able to serve two
+   purposes (a kitchen bed whose surplus goes to market)? *Suggestion: one purpose per space; split a bed into two
+   spaces if it really serves two.*
+7. **Lean line per purpose:** half that purpose's average week, as `plant gaps` does now for the whole plan? Or a
+   target in pounds per week per purpose (the household's need, the animals' ration)? *Suggestion: both. The share by
+   default, a target when you set one (`garden config set purposes.kitchen.target_lb_per_week 10`).*

@@ -423,6 +423,7 @@ text in `data/` and of the database, whether the text dump matches the database,
 ```
 garden learn now [--date YYYY-MM-DD]          # this month and next: what your plan sows or plants, and lessons for it
 garden learn about SUBJECT                    # a variety, crop, plant family (Brassicaceae) or topic
+garden learn check [--sleep SECONDS]          # are the links still alive? (one request each, when you ask)
 garden learn add URL --title T --description D --by NAME [--source S] [--minutes N] [--language en]
                  [--topic T] [--crop C] [--family F] [--variety V] [--month 1-12] [--skill S] [--space S] [--anchor A]
 ```
@@ -437,8 +438,13 @@ of each crop; the ones not yet checked against a reference are marked `estimated
 next, the varieties whose sowing, transplanting or planting date falls in that month in your own plan, then the
 lessons for them and anything filed under that month.
 
-Step 2 (#106): `garden learn check` for dead links, a Learn section on the report's variety pages and in
-`garden serve`, plan anchors ("4 weeks before LSF") and the first curated resources.
+`garden learn check [--sleep 2]` checks every link once, when you ask: ok, moved (with its new address), gone, or
+refused (a site that refuses automated checks; open it yourself). robots.txt is honoured (rule 7) and nothing is
+changed for you. The report's variety pages list up to four lessons for the variety, its crop and its family, as
+links; with an empty library the pages are unchanged.
+
+Still to come (#106): the library in `garden serve` and the API (`GET /learn`), plan anchors ("4 weeks before LSF"),
+and the first curated resources.
 
 ### 5.10 Backlog targets *(backlog)*
 

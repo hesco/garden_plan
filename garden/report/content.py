@@ -128,6 +128,7 @@ class VarietyPage:
     plantings: Table
     bags_enabled: float
     value_enabled: dict         # {channel: US$}
+    lessons: list = dataclasses.field(default_factory=list)   # [learning.Lesson]: the variety's, its crop's, family's
 
 
 @dataclasses.dataclass
@@ -153,6 +154,7 @@ def report_content(connection, data_folder, photo_folder=None, vendor_photos=Non
     inputs = plan_inputs.read_inputs(connection)
     results = model.calculate_from_inputs(inputs)
     plan = PlanView(inputs, results, connection)
+    plan.data_folder = data_folder
     year = plan_year(inputs.settings)
     title = "%d Grow-Bag Garden Plan" % year
     template_workbook = template_workbook or default_template_workbook(data_folder)
@@ -620,10 +622,23 @@ def variety_pages(plan, photo_folder, vendor_photos):
     for variety in enabled_varieties:
         rows = sorted((row for row in plan.rows if row["variety"] == variety),
                       key=lambda row: (row["action_date"] or datetime.date.max, row["row_type"]))
-        pages.append(variety_page(variety, rows, sources.get(variety, {}),
-                                  variety_photo_list(variety, photo_folder, credits, vendor_photos),
-                                  plan.results.price_ratios))
+        page = variety_page(variety, rows, sources.get(variety, {}),
+                            variety_photo_list(variety, photo_folder, credits, vendor_photos),
+                            plan.results.price_ratios)
+        page.lessons = variety_lessons(plan, variety)
+        pages.append(page)
     return pages
+
+
+def variety_lessons(plan, variety):
+    """The education library's lessons for the variety, its crop and its plant family (#106); none when the library
+    is empty or the garden predates it."""
+    import sqlite3
+    from .. import learning, paths
+    try:
+        return learning.lessons_about(plan.connection, variety, paths.crop_reference(plan.data_folder))[1]
+    except sqlite3.OperationalError:                    # a database from before the library (schema < 5)
+        return []
 
 
 def variety_page(variety, rows, price_sources, photos, price_ratio):

@@ -98,3 +98,42 @@ class LearnTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class LearnStepTwoTest(unittest.TestCase):
+    """#106 step 2: link health (no network: the status function is passed in) and lessons on the report."""
+
+    def setUp(self):
+        self.folder = tempfile.mkdtemp(prefix="garden-learn2-")
+        self.data = os.path.join(self.folder, "data")
+        code, out, err = run("--data-dir", self.data, "-y", "-q", "data", "import-ods", ODS)
+        self.assertEqual(code, 0, out + err)
+        self.connection = db.connect(self.data)
+        for url, title in (("https://example.org/ok", "Fine"), ("https://example.org/old", "Moved"),
+                           ("https://example.org/gone", "Gone"), ("https://blocked.example/x", "Blocked")):
+            learning.add_resource(self.connection, url, title, "A description written for garden.", "tester",
+                                  [("family", "Brassicaceae")])
+
+    def tearDown(self):
+        self.connection.close()
+        shutil.rmtree(self.folder)
+
+    def test_check_reports_each_state_without_the_network(self):
+        answers = {"https://example.org/ok": (200, "https://example.org/ok"),
+                   "https://example.org/old": (200, "https://example.org/new"),
+                   "https://example.org/gone": (404, "https://example.org/gone")}
+        checks = learning.check_links(self.connection, lambda url: answers[url],
+                                      lambda url: not url.startswith("https://blocked"), pause_seconds=0)
+        states = {check.resource.title: check.state for check in checks}
+        self.assertEqual(states, {"Fine": "ok", "Moved": "moved", "Gone": "gone", "Blocked": "not checked"})
+        moved = next(check for check in checks if check.state == "moved")
+        self.assertIn("https://example.org/new", moved.detail)
+
+    def test_variety_pages_carry_their_lessons(self):
+        from garden.report import content, render
+        report = content.report_content(self.connection, self.data)
+        kale_pages = [page for page in report.varieties if page.variety.startswith("Kale")]
+        self.assertTrue(kale_pages)
+        self.assertIn("Fine", [lesson.resource.title for lesson in kale_pages[0].lessons])
+        self.assertIn("<a href='https://example.org/ok'>Fine</a>", render.lessons_html(kale_pages[0].lessons))
+        self.assertEqual(render.lessons_html([]), "", "no library, no block: the page is unchanged")

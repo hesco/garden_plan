@@ -74,6 +74,21 @@ def get_bytes(url, timeout=30, tries=4, say=print):
     raise last_error
 
 
+def link_status(url, timeout=20):
+    """(HTTP status, final URL after redirects) of a link, by a HEAD request (a GET when the site refuses HEAD).
+    For `garden learn check` (#106): one request per link, run when a person asks."""
+    for method in ("HEAD", "GET"):
+        request = urllib.request.Request(url, headers=HEADERS, method=method)
+        try:
+            with _session.open(request, timeout=timeout) as response:
+                return response.status, response.geturl()
+        except urllib.error.HTTPError as error:
+            if method == "HEAD" and error.code in (405, 501):
+                continue                                     # this site answers GET only
+            return error.code, url
+    return None, url
+
+
 def retry_wait(retry_after, attempt):
     """Seconds to wait before the next try: the site's Retry-After (at most 2 minutes), else 5, 10, 20 s + jitter."""
     if retry_after.replace(".", "", 1).isdigit():

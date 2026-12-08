@@ -171,3 +171,37 @@ def findings(info):
         out.append(("warn", "`garden` on your PATH is %s, not this program (%s)" % (info["which"], program_command),
                     "fix or remove that one; if your shell still runs an old path, `hash -r`"))
     return out
+
+
+def needs_repair(info):
+    """True when the survey found a link that garden can make or mend (missing, wrong, dangling)."""
+    return info["state"] not in ("ok", "windows", "not-a-link")
+
+
+def repair(info, dry_run=False):
+    """Make or mend the link a survey() found missing or wrong. No prompts: the caller has decided.
+
+    Returns {"action", "link", "command", "error", "link_folder_on_path", "survey"}; action is "nothing" (nothing to
+    do), "would link" (dry run), "linked" or "failed" (error says why and what to run by hand); survey is the state
+    after the repair."""
+    result = {"action": "nothing", "link": info["link"], "command": info["command"], "error": None,
+              "link_folder_on_path": None, "survey": info}
+    if not needs_repair(info):
+        return result
+
+    if dry_run:
+        result["action"] = "would link"
+        return result
+
+    try:
+        fix(info["link"], info["command"])
+    except GardenError as error:
+        result["action"] = "failed"
+        result["error"] = str(error)
+        return result
+
+    result["action"] = "linked"
+    result["link_folder_on_path"] = on_path(os.path.dirname(info["link"]))
+    result["survey"] = survey(info["command"])
+    return result
+

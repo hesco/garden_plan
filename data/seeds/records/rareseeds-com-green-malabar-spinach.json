@@ -12,6 +12,11 @@
   "crop_guess": "Spinach",
   "cultivar_guess": "Green Malabar"
  },
+ "images": [
+  "https://www.rareseeds.com/cdn/shop/files/1-SP113_09a2a378-fdfd-4f13-a742-f19f9a5bde32.jpg?v=1796058897&width=800",
+  "https://www.rareseeds.com/cdn/shop/files/Spinach-Green-Indian-Malabar-LSS-DSC_4583.jpg?v=1796058897&width=800",
+  "https://www.rareseeds.com/cdn/shop/files/Spinach-Green-Indian-Malabar-W-Paige-LSS-DSC_4579.jpg?v=1796058897&width=800"
+ ],
  "offers": [
   {
    "sku": "SP113",

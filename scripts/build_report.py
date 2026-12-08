@@ -50,7 +50,19 @@ for _ in range(60):
     time.sleep(1)
 else: sys.exit("LibreOffice did not start")
 time.sleep(2)
-def run(*a): subprocess.run([sys.executable,*a],check=True)
+def run(*arguments, tries=3):
+    """Run one stage. LibreOffice's Python bridge sometimes crashes a script as it exits (SIGSEGV), after its work
+    is saved; the stages are idempotent, so a crashed stage is simply run again (up to 3 times)."""
+    import signal
+    for attempt in range(1, tries + 1):
+        result = subprocess.run([sys.executable, *arguments])
+        if result.returncode == 0:
+            return
+        crashed = result.returncode == -signal.SIGSEGV
+        if not crashed or attempt == tries:
+            raise subprocess.CalledProcessError(result.returncode, [sys.executable, *arguments])
+        print("   %s crashed (SIGSEGV, a known LibreOffice-bridge fault); running it again (%d/%d)"
+              % (os.path.basename(arguments[0]), attempt + 1, tries))
 try:
     run(os.path.join(HERE,"local_data.py"),"setup",IN,SL0)
     run(os.path.join(HERE,"local_data.py"),"capture",SL0,SL1)

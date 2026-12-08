@@ -136,6 +136,22 @@ class InitTest(unittest.TestCase):
         self.assertEqual(run("init", target, "--non-interactive", "--medium", "pots")[0], cli.ERROR)
         self.assertFalse(os.path.exists(os.path.join(target, "garden.toml")))
 
+    def test_questions_and_defaults_as_data(self):
+        """#48: a GUI can draw init's form from init.QUESTIONS and init.suggested_defaults."""
+        from garden import init
+        keys = [question.key for question in init.QUESTIONS]
+        self.assertEqual(keys[:2], ["plan.year", "site.postal_code"])
+        medium = next(question for question in init.QUESTIONS if question.key == "growing.medium")
+        self.assertEqual(medium.choices, ("containers", "ground", "both"))
+        self.assertIsNone(next(q for q in init.QUESTIONS if q.key == "units.currency").choices)
+        suggestion = init.suggested_defaults({})
+        self.assertEqual(suggestion["values"]["site.zone"], "8b")
+        self.assertIsNone(suggestion["source"])
+        self.assertTrue(suggestion["notes"][0].startswith("No postal code"))
+        looked_up = {"values": dict(suggestion["values"], **{"site.zone": "7a"}), "source": "tables", "notes": []}
+        answers = init.note_changed_site_values({"site.zone": "7b"}, looked_up)
+        self.assertEqual(answers["site.source"], "tables; changed by you: zone")
+
     def test_init_from_ods(self):
         target = os.path.join(self.tmp, "fromods")
         code, out, err = run("init", target, "--non-interactive", "--year", "2027", "--no-default", "--from-ods", ODS)

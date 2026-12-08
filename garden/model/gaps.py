@@ -2,9 +2,12 @@
 plantings not yet in it that would fill them.
 
 A gap week is a Budget week whose harvest check is GAP: no enabled food crop is in its harvest window (budget.py).
-A lean week has a harvest, but its projected pounds are below a share (default half) of the plan's average week:
-the average over the weeks that harvest anything, so the gaps themselves don't drag it down. Consecutive weeks of the
-same kind make a run. For each run, the candidates are the plan's disabled plantings (bags_to_plant 0) of
+A lean week has a harvest, but its projected pounds are below the lean line: by default a share (half) of the plan's
+average week, averaged over the weeks that harvest anything so the gaps don't drag it down (a hobby garden may not
+be feeding anyone). When the grower says what the household needs each week (growing.need_lb_per_week, from
+`garden init`), the line is that need: a 14 lb week is lean when 15 lb are needed (maintainer, #98 decision 7).
+Consecutive weeks of the same kind make a run. Preventing a shortfall means sowing two to four months ahead, so each
+candidate says how many days are left to act. For each run, the candidates are the plan's disabled plantings (bags_to_plant 0) of
 food crops whose harvest window overlaps it. Their pounds are what one bag would give in those weeks, the same "if
 enabled at one bag" figure as the greyed harvest charts on the report's variety pages: each planting's yield spread
 evenly over its harvest window. These are estimates from the varieties' yield facts (rule 8).
@@ -48,18 +51,22 @@ class Candidate:
     pounds_per_bag_per_week: float     # estimate: one bag's harvest rate while it is in harvest
     bags_for_target: int               # bags to reach the target pounds per week (None without a target)
     too_late: bool                     # its sowing date is before today: next year's plan (#14 rollover)
+    days_to_act: int = None            # days from today to its sowing or planting date (negative: too late)
 
 
 LEAN_SHARE = 0.5                       # a week below half the average week's harvest is lean (the maintainer's
                                        # "significantly smaller than the average"; --lean-below changes it)
+ACT_SOON_DAYS = 8 * DAYS_PER_WEEK      # a sowing date within 8 weeks is "act soon"
 
 
-def hungry_gaps(inputs, results, today=None, target_lb_per_week=None, lean_share=LEAN_SHARE):
-    """[GapRun] for the Budget's gap weeks and the lean weeks, in date order, each with its candidates."""
+def hungry_gaps(inputs, results, today=None, target_lb_per_week=None, lean_share=LEAN_SHARE, need_lb_per_week=None):
+    """[GapRun] for the Budget's gap weeks and the lean weeks, in date order, each with its candidates.
+    need_lb_per_week: the household's weekly need; when given it is the lean line (and the default target)."""
     today = today or datetime.date.today()
     weeks = results.budget["weeks"]
+    target_lb_per_week = target_lb_per_week or need_lb_per_week
     runs = gap_runs([week["week_start"] for week in weeks if week["harvest_check"] == "GAP"])
-    runs += lean_runs(weeks, lean_share)
+    runs += lean_runs(weeks, lean_share, need_lb_per_week)
     runs.sort(key=lambda run: run.first_week)
 
     for run in runs:
@@ -80,14 +87,15 @@ def average_harvest_week(weeks):
     return sum(harvests) / len(harvests) if harvests else 0.0
 
 
-def lean_line(weeks, lean_share=LEAN_SHARE):
-    return average_harvest_week(weeks) * lean_share
+def lean_line(weeks, lean_share=LEAN_SHARE, need_lb_per_week=None):
+    """The household's weekly need when known, else a share of the average producing week."""
+    return need_lb_per_week if need_lb_per_week else average_harvest_week(weeks) * lean_share
 
 
-def lean_runs(weeks, lean_share=LEAN_SHARE):
+def lean_runs(weeks, lean_share=LEAN_SHARE, need_lb_per_week=None):
     """Runs of weeks with a harvest below the lean line (gap weeks are gaps, not lean). Each run carries how many
     pounds it falls short of the line."""
-    line = lean_line(weeks, lean_share)
+    line = lean_line(weeks, lean_share, need_lb_per_week)
     lean_weeks = {week["week_start"]: week for week in weeks
                   if week["harvest_check"] != "GAP" and 0 < week["projected_harvest_lb"] < line}
     runs = gap_runs(list(lean_weeks))
@@ -133,7 +141,8 @@ def candidates_for(run, plantings, calculated_rows, today, target_lb_per_week):
             pounds_per_bag_in_gap=round(pounds_in_gap, 1),
             pounds_per_bag_per_week=round(rate, 2),
             bags_for_target=bags_for(target_lb_per_week, rate),
-            too_late=bool(calculated["action_date"]) and calculated["action_date"] < today))
+            too_late=bool(calculated["action_date"]) and calculated["action_date"] < today,
+            days_to_act=(calculated["action_date"] - today).days if calculated["action_date"] else None))
 
     return sorted(candidates, key=lambda candidate: (candidate.too_late, -candidate.pounds_per_bag_in_gap,
                                                      candidate.variety))
@@ -200,3 +209,11 @@ def week_ranges(mondays):
         else:
             ranges.append([monday, monday])
     return ", ".join(str(first) if first == last else "%s to %s" % (first, last) for first, last in ranges)
+
+
+def act_soon(runs):
+    """[(run, candidate)] whose sowing or planting date is within ACT_SOON_DAYS: the shortfalls that can still be
+    prevented, soonest deadline first."""
+    soon = [(run, candidate) for run in runs for candidate in run.candidates
+            if candidate.days_to_act is not None and 0 <= candidate.days_to_act <= ACT_SOON_DAYS]
+    return sorted(soon, key=lambda pair: (pair[1].days_to_act, pair[0].first_week))

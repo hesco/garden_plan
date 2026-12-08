@@ -43,6 +43,8 @@ QUESTIONS = [
     Question("growing.medium", "--medium", "Growing in (containers/ground/both)"),
     Question("growing.bag_sizes", "--bag-sizes", "Bag sizes you own, gallons"),
     Question("growing.bags_owned", "--bags-owned", "How many of each you own, gallons:count (e.g. 5:12, 7:4)"),
+    Question("growing.need_lb_per_week", "--need-lb-per-week",
+             "Food your household needs each week, lb (0 if you are not feeding anyone from it)"),
     Question("growing.perennials", "--perennials", "Include perennials (yes/no)"),
     Question("growing.start_from", "--start-from", "Start from (seed/starts/both)"),
     Question("units.system", "--units", "Units (imperial/metric)"),

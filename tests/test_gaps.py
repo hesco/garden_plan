@@ -37,11 +37,11 @@ class HungryGapsTest(unittest.TestCase):
 
     def gap_runs(self, today, **options):
         """The runs with nothing to eat (lean runs are tested on their own)."""
-        runs, _ = plant_gaps.gaps_for_garden(self.data, today, **options)
+        runs, _, _ = plant_gaps.gaps_for_garden(self.data, today, **options)
         return [run_ for run_ in runs if run_.kind == "gap"]
 
     def test_lean_weeks_are_below_half_the_average_week(self):
-        runs, average = plant_gaps.gaps_for_garden(self.data, BEFORE_THE_PLAN)
+        runs, average, _ = plant_gaps.gaps_for_garden(self.data, BEFORE_THE_PLAN)
         lean = [run_ for run_ in runs if run_.kind == "lean"]
         self.assertTrue(lean)
         self.assertAlmostEqual(average, 3.7, places=1)
@@ -49,8 +49,36 @@ class HungryGapsTest(unittest.TestCase):
         self.assertGreater(lean[0].pounds_short, 0)
         self.assertEqual([run_.first_week for run_ in runs], sorted(run_.first_week for run_ in runs))
 
-        gaps_only, _ = plant_gaps.gaps_for_garden(self.data, BEFORE_THE_PLAN, lean_share=0)
+        gaps_only, _, _ = plant_gaps.gaps_for_garden(self.data, BEFORE_THE_PLAN, lean_share=0)
         self.assertEqual({run_.kind for run_ in gaps_only}, {"gap"}, "--lean-below 0: gaps only")
+
+    def test_a_stated_need_is_the_lean_line(self):
+        """#98 decision 7: with a weekly need of 15 lb, a 14 lb week is lean; the share of the average is not used."""
+        runs, average, need = plant_gaps.gaps_for_garden(self.data, BEFORE_THE_PLAN, need_lb_per_week=15)
+        self.assertEqual(need, 15)
+        line = gaps.lean_line([], need_lb_per_week=15)
+        self.assertEqual(line, 15)
+        lean_weeks = sum(run_.weeks for run_ in runs if run_.kind == "lean")
+        default_runs, _, _ = plant_gaps.gaps_for_garden(self.data, BEFORE_THE_PLAN)
+        self.assertGreater(lean_weeks, sum(run_.weeks for run_ in default_runs if run_.kind == "lean"),
+                           "15 lb a week is far above half this plan's 3.7 lb average week")
+        candidate = next(candidate for run_ in runs for candidate in run_.candidates)
+        self.assertIsNotNone(candidate.bags_for_target, "the need is the default target for bags")
+
+    def test_garden_init_records_the_need(self):
+        garden = os.path.join(self.folder, "fed-household")
+        code, out, err = run("init", garden, "--year", "2027", "--need-lb-per-week", "15", "--non-interactive",
+                             "--no-default", "--no-link")
+        self.assertEqual(code, 0, out + err)
+        self.assertEqual(plant_gaps.configured_need(os.path.join(garden, "data")), 15)
+
+    def test_act_soon_lists_dates_within_eight_weeks_soonest_first(self):
+        runs, _, _ = plant_gaps.gaps_for_garden(self.data, BEFORE_THE_PLAN)
+        soon = gaps.act_soon(runs)
+        self.assertTrue(soon)
+        days = [candidate.days_to_act for _, candidate in soon]
+        self.assertEqual(days, sorted(days))
+        self.assertTrue(all(0 <= day <= gaps.ACT_SOON_DAYS for day in days))
 
     def test_runs_are_the_budget_gap_weeks(self):
         runs = self.gap_runs(BEFORE_THE_PLAN)

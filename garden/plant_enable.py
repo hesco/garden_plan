@@ -14,7 +14,10 @@ def add_arguments(p):
     p.add_argument("--start-method", metavar="METHOD", help="direct, transplant, ... (when a window has several)")
     p.add_argument("--successions", type=int, metavar="N")
     p.add_argument("--interval", type=int, metavar="DAYS")
-    p.add_argument("--bags", type=float, metavar="N", help="pre-commit growing units (default 0)")
+    p.add_argument("--bags", "--amount", dest="bags", type=float, metavar="N",
+                   help="how much to plant, in --unit (default 0: added disabled, rule 3)")
+    p.add_argument("--unit", choices=schema.UNITS, default=schema.DEFAULT_UNIT,
+                   help="what the amount counts: bag (default), sq_ft, row_ft or plants (#7)")
 
 
 def run(a, out):
@@ -55,7 +58,7 @@ def run(a, out):
         raise GardenError("successions must be at least 1")
     if n > 1 and not iv:
         raise GardenError("successions > 1 need an --interval")
-    new = plant.plan_rows(a.variety, crop, key, wins[key], n, iv, a.bags or 0)
+    new = plant.plan_rows(a.variety, crop, key, wins[key], n, iv, a.bags or 0, a.unit)
     have = plant.existing_keys(con)
     add = [r for r in new if (r["planting_id"], r["planting_number"], r["row_type"]) not in have]
     for r in new:

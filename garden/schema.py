@@ -4,10 +4,15 @@ Bumping the schema: increase SCHEMA_VERSION, change the column lists below, and 
 database from the previous version to MIGRATIONS[new_version]. `garden data migrate` applies them in order.
 Text dumps carry their schema version in manifest.json; `load` accepts older text as long as it only lacks
 columns (they load as empty)."""
-SCHEMA_VERSION = 3
+SCHEMA_VERSION = 4
 
 # new_version -> list of SQL statements that upgrade a database from new_version - 1
 MIGRATIONS = {
+    # 4 (#7): a planting's size is an amount in a unit. bags_to_plant holds the amount until the open PRs are merged
+    # and it is renamed; every existing row is in bags.
+    4: ['ALTER TABLE plantings ADD COLUMN "unit"',
+        'ALTER TABLE plantings ADD COLUMN "space"',
+        "UPDATE plantings SET unit = 'bag' WHERE unit IS NULL"],
     # v3: the vendor's product photos of a variety (#27), files kept in your garden's data/local
     3: ['CREATE TABLE IF NOT EXISTS variety_photos ("variety", "file", "source_url", "vendor", "retrieved", "credit", '
         'PRIMARY KEY ("variety", "file"))'],
@@ -36,7 +41,7 @@ TEMPLATE_COLS = ["crop", "species_variety", "row_type", "planting_number", "plan
     "indoor_lead_days_override"]
 PLANTING_COLS = ["species_variety", "bags_to_plant", "row_type", "planting_number", "planting_id",
     "succession_interval_days", "start_method", "anchor", "offset_days", "notes", "days_to_harvest_override",
-    "harvest_window_days_override", "indoor_lead_days_override", "status", "planted_date_actual"]
+    "harvest_window_days_override", "indoor_lead_days_override", "status", "planted_date_actual", "unit", "space"]
 LOCAL_COLS = ["sheet", "key", "column", "value", "type", "source", "recorded", "status"]
 SETTING_COLS = ["line", "a", "b", "c", "formula_cols"]
 # per-cell provenance of crop values (Varieties and Market Prices): researched / estimated / user
@@ -68,7 +73,7 @@ TEXT_COLS = {"sku", "packet_label", "notes", "planting_id", "species_variety", "
     "source", "recorded", "observed_date", "first_recorded", "planted_date_actual", "formula_cols",
     "sun_hours_needed", "shipping_or_location", "price_notes", "wholesale_source", "retail_source",
     "farmers_market_source", "value", "table_name", "provenance", "cell", "label", "date_confidence", "file",
-    "retrieved", "credit"}
+    "retrieved", "credit", "unit", "space"}
 
 # Plantings status. seeded = sown indoors (start-indoors row); transplanted / direct-sown = in the bag or bed.
 STATUS_ORDER = ["new", "planned", "seeded", "transplanted", "direct-sown", "harvesting", "done"]
@@ -84,6 +89,12 @@ def status_from_legacy(status, row_type):
 # Settings column a holds labels AND numbers (bag sizes, month numbers): not a text column.
 VALID_PROVENANCE = {"researched", "estimated", "user"}
 PAIR_TYPES = ("start indoors", "transplant")
+
+# What a planting's amount (bags_to_plant, to be renamed amount) counts (#7). Blank means bag, as before #7.
+UNITS = ("bag", "sq_ft", "row_ft", "plants")
+DEFAULT_UNIT = "bag"
+# Plantings columns a workbook may lack: added after the workbook layout (#7); a blank unit is a bag.
+OPTIONAL_SHEET_COLUMNS = {"plantings": ("unit", "space")}
 
 
 def ddl():

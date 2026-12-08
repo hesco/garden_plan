@@ -42,6 +42,17 @@ def run(con, today=None):
         if v not in var:
             warns.append("market_prices: %r not in varieties" % v)
 
+    # --- units (#7): a known unit; beds and rows need the variety's spacing to count plants
+    spacing = {variety: value for variety, value in q("SELECT variety, spacing_in FROM varieties")}
+    for sv, unit, amount in q("SELECT species_variety, unit, bags_to_plant FROM plantings ORDER BY ord"):
+        if unit not in (None, "") and unit not in schema.UNITS:
+            errs.append("planting %r: unit %r is not one of %s" % (sv, unit, ", ".join(schema.UNITS)))
+        elif unit in ("sq_ft", "row_ft") and isinstance(amount, (int, float)) and amount > 0:
+            value = spacing.get(crop_of(sv))
+            if not isinstance(value, (int, float)) or value <= 0:
+                warns.append("planting %r: measured in %s but its variety has no spacing_in, so it counts 0 plants"
+                             % (sv, unit))
+
     # --- indoor-start / transplant pairs: rows sharing a planting_id (same rule as the sheet's pair_check).
     # A lone row (e.g. a transplant of bought starts) is not a pair.
     groups = defaultdict(list)

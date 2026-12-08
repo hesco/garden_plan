@@ -127,7 +127,7 @@ class SheetTest(unittest.TestCase):
         c.execute("INSERT INTO plantings SELECT ord + 5000, species_variety, bags_to_plant, row_type, planting_number + 10,"
                   " planting_id, succession_interval_days, start_method, anchor, offset_days, notes,"
                   " days_to_harvest_override, harvest_window_days_override, indoor_lead_days_override, status,"
-                  " planted_date_actual FROM plantings WHERE ord <= 50")
+                  " planted_date_actual, unit, space FROM plantings WHERE ord <= 50")
         c.commit()
         c.close()
         out = os.path.join(self.tmp, "extra.ods")

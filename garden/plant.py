@@ -110,8 +110,8 @@ def defaults(rows):
     return len(nums), iv
 
 
-def plan_rows(variety, crop, key, rows, successions, interval, bags):
-    """New plantings rows (dicts) for one window."""
+def plan_rows(variety, crop, key, rows, successions, interval, bags, unit=None):
+    """New plantings rows (dicts) for one window. bags: the amount, in unit (bag unless given, #7)."""
     anchor, sm = key
     by_n = OrderedDict()
     for r in rows:
@@ -140,7 +140,7 @@ def plan_rows(variety, crop, key, rows, successions, interval, bags):
                         "days_to_harvest_override": t["days_to_harvest_override"],
                         "harvest_window_days_override": t["harvest_window_days_override"],
                         "indoor_lead_days_override": t["indoor_lead_days_override"], "status": "new",
-                        "planted_date_actual": None})
+                        "planted_date_actual": None, "unit": unit or schema.DEFAULT_UNIT})
     return out
 
 

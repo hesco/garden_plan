@@ -286,7 +286,7 @@ garden crops alias CROP ALIAS
 
 ```
 garden plant enable VARIETY [--window ANCHOR] [--start-method direct|transplant]
-                            [--successions N] [--interval DAYS] [--bags N] [--yes]
+                            [--successions N] [--interval DAYS] [--amount N] [--unit bag|sq_ft|row_ft|plants] [--yes]
 garden plant disable VARIETY [--yes]
 garden plant cleanup [--yes]          # remove un-enabled rows (dry run by default; see 5.6.1)
 garden plant list [--enabled|--draft|--status S] [--dates]   # --dates: action, in-bag and harvest dates
@@ -295,6 +295,15 @@ garden plant status PLANTING --set planned|seeded|transplanted|direct-sown|harve
 ```
 
 Also `garden plant list --variety V` and `garden plant status ID --row-type "start indoors" --number N` to pick one row of a pair.
+
+**Units (#7).** A planting's size is an amount in a unit. `bag` (the default, and what a blank unit means) counts
+bags of the variety's preferred size, as before; `sq_ft` is an area of a bed on a square grid at the variety's
+`spacing_in` (amount x 144 / spacing², until #99 adds density strategies); `row_ft` is a length of row (amount x 12 /
+spacing); `plants` counts plants (crowns, slips, cuttings). `--amount` is the same as `--bags`; the amount is stored in
+the `bags_to_plant` column until the open PRs are merged and it is renamed `amount`. Only bags hold soil and count as
+bags in use on the Budget. The workbook still counts every amount as bags (`sheet build` says so when a planting is in
+another unit); the report, `plant list` and the model use the units. `garden data check` reports an unknown unit, and
+a bed or row whose variety has no spacing. Growing spaces (beds, their depth and sun) are #98.
 
 A *window* is an anchor plus a start method in a crop's templates (e.g. `FFF27`, direct). Successions in a window are
 spaced by the interval: offset of succession n = offset of the first + (n - 1) x interval; asking for more successions

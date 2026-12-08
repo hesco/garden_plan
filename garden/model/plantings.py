@@ -10,6 +10,7 @@ against the sheet and shown under the names gardeners already know.
 """
 import datetime
 
+from . import units
 from .numbers import (as_text, is_blank, iso_week_label, number_or_zero, round_half_away_from_zero, round_up)
 
 START_INDOORS = "start indoors"
@@ -211,24 +212,24 @@ def winter_growth_delay_days(growth_starts, days_to_harvest, settings):
 # ------------------------------------------------------------------------------------- quantities and yield
 def quantities(planting, settings, calculated):
     """Seeds or plants to put in, the expected harvest, and the numbers the Budget and Weekly sheets add up."""
-    bags = number_or_zero(planting["bags_to_plant"])
     starts_indoors = planting["row_type"] == START_INDOORS
-    plants_per_bag = number_or_zero(calculated["plants_per_bag"])
+    plants = units.plants_in(planting, calculated)            # by the planting's unit (#7); bags as before
 
     sown_from_seed = planting["row_type"] in (START_INDOORS, DIRECT_SOW)
     overage = settings.seed_overage_factor if sown_from_seed else 1
-    quantity_to_plant = round_up(plants_per_bag * bags * overage)
+    quantity_to_plant = round_up(plants * overage)
 
     if starts_indoors or calculated["first_harvest_date"] is None:
         total_yield = None
         pounds_per_day = 0
     else:
         pounds_per_plant = number_or_zero(calculated["est_yield_lb_per_plant"])
-        total_yield = round_half_away_from_zero(plants_per_bag * bags * pounds_per_plant, 1)
+        total_yield = round_half_away_from_zero(plants * pounds_per_plant, 1)
         harvest_days = (calculated["harvest_window_end"] - calculated["first_harvest_date"]).days + 1
         pounds_per_day = total_yield / harvest_days
 
-    soil_gallons = None
+    soil_gallons = None                                        # only bags hold soil we count (#7)
+    bags = units.amount_of(planting) if units.is_in_bags(planting) else 0
     if not starts_indoors and bags > 0:
         soil_gallons = bags * number_or_zero(calculated["bag_size_preferred_gal"])
 

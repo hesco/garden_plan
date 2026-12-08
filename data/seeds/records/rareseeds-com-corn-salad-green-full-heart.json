@@ -12,6 +12,11 @@
   "crop_guess": "Corn Salad",
   "cultivar_guess": "Green Full Heart"
  },
+ "images": [
+  "https://www.rareseeds.com/cdn/shop/files/corn_salad_green_full_heart.jpg?v=1782393684&width=800",
+  "https://www.rareseeds.com/cdn/shop/files/corn-salad-green-full-heart--zs004.jpg?v=1782393690&width=800",
+  "https://www.rareseeds.com/cdn/shop/files/corn_salad_green_full_heart_lss_dsc_9324_850x850_4947d49d-9039-49bc-91ab-db3fbad9b3f2.jpg?v=1782393695&width=800"
+ ],
  "offers": [
   {
    "sku": "OG116",

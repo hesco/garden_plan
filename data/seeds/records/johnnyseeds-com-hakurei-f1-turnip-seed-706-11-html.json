@@ -12,6 +12,11 @@
   "crop_guess": "Turnip",
   "cultivar_guess": "Hakurei"
  },
+ "images": [
+  "https://www.johnnyseeds.com/dw/image/v2/BJGJ_PRD/on/demandware.static/-/Sites-jss-master/default/dwe42d8875/images/products/vegetables/00706_02_hakurei.jpg?sw=800&cx=302&cy=0&cw=1196&ch=1196",
+  "https://www.johnnyseeds.com/dw/image/v2/BJGJ_PRD/on/demandware.static/-/Sites-jss-master/default/dw37ffc869/images/products/vegetables/00706_03_hakurei.jpg?sw=800&cx=302&cy=0&cw=1196&ch=1196",
+  "https://www.johnnyseeds.com/dw/image/v2/BJGJ_PRD/on/demandware.static/-/Sites-jss-master/default/dw4c6e4ed2/images/products/vegetables/00706_01_hakurei.jpg?sw=800&cx=402&cy=188&cw=1000&ch=1000"
+ ],
  "offers": [
   {
    "sku": "706.11",

@@ -13,6 +13,7 @@
   "crop_guess": "Napoli",
   "cultivar_guess": ""
  },
+ "images": [],
  "offers": [
   {
    "sku": "209G.11-750",
@@ -33,7 +34,7 @@
   {
    "sku": "209G.11-25k",
    "label": "Napoli",
-   "price_usd": 65.50,
+   "price_usd": 65.5,
    "seed_count": 25000,
    "weight_g": null,
    "in_stock": true
@@ -41,7 +42,7 @@
   {
    "sku": "209G.11-100k",
    "label": "Napoli",
-   "price_usd": 235.00,
+   "price_usd": 235.0,
    "seed_count": 100000,
    "weight_g": null,
    "in_stock": true
@@ -49,7 +50,7 @@
   {
    "sku": "209G.11-500k",
    "label": "Napoli",
-   "price_usd": 1005.00,
+   "price_usd": 1005.0,
    "seed_count": 500000,
    "weight_g": null,
    "in_stock": true

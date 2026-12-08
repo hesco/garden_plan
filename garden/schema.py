@@ -4,10 +4,13 @@ Bumping the schema: increase SCHEMA_VERSION, change the column lists below, and 
 database from the previous version to MIGRATIONS[new_version]. `garden data migrate` applies them in order.
 Text dumps carry their schema version in manifest.json; `load` accepts older text as long as it only lacks
 columns (they load as empty)."""
-SCHEMA_VERSION = 2
+SCHEMA_VERSION = 3
 
 # new_version -> list of SQL statements that upgrade a database from new_version - 1
 MIGRATIONS = {
+    # v3: the vendor's product photos of a variety (#27), files kept in your garden's data/local
+    3: ['CREATE TABLE IF NOT EXISTS variety_photos ("variety", "file", "source_url", "vendor", "retrieved", "credit", '
+        'PRIMARY KEY ("variety", "file"))'],
     # v2: seed_costs and local_data keep the workbook's row order (observation order) in "ord"
     2: ['ALTER TABLE seed_costs ADD COLUMN ord NUMERIC',
         'UPDATE seed_costs SET ord = 10 * (SELECT COUNT(*) FROM seed_costs s2 WHERE s2.rowid <= seed_costs.rowid)',
@@ -40,6 +43,8 @@ SETTING_COLS = ["line", "a", "b", "c", "formula_cols"]
 PROVENANCE_COLS = ["table_name", "key", "column", "provenance", "source"]
 # hand-entered cells outside the tables that the computed views depend on (e.g. Weekly A5, Budget A32)
 SHEET_INPUT_COLS = ["sheet", "cell", "label", "value"]
+# a variety's photos from its vendor's product page (#27); file is relative to the data folder
+PHOTO_COLS = ["variety", "file", "source_url", "vendor", "retrieved", "credit"]
 
 # name -> (dump path under the data dir, columns, primary key or None, has a leading "ord" column)
 TABLES = {
@@ -53,6 +58,7 @@ TABLES = {
     "settings":           ("local/plan/settings.csv",          SETTING_COLS,     ["line"], False),
     "sheet_inputs":       ("local/plan/sheet_inputs.csv",      SHEET_INPUT_COLS, ["sheet", "cell"], False),
     "local_data":         ("local/plan/local_data.csv",        LOCAL_COLS,       None, True),
+    "variety_photos":     ("local/plan/variety_photos.csv",    PHOTO_COLS,       ["variety", "file"], False),
 }
 MANIFEST = "manifest.json"
 
@@ -61,7 +67,8 @@ TEXT_COLS = {"sku", "packet_label", "notes", "planting_id", "species_variety", "
     "row_type", "status", "source_url", "vendor", "website", "domain", "key", "sheet", "column", "crop", "type",
     "source", "recorded", "observed_date", "first_recorded", "planted_date_actual", "formula_cols",
     "sun_hours_needed", "shipping_or_location", "price_notes", "wholesale_source", "retail_source",
-    "farmers_market_source", "value", "table_name", "provenance", "cell", "label", "date_confidence"}
+    "farmers_market_source", "value", "table_name", "provenance", "cell", "label", "date_confidence", "file",
+    "retrieved", "credit"}
 
 # Plantings status. seeded = sown indoors (start-indoors row); transplanted / direct-sown = in the bag or bed.
 STATUS_ORDER = ["new", "planned", "seeded", "transplanted", "direct-sown", "harvesting", "done"]

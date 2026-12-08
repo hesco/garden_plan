@@ -115,7 +115,7 @@ class UnitsInThePlanTest(unittest.TestCase):
 
 class SchemaTest(unittest.TestCase):
     def test_version_and_migration(self):
-        self.assertEqual(schema.SCHEMA_VERSION, 4)
+        self.assertGreaterEqual(schema.SCHEMA_VERSION, 4)          # later versions add to it (#106: 5)
         self.assertIn("UPDATE plantings SET unit = 'bag' WHERE unit IS NULL", schema.MIGRATIONS[4])
 
 

@@ -11,6 +11,19 @@ def add_arguments(p):
     p.add_argument("file", metavar="FILE")
 
 
+def shared_rows_not_in_workbook(name, data_folder):
+    """A table the workbook does not carry (the education library, plant families, #106): this garden's text copy,
+    else the shipped one, as rows in the table's column order."""
+    from . import paths
+    for folder in (data_folder, paths.shipped_data()):
+        found = textio.read_table(name, folder)
+        if found:
+            header, table_rows = found
+            columns = schema.TABLES[name][1]
+            return [tuple(dict(zip(header, row)).get(column) for column in columns) for row in table_rows]
+    return []
+
+
 def run(a, out):
     root = db.data_dir(a.data_dir)
     if not os.path.exists(a.file):
@@ -20,6 +33,8 @@ def run(a, out):
     except ValueError as e:
         raise GardenError(str(e))
     rows = {name: imp_ods.to_rows(name, items.get(name, [])) for name in schema.TABLES}
+    for name in schema.NOT_IN_WORKBOOK:
+        rows[name] = shared_rows_not_in_workbook(name, root)
     for name, r in rows.items():
         dup = imp_ods.duplicate_keys(name, r)
         if dup:

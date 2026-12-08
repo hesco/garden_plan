@@ -418,6 +418,28 @@ It also checks: the Python version, that garden is installed in this environment
 python3-uno, the report modules and Playwright's Chromium (`--quick` skips the slow ones), the schema version of the
 text in `data/` and of the database, whether the text dump matches the database, and `garden data check`.
 
+### 5.9.2 `garden learn` — lessons for your plan *(#106, step 1)*
+
+```
+garden learn now [--date YYYY-MM-DD]          # this month and next: what your plan sows or plants, and lessons for it
+garden learn about SUBJECT                    # a variety, crop, plant family (Brassicaceae) or topic
+garden learn add URL --title T --description D --by NAME [--source S] [--minutes N] [--language en]
+                 [--topic T] [--crop C] [--family F] [--variety V] [--month 1-12] [--skill S] [--space S] [--anchor A]
+```
+
+A curated library of links to videos and articles (`data/learning/resources.csv`, filed under subjects in
+`data/learning/index.csv`), shared like the other reference data, so additions are reviewed in a pull request.
+garden links and never hosts: each resource is a URL plus a description written for garden by a person (never the
+creator's text), with who wrote it and when. `add` records what you give it and fetches nothing (rule 7).
+
+Subjects inherit: a variety's lessons include its crop's and its plant family's (`data/crops/families.csv`: the family
+of each crop; the ones not yet checked against a reference are marked `estimated`). `now` lists, for this month and
+next, the varieties whose sowing, transplanting or planting date falls in that month in your own plan, then the
+lessons for them and anything filed under that month.
+
+Step 2 (#106): `garden learn check` for dead links, a Learn section on the report's variety pages and in
+`garden serve`, plan anchors ("4 weeks before LSF") and the first curated resources.
+
 ### 5.10 Backlog targets *(backlog)*
 
 `garden beds` (in-ground beds: size, cold frames, units in plants or beds), `garden prices` (market price placeholders by region),

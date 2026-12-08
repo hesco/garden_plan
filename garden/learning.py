@@ -92,13 +92,13 @@ def subjects_of_variety(connection, variety, reference_path):
 
 def lessons_for(resources, subjects):
     """[Lesson] filed under any of the subjects, each resource once, in the order of the subjects."""
-    wanted = [(kind, normalised(value)) for kind, value in subjects]
     lessons, seen = [], set()
-    for kind, value in wanted:
+    for kind, value in subjects:
         for resource in resources.values():
             if resource.resource_id in seen:
                 continue
-            if (kind, value) in [(filed_kind, normalised(filed_value)) for filed_kind, filed_value in resource.filed_under]:
+            filed = [(filed_kind, normalised(filed_value)) for filed_kind, filed_value in resource.filed_under]
+            if (kind, normalised(value)) in filed:
                 lessons.append(Lesson(resource, "%s: %s" % (kind, value)))
                 seen.add(resource.resource_id)
     return lessons

@@ -67,6 +67,10 @@ LEARNING_RESOURCE_COLS = ["resource_id", "title", "url", "source", "length_minut
 LEARNING_INDEX_COLS = ["resource_id", "kind", "value"]
 CROP_FAMILY_COLS = ["crop", "family", "provenance", "source"]
 
+# Shared tables a workbook does not carry: `data import-ods` keeps the garden's own copy (its text in data/), else the
+# shipped one, instead of emptying them.
+NOT_IN_WORKBOOK = ("crop_families", "learning_resources", "learning_index")
+
 TABLES = {
     "varieties":          ("crops/varieties.csv",              VARIETY_COLS,     ["variety"], True),
     "market_prices":      ("crops/market_prices.csv",          PRICE_COLS,       ["variety"], True),

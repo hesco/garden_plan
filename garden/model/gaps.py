@@ -8,14 +8,16 @@ be feeding anyone). When the grower says what the household needs each week (gro
 `garden init`), the line is that need: a 14 lb week is lean when 15 lb are needed (maintainer, #98 decision 7).
 Consecutive weeks of the same kind make a run. Preventing a shortfall means sowing two to four months ahead, so each
 candidate says how many days are left to act. For each run, the candidates are the plan's disabled plantings (bags_to_plant 0) of
-food crops whose harvest window overlaps it. Their pounds are what one bag would give in those weeks, the same "if
-enabled at one bag" figure as the greyed harvest charts on the report's variety pages: each planting's yield spread
-evenly over its harvest window. These are estimates from the varieties' yield facts (rule 8).
+food crops whose harvest window overlaps it. Their pounds are what one unit of the planting would give in those
+weeks: one bag, the same "if enabled at one bag" figure as the greyed harvest charts on the report's variety pages,
+or one square foot, foot of row or plant for a planting in those units (#7). Each planting's yield is spread evenly
+over its harvest window. These are estimates from the varieties' yield facts (rule 8).
 """
 import dataclasses
 import datetime
 import math
 
+from . import units
 from .numbers import number_or_zero
 
 START_INDOORS = "start indoors"          # the indoor half of a pair: its transplant row carries the harvest
@@ -47,11 +49,12 @@ class Candidate:
     first_harvest_date: datetime.date
     harvest_window_end: datetime.date
     gap_weeks_covered: int
-    pounds_per_bag_in_gap: float       # estimate: one bag's pounds that fall inside the gap run
-    pounds_per_bag_per_week: float     # estimate: one bag's harvest rate while it is in harvest
-    bags_for_target: int               # bags to reach the target pounds per week (None without a target)
+    pounds_per_unit_in_gap: float      # estimate: one unit's pounds that fall inside the gap run
+    pounds_per_unit_per_week: float    # estimate: one unit's harvest rate while it is in harvest
+    amount_for_target: int             # units to reach the target pounds per week (None without a target)
     too_late: bool                     # its sowing date is before today: next year's plan (#14 rollover)
     days_to_act: int = None            # days from today to its sowing or planting date (negative: too late)
+    unit: str = units.BAG              # the planting's unit: bag, sq_ft, row_ft or plants (#7)
 
 
 LEAN_SHARE = 0.5                       # a week below half the average week's harvest is lean (the maintainer's
@@ -124,11 +127,11 @@ def candidates_for(run, plantings, calculated_rows, today, target_lb_per_week):
         if not is_disabled_food_planting(planting, calculated):
             continue
 
-        pounds_in_gap = one_bag_pounds_between(calculated, run.first_week, run.last_day)
+        pounds_in_gap = one_unit_pounds_between(planting, calculated, run.first_week, run.last_day)
         if pounds_in_gap <= 0:
             continue
 
-        rate = one_bag_pounds_per_week(calculated)
+        rate = one_unit_pounds_per_week(planting, calculated)
         candidates.append(Candidate(
             variety=calculated["variety"],
             planting_id=planting["planting_id"],
@@ -138,13 +141,14 @@ def candidates_for(run, plantings, calculated_rows, today, target_lb_per_week):
             first_harvest_date=calculated["first_harvest_date"],
             harvest_window_end=calculated["harvest_window_end"],
             gap_weeks_covered=gap_weeks_covered(calculated, run),
-            pounds_per_bag_in_gap=round(pounds_in_gap, 1),
-            pounds_per_bag_per_week=round(rate, 2),
-            bags_for_target=bags_for(target_lb_per_week, rate),
+            pounds_per_unit_in_gap=round(pounds_in_gap, 1),
+            pounds_per_unit_per_week=round(rate, 2),
+            amount_for_target=amount_for(target_lb_per_week, rate),
             too_late=bool(calculated["action_date"]) and calculated["action_date"] < today,
-            days_to_act=(calculated["action_date"] - today).days if calculated["action_date"] else None))
+            days_to_act=(calculated["action_date"] - today).days if calculated["action_date"] else None,
+            unit=units.unit_of(planting)))
 
-    return sorted(candidates, key=lambda candidate: (candidate.too_late, -candidate.pounds_per_bag_in_gap,
+    return sorted(candidates, key=lambda candidate: (candidate.too_late, -candidate.pounds_per_unit_in_gap,
                                                      candidate.variety))
 
 
@@ -156,26 +160,28 @@ def is_disabled_food_planting(planting, calculated):
             and calculated["harvest_window_end"] is not None)
 
 
-def one_bag_pounds(calculated):
-    return number_or_zero(calculated["plants_per_bag"]) * number_or_zero(calculated["est_yield_lb_per_plant"])
+def one_unit_pounds(planting, calculated):
+    """The yield of one unit of the planting: one bag, square foot, foot of row or plant, by its unit (#7)."""
+    one_unit = dict(planting, bags_to_plant=1)
+    return units.plants_in(one_unit, calculated) * number_or_zero(calculated["est_yield_lb_per_plant"])
 
 
 def harvest_window_days(calculated):
     return (calculated["harvest_window_end"] - calculated["first_harvest_date"]).days + 1
 
 
-def one_bag_pounds_between(calculated, first_day, last_day):
-    """One bag's yield spread evenly over its harvest window, the part that falls between first_day and last_day."""
+def one_unit_pounds_between(planting, calculated, first_day, last_day):
+    """One unit's yield spread evenly over its harvest window, the part that falls between first_day and last_day."""
     overlap_start = max(calculated["first_harvest_date"], first_day)
     overlap_end = min(calculated["harvest_window_end"], last_day)
     overlap_days = (overlap_end - overlap_start).days + 1
     if overlap_days <= 0:
         return 0.0
-    return one_bag_pounds(calculated) / harvest_window_days(calculated) * overlap_days
+    return one_unit_pounds(planting, calculated) / harvest_window_days(calculated) * overlap_days
 
 
-def one_bag_pounds_per_week(calculated):
-    return one_bag_pounds(calculated) / harvest_window_days(calculated) * DAYS_PER_WEEK
+def one_unit_pounds_per_week(planting, calculated):
+    return one_unit_pounds(planting, calculated) / harvest_window_days(calculated) * DAYS_PER_WEEK
 
 
 def gap_weeks_covered(calculated, run):
@@ -193,11 +199,12 @@ def run_mondays(run):
     return [run.first_week + datetime.timedelta(weeks=week_number) for week_number in range(run.weeks)]
 
 
-def bags_for(target_lb_per_week, pounds_per_bag_per_week):
-    """Whole bags to reach the target while the planting is in harvest; None without a target or a yield."""
-    if not target_lb_per_week or pounds_per_bag_per_week <= 0:
+def amount_for(target_lb_per_week, pounds_per_unit_per_week):
+    """Whole units (bags, square feet, feet of row, plants) to reach the target while the planting is in harvest;
+    None without a target or a yield."""
+    if not target_lb_per_week or pounds_per_unit_per_week <= 0:
         return None
-    return max(1, math.ceil(target_lb_per_week / pounds_per_bag_per_week))
+    return max(1, math.ceil(target_lb_per_week / pounds_per_unit_per_week))
 
 
 def week_ranges(mondays):

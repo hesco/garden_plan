@@ -63,7 +63,7 @@ class HungryGapsTest(unittest.TestCase):
         self.assertGreater(lean_weeks, sum(run_.weeks for run_ in default_runs if run_.kind == "lean"),
                            "15 lb a week is far above half this plan's 3.7 lb average week")
         candidate = next(candidate for run_ in runs for candidate in run_.candidates)
-        self.assertIsNotNone(candidate.bags_for_target, "the need is the default target for bags")
+        self.assertIsNotNone(candidate.amount_for_target, "the need is the default target for bags")
 
     def test_garden_init_records_the_need(self):
         garden = os.path.join(self.folder, "fed-household")
@@ -90,9 +90,9 @@ class HungryGapsTest(unittest.TestCase):
         names = [(candidate.variety, candidate.planting_number) for candidate in gap.candidates]
         self.assertIn(("Arugula (variety TBD)", 1), names)
         for candidate in gap.candidates:
-            self.assertGreater(candidate.pounds_per_bag_in_gap, 0)
+            self.assertGreater(candidate.pounds_per_unit_in_gap, 0)
             self.assertLessEqual(candidate.first_harvest_date, gap.last_day)
-            self.assertGreaterEqual(candidate.bags_for_target, 1)
+            self.assertGreaterEqual(candidate.amount_for_target, 1)
         self.assertEqual(len(gap.uncovered_weeks), 12, "most of the winter gap has no candidate at all")
 
     def test_enabling_a_candidate_takes_its_covered_weeks_off_the_budget(self):
@@ -136,8 +136,23 @@ class HungryGapsTest(unittest.TestCase):
         self.assertEqual([(run_.first_week, run_.weeks) for run_ in gaps.gap_runs(mondays)],
                          [(datetime.date(2027, 1, 4), 2), (datetime.date(2027, 2, 1), 1)])
         self.assertEqual(gaps.week_ranges(mondays), "2027-01-04 to 2027-01-11, 2027-02-01")
-        self.assertEqual(gaps.bags_for(2, 0.32), 7)
-        self.assertIsNone(gaps.bags_for(None, 0.32))
+        self.assertEqual(gaps.amount_for(2, 0.32), 7)
+        self.assertIsNone(gaps.amount_for(None, 0.32))
+
+    def test_a_candidate_is_sized_in_its_own_unit(self):
+        """#7: a bed planting's pounds are per square foot, not per bag; a blank unit is still a bag."""
+        calculated = {"plants_per_bag": 4, "est_yield_lb_per_plant": 0.5, "spacing_in": 6,
+                      "first_harvest_date": datetime.date(2027, 5, 1), "harvest_window_end": datetime.date(2027, 5, 28)}
+        in_a_bag = {"bags_to_plant": 0, "unit": ""}
+        in_a_bed = {"bags_to_plant": 0, "unit": "sq_ft"}
+
+        self.assertEqual(gaps.one_unit_pounds(in_a_bag, calculated), 2.0)      # 4 plants x 0.5 lb
+        self.assertEqual(gaps.one_unit_pounds(in_a_bed, calculated), 2.0)      # 144 / 6^2 = 4 plants x 0.5 lb
+        in_a_bed_wider = dict(in_a_bed)
+        self.assertEqual(gaps.one_unit_pounds(in_a_bed_wider, dict(calculated, spacing_in=12)), 0.5)   # 1 plant
+        self.assertEqual(gaps.one_unit_pounds({"bags_to_plant": 0, "unit": "plants"}, calculated), 0.5)
+        self.assertEqual(plant_gaps.amount_text(12, "sq_ft"), "12 sq ft")
+        self.assertEqual(plant_gaps.amount_text(3, "bag"), "3 bag(s)")
 
     def test_commands(self):
         code, out, err = run("--data-dir", self.data, "plant", "gaps", "--date", "2026-11-01",

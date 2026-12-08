@@ -54,8 +54,10 @@ class OdsDocument:
             self.part_order = [info.filename for info in archive.infolist()]
         self.content_namespaces = declared_namespaces(self.parts["content.xml"])
         self.meta_namespaces = declared_namespaces(self.parts["meta.xml"])
+        self.styles_namespaces = declared_namespaces(self.parts["styles.xml"])
         self.content = parse(self.parts["content.xml"])
         self.meta = parse(self.parts["meta.xml"])
+        self.styles = parse(self.parts["styles.xml"])
         self._sheets = {}
 
     def sheet(self, name):
@@ -94,6 +96,18 @@ class OdsDocument:
             generator = ElementTree.SubElement(office_meta, META + "generator")
         generator.text = text
 
+    def add_cell_style(self, display_name, background):
+        """A named cell style (in styles.xml) with a background colour, unless one with that name is there."""
+        office_styles = self.styles.find(OFFICE + "styles")
+        for style in office_styles.findall(STYLE + "style"):
+            if display_name in (style.get(STYLE + "display-name"), style.get(STYLE + "name")):
+                return
+        internal_name = display_name.replace("_", "_5f_")              # how LibreOffice writes an underscore
+        style = ElementTree.SubElement(office_styles, STYLE + "style", {
+            STYLE + "name": internal_name, STYLE + "display-name": display_name,
+            STYLE + "family": "table-cell", STYLE + "parent-style-name": "Default"})
+        ElementTree.SubElement(style, STYLE + "table-cell-properties", {FO + "background-color": background})
+
     def automatic_styles(self):
         return self.content.find(OFFICE + "automatic-styles")
 
@@ -101,6 +115,7 @@ class OdsDocument:
         """Write the .ods: mimetype first and uncompressed (the ODF rule), the edited XML, every other part as read."""
         self.parts["content.xml"] = serialise(self.content, self.content_namespaces)
         self.parts["meta.xml"] = serialise(self.meta, self.meta_namespaces)
+        self.parts["styles.xml"] = serialise(self.styles, self.styles_namespaces)
         temporary = path + ".writing"
         with zipfile.ZipFile(temporary, "w", zipfile.ZIP_DEFLATED) as archive:
             archive.writestr(zipfile.ZipInfo("mimetype"), self.parts["mimetype"], compress_type=zipfile.ZIP_STORED)
@@ -535,15 +550,18 @@ def is_estimate(table_name, record, column, provenance):
 
 
 def plantings_extras(document, table_layout, end, limits):
-    """pair_check over every row (its ranges reach the end of what other sheets read), and the status help text on
-    the Columns tab. The status dropdown and the draft highlight are phase 3."""
+    """What sheet.build adds to Plantings besides its rows: pair_check over every row (its ranges reach the end of
+    what other sheets read), the status dropdown and its help text, and the draft highlight."""
     from . import sheet
     worksheet = document.sheet(table_layout["sheet"])
     limit = limits.get(table_layout["sheet"])
     range_last = (limit - 1) if limit else end
     header = worksheet.row(table_layout["header_row"])
     names = [cell_text(row_cell(header, column)) for column in range(table_layout["span"] + 1)]
+
     write_pair_check(worksheet, table_layout, names, end, range_last)
+    status_dropdown(document, worksheet, table_layout, end)
+    draft_highlight(document, worksheet, table_layout, range_last)
 
     if document.has_sheet("Columns"):
         columns_sheet = document.sheet("Columns")
@@ -552,6 +570,94 @@ def plantings_extras(document, table_layout, end, limits):
             if name_cell == "status" and "tracker" in cell_text(columns_sheet.cell(row_index, 2)):
                 set_text(columns_sheet.cell(row_index, 2), sheet.STATUS_HELP)
                 break
+
+
+def status_dropdown(document, worksheet, table_layout, end):
+    """The status column lists schema.STATUS_ORDER on every data row (sheet._status_list). The template's own
+    validation on that column is reused, with its list brought up to date; one is made if there is none."""
+    status_column = table_layout["inputs"]["status"]
+    first = table_layout["first"]
+    status_list = ";".join('&quot;%s&quot;' % status for status in schema.STATUS_ORDER).replace("&quot;", '"')
+
+    name = None
+    for row_index in range(first, end + 1):
+        name = worksheet.cell(row_index, status_column).get(TABLE + "content-validation-name") or name
+    validations = document.content.find(OFFICE + "body").find(OFFICE + "spreadsheet").find(
+        TABLE + "content-validations")
+    if validations is None:
+        spreadsheet = document.content.find(OFFICE + "body").find(OFFICE + "spreadsheet")
+        validations = ElementTree.Element(TABLE + "content-validations")
+        spreadsheet.insert(0, validations)
+    validation = next((element for element in validations if element.get(TABLE + "name") == name), None)
+    if validation is None:
+        name = "garden_status"
+        validation = ElementTree.SubElement(validations, TABLE + "content-validation", {TABLE + "name": name})
+    validation.set(TABLE + "condition", "of:cell-content-is-in-list(%s)" % status_list)
+    validation.set(TABLE + "allow-empty-cell", "true")
+    validation.set(TABLE + "display-list", "unsorted")
+
+    for row_index in range(first, end + 1):
+        worksheet.cell(row_index, status_column).set(TABLE + "content-validation-name", name)
+
+
+def draft_highlight(document, worksheet, table_layout, range_last):
+    """sheet._draft_highlight without UNO: the rule AND($status="new";N($bags)=0) -> GP_Draft (light amber) goes
+    first in every conditional format of the data rows, so it wins over the grey 'disabled row' rule; it lapses by
+    itself once bags > 0 or the status changes. Formats that stop short of range_last (0-based) are stretched so
+    rows added by a build are covered."""
+    from . import sheet
+    from .imp_ods import col_letter
+
+    document.add_cell_style(sheet.DRAFT_STYLE, "#%06x" % sheet.DRAFT_COLOR)
+    first_row = table_layout["first"] + 1
+    status_letter = col_letter(table_layout["inputs"]["status"])
+    bags_letter = col_letter(table_layout["inputs"]["bags_to_plant"])
+    condition = 'formula-is(AND([.$%s%d]="new";N([.$%s%d])=0))' % (status_letter, first_row, bags_letter, first_row)
+
+    formats = worksheet.table.find(CALCEXT + "conditional-formats")
+    if formats is None:
+        return
+    for conditional_format in formats.findall(CALCEXT + "conditional-format"):
+        ranges = conditional_format.get(CALCEXT + "target-range-address").split(" ")
+        starts = [parse_range(address) for address in ranges]
+        if not any(start_row == first_row for _, start_row, _ in starts):
+            continue
+
+        stretched = [stretch_range(address, first_row, range_last + 1) for address in ranges]
+        conditional_format.set(CALCEXT + "target-range-address", " ".join(stretched))
+
+        rules = [child.get(CALCEXT + "apply-style-name") for child in conditional_format]
+        if sheet.DRAFT_STYLE in rules:
+            continue
+        base_cell = ranges[0].split(":")[0]
+        rule = ElementTree.Element(CALCEXT + "condition", {CALCEXT + "apply-style-name": sheet.DRAFT_STYLE,
+                                                          CALCEXT + "value": condition,
+                                                          CALCEXT + "base-cell-address": base_cell})
+        conditional_format.insert(0, rule)
+
+
+RANGE_ADDRESS = re.compile(r"^(?P<sheet>.*?)\.\$?(?P<column>[A-Z]+)\$?(?P<row>\d+)"
+                           r"(?::(?P<sheet2>.*?)\.\$?(?P<column2>[A-Z]+)\$?(?P<row2>\d+))?$")
+
+
+def parse_range(address):
+    """'Plantings.B5:Plantings.B427' -> ('Plantings', 5, 427)."""
+    match = RANGE_ADDRESS.match(address)
+    if not match:
+        return None, None, None
+    start = int(match.group("row"))
+    return match.group("sheet"), start, int(match.group("row2") or start)
+
+
+def stretch_range(address, first_row, last_row):
+    """A range starting on the first data row and ending before last_row (1-based) now ends on last_row."""
+    match = RANGE_ADDRESS.match(address)
+    if not match or int(match.group("row")) != first_row or not match.group("row2"):
+        return address
+    if int(match.group("row2")) >= last_row:
+        return address
+    return "%s.%s%d:%s.%s%d" % (match.group("sheet"), match.group("column"), first_row, match.group("sheet2"),
+                                match.group("column2"), last_row)
 
 
 def write_pair_check(worksheet, table_layout, names, last, range_last):

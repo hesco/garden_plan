@@ -91,6 +91,19 @@ class OdfWriterTest(unittest.TestCase):
         for prefix in ("of", "ooow", "calcext", "loext"):
             self.assertIn('xmlns:%s="' % prefix, head)
 
+    def test_status_dropdown_and_draft_highlight(self):
+        """#13 phase 3: what sheet._status_list and sheet._draft_highlight add through UNO."""
+        import zipfile
+        from garden import schema
+        with zipfile.ZipFile(self.built) as archive:
+            content = archive.read("content.xml").decode("utf-8")
+            styles = archive.read("styles.xml").decode("utf-8")
+        status_list = ";".join("&quot;%s&quot;" % status for status in schema.STATUS_ORDER)
+        self.assertIn("cell-content-is-in-list(%s)" % status_list, content)
+        self.assertEqual(content.count('calcext:apply-style-name="GP_Draft"'), 4)   # as LibreOffice's build: one per format
+        self.assertIn('style:display-name="GP_Draft"', styles)
+        self.assertNotIn("Plantings.BN243", content, "formats stretched to the rows other sheets read")
+
     def test_libreoffice_digits(self):
         self.assertEqual(odsresults.libreoffice_digits(6.643598615916955), "6.64359861591696")
         self.assertEqual(odsresults.libreoffice_digits(4.679500000000001), "4.6795")

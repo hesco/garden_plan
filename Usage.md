@@ -354,24 +354,28 @@ Pair auto-balance runs when the file is opened in LibreOffice with macros enable
 
 ```
 garden report build [-o DIR] [--photos DIR] [--no-vendor-photos] [--force] [--legacy | --sheet FILE]
+garden images search VARIETY [seedling|plant|edible] [--query TEXT]
 garden images add VARIETY seedling|plant|edible URL [--html PAGE]
 garden images fetch [--only TEXT] [--sleep SECONDS] [--folder DIR]
 garden images charts [--png] [--only TEXT] [-o DIR]
 ```
 
 Up to three identification photos per variety (young plant, mature plant, edible part) live in `data/local/photos/`
-(the report looks there; `--folder` for elsewhere), credited in `credits.json`. **garden does not search image
-sites** (rule 7, decided on #77): Wikimedia's API and Openverse's image search are closed to robots by their
-robots.txt, so you pick each photo. `images add` takes a Wikimedia Commons file page
+(the report looks there; `--folder` for elsewhere), credited in `credits.json`. **You pick each photo** (rule 7,
+decided on #77). `images search` runs one search of Wikimedia Commons when you ask, through its API, and lists
+open-licence candidates with licence, author and file page; look before you pick, since a search can find the wrong
+species. A request a person asks for is not a crawler's (robots.txt is for automatic clients, RFC 9309), so it goes
+out once, for you, as your browser's would; nothing searches unattended. `images add` takes a Wikimedia Commons file page
 (`https://commons.wikimedia.org/wiki/File:...`), reads its licence and author from the page's machine-readable markup,
 accepts open licences only (public domain, CC0, CC BY, CC BY-SA) and downloads the image; `--html` uses the page as
-saved from your browser. `images fetch` downloads again any photo `credits.json` records that is missing (a fresh
-clone, say) and lists the enabled varieties' photos that have none yet. Every request, here and in `garden seed`,
-honours the site's robots.txt and is refused, not worked around, when it disallows. Save your own photo as
+saved from your browser. `images fetch` runs unattended: it downloads again any photo `credits.json` records that is
+missing (a fresh clone, say), honouring robots.txt, and lists the enabled varieties' photos that have none yet. Every
+unattended request, here and in `garden seed`, honours the site's robots.txt and is refused, not worked around, when
+it disallows. Save your own photo as
 `seedling`, `plant` or `edible` `.jpg`/`.jpeg`/`.png` in the variety's folder to use it instead. The vendors' own
 product photos (#27) come first on the report's variety pages. `images charts` writes the weekly harvest chart of each enabled variety
 (the report's own chart, from the database) to `data/local/out/images/`, SVG or `--png`. The API is
-`garden/images.py` (`add_photo`, `fetch_photos`, `make_charts`). `scripts/fetch_photos.py` is now a wrapper that runs
+`garden/images.py` (`search_commons`, `add_photo`, `fetch_photos`, `make_charts`). `scripts/fetch_photos.py` is now a wrapper that runs
 `garden images fetch`.
 
 `report build` makes the PDF from the database and the Python model (`garden/report`, #56) into

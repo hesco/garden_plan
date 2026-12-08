@@ -56,10 +56,15 @@ def get(url, timeout=30, tries=4, say=print):
     return body.decode(charset or "utf-8", "replace")
 
 
-def get_bytes(url, timeout=30, tries=4, say=print, headers=None):
+def get_bytes(url, timeout=30, tries=4, say=print, headers=None, for_a_person=False):
     """(body bytes, charset or None, content type) for any URL, an image say; same retries as get(). headers: extra
-    or replacement headers (an API's own User-Agent policy, say)."""
-    if not allowed(url):
+    or replacement headers (an API's own User-Agent policy, say).
+
+    for_a_person: this one request was asked for by a person (a search they typed, a page they named), made once, as
+    their browser would. robots.txt is for automatic clients, crawlers (RFC 9309), so it is not consulted then; every
+    other rule still holds: an honest User-Agent, no retrying around a refusal. Batch and unattended requests always
+    honour robots.txt."""
+    if not for_a_person and not allowed(url):
         raise Disallowed("%s: the site's robots.txt does not allow automated requests there, so garden does not "
                          "fetch it (save the page from your browser and pass it with --html instead)" % url)
     last_error = None

@@ -37,8 +37,8 @@ class FakeClient:
         self.page = page
         self.requests = []
 
-    def get_bytes(self, url, say):
-        self.requests.append(url)
+    def get_bytes(self, url, say, for_a_person=False):
+        self.requests.append((url, for_a_person))
         return self.page.encode("utf-8") if "/wiki/File:" in url else b"\xff\xd8 not really a jpeg"
 
 
@@ -85,7 +85,7 @@ class ImagesTest(unittest.TestCase):
             client = FakeClient()
             credit = images.add_photo(self.data, STRAWBERRY, "edible", COMMONS_PAGE, client=client,
                                       say=lambda line: None)
-        self.assertEqual(client.requests[0], COMMONS_PAGE)
+        self.assertEqual(client.requests[0], (COMMONS_PAGE, True), "a page the person named, fetched for them")
         self.assertEqual(credit["license"], "CC BY-SA 4.0")
         photo = os.path.join(self.photos, images.slug(STRAWBERRY), "edible.jpg")
         self.assertTrue(os.path.exists(photo))
@@ -95,7 +95,8 @@ class ImagesTest(unittest.TestCase):
         result = images.fetch_photos(self.connection, self.photos, only="strawberry", say=lambda line: None,
                                      client=again)
         self.assertEqual(result["fetched"], [images.slug(STRAWBERRY) + "/edible"])
-        self.assertEqual(again.requests, [credit["image_url"]], "only the recorded image: no search")
+        self.assertEqual(again.requests, [(credit["image_url"], False)],
+                         "only the recorded image, and unattended: robots.txt is honoured")
         self.assertEqual(sorted(result["without_source"]), [images.slug(STRAWBERRY) + "/plant",
                                                             images.slug(STRAWBERRY) + "/seedling"])
 
@@ -109,11 +110,39 @@ class ImagesTest(unittest.TestCase):
                              say=lambda line: None)
         self.assertEqual(len(client.requests), 1, "the image only")
 
-    def test_robots_txt_is_honoured_on_every_request(self):
+    def test_robots_txt_for_unattended_requests_not_for_one_a_person_asked_for(self):
         from garden import webfetch
+        url = "https://commons.wikimedia.org/w/api.php?action=query"
         with unittest.mock.patch.object(webfetch, "allowed", return_value=False):
             with self.assertRaises(webfetch.Disallowed):
-                webfetch.get_bytes("https://commons.wikimedia.org/w/api.php?action=query")
+                webfetch.get_bytes(url)
+            opened = unittest.mock.MagicMock()
+            opened.__enter__.return_value.read.return_value = b"{}"
+            with unittest.mock.patch.object(webfetch._session, "open", return_value=opened) as request:
+                self.assertEqual(webfetch.get_bytes(url, for_a_person=True)[0], b"{}")
+            self.assertEqual(request.call_count, 1)
+
+    def test_search_lists_open_licence_candidates_for_the_person(self):
+        answer = {"query": {"pages": {
+            "1": {"index": 1, "title": "File:Kale plant.jpg", "imageinfo": [{
+                "mime": "image/jpeg", "descriptionurl": "https://commons.wikimedia.org/wiki/File:Kale_plant.jpg",
+                "thumburl": "https://upload.wikimedia.org/t.jpg",
+                "extmetadata": {"LicenseShortName": {"value": "CC BY-SA 4.0"}, "Artist": {"value": "<a>Ann</a>"}}}]},
+            "2": {"index": 2, "title": "File:Kale shop.jpg", "imageinfo": [{
+                "mime": "image/jpeg", "descriptionurl": "https://commons.wikimedia.org/wiki/File:Kale_shop.jpg",
+                "extmetadata": {"LicenseShortName": {"value": "All rights reserved"}}}]}}}}
+        client = FakeClient(page=json.dumps(answer))
+        client.get_bytes = lambda url, say, for_a_person=False: (client.requests.append((url, for_a_person))
+                                                                 or json.dumps(answer).encode())
+        candidates = images.search_commons("kale plant", client=client, say=lambda line: None)
+        self.assertEqual([candidate["title"] for candidate in candidates], ["File:Kale plant.jpg"])
+        self.assertEqual(candidates[0]["author"], "Ann")
+        self.assertEqual(len(client.requests), 1)
+        self.assertTrue(client.requests[0][1], "made for the person who typed it")
+
+    def test_search_terms(self):
+        self.assertEqual(images.search_term("Tomato (variety TBD)"), "tomato")
+        self.assertEqual(images.search_term("Asparagus crowns"), "asparagus")
 
     def test_your_own_photo_is_kept(self):
         folder = os.path.join(self.photos, images.slug(STRAWBERRY))

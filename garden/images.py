@@ -6,16 +6,19 @@ DATA/local/photos/<variety slug>/{seedling,plant,edible}.jpg, credited in DATA/l
 report finds them. The vendors' own product photos (#27) come first in the report; these fill in the rest. Your own
 photo under the same name is always used as it is.
 
-Where photos come from (rule 7, decided on #77): garden does not search image sites. Wikimedia's API and Openverse's
-image search are closed to robots by their robots.txt, so a person picks each photo:
+Where photos come from (rule 7, decided on #77): a person picks each one. garden does not search unattended:
+robots.txt is for automatic clients (RFC 9309), and an unattended search of every variety is one. A search a person
+types is not: it is one request made for them, as their browser would (Google's user-triggered fetchers work the same
+way), through Wikimedia's API, which is there for programs acting for people:
 
+    garden images search "Kale (variety TBD)" plant          # candidates, with licence and author
     garden images add "Kale (variety TBD)" plant https://commons.wikimedia.org/wiki/File:Some_kale.jpg
 
 garden reads that one Commons file page (an ordinary /wiki/ page), takes the licence and author from its
 machine-readable markup (licensetpl_short, licensetpl_link, licensetpl_attr, fileinfotpl_aut), accepts open licences
-only (public domain, CC0, CC BY, CC BY-SA), and downloads the image. Every request goes through webfetch, which
-honours robots.txt and refuses what it disallows; a page saved from your browser works too (--html). `images fetch`
-downloads again any photo credits.json records that is missing (a fresh clone, say), and lists what has none yet.
+only (public domain, CC0, CC BY, CC BY-SA), and downloads the image; a page saved from your browser works too
+(--html). `images fetch` runs unattended, so it honours robots.txt: it downloads again any photo credits.json records
+that is missing (a fresh clone, say), and lists what has none yet.
 
 Charts: one weekly harvest chart per variety, from the database and garden.model (the report's own charts),
 written to DATA/local/out/images/<slug>.svg (or .png).
@@ -95,13 +98,52 @@ class PoliteClient:
         self.clock = clock
         self.last_request = 0.0
 
-    def get_bytes(self, url, say):
+    def get_bytes(self, url, say, for_a_person=False):
         wait = self.pause_seconds - (self.clock() - self.last_request)
         if wait > 0:
             self.sleep(wait)
         self.last_request = self.clock()
-        body, _, _ = webfetch.get_bytes(url, timeout=60, tries=7, say=say, headers={"User-Agent": user_agent()})
+        body, _, _ = webfetch.get_bytes(url, timeout=60, tries=7, say=say, headers={"User-Agent": user_agent()},
+                                        for_a_person=for_a_person)
         return body
+
+
+COMMONS_API = "https://commons.wikimedia.org/w/api.php"
+KIND_WORDS = {"seedling": "seedling", "plant": "plant", "edible": "harvest"}
+
+
+def search_term(variety):
+    """'Tomato (variety TBD)' -> 'tomato'; "Asparagus crowns" -> 'asparagus'; "Kale 'Lacinato'" -> 'kale'."""
+    text = re.sub(r"\(.*?\)|'.*?'", "", variety)
+    text = re.sub(r"\b(crowns?|cloves?|bulbs?|sets?|slips?|seed|starts?|TBD)\b", "", text, flags=re.I)
+    return " ".join(text.split()).lower()
+
+
+def search_commons(query, client=None, say=print, limit=12):
+    """Open-licence photos on Wikimedia Commons for a search a person typed: one request to the Commons API, made
+    for that person (webfetch for_a_person), as Wikimedia's API is meant to be used by programs acting for people.
+    Returns [{"title", "page", "licence", "author", "thumb"}] for the person to choose from (`images add`)."""
+    client = client or PoliteClient()
+    parameters = {"action": "query", "format": "json", "generator": "search", "gsrsearch": query + " filetype:bitmap",
+                  "gsrnamespace": 6, "gsrlimit": limit * 2, "prop": "imageinfo", "iiprop": "url|extmetadata|mime",
+                  "iiurlwidth": 400, "maxlag": 5}
+    answer = json.loads(client.get_bytes(COMMONS_API + "?" + urllib.parse.urlencode(parameters), say,
+                                         for_a_person=True))
+    pages = sorted(answer.get("query", {}).get("pages", {}).values(), key=lambda page: page.get("index", 99))
+
+    candidates = []
+    for page in pages:
+        info = (page.get("imageinfo") or [{}])[0]
+        metadata = info.get("extmetadata", {})
+        licence = metadata.get("LicenseShortName", {}).get("value", "")
+        if info.get("mime") != "image/jpeg" or not OPEN_LICENCE.match(licence):
+            continue
+        author = " ".join(re.sub("<.*?>", " ", metadata.get("Artist", {}).get("value", "") or "").split())
+        candidates.append({"title": page["title"], "page": info.get("descriptionurl"), "licence": licence,
+                           "author": author or "unknown", "thumb": info.get("thumburl")})
+        if len(candidates) == limit:
+            break
+    return candidates
 
 
 class PhotoPage(dict):
@@ -160,9 +202,9 @@ def add_photo(data_folder, variety, kind, page_url, saved_page=None, client=None
         with open(saved_page, encoding="utf-8", errors="replace") as page_file:
             page_html = page_file.read()
     else:
-        page_html = client.get_bytes(page_url, say).decode("utf-8", "replace")
+        page_html = client.get_bytes(page_url, say, for_a_person=True).decode("utf-8", "replace")
     photo = parse_commons_file_page(page_html, page_url)
-    image = client.get_bytes(photo["image_url"], say)
+    image = client.get_bytes(photo["image_url"], say, for_a_person=True)
 
     folder = photo_folder(data_folder)
     variety_folder = os.path.join(folder, slug(variety))

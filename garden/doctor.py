@@ -3,12 +3,13 @@ what) or FAIL (fix this first). Exit 0 when nothing failed, 4 when something did
 
 Python environment: garden runs from a virtualenv made with --system-site-packages, because LibreOffice's `uno`
 module comes from the system Python (python3-uno) and cannot be pip-installed."""
-import dataclasses, importlib, os, shutil, subprocess, sys
+import dataclasses, importlib, importlib.util, os, shutil, subprocess, sys
 from . import schema, db, textio, check as checks
 from .cli import OK, PROBLEMS, check_link
 
 TARGET, NAME, HELP = "doctor", None, "check the installation and the data"
-REPORT_MODULES = ["pandas", "odf", "pypdf", "matplotlib", "playwright"]
+REPORT_MODULES = ["pypdf", "matplotlib", "playwright"]          # garden report build
+LEGACY_REPORT_MODULES = ["pandas", "odf"]                          # only for --legacy
 
 
 def add_arguments(p):
@@ -108,7 +109,7 @@ def _python(r):
 def _libreoffice(r, quick):
     so = shutil.which("soffice")
     if not so:
-        r.warn("LibreOffice (soffice) not found: `garden sheet build|template` and the report need it",
+        r.warn("LibreOffice (soffice) not found: `garden sheet build|template` and `report build --legacy` need it",
                "sudo apt install libreoffice-calc python3-uno")
     elif quick:
         r.ok("LibreOffice at %s" % so)
@@ -124,7 +125,7 @@ def _libreoffice(r, quick):
     except ImportError:
         hint = ("this Python is %s; python3-uno belongs to the system Python (try /usr/bin/python3 -m venv "
                 "--system-site-packages)" % sys.executable)
-        r.warn("python3-uno is not importable: `garden sheet build|template` and the report need it", hint)
+        r.warn("python3-uno is not importable: `garden sheet build|template` and `report build --legacy` need it", hint)
 
 
 def _report_tools(r, quick):
@@ -136,9 +137,12 @@ def _report_tools(r, quick):
             missing.append(m)
     if missing:
         r.warn("report modules missing: %s (garden data/plant/sheet work without them)" % ", ".join(missing),
-               "sudo apt install python3-pandas python3-odf python3-pypdf python3-matplotlib; pip install playwright")
+               "sudo apt install python3-pypdf python3-matplotlib; pip install playwright")
     else:
         r.ok("report modules: %s" % ", ".join(REPORT_MODULES))
+    legacy_missing = [name for name in LEGACY_REPORT_MODULES if importlib.util.find_spec(name) is None]
+    if legacy_missing:
+        r.ok("legacy report modules missing: %s (only `report build --legacy` needs them)" % ", ".join(legacy_missing))
     if "playwright" not in missing and not quick:
         try:
             from playwright.sync_api import sync_playwright

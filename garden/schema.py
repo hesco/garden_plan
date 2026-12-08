@@ -4,10 +4,16 @@ Bumping the schema: increase SCHEMA_VERSION, change the column lists below, and 
 database from the previous version to MIGRATIONS[new_version]. `garden data migrate` applies them in order.
 Text dumps carry their schema version in manifest.json; `load` accepts older text as long as it only lacks
 columns (they load as empty)."""
-SCHEMA_VERSION = 4
+SCHEMA_VERSION = 5
 
 # new_version -> list of SQL statements that upgrade a database from new_version - 1
 MIGRATIONS = {
+    # 5 (#106): a curated library of garden-education links, its index, and each crop's plant family
+    5: ['CREATE TABLE IF NOT EXISTS learning_resources ("resource_id", "title", "url", "source", "length_minutes", '
+        '"language", "description", "description_by", "reviewed_by", "reviewed_on", PRIMARY KEY ("resource_id"))',
+        'CREATE TABLE IF NOT EXISTS learning_index ("resource_id", "kind", "value", '
+        'PRIMARY KEY ("resource_id", "kind", "value"))',
+        'CREATE TABLE IF NOT EXISTS crop_families ("crop", "family", "provenance", "source", PRIMARY KEY ("crop"))'],
     # 4 (#7): a planting's size is an amount in a unit. bags_to_plant holds the amount until the open PRs are merged
     # and it is renamed; every existing row is in bags.
     4: ['ALTER TABLE plantings ADD COLUMN "unit"',
@@ -52,6 +58,15 @@ SHEET_INPUT_COLS = ["sheet", "cell", "label", "value"]
 PHOTO_COLS = ["variety", "file", "source_url", "vendor", "retrieved", "credit"]
 
 # name -> (dump path under the data dir, columns, primary key or None, has a leading "ord" column)
+# #106: garden education. A resource is a link to a video or article with a description written for garden (never the
+# creator's text); learning_index files it under any kind of subject (topic, crop, family, variety, month, skill,
+# space, anchor) without a schema change per new kind. crop_families: the plant family of each crop, so a variety
+# inherits its family's resources.
+LEARNING_RESOURCE_COLS = ["resource_id", "title", "url", "source", "length_minutes", "language", "description",
+                          "description_by", "reviewed_by", "reviewed_on"]
+LEARNING_INDEX_COLS = ["resource_id", "kind", "value"]
+CROP_FAMILY_COLS = ["crop", "family", "provenance", "source"]
+
 TABLES = {
     "varieties":          ("crops/varieties.csv",              VARIETY_COLS,     ["variety"], True),
     "market_prices":      ("crops/market_prices.csv",          PRICE_COLS,       ["variety"], True),
@@ -64,6 +79,9 @@ TABLES = {
     "sheet_inputs":       ("local/plan/sheet_inputs.csv",      SHEET_INPUT_COLS, ["sheet", "cell"], False),
     "local_data":         ("local/plan/local_data.csv",        LOCAL_COLS,       None, True),
     "variety_photos":     ("local/plan/variety_photos.csv",    PHOTO_COLS,       ["variety", "file"], False),
+    "learning_resources": ("learning/resources.csv",           LEARNING_RESOURCE_COLS, ["resource_id"], False),
+    "learning_index":     ("learning/index.csv",               LEARNING_INDEX_COLS, ["resource_id", "kind", "value"], False),
+    "crop_families":      ("crops/families.csv",               CROP_FAMILY_COLS, ["crop"], False),
 }
 MANIFEST = "manifest.json"
 
@@ -73,7 +91,8 @@ TEXT_COLS = {"sku", "packet_label", "notes", "planting_id", "species_variety", "
     "source", "recorded", "observed_date", "first_recorded", "planted_date_actual", "formula_cols",
     "sun_hours_needed", "shipping_or_location", "price_notes", "wholesale_source", "retail_source",
     "farmers_market_source", "value", "table_name", "provenance", "cell", "label", "date_confidence", "file",
-    "retrieved", "credit", "unit", "space"}
+    "retrieved", "credit", "unit", "space", "resource_id", "title", "url", "language", "description",
+    "description_by", "reviewed_by", "reviewed_on", "kind", "family"}
 
 # Plantings status. seeded = sown indoors (start-indoors row); transplanted / direct-sown = in the bag or bed.
 STATUS_ORDER = ["new", "planned", "seeded", "transplanted", "direct-sown", "harvesting", "done"]

@@ -1,10 +1,12 @@
 #!/bin/sh
-# Acceptance test for issues #3 and #10 at report level:
-#   import WORKBOOK -> sheet template -> sheet build, then run the legacy report build on the original and on the
-#   generated workbook and compare: every sheet cell, then the text and the pixels of every PDF page.
-# usage: sh tests/acceptance_report.sh [WORKBOOK.ods] [WORKDIR]      (takes a few minutes)
-#   default WORKBOOK: tests/fixtures/garden_plan_2027.ods; the generated side uses `garden report build`
-# Needs LibreOffice, python3-uno and the report dependencies (scripts/README.txt). Use the Python that has UNO:
+# Acceptance test for issues #3, #10 and #56:
+#   import WORKBOOK -> sheet template -> sheet build, and compare every sheet cell with the original as LibreOffice
+#   recalculates it. Then the report (garden report build, no LibreOffice): every value the legacy report printed,
+#   section by section, from tests/fixtures/legacy_report_values_2027.json (the legacy pipeline was removed after
+#   0.29.0, #56 phase 6; its last report of the 2027 fixture is kept as values only).
+# usage: sh tests/acceptance_report.sh [WORKBOOK.ods] [WORKDIR]      (takes a minute or two)
+#   default WORKBOOK: tests/fixtures/garden_plan_2027.ods (the frozen report values are for this workbook)
+# The sheet half needs LibreOffice and python3-uno. Use the Python that has UNO:
 #   PYTHON=/usr/bin/python3 sh tests/acceptance_report.sh
 set -eu
 HERE=$(cd "$(dirname "$0")/.." && pwd)
@@ -28,30 +30,20 @@ with Office() as lo:
     d = lo.load(sys.argv[1]); d.calculateAll(); lo.save(d, sys.argv[2]); d.close(True)
 EOF
 )
-"$PY" "$HERE/tests/compare_ods.py" "$W/recalc.ods" "$BUILT" -n 3 || true
-"$PY" "$HERE/tests/compare_ods.py" "$W/recalc.ods" "$BUILT" --sheets Weekly,Budget
+# numbers equal to within 0.01 % are the same; the cells listed in expected_sheet_differences.txt differ on purpose
+FAILED=""
+"$PY" "$HERE/tests/compare_ods.py" "$W/recalc.ods" "$BUILT" -n 3 --rel 1e-4 \
+    --expected "$HERE/tests/expected_sheet_differences.txt" || FAILED="$FAILED sheets"
+"$PY" "$HERE/tests/compare_ods.py" "$W/recalc.ods" "$BUILT" --sheets Weekly,Budget \
+    || FAILED="$FAILED weekly-budget"                                              # exact, not merely close
 
-echo "== report: legacy build_report.py on both"
-mkdir -p "$W/r_src" "$W/r_built"
-# the UNO bridge can segfault a script at exit now and then; retry a failed build up to 3 times
-report() { for i in 1 2 3; do "$PY" "$HERE/scripts/build_report.py" "$1" "$2/" > "$2.log" 2>&1 && return 0;
-           echo "   build_report attempt $i failed: $(tail -1 "$2.log")"; done; return 1; }
-report "$WB" "$W/r_src"
-# the generated side goes through `garden report build` (uses the workbook built above, no rebuild)
-for i in 1 2 3; do G report build -o "$W/r_built" > "$W/r_built.log" 2>&1 && break; echo "   report build attempt $i failed"; done
-"$PY" "$HERE/tests/compare_pdf.py" "$W/r_src/garden_plan_2027_report.pdf" "$W/r_built/garden_plan_2027_report.pdf" || true
-if command -v pdftoppm >/dev/null; then
-  mkdir -p "$W/px/a" "$W/px/b"
-  pdftoppm -r 100 -png "$W/r_src/garden_plan_2027_report.pdf" "$W/px/a/p" 2>/dev/null
-  pdftoppm -r 100 -png "$W/r_built/garden_plan_2027_report.pdf" "$W/px/b/p" 2>/dev/null
-  "$PY" - "$W/px" <<'EOF'
-import os, sys
-from PIL import Image, ImageChops
-p = sys.argv[1]
-d = [(f, ImageChops.difference(Image.open(f"{p}/a/{f}").convert("RGB"), Image.open(f"{p}/b/{f}").convert("RGB")).getbbox())
-     for f in sorted(os.listdir(f"{p}/a"))]
-print("%d pages rendered; pixel differences on: %s" % (len(d), [f for f, b in d if b] or "none"))
-EOF
+echo "== report: every value of the legacy report, from its frozen values"
+G report build -o "$W/r_new"
+"$PY" "$HERE/tests/compare_report_values.py" "$HERE/tests/fixtures/legacy_report_values_2027.json" \
+    "$W/r_new/garden_plan_2027_report.pdf" || FAILED="$FAILED report"
+echo "== expected: sheets: no unexpected differences; Weekly/Budget identical; report: every section ok"
+if [ -n "$FAILED" ]; then
+    echo "== FAILED:$FAILED (workdir $W)"
+    exit 1
 fi
-echo "== expected: Weekly/Budget identical; PDF text differs only in the cover's timestamp and the status line of"
-echo "   Appendix C (page 49, status values since 2026-12-06); pixels also on page 56 (0.2 mm row heights, see HANDOFF.md)"
+echo "== PASSED (workdir $W)"

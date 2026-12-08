@@ -54,6 +54,11 @@ raised beds. A double-dug bed and a no-dig bed on hardpan come with beds.
 | `type_id` | `cloth-bag-10` | what it was made from |
 | `count` | 20 | identical containers in this space (1 for a bed) |
 | `filled` | 6 | how many are filled with soil; blank = not known yet (garden asks, never assumes: decision 1) |
+| `kind` | `container` | `place` or `container` (section 1c) |
+| `within` | `south patio` | the place a container group sits in (a place may sit within a larger place) |
+| `plantable` | no | places: can you plant straight into it? (an in-ground bed: yes; a patio: no) |
+| `area_sq_ft` | 36 | places: floor area; plantable places: the area you plant |
+| `water` | `hose` | places: `drip` · `hose` · `hand` · `rain only` |
 | `location` | east fence | free text |
 | `sun` | `full` · `part` · `shade` | required |
 | `sun_hours` | 7 | optional, more precise; warnings use it when given |
@@ -66,6 +71,55 @@ raised beds. A double-dug bed and a no-dig bed on hardpan come with beds.
 
 A space overrides only what differs from its type. A blank means "as the type says", so a corrected catalogue value
 reaches every space that didn't override it.
+
+### 1c. Places and containers; protection (maintainer, 2026-12-08)
+> "a grow bag doesn't feed anyone unless it has a place to sit in the sun and get watered. For a container garden, we
+> need not only a container and the soil which fills it. We also need a place to sit it. Both the container itself
+> and the place where it sits are in fact a grow_space, and both are resources which must be managed to feed anyone.
+> But accounting for both must be done so carefully to avoid over-counting a garden's capacity."
+
+**Two kinds of growing space, one table.** `growing_spaces` gets a `kind` and a `within` column:
+
+| kind | what it is | what it provides | examples |
+|---|---|---|---|
+| `place` | ground you put things on or plant into | floor area (sq ft), sun, moisture, water, protection | the south patio, the tree line, the tunnel's footprint, a 4x8 in-ground bed |
+| `container` | something that holds soil | soil volume, a footprint | 12 cloth bags of 10 gal, a half barrel, a galvanized raised bed |
+
+A container group sits **within** a place (`within = "south patio"`). It takes the place's sun, moisture, water and
+protection, so these are recorded once, on the place, and never copied onto the bags. Moving bags under the tunnel for
+winter changes their `within`, or the place gains protection for a period (below). A place can sit within a larger
+place (the tunnel within the back yard) when that helps you find things. Its conditions are its own.
+
+**Counting capacity, without counting twice:**
+- **Food comes only from what is planted into:** a filled container (unit `bag`), or a place planted directly (an
+  in-ground bed: unit `sq_ft` or `row_ft`, #7). A place that only holds containers grows nothing itself. A place is
+  plantable or not (`plantable`: yes for an in-ground bed, no for a patio), so its area is never added to the bags on
+  it.
+- **A place's area limits what can sit on it:** the footprints of the containers within it (count x the type's
+  footprint) must fit its area, or `garden space list` and `doctor` flag it ("38 bags need 42 sq ft; the south patio
+  has 36"). That is a check, not a source of food.
+- **So a planting uses one thing:** filled bags of a container group, or area of a plantable place, never both. The
+  Budget's capacity check compares bags in use with filled bags (section 3), and area in use with plantable area.
+  A container's place shows only in its conditions and the fit check.
+
+**Water** is a place's condition too: `water` = `drip` · `hose` · `hand` · `rain only`, so a place out of the hose's
+reach can be seen before it is filled.
+
+**Protection** (greenhouse, grow tunnel, cold frame, cloche, row cover, thermal mass …) is like a support: something
+attached to a space. Unlike a support, it is often there for a season only (the bags under the tunnel from November).
+So it takes two tables:
+
+| table | whose | a row is |
+|---|---|---|
+| `growing_protection_types` | shipped and your own (like space types, section 1b) | `greenhouse`, `grow_tunnel`, `cold_frame`, `cloche`, `row_cover`, `thermal_mass` …: how much it typically shifts the spring and fall frost dates and the coldest night it protects to, each value with provenance, estimated until researched (rule 5, #7 section 3) |
+| `growing_spaces_protection` | yours | a protection on a space for a period: `south patio`, `grow_tunnel`, 2026-11-15 to 2027-03-15 |
+
+Protection is put on a place (everything within it is protected), or on one container group (a cloche or a cold
+frame over some bags). The frost-date shift applies to plantings in a protected space during the protected period.
+`garden space protect "south patio" grow_tunnel --from 2026-11-15 --to 2027-03-15`.
+
+Supports stay a column (`support_id`) for now: a trellis tends to stay put. If you move supports by season too, they
+get the same pair of tables.
 
 ### 1b. Your own space types, next to the shipped ones (maintainer, 2026-12-08)
 > "growing_space_types should ship with app, but I wonder if user variations on the out-of-the-box options might
@@ -242,6 +296,9 @@ shopping) are identical before and after (rule 2).
 4. **Warnings only,** never a refusal, for sun, spreading and climbing? *Suggestion: warnings.* A gardener may know
    better (a shade-tolerant cultivar, a pot sunk on a paver).
 5. ~~Name~~ **Decided (2026-12-08): `garden space`.**
+8. **Places and containers (section 1c):** one table with `kind` and `within`, food only from what is planted into,
+   and a place's area as a fit check. Does that match how you count? And for protection: `growing_protection_types`
+   plus `growing_spaces_protection` (with dates), or would you rather call it `sheltered`?
 6. ~~Purposes~~ **Decided (2026-12-08):** kitchen, market, livestock, seed, soil. Purpose is the grower's intent: on
    the planting (defaulting from its space), **one purpose per planting** for now, with soil intents (nitrogen,
    minerals, drainage, green manure, cover).

@@ -13,6 +13,11 @@
   "crop_guess": "Kale",
   "cultivar_guess": "Dwarf Siberian"
  },
+ "images": [
+  "https://www.rareseeds.com/cdn/shop/files/kale_dwarf_siberian.jpg?v=1782398069&width=800",
+  "https://www.rareseeds.com/cdn/shop/files/kale-dwarf-siberian-lss-dsc_5611_1x1-850x850.jpg?v=1782398075&width=800",
+  "https://www.rareseeds.com/cdn/shop/files/kale-siberian-dwarf-lss-dsc_9194_1x1-850x850.jpg?v=1782398080&width=800"
+ ],
  "offers": [
   {
    "sku": "KA102",

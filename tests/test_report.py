@@ -1,0 +1,184 @@
+"""#56: the report made from the database and the Python model, without LibreOffice.
+
+Content (garden/report/content.py) is checked against garden.model and the database, with no browser. The printed
+PDF is checked when Playwright's Chromium is installed: sections in order, the contents' page numbers, and the key
+numbers of the plan on their pages.
+"""
+import datetime
+import os
+import shutil
+import sqlite3
+import sys
+import tempfile
+import unittest
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, ROOT)
+sys.path.insert(0, os.path.join(ROOT, "tests"))
+from garden import model                                    # noqa: E402
+from garden.report import content, render                   # noqa: E402
+from test_data import run, ODS                              # noqa: E402
+
+TEMPLATE = os.path.join(ROOT, "data", "templates", "workbook.ods")
+FIXED_TIME = datetime.datetime(2026, 12, 7, 9, 30, tzinfo=datetime.timezone.utc)
+
+
+def have_chromium():
+    try:
+        from playwright.sync_api import sync_playwright
+        with sync_playwright() as playwright:
+            playwright.chromium.launch().close()
+        return True
+    except Exception:
+        return False
+
+
+class ReportContentTest(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.folder = tempfile.mkdtemp(prefix="garden-report-")
+        cls.data = os.path.join(cls.folder, "data")
+        code, _, error = run("--data-dir", cls.data, "data", "import-ods", ODS, "-y", "-q")
+        assert code == 0, error
+        cls.connection = sqlite3.connect(os.path.join(cls.data, "local", "garden.sqlite"))
+        cls.results = model.calculate(cls.connection)
+        cls.report = content.report_content(cls.connection, cls.data, template_workbook=TEMPLATE, now=FIXED_TIME)
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.connection.close()
+        shutil.rmtree(cls.folder)
+
+    def fact(self, facts, label):
+        return next(fact.value for fact in facts if fact.label == label)
+
+    def test_title_comes_from_the_frost_dates(self):
+        self.assertEqual(self.report.year, 2027)
+        self.assertEqual(self.report.title, "2027 Grow-Bag Garden Plan")
+
+    def test_cover_facts(self):
+        facts = self.report.cover.facts
+        self.assertEqual(self.fact(facts, "Varieties with plantings enabled"), "35")
+        self.assertEqual(self.fact(facts, "Plantings enabled"), "60 of 195 in the plan (the rest are recommendations)")
+        self.assertEqual(self.fact(facts, "Bag-plantings enabled (bags x plantings)"), "89")
+        self.assertEqual(self.fact(facts, "Anticipated harvest, enabled plantings"), "255 lb")
+        self.assertEqual(self.fact(facts, "Projected harvest value: wholesale / retail / farmers market"),
+                         "$287 / $170 / $893")
+        self.assertEqual(self.fact(facts, "Share of harvest (lb) with a market price"), "89% / 71% / 89%")
+        self.assertTrue(self.report.cover.warnings, "the fixture has MISMATCHed indoor-start pairs")
+
+    def test_budget_tables_are_the_model(self):
+        budget = self.report.budget
+        self.assertEqual(budget.bag_table.rows, self.results.budget["bag_sizes"])
+        self.assertEqual(budget.week_table.rows, self.results.budget["weeks"])
+        self.assertEqual(budget.bag_table.totals["total_cost"], self.results.budget["bag_totals"]["total_cost"])
+        first_value_row = budget.value_table.rows[0]
+        self.assertEqual(first_value_row["retail"],
+                         self.results.budget["value"]["retail"]["value_of_enabled_plantings"])
+        self.assertEqual([chart.title for chart in budget.charts],
+                         ["Bags in use by week", "Food crops in harvest by week", "Projected harvest by week"])
+        bags_chart = budget.charts[0]
+        weekly_totals = [sum(values) for values in zip(*bags_chart.series.values())]
+        self.assertEqual(weekly_totals, [week["bags_in_use_total"] for week in self.results.budget["weeks"]])
+
+    def test_weekly_is_the_model(self):
+        self.assertEqual(self.report.weekly.week_table.rows, self.results.weekly)
+        self.assertEqual(self.report.weekly.week_table.totals["total_actions"], 70)
+
+    def test_plantings_lists_every_row(self):
+        table = self.report.plantings.table
+        self.assertEqual(len(table.rows), len(self.results.plantings))
+        self.assertIn("7 indoor-start pair(s) out of sync", self.report.plantings.attention)
+        self.assertEqual(table.row_classes.count("warning"), 14)
+
+    def test_settings_groups(self):
+        headings = [block.heading for block in self.report.settings]
+        self.assertIn("Frost and anchor dates", headings)
+        frost = next(block for block in self.report.settings if block.heading == "Frost and anchor dates")
+        self.assertEqual([row["label"] for row in frost.table.rows], ["NOW26", "LSF27", "FFF27", "LSF28"])
+        bags = next(block for block in self.report.settings if block.table.columns[0].label == "bag_size_gal")
+        five_gallon = next(row for row in bags.table.rows if row["label"] == 5)
+        self.assertEqual(five_gallon["meaning"], "0.67 cu ft of soil (nominal)")
+
+    def test_shopping_list_matches_the_budget(self):
+        """The report's Shopping list is `garden shop`'s list; with no bags counted it buys what the Budget does."""
+        shop = self.report.shopping
+        self.assertFalse(shop.owned_counted)
+        bags_cost = sum(line.cost or 0 for line in shop.bags)
+        self.assertAlmostEqual(bags_cost + shop.soil_new_cost, 1130.62, places=2)
+        self.assertTrue(all(line.owned == 0 for line in shop.bags))
+        self.assertTrue(any(line.estimate_from for line in shop.seeds), "#82: TBD rows priced as estimates")
+
+    def test_workbook_texts(self):
+        read_me_headings = [block.heading for block in self.report.read_me]
+        self.assertIn("HOW PLAN DATES WORK", read_me_headings)
+        column_rows = sum(len(block.table.rows) for block in self.report.columns if block.table)
+        self.assertGreater(column_rows, 50)
+
+    def test_variety_pages(self):
+        pages = self.report.varieties
+        self.assertEqual(len(pages), 35)
+        self.assertEqual([page.variety for page in pages], sorted(page.variety for page in pages))
+        strawberry = pages[0]
+        self.assertEqual(strawberry.variety, "Alpine strawberry 'Regina'")
+        self.assertEqual(strawberry.harvest_totals["enabled_lb"], 3.2)
+        self.assertTrue(strawberry.summary.startswith("2 bagged planting(s) enabled (2 bag-plantings, est. 3.2 lb)"))
+        for page in pages:
+            enabled_pounds = sum(row["est_total_yield_lb"] or 0 for row, css in zip(page.plantings.rows,
+                                                                                   page.plantings.row_classes)
+                                 if css == "enabled" and row["row_type"] != content.START_INDOORS
+                                 and row["first_harvest_date"])
+            self.assertAlmostEqual(page.harvest_totals["enabled_lb"], round(enabled_pounds, 1), places=1, msg=page.variety)
+
+    def test_formats(self):
+        self.assertEqual(render.format_value(-237.3025, "usd"), "-$237.30")
+        self.assertEqual(render.format_value(45.5, "usd0"), "$46")
+        self.assertEqual(render.format_value(0.8872, "percent"), "89%")
+        self.assertEqual(render.format_value(datetime.date(2027, 3, 20), "date"), "2027-03-20")
+        self.assertEqual(render.format_value(None, "lb"), "")
+        self.assertEqual(render.format_value(2.0, "count"), "2")
+
+
+@unittest.skipUnless(have_chromium(), "needs Playwright with Chromium")
+class ReportPdfTest(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.folder = tempfile.mkdtemp(prefix="garden-report-pdf-")
+        cls.data = os.path.join(cls.folder, "data")
+        code, _, error = run("--data-dir", cls.data, "data", "import-ods", ODS, "-y", "-q")
+        assert code == 0, error
+        from garden import report
+        cls.result = report.build(cls.data, os.path.join(cls.folder, "out"), template_workbook=TEMPLATE)
+        from pypdf import PdfReader
+        cls.pages = [page.extract_text() or "" for page in PdfReader(cls.result["pdf"]).pages]
+
+    @classmethod
+    def tearDownClass(cls):
+        shutil.rmtree(cls.folder)
+
+    def test_sections_in_order(self):
+        titles = [title for title, _, _ in self.result["sections"]]
+        self.assertEqual(titles, ["Cover", "Budget and charts", "Shopping list", "Settings", "Appendix A: Variety summaries",
+                                  "Appendix B: Read me", "Appendix C: Column guide", "Appendix D: Plantings",
+                                  "Appendix E: Weekly summary"])
+        self.assertEqual(len(self.pages), self.result["pages"])
+
+    def test_contents_page_numbers_point_at_their_sections(self):
+        contents = self.pages[1]
+        for title, first_page, _ in self.result["sections"][1:]:
+            self.assertIn(title, contents)
+            footer = self.pages[first_page - 1][-120:]
+            self.assertIn("Page %d of %d" % (first_page, len(self.pages)), footer)
+
+    def test_key_numbers_on_their_pages(self):
+        budget_first = self.result["sections"][1][1]
+        budget_text = self.pages[budget_first - 1]
+        self.assertIn("$1,130.62", budget_text.replace("\n", " "))           # bag + soil cost
+        weekly_first = self.result["sections"][-1][1]
+        weekly_text = " ".join(self.pages[weekly_first - 1:])
+        self.assertIn("2026-11-23", weekly_text)
+        self.assertNotIn("", " ".join(self.pages), "text extracts cleanly (no private-use glyphs)")
+
+
+if __name__ == "__main__":
+    unittest.main()

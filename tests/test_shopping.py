@@ -75,6 +75,31 @@ class ShoppingTest(unittest.TestCase):
         others = [line for line in self.shop(seed_costs=costs).seeds if line.variety != variety]
         self.assertTrue(all(line.cost is None and "no packet" in line.note for line in others))
 
+    def test_tbd_rows_borrow_a_named_varietys_price_as_an_estimate(self):
+        """#82: a TBD row with no packet is priced from a named variety of its crop, kept out of the researched
+        total and shown as an estimate, so the gardener can research it."""
+        shop = self.shop()
+        kale = next(line for line in shop.seeds if line.variety == "Kale (variety TBD)")
+        self.assertEqual(kale.estimate_from, "Kale 'Dwarf Siberian'")
+        self.assertTrue(kale.cost and kale.note.startswith("estimate: priced from Kale 'Dwarf Siberian'"))
+        self.assertIn("Kale (variety TBD) seed: estimated from Kale 'Dwarf Siberian'; research a packet for it",
+                      shop.missing_prices)
+
+        self.assertAlmostEqual(shop.total_priced, 1278.53, places=2, msg="the researched total is unchanged")
+        self.assertAlmostEqual(shop.total_estimated, sum(line.cost for line in shop.seeds if line.estimate_from))
+        self.assertGreater(shop.total_estimated, 0)
+
+        sea_kale = next(line for line in shop.seeds if line.variety == "Sea kale (variety TBD)")
+        self.assertEqual((sea_kale.cost, sea_kale.estimate_from), (None, None), "another crop: not borrowed")
+
+    def test_same_crop(self):
+        from garden.model.shopping import same_crop
+        self.assertTrue(same_crop("Kale (variety TBD)", "Kale 'Dwarf Siberian'"))
+        self.assertTrue(same_crop("Good King Henry (variety TBD)", "Good King Henry"))
+        self.assertTrue(same_crop("Mustard greens (variety TBD)", "Mustard 'Japanese Giant Red'"))
+        self.assertFalse(same_crop("Sea kale (variety TBD)", "Kale 'Dwarf Siberian'"))
+        self.assertFalse(same_crop("Kale (variety TBD)", "Tree kale (variety TBD)"))
+
     def test_bought_plants_and_not_seed(self):
         shop = self.shop()
         plants = {(line.variety, line.kind): line for line in shop.plants}
@@ -93,7 +118,8 @@ class ShoppingTest(unittest.TestCase):
         self.assertEqual(code, 0, error)
         self.assertIn("20 gal", out)
         self.assertIn("Plants to buy", out)
-        self.assertIn("Total with a price: $1,278.53", out)
+        self.assertIn("Total with a researched price: $1,278.53", out)
+        self.assertIn("Plus estimates: $26.24 for 5 TBD seed line(s)", out)
 
 
 if __name__ == "__main__":

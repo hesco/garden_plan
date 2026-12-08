@@ -347,6 +347,13 @@ class DataTest(unittest.TestCase):
         G("init", "-q")
         G("config", "user.email", "t@example.org")
         G("config", "user.name", "t")
+        # --init-local makes a second repository (data/local); give git an identity that does not depend on the
+        # machine's ~/.gitconfig, so the test passes in CI's empty home too
+        test_identity = {"GIT_AUTHOR_NAME": "t", "GIT_AUTHOR_EMAIL": "t@example.org",
+                         "GIT_COMMITTER_NAME": "t", "GIT_COMMITTER_EMAIL": "t@example.org"}
+        identity = mock.patch.dict(os.environ, test_identity)
+        identity.start()
+        self.addCleanup(identity.stop)
         with open(os.path.join(self.tmp, ".gitignore"), "w") as f:
             f.write("data/local/\n")
         self.imported()
@@ -358,7 +365,8 @@ class DataTest(unittest.TestCase):
         self.assertFalse([t for t in tracked if t.startswith("data/local/")], "the plan is not committed here")
         self.assertTrue(os.listdir(os.path.join(self.dd, "local", "backup")), "plan archived")
         self.assertEqual(self.g("save", "--no-commit")[0], 0)                      # archives again, commits nothing
-        self.assertEqual(self.g("save", "--init-local")[0], 0)
+        code, out, err = self.g("save", "--init-local")
+        self.assertEqual(code, 0, out + err)
         local = subprocess.run(["git", "-C", os.path.join(self.dd, "local"), "ls-files"], capture_output=True, text=True).stdout
         self.assertIn("plan/plantings.csv", local)
         self.assertNotIn("garden.sqlite", local)

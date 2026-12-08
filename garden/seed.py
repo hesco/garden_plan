@@ -563,6 +563,9 @@ def seed_cost_note(record, item):
     if "reconstructed" in record.get("retrieved_via", ""):
         note += " (reconstructed record)"
     seeds_per_lb = record["facts"].get("seeds_per_lb")
+    if item.get("price_matched_by_range"):
+        note += ("; price ESTIMATED: the page gives a range (%s) and two sizes; the lower price is matched to the "
+                 "smaller size" % item["price_matched_by_range"])
     if item.get("seed_count_estimated") and seeds_per_lb:
         note += "; seed_count ESTIMATED = weight x avg %s seeds/lb from the page" % format(seeds_per_lb["num"], ",.0f")
     return note

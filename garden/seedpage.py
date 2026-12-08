@@ -56,6 +56,7 @@ def parse_page(page_html, url, shop_json=None, today=None):
         record["offers"] = first_price_in_text(text, name)
     use_richer_offer_lists(record, page_html, text, url)
     label_offers_by_listed_sizes(record, text, name)
+    offers_from_size_tiles(record, page_html or "")
     fill_single_offer_seed_count(record, text)
 
     record["facts"] = facts_from_text(text, page_html)
@@ -74,8 +75,13 @@ def product_name(shop, products, meta, title):
             or (re.split(r"\s[|–—-]\s", title)[0] if title else ""))
 
 
+PLACEHOLDER_SITE_NAMES = {"shop scs site"}       # SuiteCommerce's default og:site_name (Seed Savers Exchange, #59)
+
+
 def vendor_of(shop, products, meta, title, domain):
     site_name = meta.get("og:site_name") or ""
+    if site_name.strip().lower() in PLACEHOLDER_SITE_NAMES and title and " - " in title:
+        site_name = title.rsplit(" - ", 1)[1].strip()                     # "Mizuna ... - Seed Savers Exchange"
     if not site_name and title and re.search(r"\s[|–—]\s", title):
         site_name = re.split(r"\s[|–—]\s", title)[1].strip()
     brand = ""
@@ -200,6 +206,34 @@ def label_offers_by_listed_sizes(record, text, name):
         offer["seed_count"] = offer["seed_count"] or seed_count
         offer["weight_g"] = offer["weight_g"] or weight_g
     record["found_offers_from"] = "structured data, sizes from the list on the page"
+
+
+SIZE_TILE = re.compile(r'class="product-views-option-tile-picker[^"]*"[^>]*>\s*<input[^>]*>\s*([^<]+?)\s*</label>')
+PRICE_RANGE = re.compile(r'itemprop="lowPrice"[^>]*data-rate="([\d.]+)".*?itemprop="highPrice"[^>]*data-rate="([\d.]+)"',
+                         re.S)
+
+
+def offers_from_size_tiles(record, page_html):
+    """SuiteCommerce shops (Seed Savers Exchange, #59) show sizes as buttons ("Packet 200 seeds", "Bulk 1/2oz") and
+    only a price range ("$4.25 to $9.35"); each size's own price comes later, from a script. With exactly two sizes
+    and a range, the lower price goes with the first, smaller size: almost always right, but matched, not read, so
+    each such offer says so (price_matched_by_range) and the seed cost row is marked ESTIMATED (rule 8)."""
+    sizes = [re.sub(r"\s+", " ", label).strip() for label in SIZE_TILE.findall(page_html)]
+    price_range = PRICE_RANGE.search(page_html)
+    if len(sizes) != 2 or not price_range:
+        return
+    low, high = float(price_range.group(1)), float(price_range.group(2))
+    if low >= high:
+        return
+    first_sku = record["offers"][0]["sku"] if record["offers"] else ""
+    offers = []
+    for size, price, sku in ((sizes[0], low, first_sku), (sizes[1], high, "")):
+        seed_count, weight_g = packet_size(size)
+        matched = offer(sku, size, price, seed_count, weight_g, None)
+        matched["price_matched_by_range"] = "%.2f-%.2f" % (low, high)
+        offers.append(matched)
+    record["offers"] = offers
+    record["found_offers_from"] = "size buttons on the page, prices matched to sizes from the page's price range"
 
 
 def listed_sizes(text, count):
@@ -397,7 +431,12 @@ def facts_from_text(text, page_html):
         number_fact("days_to_maturity", r"(\d+)" + RANGE_TAIL +
                     r"\s*days?\s+(?:from|after)\s+(?:\w+\s+)?(?:direct[- ]?)?(?:seed|sow|plant)\w*")
 
+    if "days_to_maturity" not in facts:
+        add_baby_and_mature_days(facts, text)
+
     number_fact("days_to_germination", r"days?\s+to\s+germinat\w*\s*[:\-]?\s*(\d+)" + RANGE_TAIL)
+    if "days_to_germination" not in facts:
+        number_fact("days_to_germination", r"germinat\w*\s+in\s+(\d+)" + RANGE_TAIL + r"\s*days")
     if "days_to_germination" not in facts:
         weeks = re.search(r"(?:emerge|emergence|germinat\w*)[^\n.]{0,40}?(\d+)\s*(?:-|–|to)\s*(\d+)\s*weeks?", text, re.I)
         if weeks:
@@ -407,6 +446,8 @@ def facts_from_text(text, page_html):
     add_length_facts(facts, text)
     add_word_facts(facts, text)
     add_quick_facts(facts, quick_facts(page_html))
+    if "latin_name" not in facts:
+        add_shop_field_latin_name(facts, page_html)
 
     seeds_apart = re.search(r"seeds?\s+([\d./⅛¼½¾]{1,6})\s*(?:\"|in\b|inch(?:es)?)\s*apart", text, re.I)
     if (seeds_apart and "spacing_in" not in facts and "thin_to_in" not in facts
@@ -419,6 +460,19 @@ def facts_from_text(text, page_html):
     return facts
 
 
+def add_baby_and_mature_days(facts, text):
+    """'21 days baby greens, 40 days mature heads' (Seed Savers Exchange): days to maturity is the mature figure;
+    the baby-greens figure is kept beside it, since a cut-and-come-again crop is picked from then on."""
+    mature = re.search(r"(\d+)\s*days?\s+(?:for\s+|to\s+)?(?:mature|full[- ]size)\b[^\n,.;]{0,20}", text, re.I)
+    baby = re.search(r"(\d+)\s*days?\s+(?:for\s+|to\s+)?baby\b[^\n,.;]{0,20}", text, re.I)
+    if not mature:
+        return
+    fact = {"text": (baby.group(0) + ", " if baby else "") + mature.group(0), "num": int(mature.group(1))}
+    if baby:
+        fact["baby"] = int(baby.group(1))
+    facts["days_to_maturity"] = fact
+
+
 def add_length_facts(facts, text):
     """Planting depth, thin-to, spacing and row spacing, in inches."""
     depth = (re.search(r"(?:planting|sowing|seed)\s+depth\s*[:\-]?\s*([^\n.;]{1,40})", text, re.I)
@@ -429,6 +483,8 @@ def add_length_facts(facts, text):
 
     thin = re.search(r"thin(?:ned)?\s+(?:plants?\s+|seedlings?\s+)?to\s+(?:about\s+)?([^\n.;,]{1,28}?(?:inch|in\b|\"|cm))",
                      text, re.I)
+    if not thin:                                         # "Thin: 6-12" Apart" (Seed Savers Exchange)
+        thin = re.search(r"thin\s*:\s*(\d[^\n.;]{0,10}?(?:inch|in\b|\"))\s*apart", text, re.I)
     if thin and inches(thin.group(1)) is not None:
         facts["thin_to_in"] = {"text": thin.group(0).strip()[:80], "num": inches_midpoint(thin.group(1))}
 
@@ -437,7 +493,8 @@ def add_length_facts(facts, text):
     if spacing and inches(spacing.group(1)) is not None and "thin_to_in" not in facts:
         facts["spacing_in"] = {"text": spacing.group(0).strip()[:80], "num": inches(spacing.group(1))}
 
-    rows = re.search(r"rows?\s+(\d+)" + RANGE_TAIL + r"\s*(?:inches|in\b|\")\s*apart", text, re.I)
+    rows = (re.search(r"rows?\s+(\d+)" + RANGE_TAIL + r"\s*(?:inches|in\b|\")\s*apart", text, re.I)
+            or re.search(r"rows?\s+apart\s*:\s*(\d+)" + RANGE_TAIL + r"\s*(?:inches|in\b|\")", text, re.I))
     if rows:
         facts["row_spacing_in"] = {"text": rows.group(0).strip()[:80], "num": midpoint(rows.group(1), rows.group(2))}
 
@@ -470,6 +527,17 @@ def add_word_facts(facts, text):
                        text, re.I)
     if height:
         facts["height"] = {"text": height.group(1)}
+
+
+SHOP_FIELD_LATIN = re.compile(r'class="custom-pdp-fields-label">\s*([A-Z][a-z]+ [a-z\-]+'
+                              r'(?: (?:var|subsp)\. [a-z\-]+)?)\s*<')
+
+
+def add_shop_field_latin_name(facts, page_html):
+    """SuiteCommerce shows the botanical name as a bare custom field next to the SKU ('Brassica rapa')."""
+    found = SHOP_FIELD_LATIN.search(page_html or "")
+    if found:
+        facts["latin_name"] = {"text": found.group(1)}
 
 
 def quick_facts(page_html):
@@ -530,6 +598,7 @@ def guess_crop_and_cultivar(record, url):
     product["name"] = re.sub(r"^\s*amazon\.com\s*:\s*", "", product["name"], flags=re.I)
     name = re.sub(r"\s*[|–—]\s*.*$", "", product["name"])
     name = re.sub(r"\b(organic|heirloom|seeds?|seed packet)\b", "", name, flags=re.I)
+    name = re.sub(r"\(\s*\)", "", name).strip()            # "Mizuna Asian Green (Organic)" leaves "()"
     parts = [part.strip(" ,-") for part in re.split(r",|\s[-–—]\s", name) if part.strip(" ,-")]
     product["crop_guess"] = parts[0] if parts else ""
     product["cultivar_guess"] = ", ".join(parts[1:])

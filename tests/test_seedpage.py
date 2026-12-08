@@ -102,3 +102,35 @@ class SeedPageTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class SuiteCommercePageTest(unittest.TestCase):
+    """#59: Seed Savers Exchange runs on SuiteCommerce. Its page shows size buttons and a price range, not a price
+    per size, and names the shop "Shop SCS site" in og:site_name."""
+
+    def setUp(self):
+        page = os.path.join(SAMPLES, "shop-seedsavers-org-mizuna-organic-asian-green.html")
+        with open(page, encoding="utf-8") as page_file:
+            self.record = seedpage.parse_page(page_file.read(),
+                                              "https://shop.seedsavers.org/mizuna-organic-asian-green")
+
+    def test_vendor_comes_from_the_title_not_the_placeholder(self):
+        self.assertEqual(self.record["vendor"]["name"], "Seed Savers Exchange")
+
+    def test_each_size_button_is_an_offer_with_a_matched_price(self):
+        offers = [(item["label"], item["price_usd"], item["seed_count"]) for item in self.record["offers"]]
+        self.assertEqual(offers, [("Packet 200 seeds", 4.25, 200), ("Bulk 1/2oz", 9.35, 8000)])
+        self.assertTrue(all(item["price_matched_by_range"] == "4.25-9.35" for item in self.record["offers"]))
+
+    def test_matched_prices_are_marked_estimated_in_the_cost_note(self):
+        from garden import seed
+        note = seed.seed_cost_note(self.record, self.record["offers"][0])
+        self.assertIn("price ESTIMATED", note)
+
+    def test_facts_from_the_specifications_list(self):
+        facts = self.record["facts"]
+        self.assertEqual(facts["latin_name"]["text"], "Brassica rapa")
+        self.assertEqual((facts["days_to_maturity"]["num"], facts["days_to_maturity"]["baby"]), (40, 21))
+        self.assertEqual(facts["row_spacing_in"]["num"], 18.0)
+        self.assertEqual(facts["thin_to_in"]["num"], 9.0)
+        self.assertEqual(self.record["product"]["crop_guess"], "Mizuna Asian Green")

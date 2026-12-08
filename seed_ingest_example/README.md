@@ -18,7 +18,7 @@ vendors' terms.
 |---|---|---|
 | Baker Creek Heirloom Seeds | rareseeds.com | 15 (`rareseeds-com-*`), `arugula_fixture.html` |
 | Johnny's Selected Seeds | johnnyseeds.com | 5 records, 4 pages (`johnnyseeds-com-*`), `johnny_fixture.html`, `hakurei-with-seeds-per-lb.json` |
-| Seed Savers Exchange | shop.seedsavers.org | 1 (`shop-seedsavers-org-*`): the fetch got a challenge page, not the product, so the record is empty. `seed fetch` now says so and writes no record (#59); the product page itself has the name, price range and growing facts as text. **Needed:** save the page from a browser and make a fixture |
+| Seed Savers Exchange | shop.seedsavers.org | 1 (`shop-seedsavers-org-mizuna-organic-asian-green`), from a page saved in a browser (#59). SuiteCommerce: the vendor name comes from the title (`og:site_name` is a placeholder), offers from the size buttons, prices matched to them from the page's price range (marked ESTIMATED in the cost note, since the page shows no price per size until a script runs), the Latin name from the SKU block, days to maturity from "21 days baby greens, 40 days mature heads" |
 | Victory Seed Company | victoryseeds.com | 1 record, **page not saved yet**. Its structured price options all carry the product's name; the sizes (Packet, 1/4 ounce, 1 ounce, 4 ounces) are listed on the page, and the parser now pairs them in order (#60). **Needed:** save the page from a browser, make a fixture, re-fetch and `seed apply --update` |
 | Amazon (marketplace) | amazon.com | 3 (`amazon-com-*`); needs `--name`, and the page must be saved from a browser (Amazon refuses automated requests) |
 

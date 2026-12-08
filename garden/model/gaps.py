@@ -1,8 +1,10 @@
-"""Hungry gaps (#119): the weeks when nothing in the plan is ready to eat, and the plantings not yet in it that would
-fill them.
+"""Hungry gaps (#119): the weeks when nothing in the plan is ready to eat, the lean weeks when much less is, and the
+plantings not yet in it that would fill them.
 
 A gap week is a Budget week whose harvest check is GAP: no enabled food crop is in its harvest window (budget.py).
-Consecutive gap weeks make a run. For each run, the candidates are the plan's disabled plantings (bags_to_plant 0) of
+A lean week has a harvest, but its projected pounds are below a share (default half) of the plan's average week:
+the average over the weeks that harvest anything, so the gaps themselves don't drag it down. Consecutive weeks of the
+same kind make a run. For each run, the candidates are the plan's disabled plantings (bags_to_plant 0) of
 food crops whose harvest window overlaps it. Their pounds are what one bag would give in those weeks, the same "if
 enabled at one bag" figure as the greyed harvest charts on the report's variety pages: each planting's yield spread
 evenly over its harvest window. These are estimates from the varieties' yield facts (rule 8).
@@ -19,11 +21,13 @@ DAYS_PER_WEEK = 7
 
 @dataclasses.dataclass
 class GapRun:
-    first_week: datetime.date          # Monday of the first gap week
+    first_week: datetime.date          # Monday of the first week of the run
     last_week: datetime.date           # Monday of the last gap week
     weeks: int
     candidates: list                   # [Candidate], most food in the gap first
     uncovered_weeks: list = dataclasses.field(default_factory=list)   # Mondays no candidate harvests in
+    kind: str = "gap"                  # "gap": nothing to eat; "lean": less than the lean share of an average week
+    pounds_short: float = 0.0          # lean runs: pounds below the lean line, summed over the run
 
     @property
     def last_day(self):
@@ -46,10 +50,17 @@ class Candidate:
     too_late: bool                     # its sowing date is before today: next year's plan (#14 rollover)
 
 
-def hungry_gaps(inputs, results, today=None, target_lb_per_week=None):
-    """[GapRun] for the Budget's gap weeks, each with its candidates."""
+LEAN_SHARE = 0.5                       # a week below half the average week's harvest is lean (the maintainer's
+                                       # "significantly smaller than the average"; --lean-below changes it)
+
+
+def hungry_gaps(inputs, results, today=None, target_lb_per_week=None, lean_share=LEAN_SHARE):
+    """[GapRun] for the Budget's gap weeks and the lean weeks, in date order, each with its candidates."""
     today = today or datetime.date.today()
-    runs = gap_runs([week["week_start"] for week in results.budget["weeks"] if week["harvest_check"] == "GAP"])
+    weeks = results.budget["weeks"]
+    runs = gap_runs([week["week_start"] for week in weeks if week["harvest_check"] == "GAP"])
+    runs += lean_runs(weeks, lean_share)
+    runs.sort(key=lambda run: run.first_week)
 
     for run in runs:
         run.candidates = candidates_for(run, inputs.plantings, results.plantings, today, target_lb_per_week)
@@ -61,6 +72,29 @@ def weeks_no_candidate_covers(run):
     """The run's Mondays no candidate is in harvest on (the Budget's rule): nothing in the plan can fill them."""
     return [week_start for week_start in run_mondays(run)
             if not any(harvests_on(dataclasses.asdict(candidate), week_start) for candidate in run.candidates)]
+
+
+def average_harvest_week(weeks):
+    """The plan's average weekly harvest (lb), over the weeks that harvest anything."""
+    harvests = [week["projected_harvest_lb"] for week in weeks if week["projected_harvest_lb"] > 0]
+    return sum(harvests) / len(harvests) if harvests else 0.0
+
+
+def lean_line(weeks, lean_share=LEAN_SHARE):
+    return average_harvest_week(weeks) * lean_share
+
+
+def lean_runs(weeks, lean_share=LEAN_SHARE):
+    """Runs of weeks with a harvest below the lean line (gap weeks are gaps, not lean). Each run carries how many
+    pounds it falls short of the line."""
+    line = lean_line(weeks, lean_share)
+    lean_weeks = {week["week_start"]: week for week in weeks
+                  if week["harvest_check"] != "GAP" and 0 < week["projected_harvest_lb"] < line}
+    runs = gap_runs(list(lean_weeks))
+    for run in runs:
+        run.kind = "lean"
+        run.pounds_short = round(sum(line - lean_weeks[monday]["projected_harvest_lb"] for monday in run_mondays(run)), 1)
+    return runs
 
 
 def gap_runs(gap_week_starts):

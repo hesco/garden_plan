@@ -292,14 +292,15 @@ garden plant cleanup [--yes]          # remove un-enabled rows (dry run by defau
 garden plant list [--enabled|--draft|--status S] [--dates]   # --dates: action, in-bag and harvest dates
 garden plant templates [CROP]
 garden plant status PLANTING --set planned|seeded|transplanted|direct-sown|harvesting|done [--date YYYY-MM-DD]
-garden plant gaps [--target-lb-per-week LB] [--date YYYY-MM-DD]   # hungry gaps and what would fill them (#119)
+garden plant gaps [--target-lb-per-week LB] [--lean-below 0.5] [--all] [--date YYYY-MM-DD]   # gaps, lean weeks (#119)
 garden plant bags PLANTING N [--number N] [--yes]                 # set the bags of a planting already in the plan
 ```
 
 Also `garden plant list --variety V` and `garden plant status ID --row-type "start indoors" --number N` to pick one row of a pair.
 
 `plant gaps` lists the **hungry gaps**: runs of weeks in which no enabled food crop is in harvest (the Budget's GAP
-weeks). For each run it shows the disabled plantings in your plan that would harvest during it: one bag's estimated
+weeks); and the **lean weeks**: runs with a harvest below `--lean-below` (default 0.5) of the plan's average week
+(averaged over the weeks that harvest anything). For each run it shows (the best five; `--all` for every one) the disabled plantings in your plan that would harvest during it: one bag's estimated
 pounds in the gap and per week; with `--target-lb-per-week`, the bags each one needs for that much food a week; its
 sowing or planting date ("next year" when that has passed); and the `plant bags` command that enables it. Then it
 lists the weeks nothing in your plan can fill. "Gap weeks covered" uses the Budget's rule (a week counts as in harvest

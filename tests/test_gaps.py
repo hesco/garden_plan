@@ -35,13 +35,30 @@ class HungryGapsTest(unittest.TestCase):
             connection.close()
         return results.budget["summary"]["weeks_with_no_food_harvest"]
 
+    def gap_runs(self, today, **options):
+        """The runs with nothing to eat (lean runs are tested on their own)."""
+        runs, _ = plant_gaps.gaps_for_garden(self.data, today, **options)
+        return [run_ for run_ in runs if run_.kind == "gap"]
+
+    def test_lean_weeks_are_below_half_the_average_week(self):
+        runs, average = plant_gaps.gaps_for_garden(self.data, BEFORE_THE_PLAN)
+        lean = [run_ for run_ in runs if run_.kind == "lean"]
+        self.assertTrue(lean)
+        self.assertAlmostEqual(average, 3.7, places=1)
+        self.assertEqual((lean[0].first_week, lean[0].weeks), (datetime.date(2027, 3, 1), 2))
+        self.assertGreater(lean[0].pounds_short, 0)
+        self.assertEqual([run_.first_week for run_ in runs], sorted(run_.first_week for run_ in runs))
+
+        gaps_only, _ = plant_gaps.gaps_for_garden(self.data, BEFORE_THE_PLAN, lean_share=0)
+        self.assertEqual({run_.kind for run_ in gaps_only}, {"gap"}, "--lean-below 0: gaps only")
+
     def test_runs_are_the_budget_gap_weeks(self):
-        runs = plant_gaps.gaps_for_garden(self.data, BEFORE_THE_PLAN)
+        runs = self.gap_runs(BEFORE_THE_PLAN)
         self.assertEqual(sum(gap.weeks for gap in runs), self.budget_gap_weeks())
         self.assertEqual((runs[0].first_week, runs[0].weeks), (datetime.date(2026, 11, 30), 13))
 
     def test_candidates_are_disabled_food_plantings_in_harvest_during_the_gap(self):
-        gap = plant_gaps.gaps_for_garden(self.data, BEFORE_THE_PLAN, target_lb_per_week=2)[0]
+        gap = self.gap_runs(BEFORE_THE_PLAN, target_lb_per_week=2)[0]
         names = [(candidate.variety, candidate.planting_number) for candidate in gap.candidates]
         self.assertIn(("Arugula (variety TBD)", 1), names)
         for candidate in gap.candidates:
@@ -51,7 +68,7 @@ class HungryGapsTest(unittest.TestCase):
         self.assertEqual(len(gap.uncovered_weeks), 12, "most of the winter gap has no candidate at all")
 
     def test_enabling_a_candidate_takes_its_covered_weeks_off_the_budget(self):
-        gap = plant_gaps.gaps_for_garden(self.data, BEFORE_THE_PLAN)[0]
+        gap = self.gap_runs(BEFORE_THE_PLAN)[0]
         arugula = next(candidate for candidate in gap.candidates if candidate.gap_weeks_covered)
         before = self.budget_gap_weeks()
 
@@ -64,7 +81,7 @@ class HungryGapsTest(unittest.TestCase):
         self.assertEqual(self.budget_gap_weeks(), before - arugula.gap_weeks_covered)
 
     def test_a_date_that_has_passed_is_next_years(self):
-        gap = plant_gaps.gaps_for_garden(self.data, datetime.date(2026, 12, 8))[0]
+        gap = self.gap_runs(datetime.date(2026, 12, 8))[0]
         first_arugula = next(candidate for candidate in gap.candidates
                              if candidate.variety == "Arugula (variety TBD)" and candidate.planting_number == 1)
         self.assertTrue(first_arugula.too_late)
@@ -98,7 +115,7 @@ class HungryGapsTest(unittest.TestCase):
         code, out, err = run("--data-dir", self.data, "plant", "gaps", "--date", "2026-11-01",
                              "--target-lb-per-week", "2")
         self.assertEqual(code, 0, err)
-        self.assertIn("Hungry gaps: 13 week(s)", out)
+        self.assertIn("Hungry gaps: 13 week(s) with no enabled food crop in harvest; 27 lean week(s)", out)
         self.assertIn("garden plant bags 'arugula|NOW26|0|direct' 7 --number 1", out)
         code, out, err = run("--data-dir", self.data, "plant", "bags", "nothing|here", "1", "-y")
         self.assertNotEqual(code, 0)

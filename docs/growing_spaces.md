@@ -53,7 +53,7 @@ raised beds. A double-dug bed and a no-dig bed on hardpan come with beds.
 | `space_id` | `east bags` | your name for it; key |
 | `type_id` | `cloth-bag-10` | what it was made from |
 | `count` | 20 | identical containers in this space (1 for a bed) |
-| `filled` | 6 | how many are filled with soil and ready to plant |
+| `filled` | 6 | how many are filled with soil; blank = not known yet (garden asks, never assumes: decision 1) |
 | `location` | east fence | free text |
 | `sun` | `full` · `part` · `shade` | required |
 | `sun_hours` | 7 | optional, more precise; warnings use it when given |
@@ -119,9 +119,31 @@ Yields per area come from the variety facts, as estimates (rule 8).
 
 ### 2. The bags you own become spaces
 `growing.bags_owned` moves into `growing_spaces` (decision 3 of #7): `"5:12, 7:4"` becomes two spaces, "5 gal bags"
-(count 12) and "7 gal bags" (count 4), of the cloth-bag types. `sun` is `full` (what garden assumes today), and
-`filled` follows decision 1 below. The garden.toml key is still read for one release and then dropped, with a message
-saying what replaced it.
+(count 12) and "7 gal bags" (count 4), of the cloth-bag types. `sun` is `full` (what garden assumes today). **How
+many are filled is asked, never assumed** (decision 1): the move asks "How many of your 12 five-gallon bags are
+filled with soil?", and so do `garden init` and `garden spaces add`. Where nobody can be asked (the API, a
+non-interactive run), `filled` stays blank: `garden shop` and `garden doctor` then say "12 five-gallon bags of unknown
+fill: `garden spaces set "5 gal bags" filled N`" rather than pricing soil on a guess. The garden.toml key is still
+read for one release and then dropped, with a message saying what replaced it. The household's weekly need
+(`growing.need_lb_per_week`) moves to the database with the purposes, as a target per purpose.
+
+### 2a. Bags carry their soil from one planting to the next (maintainer, 2026-12-08)
+> "As I started putting in the cold hardy varieties, I have done so by re-purpose-ing the bags which grew cucumbers,
+> okra and tomatoes in warmer months. After feeding worm casting tea to those bags periodically during the longer
+> days, and letting the roots of the previous planting map channels through the soil in the bag, I simply chopped off
+> the dying plants at the soil line and pressed new seed into the soil, moved them under a grow tunnel. Now those
+> same grow bags host daikon, tatsoi, claytonia, kale, mustard and collards. They remain filled with soil."
+
+What the design takes from it:
+- **A filled bag stays filled across plantings.** A bag freed by a summer crop is the next crop's bag, with its soil.
+  Capacity is about filled bags in use at the same time (the Budget's peak already reuses bags). New soil is bought
+  only to fill bags that are empty, plus the yearly top-up. A succession in the same bag needs no new soil.
+- **The soil's history is the space's.** What grew there and how it was fed (worm-casting tea, the old roots left as
+  channels: chop-and-drop) belong to the space, and feed rotation (heavy feeders, then lighter ones) and soil care
+  (#100). Step 3's assignment records which plantings a space held and when, so that history exists.
+- **Protection moves with the season, not with the bag.** The same bags went under a grow tunnel for winter. So
+  protection (#7 section 3: a cold frame, row cover or tunnel shifting the frost dates) is recorded **per space per
+  period** ("east bags under the tunnel from 2026-11-15 to 2027-03-15"), not as a fixed property of the bag.
 
 ### 3. What changes in the plan
 - **A planting's space.** `plantings.space` names a space. A blank means "any space of the planting's preferred bag
@@ -179,9 +201,8 @@ shopping) are identical before and after (rule 2).
    `kitchen`). Fields and acres follow beds.
 
 ## Decisions wanted
-1. **Bags you own, converted: filled or empty?** garden.toml doesn't say. (a) all filled, which is today's assumption,
-   so nothing changes; or (b) all empty until you say otherwise, which is safer for shopping but makes `shop` add soil
-   for all of them. *My suggestion: (a), with a one-time note asking you to set `filled`.*
+1. ~~Filled or empty?~~ **Decided (2026-12-08): ask, never assume.** "I own far more bags, than I have soil to fill
+   them." Unknown stays unknown, and `shop`/`doctor` say so (section 2).
 2. **A blank space means "any space of the right size",** so plans keep working unassigned. Or should every enabled
    planting be assigned before the report counts it? *Suggestion: blank = any, with assignment optional.*
 3. **Sun categories:** full ≥ 6 h, part 3–6 h, shade < 3 h, as working estimates, marked estimated until sourced. Or do

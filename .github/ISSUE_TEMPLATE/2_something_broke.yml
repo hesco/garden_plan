@@ -1,0 +1,53 @@
+name: Something broke
+description: A garden command failed, or did something you did not expect
+labels: [bug]
+body:
+  - type: textarea
+    id: user_story
+    attributes:
+      label: User story
+      description: "What you were trying to do: As a ..., I want ..., so that ..."
+      placeholder: As a gardener, I want `garden report build` to make my PDF, so that I can print my planting schedule.
+    validations:
+      required: true
+  - type: textarea
+    id: steps_to_reproduce
+    attributes:
+      label: Steps to reproduce
+      description: The whole commands you ran, in order, and what they printed (all of it, or the last 30 lines).
+      placeholder: |
+        1. garden init --non-interactive
+        2. garden report build
+        Printed:
+        ...
+      render: text
+    validations:
+      required: true
+  - type: textarea
+    id: anticipated_acceptance_tests
+    attributes:
+      label: Anticipated acceptance tests
+      description: What should happen instead; how you would check that it is fixed.
+      placeholder: garden report build writes data/local/out/report/garden_plan_2027_report.pdf and exits 0.
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: garden --version
+    validations:
+      required: true
+  - type: textarea
+    id: doctor
+    attributes:
+      label: garden doctor output
+      render: text
+    validations:
+      required: false
+  - type: input
+    id: computer
+    attributes:
+      label: Computer
+      placeholder: Debian 13, Ubuntu 24.04, macOS 15 ...
+    validations:
+      required: false

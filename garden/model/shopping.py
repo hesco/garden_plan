@@ -8,8 +8,10 @@ what you already own. This module turns the enabled plantings into the things to
 - seed: seeds to sow per variety (with the overage on Settings), and the cheapest recorded packets that cover it;
 - plants you do not raise from seed: bought starts, slips, crowns, tubers and cuttings, with the week each is needed.
 
-Prices come from Settings (bags, soil) and the seed costs you recorded (`garden seed`); a missing price is reported
-as missing, never guessed. Plain functions over garden.model's results: `garden shop` prints them, a GUI shows them.
+Prices come from Settings (bags, soil) and the seed costs you recorded (`garden seed`). A "(variety TBD)" row with
+no packet of its own borrows the price of a named variety of the same crop that has one, as an **estimate** (rule 8):
+it is kept out of the researched total, shown separately, and says which variety it came from, so you can research a
+packet for it (`garden seed add URL`) and update the plan. Anything else without a price is reported as missing. Plain functions over garden.model's results: `garden shop` prints them, a GUI shows them.
 """
 import collections
 import dataclasses
@@ -41,6 +43,7 @@ class SeedLine:
     packets: list               # [(count, {"vendor", "packet_label", "seed_count", "price_usd", "observed_date"})]
     cost: float                 # None when no recorded packet says how many seeds it holds
     note: str
+    estimate_from: str = None   # a TBD row's price borrowed from this named variety: an estimate, not researched
 
 
 @dataclasses.dataclass
@@ -60,9 +63,10 @@ class ShoppingList:
     soil_topup_cost: float
     seeds: list
     plants: list
-    total_priced: float         # everything with a price
+    total_priced: float         # everything with a researched price
     missing_prices: list        # [text] what could not be priced
     owned_counted: bool         # False: garden.toml does not say how many bags you own
+    total_estimated: float = 0  # seed priced from another variety of the same crop (estimate_from), not in the total
 
 
 def shopping_list(inputs, results, bags_owned=None):
@@ -83,9 +87,13 @@ def shopping_list(inputs, results, bags_owned=None):
 
     missing = ["%g gal bags: no price on Settings" % line.gallons for line in bags if line.to_buy and line.cost is None]
     missing += ["%s seed: %s" % (line.variety, line.note) for line in seeds if line.cost is None]
+    missing += ["%s seed: estimated from %s; research a packet for it" % (line.variety, line.estimate_from)
+                for line in seeds if line.estimate_from]
     missing += ["%s %s: buy locally (no price recorded)" % (line.variety, line.kind) for line in plants]
     total = (sum(line.cost for line in bags if line.cost) + soil_new * settings.soil_cost_per_cu_ft
-             + soil_topup * settings.soil_cost_per_cu_ft + sum(line.cost for line in seeds if line.cost))
+             + soil_topup * settings.soil_cost_per_cu_ft
+             + sum(line.cost for line in seeds if line.cost and not line.estimate_from))
+    estimated = sum(line.cost for line in seeds if line.cost and line.estimate_from)
 
     return ShoppingList(
         bags=bags,
@@ -96,6 +104,7 @@ def shopping_list(inputs, results, bags_owned=None):
         seeds=seeds,
         plants=plants,
         total_priced=total,
+        total_estimated=estimated,
         missing_prices=missing,
         owned_counted=bool(owned),
     )
@@ -154,8 +163,48 @@ def seed_lines(rows, seed_costs):
     lines = []
     for variety in sorted(needed):
         packets, cost, note = cheapest_packets(needed[variety], packets_by_variety.get(variety, []))
-        lines.append(SeedLine(variety, needed[variety], first_sowing.get(variety), packets, cost, note))
+        line = SeedLine(variety, needed[variety], first_sowing.get(variety), packets, cost, note)
+        if not packets and is_to_be_decided(variety):
+            borrow_a_price(line, packets_by_variety)
+        lines.append(line)
     return lines
+
+
+def is_to_be_decided(variety):
+    return "TBD" in variety
+
+
+def crop_of(variety):
+    """'Kale (variety TBD)' -> 'kale'; 'Summer squash (bush, variety TBD)' -> 'summer squash'."""
+    return variety.split(" (")[0].strip().lower()
+
+
+def same_crop(tbd_variety, named_variety):
+    """A named variety of the TBD row's crop: 'Kale 'Dwarf Siberian'' for 'Kale (variety TBD)', 'Good King Henry' for
+    'Good King Henry (variety TBD)', 'Mustard 'Japanese Giant Red'' for 'Mustard greens (variety TBD)' (same first
+    word). Never another TBD row."""
+    if is_to_be_decided(named_variety):
+        return False
+    crop = crop_of(tbd_variety)
+    name = named_variety.lower()
+    return name == crop or name.startswith(crop + " ") or name.split(" ")[0] == crop.split(" ")[0]
+
+
+def borrow_a_price(line, packets_by_variety):
+    """Price a TBD row from the cheapest cover among named varieties of its crop, marked as an estimate."""
+    best = None
+    for named_variety, packets in sorted(packets_by_variety.items()):
+        if not same_crop(line.variety, named_variety):
+            continue
+        packets_used, cost, _ = cheapest_packets(line.seeds_needed, packets)
+        if best is None or cost < best[1]:
+            best = (packets_used, cost, named_variety)
+    if best is None:
+        return
+    line.packets, line.cost, line.estimate_from = best
+    count, packet = line.packets[0]
+    line.note = ("estimate: priced from %s (%s, %s); research a packet for this variety (garden seed add URL)"
+                 % (best[2], packet.get("vendor"), packet.get("observed_date")))
 
 
 def latest_packets(seed_costs):

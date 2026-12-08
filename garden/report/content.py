@@ -15,6 +15,7 @@ import os
 import re
 
 from .. import model
+from ..model import gaps
 from ..model import inputs as plan_inputs
 from ..model.numbers import number_or_zero, round_half_away_from_zero
 
@@ -89,6 +90,7 @@ class BudgetSection:
     value_note: str
     week_table: Table
     charts: list                # [Chart]
+    hungry_gaps: list = dataclasses.field(default_factory=list)   # [gaps.GapRun] (#119)
 
 
 @dataclasses.dataclass
@@ -136,6 +138,7 @@ class Report:
     year: int
     cover: CoverPage
     budget: BudgetSection
+    shopping: object            # garden.model.shopping.ShoppingList (#72)
     settings: list              # [TextBlock]
     varieties: list             # [VarietyPage]
     read_me: list               # [TextBlock]
@@ -152,6 +155,7 @@ def report_content(connection, data_folder, photo_folder=None, vendor_photos=Non
     inputs = plan_inputs.read_inputs(connection)
     results = model.calculate_from_inputs(inputs)
     plan = PlanView(inputs, results, connection)
+    plan.data_folder = data_folder
     year = plan_year(inputs.settings)
     title = "%d Grow-Bag Garden Plan" % year
     template_workbook = template_workbook or default_template_workbook(data_folder)
@@ -162,6 +166,7 @@ def report_content(connection, data_folder, photo_folder=None, vendor_photos=Non
         year=year,
         cover=cover_page(plan, title, data_folder, now or datetime.datetime.now().astimezone()),
         budget=budget_section(plan),
+        shopping=shopping_section(plan, data_folder),
         settings=settings_blocks(connection, results),
         varieties=variety_pages(plan, photo_folder, vendor_photos or {}),
         read_me=texts.get("Read me", []),
@@ -336,7 +341,14 @@ def budget_section(plan):
                     "Crops with no price count as $0."),
         week_table=budget_week_table(plan, budget["weeks"]),
         charts=budget_charts(plan, budget["weeks"]),
+        hungry_gaps=gaps.hungry_gaps(plan.inputs, plan.results, need_lb_per_week=garden_need(plan)),
     )
+
+
+def garden_need(plan):
+    """The household's weekly need (growing.need_lb_per_week), or None: the lean line on the Budget page."""
+    from ..plant_gaps import configured_need
+    return configured_need(plan.data_folder) if getattr(plan, "data_folder", None) else None
 
 
 def last_day_shown(weeks):
@@ -401,6 +413,21 @@ def budget_charts(plan, weeks):
 
 def gallons_label(gallons):
     return ("%g" % gallons).replace(".", "_")
+
+
+# ----------------------------------------------------------------------------------------------- shopping
+def shopping_section(plan, data_folder):
+    """What to buy (#72): the same ShoppingList `garden shop` prints, with the bags owned from garden.toml."""
+    from .. import config, paths
+    from ..model import shopping
+    workspace_folder = paths._ws_of(data_folder)
+    settings = {}
+    if workspace_folder:
+        try:
+            settings = config.read(os.path.join(workspace_folder, paths.CONFIG_NAME))
+        except (OSError, ValueError):
+            settings = {}
+    return shopping.shopping_list(plan.inputs, plan.results, config.bags_owned(settings))
 
 
 # ----------------------------------------------------------------------------------------------- weekly

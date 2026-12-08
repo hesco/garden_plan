@@ -123,9 +123,27 @@ def _table(dict_rows):
     return columns, [[row[column] for column in columns] for row in dict_rows]
 
 
-def update(connection, data_folder, force=False):
+def update(connection, data_folder, force=False, skip_if_no_plan=False):
     """Bring the stored results up to date and write their text copies.
-    Returns {"calculated": bool, "written": [paths of text files that changed]}."""
-    calculated = refresh(connection, force=force)
+    Returns {"calculated": bool, "written": [paths of text files that changed], "skipped": why, or None}.
+    skip_if_no_plan: for commands that also write shared data (data dump, save); a garden with no plan yet (#113)
+    skips the calculation instead of stopping them."""
+    try:
+        calculated = refresh(connection, force=force)
+    except plan_inputs.PlanIncomplete as missing:
+        if not skip_if_no_plan:
+            raise
+        return {"calculated": False, "written": [], "skipped": "plan not calculated: %s" % missing}
     written = cache.write_text(connection, data_folder)
-    return {"calculated": calculated, "written": written}
+    return {"calculated": calculated, "written": written, "skipped": None}
+
+
+def refresh_unless_no_plan(connection, force=False):
+    """refresh(), for commands that change only shared data (seed apply, fill, rename; data dump): a garden with no
+    plan yet is not an error for them. Returns why the calculation was skipped, or None when it ran (or was current).
+    Their data is already committed when this runs, so a failure here must not read as 'nothing was saved'."""
+    try:
+        refresh(connection, force=force)
+    except plan_inputs.PlanIncomplete as missing:
+        return "plan not calculated: %s" % missing
+    return None

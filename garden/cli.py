@@ -25,6 +25,7 @@ TARGETS = {
     "seed":   ("seeds: vendor pages into varieties, vendors and dated prices",
                ["seed_fetch", "seed_apply", "seed_add", "seed_fill", "seed_rename"]),
     "site":   ("postal code -> zone, latitude, frost dates (offline tables)", ["site_lookup", "site_build"]),
+    "shop":   ("what to buy for the plan: bags, soil, seed, plants", ["shop"]),
     "report": ("the PDF report", ["report_build"]),
     "save":   ("dump the text, commit the shared data, version or archive your plan", ["save"]),
     "doctor": ("check this installation: Python environment, LibreOffice, report tools, database, data", ["doctor"]),

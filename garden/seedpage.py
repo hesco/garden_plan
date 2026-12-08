@@ -66,7 +66,7 @@ def parse_page(page_html, url, shop_json=None, today=None):
     if not record["offers"] or record["offers"][0]["price_usd"] is None:
         record["missing"].append("price")
 
-    guess_crop_and_cultivar(record, url)
+    guess_crop_and_cultivar(record, url, text)
     return record
 
 
@@ -433,6 +433,8 @@ def facts_from_text(text, page_html):
 
     if "days_to_maturity" not in facts:
         add_baby_and_mature_days(facts, text)
+    if "days_to_maturity" not in facts:               # Victory Seed opens the description with "110 days - "
+        number_fact("days_to_maturity", r"(?m)^\s*(\d+)" + RANGE_TAIL + r"\s*days\s+[-–—]\s")
 
     number_fact("days_to_germination", r"days?\s+to\s+germinat\w*\s*[:\-]?\s*(\d+)" + RANGE_TAIL)
     if "days_to_germination" not in facts:
@@ -443,7 +445,7 @@ def facts_from_text(text, page_html):
             facts["days_to_germination"] = {"text": weeks.group(0).strip()[:80],
                                             "num": midpoint(weeks.group(1), weeks.group(2)) * 7}
 
-    add_length_facts(facts, text)
+    add_length_facts(facts, with_digits_for_number_words(text))
     add_word_facts(facts, text)
     add_quick_facts(facts, quick_facts(page_html))
     if "latin_name" not in facts:
@@ -458,6 +460,22 @@ def facts_from_text(text, page_html):
     if seeds_per_lb:
         facts["seeds_per_lb"] = seeds_per_lb
     return facts
+
+
+NUMBER_WORDS = ("zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen "
+                "seventeen eighteen nineteen twenty").split()
+NUMBER_WORD = re.compile(r"\b(%s)\b(?=(?:\s+(?:to|or|-)\s+\w+)?\s+(?:inch|inches|feet|foot|seeds?)\b)" % "|".join(NUMBER_WORDS),
+                         re.I)
+
+
+def with_digits_for_number_words(text):
+    """'rows spaced twelve to sixteen inches apart' -> 'rows spaced 12 to 16 inches apart' (Victory Seed, #60), so the
+    length patterns read lengths written in words. Only words just before a unit change; a fact's text then shows
+    the digits."""
+    def digits(match):
+        return str(NUMBER_WORDS.index(match.group(1).lower()))
+    text = NUMBER_WORD.sub(digits, text)
+    return NUMBER_WORD.sub(digits, text)             # the first word of "twelve to sixteen" is seen once the second is
 
 
 def add_baby_and_mature_days(facts, text):
@@ -481,7 +499,7 @@ def add_length_facts(facts, text):
     if depth and inches(depth.group(1)) is not None:
         facts["planting_depth_in"] = {"text": depth.group(0).strip()[:80], "num": inches_midpoint(depth.group(1))}
 
-    thin = re.search(r"thin(?:ned)?\s+(?:plants?\s+|seedlings?\s+)?to\s+(?:about\s+)?([^\n.;,]{1,28}?(?:inch|in\b|\"|cm))",
+    thin = re.search(r"thin(?:ned)?\s+(?:the\s+)?(?:plants?\s+|seedlings?\s+)?to\s+(?:about\s+)?([^\n.;,]{1,28}?(?:inch|in\b|\"|cm))",
                      text, re.I)
     if not thin:                                         # "Thin: 6-12" Apart" (Seed Savers Exchange)
         thin = re.search(r"thin\s*:\s*(\d[^\n.;]{0,10}?(?:inch|in\b|\"))\s*apart", text, re.I)
@@ -493,7 +511,7 @@ def add_length_facts(facts, text):
     if spacing and inches(spacing.group(1)) is not None and "thin_to_in" not in facts:
         facts["spacing_in"] = {"text": spacing.group(0).strip()[:80], "num": inches(spacing.group(1))}
 
-    rows = (re.search(r"rows?\s+(\d+)" + RANGE_TAIL + r"\s*(?:inches|in\b|\")\s*apart", text, re.I)
+    rows = (re.search(r"rows?\s+(?:spaced\s+)?(\d+)" + RANGE_TAIL + r"\s*(?:inches|in\b|\")\s*apart", text, re.I)
             or re.search(r"rows?\s+apart\s*:\s*(\d+)" + RANGE_TAIL + r"\s*(?:inches|in\b|\")", text, re.I))
     if rows:
         facts["row_spacing_in"] = {"text": rows.group(0).strip()[:80], "num": midpoint(rows.group(1), rows.group(2))}
@@ -591,7 +609,7 @@ def apply_seed_estimates(record):
 
 
 # ============================================================================================ crop and cultivar
-def guess_crop_and_cultivar(record, url):
+def guess_crop_and_cultivar(record, url, text=""):
     """'Arugula Seeds, Wild Rocket' -> crop Arugula, cultivar Wild Rocket. A name that is only the cultivar
     ('Napoli') takes its crop from the URL's category ('/carrots/napoli')."""
     product = record["product"]
@@ -603,6 +621,9 @@ def guess_crop_and_cultivar(record, url):
     product["crop_guess"] = parts[0] if parts else ""
     product["cultivar_guess"] = ", ".join(parts[1:])
 
+    if len(parts) == 1 and split_crop_named_last(product, parts[0], text):
+        return
+
     categories = [segment for segment in urllib.parse.urlparse(url).path.strip("/").split("/")[:-1]
                   if segment and segment not in URL_PATH_WORDS_TO_IGNORE]
     if categories and parts and not parts[1:]:
@@ -610,6 +631,20 @@ def guess_crop_and_cultivar(record, url):
         if category and category.lower() not in product["crop_guess"].lower():
             product["cultivar_guess"] = product["crop_guess"]
             product["crop_guess"] = category.title()
+
+
+def split_crop_named_last(product, name, text):
+    """'Texas Early Grano 502 PRR Onion' with 'Onions' on a line of its own (the shop's breadcrumb, Victory Seed #60)
+    -> crop Onion, cultivar Texas Early Grano 502 PRR. True when it split the name."""
+    words = name.split()
+    if len(words) < 2:
+        return False
+    crop = words[-1]
+    if not re.search(r"(?m)^\s*%s(?:s|es)?\s*$" % re.escape(crop), text or "", re.I):
+        return False
+    product["crop_guess"] = crop
+    product["cultivar_guess"] = " ".join(words[:-1])
+    return True
 
 
 # ============================================================================================ text helpers

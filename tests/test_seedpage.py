@@ -134,3 +134,33 @@ class SuiteCommercePageTest(unittest.TestCase):
         self.assertEqual(facts["row_spacing_in"]["num"], 18.0)
         self.assertEqual(facts["thin_to_in"]["num"], 9.0)
         self.assertEqual(self.record["product"]["crop_guess"], "Mizuna Asian Green")
+
+
+class VictorySeedPageTest(unittest.TestCase):
+    """#60: Victory Seed names every price option after the product and lists the sizes on the page; it writes
+    lengths in words and opens the description with the days to maturity."""
+
+    def setUp(self):
+        page = os.path.join(SAMPLES, "victoryseeds-com-texas-early-grano-502-prr-onion.html")
+        with open(page, encoding="utf-8") as page_file:
+            self.record = seedpage.parse_page(page_file.read(),
+                                              "https://victoryseeds.com/products/texas-early-grano-502-prr-onion")
+
+    def test_sizes_on_the_page_name_the_offers(self):
+        offers = [(item["label"], item["price_usd"]) for item in self.record["offers"]]
+        self.assertEqual(offers, [("Packet", 3.45), ("1/4 ounce", 5.45), ("1 ounce", 9.45), ("4 ounces", 18.45)])
+
+    def test_lengths_written_in_words(self):
+        self.assertEqual(self.record["facts"]["row_spacing_in"]["num"], 14.0)
+        self.assertEqual(self.record["facts"]["thin_to_in"]["num"], 4.0)
+
+    def test_days_opening_the_description(self):
+        self.assertEqual(self.record["facts"]["days_to_maturity"]["num"], 110)
+
+    def test_crop_from_the_last_word_and_the_breadcrumb(self):
+        product = self.record["product"]
+        self.assertEqual((product["crop_guess"], product["cultivar_guess"]), ("Onion", "Texas Early Grano 502 PRR"))
+
+    def test_number_words_only_before_a_unit(self):
+        self.assertEqual(seedpage.with_digits_for_number_words("one of twelve to sixteen inches"),
+                         "one of 12 to 16 inches")

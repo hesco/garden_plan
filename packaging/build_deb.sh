@@ -25,6 +25,9 @@ PACKAGE_ROOT="$WORK/garden_${VERSION}_all"
 echo "== garden $VERSION"
 
 echo "== wheel"
+# setuptools builds in the checkout's build/ (gitignored) and reuses what is there, so a package could ship files since
+# deleted from the source (it shipped every removed legacy script until this was added). Start from an empty build/.
+rm -rf "$ROOT/build"
 "$PYTHON" -m pip wheel --quiet --no-deps --no-build-isolation -w "$WORK/wheel" "$ROOT"
 WHEEL=$(ls "$WORK"/wheel/garden-*.whl)
 

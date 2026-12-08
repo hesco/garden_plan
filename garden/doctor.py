@@ -196,7 +196,16 @@ def _data(r, data_dir):
     if not os.path.exists(p):
         r.warn("no database at %s" % p, "garden data load (from the text) or garden data import-ods WORKBOOK.ods")
         return
-    con = db.connect(root, readonly=True, check_version=False)
+    connection = db.connect(root, readonly=True, check_version=False)
+    try:
+        check_database(r, connection, root)
+    finally:
+        connection.close()
+
+
+def check_database(r, con, root):
+    """Schema version, text dump and `garden data check`. The caller closes the connection, so a long-running
+    caller (garden serve's health page) does not leak one per visit."""
     v = db.user_version(con)
     if v != schema.SCHEMA_VERSION:
         r.fail("database schema v%d, this garden needs v%d" % (v, schema.SCHEMA_VERSION),

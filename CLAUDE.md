@@ -85,6 +85,17 @@ Issues: every ticket has the sections **User story**, **Steps to reproduce** and
 (`.github/ISSUE_TEMPLATE/`, required on the web form). Tickets made through the API (`gh api .../issues`) skip the
 form, so write those three headings into the body yourself.
 
+**Questions on Design.** A decision only the maintainer can make goes in the ticket's **Questions on Design**
+section, one checkbox each (`- [ ] **Q1.** the question, with the options`), never only in chat or a PR comment. A PR
+that needs one says "See #NN" in its own section. While any box is unchecked:
+- the ticket is assigned to the maintainer (`hesco`), and the roadmap (#81) lists it under "Waiting on you";
+- Claude goes on with work that doesn't depend on the answer, and says on the ticket what was assumed meanwhile.
+
+The answer goes in a comment: the maintainer's own, or Claude's quoting the maintainer's words from chat, with the
+date. Then the box is checked and links to that comment (`- [x] **Q1.** … **Answered:** <link>`). When every box is
+checked, the maintainer is unassigned and the ticket goes back for implementation. Only the maintainer, or Claude
+recording the maintainer's answer, checks a box.
+
 ## Pull requests: a command-by-command test recipe
 Every PR's description has a **How to test this PR** section, between `<!-- how-to-test: start -->` and
 `<!-- how-to-test: end -->`. The user learns the `garden` API by running it, so the recipe is specific, not advice:

@@ -3,6 +3,12 @@ Closes #<!-- issue number -->
 ## What changes
 <!-- What a user notices, then how the code does it. Say if this PR is stacked on another ("Merge #NN first"). -->
 
+## Questions on Design
+<!-- Decisions this PR needs from the maintainer, one checkbox each; delete the section when there are none.
+     Usually they live on the linked issue: then write "See #NN" here. While a box is unchecked the PR waits
+     on the maintainer; the answer goes in a comment, and the box is checked with a link to it. -->
+- [ ] **Q1.** …
+
 <!-- how-to-test: start -->
 ## How to test this PR
 

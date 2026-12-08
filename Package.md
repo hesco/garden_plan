@@ -11,7 +11,7 @@ Notes towards installable packages (Linux first, then macOS and Windows; see #23
 | the `garden` command | `[project.scripts]` in pyproject.toml | a link on PATH: `garden/launcher.py` (#36) |
 | shipped reference data | `data/crops`, `data/seeds`, `data/templates`, `data/manifest.json` | tracked; `garden init` copies it into a new garden |
 | site tables | `data/zones/` | **generated, gitignored**: `garden site build` at release time (below); never copied into a garden |
-| legacy pipeline | `scripts/` | only `garden report build --legacy` (build_report.py and stages); the report itself is `garden/report/` |
+| scripts | `scripts/` | `fetch_photos.py` (plant photos) and the `seed_ingest.py` wrapper; the legacy report pipeline was removed after 0.29.0 |
 | docs | README.md, Usage.md, LICENSE, `data/zones/SOURCES.md` | SOURCES.md carries the data attributions and must ship with the tables |
 
 **Blocker for any wheel-based package:** pyproject.toml packages only `garden/`. `paths.shipped_data()` is
@@ -44,8 +44,8 @@ A release can reuse the previous build's `data/zones/` when no source changed; S
 | Need | For | Debian | Notes |
 |---|---|---|---|
 | Python >= 3.9 | everything | python3 | tomli on 3.9/3.10 (python3-tomli) |
-| LibreOffice + its Python bridge | `sheet build/pull/open`, `report build --legacy` | libreoffice-calc, python3-uno | optional: commands fail with a clear message without it |
-| pypdf, matplotlib | `report build` | python3-pypdf, python3-matplotlib | pandas and odfpy only for `--legacy` |
+| LibreOffice + its Python bridge | `sheet build/pull/open` | libreoffice-calc, python3-uno | optional: commands fail with a clear message without it |
+| pypdf, matplotlib | `report build` | python3-pypdf, python3-matplotlib | |
 | Playwright + Chromium | `report build` (prints the PDF), seed ingest of some vendor pages | not packaged in Debian | optional; large; pip-installed today |
 | git | `garden save`, version | git | optional at run time |
 
@@ -64,7 +64,7 @@ odfpy path for sheets (built "both ways", see #10). This is the main cross-platf
   `/usr/local` is for the local admin, not packages); the command as `/usr/bin/garden` (a link or a small wrapper).
   `garden/launcher.py` should learn the packaged location so `doctor` does not offer to link into /usr/local.
 - The venv must use the system Python with `--system-site-packages` (python3-uno). Depends: python3, python3-venv
-  (if the venv is created at install time); Recommends: libreoffice-calc, python3-uno, python3-pandas, ...
+  (if the venv is created at install time); Recommends: libreoffice-calc, python3-uno, python3-pypdf, ...
 - Building the venv at package-build time ties the package to one Python minor version (paths inside the venv):
   build per distribution release, or create the venv in postinst.
 
@@ -85,7 +85,7 @@ odfpy path for sheets (built "both ways", see #10). This is the main cross-platf
 - **PyPI + pipx**: the simplest cross-OS install for the command line (`pipx install garden`), once the wheel
   carries its data. Leaves LibreOffice to the user; `garden doctor` already explains what is missing.
 - **conda / conda-forge**: Linux, macOS and Windows from one recipe; packages Python and many scientific
-  dependencies (pandas, matplotlib). LibreOffice is not on conda-forge as far as I know *(verify)*.
+  dependencies (matplotlib, pypdf). LibreOffice is not on conda-forge as far as I know *(verify)*.
 - **Nix**: Linux and macOS; reproducible; packages LibreOffice. Small audience among non-technical users.
 - **Homebrew**: macOS (and Linux); a formula for the CLI, a cask for a GUI app.
 - **Briefcase (BeeWare)**: the likely route. It turns a Python project into native installers: Linux system

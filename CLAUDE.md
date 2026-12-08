@@ -1,7 +1,7 @@
 # garden_plan — project guide for Claude
 
-Zone 8b (Fairburn, GA / metro Atlanta) grow-bag garden plan. A LibreOffice workbook
-(`garden_plan_2027.ods`) plus a reproducible Python/UNO pipeline that builds a PDF report.
+Zone 8b (Fairburn, GA / metro Atlanta) grow-bag garden plan. The `garden` command keeps the plan in a database,
+calculates it in Python and builds a PDF report; a LibreOffice workbook (`garden_plan_2027.ods`) is an optional view.
 See `HANDOFF.md` for current status and the pending feature spec; `README.md` and
 `scripts/README.txt` for user docs.
 
@@ -23,17 +23,16 @@ See `HANDOFF.md` for current status and the pending feature spec; `README.md` an
 
 ## Run
 - Build: `garden report build` (the PDF from the database and `garden/model`, in `data/local/out/report/`; no
-  LibreOffice: `garden/report/` content -> charts -> render). Legacy: `garden report build --legacy` (rebuilds the
-  workbook if needed, then `scripts/build_report.py`), until it is retired (#56 phase 6).
+  LibreOffice: `garden/report/` content -> charts -> render). The legacy LibreOffice pipeline
+  (`scripts/build_report.py` and its stages) was removed after 0.29.0 (#56 phase 6); its last report of the 2027
+  fixture is kept as values in `tests/fixtures/legacy_report_values_2027.json` for the acceptance test.
 - Save: `garden save` (dump; commit shared `data/`; plan committed in `data/local` git repo or archived).
-- Legacy stage order: local_data setup -> capture ->
-  add_market_prices -> add_fm_placeholder -> local_data apply -> make_images -> insert_images ->
-  print_setup -> build_appendix -> merge -> stamp_pages. Every stage must stay idempotent.
 - Seeds: `garden seed fetch|apply|add|fill|rename` (#46): pages -> records -> database (seed_vendors, seed_costs,
   varieties, provenance); `garden/seedpage.py` parses, `garden/seed.py` applies. `scripts/seed_ingest.py` is a wrapper.
-- Local data: `scripts/local_data.py setup|capture|apply` preserves user edits across rebuilds.
-- Dependencies: Debian + open source only (libreoffice-calc, python3-uno, pandas, odf, pypdf, matplotlib, playwright).
-  Headless soffice uses a private profile and `GARDEN_UNO_PORT`. Shared helpers are in `gp_common.py`.
+- Local data: the database is the record; `garden sheet pull` brings workbook edits back (the pair macro ships in
+  the workbook template).
+- Dependencies: Debian + open source only (libreoffice-calc, python3-uno, pypdf, matplotlib, playwright).
+  Headless soffice (for `garden sheet`) uses a private profile and `GARDEN_UNO_PORT`.
 
 ## Code style (the user's code review)
 Write for a human reviewer (McConnell, *Code Complete*): descriptive names (`in_bag_date`, `harvest_window_end`, not

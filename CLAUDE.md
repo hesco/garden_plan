@@ -50,6 +50,10 @@ function, small functions named for what they do, a docstring that says why. `ga
 6. Scripts must run on the user's Debian machine; do not add heavy or closed dependencies.
 7. Do not disguise scrapers as browsers or evade bot protection; respect robots.txt. Use `--html` on saved pages.
 8. Inherited/estimated values are shown orange italic; do not silently present estimates as researched.
+9. garden is a planning tool: it helps, it never blocks. A grower tests hypotheses about feeding themselves months
+   ahead with details still undecided, so every feature works with what it has and gets more precise as blanks are
+   filled in. A planting shows in the projections the moment it is enabled. Missing details become warnings and
+   reminders, never refusals or gates. "Warn and remind, not refuse and frustrate" (the user, 2026-12-08).
 
 ## Direction: the `garden` API should be able to carry a GUI (#25)
 The long-term aim is a cross-platform GUI client (Linux, macOS, Windows) built on this package. Code written now

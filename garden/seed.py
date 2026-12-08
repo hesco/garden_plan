@@ -75,6 +75,9 @@ def fetch_records(urls, out_folder, pause_seconds=5.0, saved_page=None, saved_pa
             follow_size_pages(record, page, url, pause_seconds, say)
             follow_weight_endpoint(record, page, url, pause_seconds, say)
 
+        if looks_like_no_product(record):
+            say(NO_PRODUCT_NOTE % (url, url))
+            continue
         path = os.path.join(out_folder, seedpage.record_file_name(url) + ".json")
         if with_images:
             save_product_images(record, out_folder, seedpage.record_file_name(url), pause_seconds, say,
@@ -87,6 +90,16 @@ def fetch_records(urls, out_folder, pause_seconds=5.0, saved_page=None, saved_pa
         record_paths.append(path)
         say(record_summary(path, record))
     return record_paths
+
+
+NO_PRODUCT_NOTE = ("no product found on %s: no name, no price, no growing facts. The shop probably sent a challenge or "
+                   "placeholder page instead of the product (not worked around). Open it in your browser, save it "
+                   "(Webpage, complete or HTML only), then: garden seed fetch --html saved.html --url %s")
+
+
+def looks_like_no_product(record):
+    """True for a record with nothing in it: a short challenge page, a placeholder, an error page (#59)."""
+    return not record["product"].get("name") and not record["offers"] and not record["facts"]
 
 
 def download_page(url, use_browser, say):
@@ -546,10 +559,15 @@ def correct_seed_cost(connection, rowid, item, in_stock):
 
 
 def seed_cost_note(record, item):
-    note = "price as listed on the page; read by garden seed"
+    listed = "price matched from the page's price range" if item.get("price_matched_by_range") else \
+        "price as listed on the page"
+    note = listed + "; read by garden seed"
     if "reconstructed" in record.get("retrieved_via", ""):
         note += " (reconstructed record)"
     seeds_per_lb = record["facts"].get("seeds_per_lb")
+    if item.get("price_matched_by_range"):
+        note += ("; price ESTIMATED: the page gives a range (%s) and two sizes; the lower price is matched to the "
+                 "smaller size" % item["price_matched_by_range"])
     if item.get("seed_count_estimated") and seeds_per_lb:
         note += "; seed_count ESTIMATED = weight x avg %s seeds/lb from the page" % format(seeds_per_lb["num"], ",.0f")
     return note
@@ -649,7 +667,7 @@ def derive_plants_per_bag(values, sources, profile):
         return
 
     plants = max(1, int(base_plants * (base_thin_to / thin_to) ** 2 + 0.5))
-    values["plants_per_bag"] = float(plants)
+    values["plants_per_bag"] = plants                       # a count: 8, not 8.0, in varieties.csv
     sources["plants_per_bag"] = ("derived: base %g per bag x (base thin-to %g in / %g in)^2, rounded"
                                  % (base_plants, base_thin_to, thin_to))
     if isinstance(base_yield, (int, float)):

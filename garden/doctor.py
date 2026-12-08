@@ -105,7 +105,8 @@ def _python(r):
 def _libreoffice(r, quick):
     so = shutil.which("soffice")
     if not so:
-        r.warn("LibreOffice (soffice) not found: `garden sheet build|template` and the report need it",
+        r.warn("LibreOffice (soffice) not found: optional for opening the workbook; `garden sheet template` and "
+               "`report build --legacy` need it (`sheet build` does not)",
                "sudo apt install libreoffice-calc python3-uno")
     elif quick:
         r.ok("LibreOffice at %s" % so)
@@ -121,7 +122,8 @@ def _libreoffice(r, quick):
     except ImportError:
         hint = ("this Python is %s; python3-uno belongs to the system Python (try /usr/bin/python3 -m venv "
                 "--system-site-packages)" % sys.executable)
-        r.warn("python3-uno is not importable: `garden sheet build|template` and the report need it", hint)
+        r.warn("python3-uno is not importable: only `garden sheet template`, `sheet build --writer uno` and "
+               "`report build --legacy` need it", hint)
 
 
 def _report_tools(r, quick):

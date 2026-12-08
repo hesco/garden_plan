@@ -71,7 +71,8 @@ already.
   `sheet build --writer odf`. On the fixture, every cell equals LibreOffice's build except Plantings row 22 on
   LibreOffice 24 (its rounding of 31.5) and the four leftover rows, which the writer removes. Building takes about
   1.5 s, against 17 s with LibreOffice.
-- **Phase 3** (next): the status dropdown (validation), the draft highlight (conditional format), optimal row heights.
-- **Phase 4**: `--writer auto` picks odf; `garden doctor` lists LibreOffice as optional.
+- **Phase 3**: the status dropdown (validation), the draft highlight (conditional format), formats stretched to the
+  rows other sheets read; all three match LibreOffice's build. Rows keep the template's "optimal height" flag.
+- **Phase 4**: `--writer auto` is odf; `garden doctor` lists LibreOffice as optional.
 - **Phase 5**: one release later, drop the UNO writer.
 - The Seed costs constant is made consistent by any rebuild (the prototype row's 28.349523 reaches every row).

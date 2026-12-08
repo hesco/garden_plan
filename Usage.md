@@ -335,8 +335,8 @@ garden sheet open [FILE]
 `template` needs LibreOffice and python3-uno; `pull` and `status` do not, and neither does `build --writer odf`, which
 writes the workbook directly (#13): the same cells, values and formulas as LibreOffice's build, in seconds. It stores
 every formula's result, calculated by garden, because LibreOffice does not recalculate an ODF file it did not save
-(its default, "Never recalculate"). `--writer auto` (the default) uses LibreOffice when it is installed, else odf;
-the odf writer does not add the status dropdown and the draft highlight yet (#13 phase 3).
+(its default, "Never recalculate"). `--writer auto` (the default) is odf; `--writer uno` builds through LibreOffice
+for one more release.
 
 - **template** copies a workbook and clears every input cell. Formulas, charts, layout, conditional formats and the pair
   macro stay; photos are dropped (the report build adds them). The committed `data/templates/workbook.ods` holds no data.

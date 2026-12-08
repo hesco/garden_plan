@@ -12,17 +12,14 @@ def add_arguments(p):
     p.add_argument("--template", metavar="FILE", help="default DATA/templates/workbook.ods")
     p.add_argument("--force", action="store_true", help="overwrite even if the sheet has edits not yet pulled")
     p.add_argument("--writer", choices=("auto", "odf", "uno"), default="auto",
-                   help="odf: write the workbook directly, no LibreOffice needed (#13); uno: through LibreOffice; "
-                        "auto (default): LibreOffice when it is installed, else odf")
+                   help="odf: write the workbook directly, no LibreOffice needed (#13); uno: through LibreOffice, "
+                        "for one more release; auto (default): odf")
 
 
 def choose_writer(requested):
-    """odf or uno. auto keeps LibreOffice while the odf writer still lacks the status dropdown and the draft
-    highlight (#13 phase 3), and falls back to odf when LibreOffice's Python bridge is missing."""
-    if requested != "auto":
-        return requested
-    from . import uno_session
-    return "uno" if uno_session.available() else "odf"
+    """odf or uno. auto is odf (#13 phase 4): the same workbook as LibreOffice's build, without LibreOffice. uno
+    stays available for one release, as `report build --legacy` does."""
+    return "odf" if requested == "auto" else requested
 
 
 def run(a, out):

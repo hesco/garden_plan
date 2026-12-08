@@ -402,16 +402,30 @@ It also checks: the Python version, that garden is installed in this environment
 python3-uno, the report modules and Playwright's Chromium (`--quick` skips the slow ones), the schema version of the
 text in `data/` and of the database, whether the text dump matches the database, and `garden data check`.
 
-### 5.9.1 `garden serve` — your garden in the browser *(spike, #25)*
+### 5.9.1 `garden serve` — your garden in the browser, and the API *(#25, #101)*
 
 ```
 garden serve [--port 8765]          # http://127.0.0.1:8765/ ; Ctrl-C stops it
 ```
 
-A read-only view: **Plan** (enabled steps with their dates), **Shopping list** (as `garden shop`) and **Health** (as
-`garden doctor --quick`). It answers on 127.0.0.1 only, so other computers can't reach it, and changes nothing;
-change the plan with the other commands and reload. It is built only on the API endpoints (`garden/webview.py`), as
-a first step toward the GUI in #25.
+**Pages** (read-only): **Plan** (enabled steps with their dates), **Shopping list** (as `garden shop`) and **Health**
+(as `garden doctor --quick`).
+
+**JSON API** under `/api/v1/` for any client (described at `/api/v1/openapi.json`):
+
+| Method and path | Does |
+|---|---|
+| `GET /plantings?enabled=1&dates=1&status=&variety=` | `garden plant list` |
+| `GET /shop`, `GET /doctor`, `GET /varieties` | `garden shop`, `garden doctor --quick`, the varieties |
+| `GET /windows/{variety}` | the windows `plant enable` offers |
+| `POST /plantings/enable` `{"variety", "window"?, "successions"?, "bags"?, "confirm": true}` | `garden plant enable` |
+| `POST /plantings/disable` `{"variety", "confirm": true}` | `garden plant disable` |
+| `PATCH /plantings/{planting_id}` `{"status", "date"?}` | `garden plant status` |
+
+A change without `"confirm": true` only says what it would do. Errors are `{"error": message}` with status 400
+(cannot be done), 404 or 405. The server answers on 127.0.0.1 only, and accepts changes only as JSON from its own
+origin, so a web page elsewhere cannot change your garden through your browser. Crops, prices and save follow once
+their PRs are in (#101).
 
 ### 5.10 Backlog targets *(backlog)*
 

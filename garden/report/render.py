@@ -167,7 +167,8 @@ def shopping_html(report):
     seeds = Table([Column("variety", "Variety"), Column("seeds", "Seeds to sow", "count"),
                    Column("first", "First sown", "date"), Column("buy", "Packets"), Column("cost", "Cost", "usd")],
                   [{"variety": line.variety, "seeds": line.seeds_needed, "first": line.first_sowing,
-                    "buy": packet_text(line), "cost": line.cost} for line in shop.seeds])
+                    "buy": packet_text(line), "cost": line.cost} for line in shop.seeds],
+                  row_classes=["estimate" if line.estimate_from else "" for line in shop.seeds])
     plants = Table([Column("variety", "Variety"), Column("quantity", "Quantity", "count"), Column("kind", "As"),
                     Column("needed_by", "Needed by", "date")],
                    [{"variety": line.variety, "quantity": line.quantity, "kind": line.kind,
@@ -180,6 +181,7 @@ def shopping_html(report):
                format_value(shop.soil_topup_cost, "usd")))
     unpriced_bags = sum(1 for line in shop.bags if line.to_buy and line.cost is None)
     unpriced_seed = sum(1 for line in shop.seeds if line.cost is None)
+    estimated_seed = [line for line in shop.seeds if line.estimate_from]
     parts = []
     if unpriced_bags:
         parts.append("%d bag size(s) with no price on Settings" % unpriced_bags)
@@ -192,12 +194,18 @@ def shopping_html(report):
     return (section_head(report.title, "Shopping list")
             + "<p class='intro'>What the enabled plantings need for their best harvest. Each planting is planned in "
               "the bag size it grows best in, never a smaller one to fit what you own; the bags you own are taken "
-              "off. Prices come from Settings and the seed costs you recorded; anything without a price is listed, "
-              "not guessed.</p>"
+              "off. Prices come from Settings and the seed costs you recorded. A variety still to be decided borrows the "
+              "price of a named variety of its crop, shown as an estimate (orange italic); anything else without a "
+              "price is listed.</p>"
             + "<h3>Bags</h3>" + table_html(bags, "data compact") + owned_note + soil
             + "<h3>Seed</h3>" + table_html(seeds, "data wrap", wrap_columns=("buy",))
             + ("<h3>Plants to buy</h3>" + table_html(plants, "data compact") if shop.plants else "")
-            + "<h3>Total</h3><p><b>%s</b> for everything with a price.</p>" % format_value(shop.total_priced, "usd")
+            + "<h3>Total</h3><p><b>%s</b> for everything with a researched price.</p>" % format_value(shop.total_priced,
+                                                                                                    "usd")
+            + ("<p class='estimate'>Plus an estimated %s for %d seed line(s) of varieties still to be decided, priced "
+               "from a named variety of the same crop (orange italic above). Research a packet for each "
+               "(<code>garden seed add URL</code>) and its real price replaces the estimate.</p>"
+               % (format_value(shop.total_estimated, "usd"), len(estimated_seed)) if estimated_seed else "")
             + missing)
 
 
@@ -205,8 +213,9 @@ def packet_text(line):
     if not line.packets:
         return line.note
     count, packet = line.packets[0]
-    return "%d x %s from %s (%s)" % (count, packet.get("packet_label") or "%s seeds" % packet["seed_count"],
+    text = "%d x %s from %s (%s)" % (count, packet.get("packet_label") or "%s seeds" % packet["seed_count"],
                                     packet.get("vendor"), packet.get("observed_date"))
+    return "estimate, as %s: %s" % (line.estimate_from, text) if line.estimate_from else text
 
 
 def settings_html(report):

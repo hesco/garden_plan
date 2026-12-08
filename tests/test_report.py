@@ -107,6 +107,7 @@ class ReportContentTest(unittest.TestCase):
         bags_cost = sum(line.cost or 0 for line in shop.bags)
         self.assertAlmostEqual(bags_cost + shop.soil_new_cost, 1130.62, places=2)
         self.assertTrue(all(line.owned == 0 for line in shop.bags))
+        self.assertTrue(any(line.estimate_from for line in shop.seeds), "#82: TBD rows priced as estimates")
 
     def test_workbook_texts(self):
         read_me_headings = [block.heading for block in self.report.read_me]

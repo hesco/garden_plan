@@ -47,9 +47,14 @@ def run(a, out):
     if not a.seeds_only:
         print_plants(out, shop)
         out.info("")
-        out.info("Total with a price: %s" % money(shop.total_priced))
+        out.info("Total with a researched price: %s" % money(shop.total_priced))
+        if shop.total_estimated:
+            estimated = [line for line in shop.seeds if line.estimate_from]
+            out.info("Plus estimates: %s for %d TBD seed line(s) priced from a named variety of the same crop "
+                     "(~ above); research them with `garden seed add URL`" % (money(shop.total_estimated),
+                                                                              len(estimated)))
         if shop.missing_prices:
-            out.info("Not priced (%d): -v lists them" % len(shop.missing_prices))
+            out.info("Not priced, or estimated (%d): -v lists them" % len(shop.missing_prices))
             for line in shop.missing_prices:
                 out.detail("  " + line)
     return OK
@@ -76,6 +81,8 @@ def print_seeds(out, shop):
             buy = "%d x %s %s from %s (%s)" % (count, packet.get("packet_label") or "%s seeds" % packet["seed_count"],
                                               money(packet["price_usd"]), packet.get("vendor"),
                                               packet.get("observed_date"))
+            if line.estimate_from:
+                buy = "~ estimate, as %s: %s" % (line.estimate_from, buy)
         else:
             buy = line.note
         out.info("  %-44s %6d seeds  first sown %s  %s" % (line.variety[:44], line.seeds_needed, line.first_sowing, buy))

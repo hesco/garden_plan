@@ -1,4 +1,5 @@
-"""Polite web requests for garden (seed-vendor pages): one cookie session, robots.txt honoured, retries with backoff.
+"""Polite web requests for garden (seed-vendor pages, photos): one cookie session, robots.txt honoured on every
+request (get_bytes refuses a disallowed URL with Disallowed), retries with backoff.
 
 Rule 7: garden identifies itself honestly and does not disguise itself as a browser or work around bot protection.
 Sites that refuse automated requests (Amazon and other large retailers answer 403/503) are not worked around: the
@@ -11,6 +12,8 @@ import urllib.error
 import urllib.parse
 import urllib.request
 import urllib.robotparser
+
+from .db import GardenError
 
 USER_AGENT = "Mozilla/5.0 (compatible; garden-plan seed-ingest; personal use)"
 HEADERS = {
@@ -25,6 +28,10 @@ REFUSING_STATUSES = (403, 429, 503)          # a site refusing automated request
 
 _session = urllib.request.build_opener(urllib.request.HTTPCookieProcessor(http.cookiejar.CookieJar()))
 _robots_by_host = {}
+
+
+class Disallowed(GardenError):
+    """The site's robots.txt does not let garden fetch this URL. Rule 7: not worked around."""
 
 
 def allowed(url):
@@ -52,6 +59,9 @@ def get(url, timeout=30, tries=4, say=print):
 def get_bytes(url, timeout=30, tries=4, say=print, headers=None):
     """(body bytes, charset or None, content type) for any URL, an image say; same retries as get(). headers: extra
     or replacement headers (an API's own User-Agent policy, say)."""
+    if not allowed(url):
+        raise Disallowed("%s: the site's robots.txt does not allow automated requests there, so garden does not "
+                         "fetch it (save the page from your browser and pass it with --html instead)" % url)
     last_error = None
     request_headers = dict(HEADERS, **(headers or {}))
     for attempt in range(tries):

@@ -1,15 +1,21 @@
-"""Photos and charts for the varieties you grow (#29): `garden images fetch` and `garden images charts`.
+"""Photos and charts for the varieties you grow (#29): `garden images add`, `garden images fetch`, `garden images
+charts`.
 
-Photos: for every variety with a planting enabled, three identification photos (young plant, mature plant, edible
-part) from Wikimedia Commons, open licences only (CC0, public domain, CC BY, CC BY-SA), with their credits. They go to
-DATA/local/photos/<variety slug>/{seedling,plant,edible}.jpg and DATA/local/photos/credits.json, where the report
-finds them. Only missing photos are searched for. Delete one to get the next candidate (the rejected one is
-remembered); put your own photo there under the same name to use it instead. The vendors' own product photos (#27)
-come first in the report; these fill in the rest.
+Photos: up to three identification photos per variety (seedling, plant, edible part) in
+DATA/local/photos/<variety slug>/{seedling,plant,edible}.jpg, credited in DATA/local/photos/credits.json, where the
+report finds them. The vendors' own product photos (#27) come first in the report; these fill in the rest. Your own
+photo under the same name is always used as it is.
 
-Wikimedia Commons is searched through its API (commons.wikimedia.org/w/api.php), under Wikimedia's API access policy:
-garden names itself and its project in the User-Agent, makes one request at a time with a pause between them, and
-backs off when asked. robots.txt there is for crawlers of the wiki's pages, which this is not; see Usage.md 5.8.
+Where photos come from (rule 7, decided on #77): garden does not search image sites. Wikimedia's API and Openverse's
+image search are closed to robots by their robots.txt, so a person picks each photo:
+
+    garden images add "Kale (variety TBD)" plant https://commons.wikimedia.org/wiki/File:Some_kale.jpg
+
+garden reads that one Commons file page (an ordinary /wiki/ page), takes the licence and author from its
+machine-readable markup (licensetpl_short, licensetpl_link, licensetpl_attr, fileinfotpl_aut), accepts open licences
+only (public domain, CC0, CC BY, CC BY-SA), and downloads the image. Every request goes through webfetch, which
+honours robots.txt and refuses what it disallows; a page saved from your browser works too (--html). `images fetch`
+downloads again any photo credits.json records that is missing (a fresh clone, say), and lists what has none yet.
 
 Charts: one weekly harvest chart per variety, from the database and garden.model (the report's own charts),
 written to DATA/local/out/images/<slug>.svg (or .png).
@@ -23,17 +29,13 @@ import time
 import urllib.parse
 
 from . import version, webfetch
+from .db import GardenError
 
-COMMONS_API = "https://commons.wikimedia.org/w/api.php"
-OPEN_LICENCE = re.compile(r"^(CC0|Public domain|PD|CC[ -]BY(-SA)?[ -]?\d?\.?\d?)", re.I)
+COMMONS_FILE_PAGE = re.compile(r"^https://commons\.wikimedia\.org/wiki/File:.+")
+OPEN_LICENCE = re.compile(r"^(CC0|Public domain|PD|CC[ -]BY(-SA)?([ -]\d(\.\d)?)?)\b", re.I)
 PHOTO_EXTENSIONS = (".jpg", ".jpeg", ".png")
-SEARCHES = {                               # kind: the searches tried in order ({term} is the crop)
-    "seedling": ["{term} seedling first true leaves", "{term} young plant seedling"],
-    "plant": ["{term} plant growing", "{term} plant"],
-    "edible": ["{term} harvest", "{term} fruit", "{term} edible"],
-}
+KINDS = ("seedling", "plant", "edible")
 CREDITS_FILE = "credits.json"
-REJECTED = "_rejected"
 
 
 def user_agent():
@@ -52,13 +54,6 @@ def chart_folder(data_folder):
 def slug(text):
     """The folder name for a variety: the report uses the same one."""
     return re.sub(r"[^a-z0-9]+", "_", text.lower()).strip("_")[:60]
-
-
-def search_term(variety):
-    """'Tomato (variety TBD)' -> 'tomato'; "Asparagus crowns" -> 'asparagus'; "Kale 'Lacinato'" -> 'kale'."""
-    text = re.sub(r"\(.*?\)|'.*?'", "", variety)
-    text = re.sub(r"\b(crowns?|cloves?|bulbs?|sets?|slips?|seed|starts?|TBD)\b", "", text, flags=re.I)
-    return " ".join(text.split()).lower()
 
 
 def enabled_varieties(connection, only=None):
@@ -89,26 +84,12 @@ def write_credits(folder, credits):
         json.dump(credits, credits_file, indent=1, ensure_ascii=False)
 
 
-def remember_deleted_photos(folder, credits):
-    """A credited photo you deleted was a wrong pick: remember it, so the next search skips it. A photo you replaced
-    with your own (a .png, say) loses the old credit."""
-    rejected = credits.setdefault(REJECTED, {})
-    newly_rejected = []
-    for key in [key for key in credits if key != REJECTED]:
-        variety_folder, kind = os.path.join(folder, os.path.dirname(key)), os.path.basename(key)
-        if not existing_photo(variety_folder, kind):
-            rejected.setdefault(key, []).append(credits.pop(key)["title"])
-            newly_rejected.append(key)
-        elif not os.path.exists(os.path.join(variety_folder, kind + ".jpg")):
-            credits.pop(key)
-    return newly_rejected
-
-
 # ----------------------------------------------------------------------------------------------- fetching
 class PoliteClient:
-    """One request at a time, at least `pause_seconds` apart, with an honest User-Agent (Wikimedia's API policy)."""
+    """One request at a time, at least `pause_seconds` apart, with an honest User-Agent that names the project
+    (Wikimedia's User-Agent policy). Every request goes through webfetch, which honours robots.txt."""
 
-    def __init__(self, pause_seconds=5.0, sleep=time.sleep, clock=time.time):
+    def __init__(self, pause_seconds=2.0, sleep=time.sleep, clock=time.time):
         self.pause_seconds = pause_seconds
         self.sleep = sleep
         self.clock = clock
@@ -123,79 +104,117 @@ class PoliteClient:
         return body
 
 
-def wikimedia_search(client, query, skip_titles, say):
-    """(image URL, credit) of the best open-licence JPEG for a search, or None."""
-    parameters = {"action": "query", "format": "json", "generator": "search", "gsrsearch": query + " filetype:bitmap",
-                  "gsrnamespace": 6, "gsrlimit": 25, "prop": "imageinfo", "iiprop": "url|extmetadata|mime",
-                  "iiurlwidth": 900, "maxlag": 5}
-    answer = json.loads(client.get_bytes(COMMONS_API + "?" + urllib.parse.urlencode(parameters), say))
-    pages = sorted(answer.get("query", {}).get("pages", {}).values(), key=lambda page: page.get("index", 99))
-    for page in pages:
-        info = (page.get("imageinfo") or [{}])[0]
-        metadata = info.get("extmetadata", {})
-        licence = metadata.get("LicenseShortName", {}).get("value", "")
-        if (info.get("mime") == "image/jpeg" and OPEN_LICENCE.match(licence) and info.get("thumburl")
-                and page["title"] not in skip_titles):
-            author = re.sub("<.*?>", "", metadata.get("Artist", {}).get("value", "") or "")
-            return info["thumburl"], {"title": page["title"], "license": licence, "author": author,
-                                      "page": info.get("descriptionurl")}
-    return None
+class PhotoPage(dict):
+    """What a Commons file page says about its image: image_url, licence, licence_link, author, title, page."""
 
 
-def fetch_photos(connection, folder, only=None, pause_seconds=5.0, say=print, search=wikimedia_search, client=None):
-    """Fetch the missing photos for the enabled varieties. Returns {"varieties", "wanted", "present", "fetched":
-    [key], "not_found": [key], "failed": [(key, error)], "rejected": [key]}."""
+def parse_commons_file_page(page_html, page_url):
+    """The image and its credit from a Commons file page's machine-readable markup. GardenError when the page has
+    no machine-readable licence, or the licence is not an open one."""
+    licence = first_text(page_html, r'class="[^"]*\blicensetpl_short\b[^"]*"[^>]*>(.*?)</')
+    if not licence:
+        raise GardenError("%s: no machine-readable licence on the page (not a Commons file page?)" % page_url)
+    if not OPEN_LICENCE.match(licence):
+        raise GardenError("%s: licence %r is not an open one (public domain, CC0, CC BY, CC BY-SA)" % (page_url,
+                                                                                                    licence))
+
+    author = (first_text(page_html, r'class="[^"]*\blicensetpl_attr\b[^"]*"[^>]*>(.*?)</span>')
+              or first_text(page_html, r'id="fileinfotpl_aut"[^>]*>.*?</td>\s*<td[^>]*>(.*?)</td>'))
+    image_url = (first_attribute(page_html, r'<meta[^>]+property="og:image"[^>]+content="([^"]+)"')
+                 or first_attribute(page_html, r'class="fullImageLink"[^>]*>\s*<a href="([^"]+)"'))
+    if not image_url:
+        raise GardenError("%s: no image link on the page" % page_url)
+    if image_url.startswith("//"):
+        image_url = "https:" + image_url
+
+    return PhotoPage(image_url=image_url, licence=licence, author=author or "unknown",
+                     licence_link=first_text(page_html, r'class="[^"]*\blicensetpl_link\b[^"]*"[^>]*>(.*?)</'),
+                     title=urllib.parse.unquote(page_url.rsplit("/wiki/", 1)[-1]).replace("_", " "), page=page_url)
+
+
+def first_text(page_html, pattern):
+    """The first match's text, tags removed and entities decoded, or ""."""
+    import html
+    found = re.search(pattern, page_html, re.S)
+    if not found:
+        return ""
+    return " ".join(html.unescape(re.sub(r"<.*?>", " ", found.group(1))).split())
+
+
+def first_attribute(page_html, pattern):
+    import html
+    found = re.search(pattern, page_html, re.S)
+    return html.unescape(found.group(1)) if found else ""
+
+
+def add_photo(data_folder, variety, kind, page_url, saved_page=None, client=None, say=print):
+    """Use the image on a Commons file page that the gardener picked as `kind` for `variety`. saved_page: the page
+    as saved from a browser (no request for it). Returns the credit recorded."""
+    if kind not in KINDS:
+        raise GardenError("kind must be one of %s" % ", ".join(KINDS))
+    if not COMMONS_FILE_PAGE.match(page_url):
+        raise GardenError("give a Wikimedia Commons file page: https://commons.wikimedia.org/wiki/File:...")
+
+    client = client or PoliteClient()
+    if saved_page:
+        with open(saved_page, encoding="utf-8", errors="replace") as page_file:
+            page_html = page_file.read()
+    else:
+        page_html = client.get_bytes(page_url, say).decode("utf-8", "replace")
+    photo = parse_commons_file_page(page_html, page_url)
+    image = client.get_bytes(photo["image_url"], say)
+
+    folder = photo_folder(data_folder)
+    variety_folder = os.path.join(folder, slug(variety))
+    os.makedirs(variety_folder, exist_ok=True)
+    with open(os.path.join(variety_folder, kind + ".jpg"), "wb") as photo_file:
+        photo_file.write(image)
+
+    credit = {"title": photo["title"], "license": photo["licence"], "license_link": photo["licence_link"],
+              "author": photo["author"], "page": page_url, "image_url": photo["image_url"]}
+    credits = read_credits(folder)
+    credits["%s/%s" % (slug(variety), kind)] = credit
+    write_credits(folder, credits)
+    say("ok    %s %s - %s (%s, %s)" % (variety, kind, photo["title"], photo["licence"], photo["author"]))
+    return credit
+
+
+def fetch_photos(connection, folder, only=None, pause_seconds=5.0, say=print, client=None):
+    """Download again the credited photos that are missing (from the image address credits.json records), and list
+    the enabled varieties' photos that have no source yet. Returns {"varieties", "wanted", "present", "fetched":
+    [key], "without_source": [key], "failed": [(key, error)]}. Nothing is searched for."""
     os.makedirs(folder, exist_ok=True)
     client = client or PoliteClient(pause_seconds)
     credits = read_credits(folder)
-    result = {"varieties": enabled_varieties(connection, only), "fetched": [], "not_found": [], "failed": [],
-              "rejected": remember_deleted_photos(folder, credits)}
+    varieties = enabled_varieties(connection, only)
+    result = {"varieties": varieties, "fetched": [], "without_source": [], "failed": []}
 
-    for variety in result["varieties"]:
-        for kind, searches in SEARCHES.items():
-            fetch_one(client, folder, credits, variety, kind, searches, search, result, say)
-            write_credits(folder, credits)                 # after each photo: an interrupted run keeps its work
+    for variety in varieties:
+        variety_folder = os.path.join(folder, slug(variety))
+        for kind in KINDS:
+            if existing_photo(variety_folder, kind):
+                continue
+            key = "%s/%s" % (slug(variety), kind)
+            credit = credits.get(key)
+            if not credit or not credit.get("image_url"):
+                result["without_source"].append(key)
+                continue
+            try:
+                image = client.get_bytes(credit["image_url"], say)
+            except Exception as error:
+                result["failed"].append((key, str(error)))
+                say("  failed: %s %s: %s" % (variety, kind, error))
+                continue
+            os.makedirs(variety_folder, exist_ok=True)
+            with open(os.path.join(variety_folder, kind + ".jpg"), "wb") as photo_file:
+                photo_file.write(image)
+            result["fetched"].append(key)
+            say("ok    %s %s - %s" % (variety, kind, credit["title"]))
 
-    write_credits(folder, credits)
-    result["wanted"] = len(result["varieties"]) * len(SEARCHES)
-    result["present"] = sum(1 for variety in result["varieties"] for kind in SEARCHES
+    result["wanted"] = len(varieties) * len(KINDS)
+    result["present"] = sum(1 for variety in varieties for kind in KINDS
                             if existing_photo(os.path.join(folder, slug(variety)), kind))
     return result
-
-
-def fetch_one(client, folder, credits, variety, kind, searches, search, result, say):
-    variety_folder = os.path.join(folder, slug(variety))
-    if existing_photo(variety_folder, kind):
-        return
-    key = "%s/%s" % (slug(variety), kind)
-    used = {credit["title"] for name, credit in credits.items() if name != REJECTED and name.startswith(slug(variety) + "/")}
-    skip = set(credits.get(REJECTED, {}).get(key, [])) | used
-
-    for query in searches:
-        try:
-            hit = search(client, query.format(term=search_term(variety)), skip, say)
-        except Exception as error:
-            result["failed"].append((key, "search: %s" % error))
-            say("  search failed: %s %s: %s" % (variety, kind, error))
-            return
-        if not hit:
-            continue
-        image_url, credit = hit
-        try:
-            image = client.get_bytes(image_url, say)
-        except Exception as error:
-            result["failed"].append((key, "download: %s" % error))
-            say("  download failed: %s %s: %s" % (variety, kind, error))
-            continue
-        os.makedirs(variety_folder, exist_ok=True)
-        with open(os.path.join(variety_folder, kind + ".jpg"), "wb") as photo_file:
-            photo_file.write(image)
-        credits[key] = credit
-        result["fetched"].append(key)
-        say("ok    %s %s - %s" % (variety, kind, credit["title"]))
-        return
-    result["not_found"].append(key)
-    say("none  %s %s" % (variety, kind))
 
 
 # ----------------------------------------------------------------------------------------------- charts

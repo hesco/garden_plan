@@ -133,7 +133,7 @@ def update(connection, data_folder, force=False, skip_if_no_plan=False):
     except plan_inputs.PlanIncomplete as missing:
         if not skip_if_no_plan:
             raise
-        return {"calculated": False, "written": [], "skipped": "plan not calculated: %s" % missing}
+        return {"calculated": False, "written": [], "skipped": "plan not calculated: %s" % str(missing).rstrip(".")}
     written = cache.write_text(connection, data_folder)
     return {"calculated": calculated, "written": written, "skipped": None}
 
@@ -145,5 +145,5 @@ def refresh_unless_no_plan(connection, force=False):
     try:
         refresh(connection, force=force)
     except plan_inputs.PlanIncomplete as missing:
-        return "plan not calculated: %s" % missing
+        return "plan not calculated: %s" % str(missing).rstrip(".")
     return None

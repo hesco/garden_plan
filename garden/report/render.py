@@ -178,20 +178,29 @@ def hungry_gaps_html(runs):
         if run.candidates:
             rows = "".join(
                 "<tr><td>%s</td><td>%s #%s</td><td>%s</td><td>%s to %s</td><td class='number'>%d</td>"
-                "<td class='number estimate'>%.1f</td><td class='number estimate'>%.2f</td></tr>"
+                "<td class='number estimate'>%s</td><td class='number estimate'>%s</td></tr>"
                 % (escape(candidate.variety), escape(candidate.row_type), candidate.planting_number,
                    "%s (next year)" % candidate.action_date if candidate.too_late else candidate.action_date,
                    candidate.first_harvest_date, candidate.harvest_window_end, candidate.gap_weeks_covered,
-                   candidate.pounds_per_bag_in_gap, candidate.pounds_per_bag_per_week)
+                   per_unit(candidate.pounds_per_unit_in_gap, 1, candidate.unit),
+                   per_unit(candidate.pounds_per_unit_per_week, 2, candidate.unit))
                 for candidate in run.candidates[:REPORT_CANDIDATES])
             parts.append("<table class='data compact'><tr><th>Disabled planting</th><th>Step</th>"
                          "<th>Sow or plant by</th><th>Harvest</th><th>Weeks of the run in harvest</th>"
-                         "<th>lb per bag in the gap</th><th>lb per bag per week</th></tr>%s</table>" % rows)
+                         "<th>lb in the gap, per bag or unit</th><th>lb per week, per bag or unit</th></tr>%s</table>" % rows)
         if run.uncovered_weeks:
             parts.append("<p class='note'>Nothing in your plan harvests in %d of these weeks (%s): new varieties or "
                          "templates are needed for them.</p>"
                          % (len(run.uncovered_weeks), escape(gaps.week_ranges(run.uncovered_weeks))))
     return "".join(parts)
+
+
+UNIT_LABELS = {"bag": "bag", "sq_ft": "sq ft", "row_ft": "ft of row", "plants": "plant"}
+
+
+def per_unit(pounds, decimals, unit):
+    """'3.2 / bag', '0.40 / sq ft': a candidate's pounds per one unit of its planting (#7)."""
+    return "%.*f / %s" % (decimals, pounds, UNIT_LABELS.get(unit, escape(unit)))
 
 
 def shopping_html(report):

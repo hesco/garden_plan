@@ -10,6 +10,9 @@ usage: python3 build_report.py garden_plan.ods OUTDIR [PHOTODIR]   (run fetch_ph
 Writes OUTDIR/garden_plan_2027.ods (print-ready workbook) and OUTDIR/garden_plan_2027_report.pdf.
 Needs LibreOffice (soffice), pandas+odfpy, playwright/chromium, pypdf."""
 import sys,os,subprocess,time,socket,json,re
+if not os.environ.get("GARDEN_LEGACY_WARNED"):
+    print("DEPRECATED: build_report.py is the legacy LibreOffice report pipeline and will be removed one release "
+          "after the new renderer (#56 phase 6). Use `garden report build`, which needs no LibreOffice.", file=sys.stderr)
 from pypdf import PdfReader,PdfWriter
 HERE=os.path.dirname(os.path.abspath(__file__))
 IN=os.path.abspath(sys.argv[1]); OUT=os.path.abspath(sys.argv[2]); os.makedirs(OUT,exist_ok=True)
@@ -46,7 +49,19 @@ for _ in range(60):
     time.sleep(1)
 else: sys.exit("LibreOffice did not start")
 time.sleep(2)
-def run(*a): subprocess.run([sys.executable,*a],check=True)
+def run(*arguments, tries=3):
+    """Run one stage. LibreOffice's Python bridge sometimes crashes a script as it exits (SIGSEGV), after its work
+    is saved; the stages are idempotent, so a crashed stage is simply run again (up to 3 times)."""
+    import signal
+    for attempt in range(1, tries + 1):
+        result = subprocess.run([sys.executable, *arguments])
+        if result.returncode == 0:
+            return
+        crashed = result.returncode == -signal.SIGSEGV
+        if not crashed or attempt == tries:
+            raise subprocess.CalledProcessError(result.returncode, [sys.executable, *arguments])
+        print("   %s crashed (SIGSEGV, a known LibreOffice-bridge fault); running it again (%d/%d)"
+              % (os.path.basename(arguments[0]), attempt + 1, tries))
 try:
     run(os.path.join(HERE,"local_data.py"),"setup",IN,SL0)
     run(os.path.join(HERE,"local_data.py"),"capture",SL0,SL1)

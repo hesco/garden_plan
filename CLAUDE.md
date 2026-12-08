@@ -22,10 +22,11 @@ See `HANDOFF.md` for current status and the pending feature spec; `README.md` an
   unittest discover -s tests` (LibreOffice tests skip without it); `tests/acceptance_report.sh` for the report.
 
 ## Run
-- Build: `garden report build` (rebuilds the workbook from the database if needed, then the PDF in
-  `data/local/out/report/`); legacy: `python3 scripts/build_report.py WORKBOOK.ods out/`.
+- Build: `garden report build` (the PDF from the database and `garden/model`, in `data/local/out/report/`; no
+  LibreOffice: `garden/report/` content -> charts -> render). Legacy: `garden report build --legacy` (rebuilds the
+  workbook if needed, then `scripts/build_report.py`), until it is retired (#56 phase 6).
 - Save: `garden save` (dump; commit shared `data/`; plan committed in `data/local` git repo or archived).
-- Stage order: local_data setup -> capture ->
+- Legacy stage order: local_data setup -> capture ->
   add_market_prices -> add_fm_placeholder -> local_data apply -> make_images -> insert_images ->
   print_setup -> build_appendix -> merge -> stamp_pages. Every stage must stay idempotent.
 - Seeds: `garden seed fetch|apply|add|fill|rename` (#46): pages -> records -> database (seed_vendors, seed_costs,
@@ -76,3 +77,6 @@ should not make that harder:
 
 ## Git
 Remote `hesco/garden_plan`, default branch master; the user tags releases (`git describe --tags`). Commit only when asked. Keep binary workbook/PDF updates deliberate.
+Issues: every ticket has the sections **User story**, **Steps to reproduce** and **Anticipated acceptance tests**
+(`.github/ISSUE_TEMPLATE/`, required on the web form). Tickets made through the API (`gh api .../issues`) skip the
+form, so write those three headings into the body yourself.

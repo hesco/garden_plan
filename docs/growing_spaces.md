@@ -87,10 +87,10 @@ Each space has a **purpose**, from a short shipped list that you can extend (`gr
 > "Its about the gardener / farmer intent more than the variety of seed planted."
 
 A space has a default purpose; each **planting** has its own, which starts as its space's (or `kitchen` with no
-space), so every number stays as it is today. A planting has one **main purpose** and may have **secondary** ones.
-The maintainer's comfrey along the tree line is `soil` first: a deep taproot that draws up minerals for compost tea.
-It is also some `kitchen` (tea) and, at the end of a season, a little `seed`. Counts, charts and gap checks use the
-main purpose. Secondary purposes show on the variety page and in `plant list`, and can be charted when asked for.
+space), so every number stays as it is today. **One purpose per planting** (maintainer, 2026-12-08: serving several
+"unnecessarily complicates matters … we can always rethink this later"). The maintainer's comfrey along the tree line
+is `soil`: grown mostly as a green fertilizer for the kitchen garden, its leaves going into compost tea, with only a
+little dried for tea and a few plants let go to seed at a season's end.
 
 **How a soil planting helps** is part of its purpose (`soil:` + one or more of these), because the same seed serves
 different intents:
@@ -190,8 +190,10 @@ shopping) are identical before and after (rule 2).
    better (a shade-tolerant cultivar, a pot sunk on a paver).
 5. **Name:** `garden spaces` (plural, like the table), or `garden space`?
 6. ~~Purposes~~ **Decided (2026-12-08):** kitchen, market, livestock, seed, soil. Purpose is the grower's intent: on
-   the planting (defaulting from its space), one main purpose plus optional secondary ones, with soil intents
-   (nitrogen, minerals, drainage, green manure, cover).
-7. **Lean line per purpose:** half that purpose's average week, as `plant gaps` does now for the whole plan? Or a
-   target in pounds per week per purpose (the household's need, the animals' ration)? *Suggestion: both. The share by
-   default, a target when you set one (`garden config set purposes.kitchen.target_lb_per_week 10`).*
+   the planting (defaulting from its space), **one purpose per planting** for now, with soil intents (nitrogen,
+   minerals, drainage, green manure, cover).
+7. ~~Lean line~~ **Decided (2026-12-08):** by default a share of the average week, averaged over the weeks that
+   produce (a hobby garden may not be feeding anyone). When the grower says what they need (`garden init`, e.g. 15
+   lb a week for a household), any week below the need is a lean, hunger-gap week: a 14 lb week is short. garden then
+   prompts ahead, because preventing a shortfall usually means sowing two to four months before it. Per purpose
+   once purposes exist (`kitchen` first; a livestock ration later). The whole-plan version is in #120.

@@ -18,7 +18,7 @@ def add_arguments(p):
 
 def choose_writer(requested):
     """odf or uno. auto is odf (#13 phase 4): the same workbook as LibreOffice's build, without LibreOffice. uno
-    stays available for one release, as `report build --legacy` does."""
+    stays available for one release, as the LibreOffice report pipeline did before 0.30.0."""
     return "odf" if requested == "auto" else requested
 
 

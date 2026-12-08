@@ -97,8 +97,17 @@ def print_act_soon(out, runs, target):
         out.info("  - by %s (%d days): %s (%s #%s) for the %s from %s%s"
                  % (candidate.action_date, candidate.days_to_act, candidate.variety, candidate.row_type,
                     candidate.planting_number, "gap" if run.kind == "gap" else "lean weeks", run.first_week,
-                    ", %d bag(s) to cover the need on its own" % candidate.bags_for_target
-                    if candidate.bags_for_target else ""))
+                    ", %s to cover the need on its own" % amount_text(candidate.amount_for_target, candidate.unit)
+                    if candidate.amount_for_target else ""))
+
+
+UNIT_LABELS = {"bag": "bag", "sq_ft": "sq ft", "row_ft": "ft of row", "plants": "plant"}
+UNIT_PLURALS = {"bag": "bag(s)", "sq_ft": "sq ft", "row_ft": "ft of row", "plants": "plant(s)"}
+
+
+def amount_text(amount, unit):
+    """'3 bag(s)', '12 sq ft', '6 ft of row', '4 plant(s)': an amount in the planting's own unit (#7)."""
+    return "%d %s" % (amount, UNIT_PLURALS.get(unit, unit))
 
 
 def print_candidates(out, gap, target_lb_per_week, limit=None):
@@ -108,8 +117,9 @@ def print_candidates(out, gap, target_lb_per_week, limit=None):
     for candidate in gap.candidates[:limit]:
         timing = ("its date, %s, has passed: next year's plan" % candidate.action_date if candidate.too_late
                   else "sow or plant by %s" % candidate.action_date)
-        bags = (", %d bag(s) to give %g lb/week on its own" % (candidate.bags_for_target, target_lb_per_week)
-                if candidate.bags_for_target else "")
+        amount = (", %s to give %g lb/week on its own"
+                  % (amount_text(candidate.amount_for_target, candidate.unit), target_lb_per_week)
+                  if candidate.amount_for_target else "")
         if gap.kind == "lean":
             covered = "in harvest %d of these week(s)" % candidate.gap_weeks_covered
         elif candidate.gap_weeks_covered:
@@ -117,12 +127,13 @@ def print_candidates(out, gap, target_lb_per_week, limit=None):
         else:
             covered = "starts mid-week, so the Budget still counts the week as a gap"
         where = "in these weeks" if gap.kind == "lean" else "in the gap"
-        out.info("  - %s (%s #%s): %s; harvest %s to %s; %s, ~%.1f lb/bag %s, %.2f lb/bag/week%s"
+        per = UNIT_LABELS.get(candidate.unit, candidate.unit)
+        out.info("  - %s (%s #%s): %s; harvest %s to %s; %s, ~%.1f lb/%s %s, %.2f lb/%s/week%s"
                  % (candidate.variety, candidate.row_type, candidate.planting_number, timing,
                     candidate.first_harvest_date, candidate.harvest_window_end, covered,
-                    candidate.pounds_per_bag_in_gap, where, candidate.pounds_per_bag_per_week, bags))
+                    candidate.pounds_per_unit_in_gap, per, where, candidate.pounds_per_unit_per_week, per, amount))
         if not candidate.too_late:
             out.info("      garden plant bags '%s' %d --number %s"
-                     % (candidate.planting_id, candidate.bags_for_target or 1, candidate.planting_number))
+                     % (candidate.planting_id, candidate.amount_for_target or 1, candidate.planting_number))
     if limit and len(gap.candidates) > limit:
         out.info("  … and %d more (--all)" % (len(gap.candidates) - limit))

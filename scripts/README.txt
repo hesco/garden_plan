@@ -6,7 +6,7 @@ insert_images, print_setup, build_appendix, build_front, stamp_pages, gp_common)
 after it (#56 phase 6). Its last report of the 2027 fixture is kept as values in
 tests/fixtures/legacy_report_values_2027.json, which tests/acceptance_report.sh checks the new report against.
 
-Two scripts remain:
+Three scripts remain:
 
 Plant photos (seedling with first true leaves, mature plant, edible part) -- until `garden images` (#77)
   python3 scripts/fetch_photos.py garden_plan_2027.ods [--sleep 5]   # needs internet and pandas; fills ./photos/<crop>/{seedling,plant,edible}.jpg
@@ -24,3 +24,11 @@ Seed ingest -- a wrapper for `garden seed` (#46; Usage.md 5.4)
   python3 scripts/seed_ingest.py fetch URL [URL...]            same as: garden seed fetch URL ...
   python3 scripts/seed_ingest.py fetch --html saved.html --url URL
   apply / add / fill / rename write the database through `garden seed`, not a workbook.
+
+Trying a pull request -- garden-try
+  scripts/garden-try 123          # PR #123's code in /tmp/garden-try-123-XXXX: its own git worktree, venv and HOME,
+                                  # with the 2027 fixture garden loaded (--empty: a new garden from `garden init`)
+  bash --rcfile /tmp/garden-try-123-XXXX/env     # the shell it prints: `garden` there is the PR's
+  scripts/garden-try --clean      # afterwards: removes every try folder, worktree and try-* branch
+  Nothing of yours is touched. It uses the clone it lives in (GARDEN_REPO overrides); to run it from anywhere:
+  ln -s "$PWD/scripts/garden-try" ~/bin/garden-try

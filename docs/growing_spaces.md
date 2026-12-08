@@ -72,7 +72,7 @@ raised beds. A double-dug bed and a no-dig bed on hardpan come with beds.
 A space overrides only what differs from its type. A blank means "as the type says", so a corrected catalogue value
 reaches every space that didn't override it.
 
-### 1c. Places and containers; protection (maintainer, 2026-12-08)
+### 1c. Places and containers; shelter (maintainer, 2026-12-08)
 > "a grow bag doesn't feed anyone unless it has a place to sit in the sun and get watered. For a container garden, we
 > need not only a container and the soil which fills it. We also need a place to sit it. Both the container itself
 > and the place where it sits are in fact a grow_space, and both are resources which must be managed to feed anyone.
@@ -82,12 +82,12 @@ reaches every space that didn't override it.
 
 | kind | what it is | what it provides | examples |
 |---|---|---|---|
-| `place` | ground you put things on or plant into | floor area (sq ft), sun, moisture, water, protection | the south patio, the tree line, the tunnel's footprint, a 4x8 in-ground bed |
+| `place` | ground you put things on or plant into | floor area (sq ft), sun, moisture, water, shelter | the south patio, the tree line, the tunnel's footprint, a 4x8 in-ground bed |
 | `container` | something that holds soil | soil volume, a footprint | 12 cloth bags of 10 gal, a half barrel, a galvanized raised bed |
 
 A container group sits **within** a place (`within = "south patio"`). It takes the place's sun, moisture, water and
-protection, so these are recorded once, on the place, and never copied onto the bags. Moving bags under the tunnel for
-winter changes their `within`, or the place gains protection for a period (below). A place can sit within a larger
+shelter, so these are recorded once, on the place, and never copied onto the bags. Moving bags under the tunnel for
+winter changes their `within`, or the place gains shelter for a period (below). A place can sit within a larger
 place (the tunnel within the back yard) when that helps you find things. Its conditions are its own.
 
 **Counting capacity, without counting twice:**
@@ -105,18 +105,24 @@ place (the tunnel within the back yard) when that helps you find things. Its con
 **Water** is a place's condition too: `water` = `drip` · `hose` · `hand` · `rain only`, so a place out of the hose's
 reach can be seen before it is filled.
 
-**Protection** (greenhouse, grow tunnel, cold frame, cloche, row cover, thermal mass …) is like a support: something
+**Shelter** (greenhouse, grow tunnel, cold frame, cloche, row cover, thermal mass …) is like a support: something
 attached to a space. Unlike a support, it is often there for a season only (the bags under the tunnel from November).
 So it takes two tables:
 
 | table | whose | a row is |
 |---|---|---|
-| `growing_protection_types` | stock and custom (like space types, section 1b) | `greenhouse`, `grow_tunnel`, `cold_frame`, `cloche`, `row_cover`, `thermal_mass` …: how much it typically shifts the spring and fall frost dates and the coldest night it protects to, each value with provenance, estimated until researched (rule 5, #7 section 3) |
-| `growing_spaces_protection` | yours | a protection on a space for a period: `south patio`, `grow_tunnel`, 2026-11-15 to 2027-03-15 |
+| `growing_shelter_types` | stock and custom (like space types, section 1b) | `greenhouse`, `grow_tunnel`, `cold_frame`, `cloche`, `row_cover`, `thermal_mass` …: how much it typically shifts the spring and fall frost dates and the coldest night it shelters plants through, each value with provenance, estimated until researched (rule 5, #7 section 3) |
+| `growing_spaces_shelter` | yours | a shelter on a space for a period: `south patio`, `grow_tunnel`, 2026-11-15 to 2027-03-15 |
 
-Protection is put on a place (everything within it is protected), or on one container group (a cloche or a cold
-frame over some bags). The frost-date shift applies to plantings in a protected space during the protected period.
-`garden space protect "south patio" grow_tunnel --from 2026-11-15 --to 2027-03-15`.
+A shelter is put on a place (everything within it is sheltered), or on one container group (a cloche or a cold
+frame over some bags). The frost-date shift applies to plantings in a sheltered space during the sheltered period.
+`garden space shelter "south patio" grow_tunnel --from 2026-11-15 --to 2027-03-15`.
+
+**"Sheltered", not "protected"** (maintainer, 2026-12-08): "Watching my grow tunnel undulate in the wind, I wonder
+how much protection it provides, even if it does offer very little shelter." The word promises no more than a cover
+delivers. A shelter type's frost-date shift and coldest-night figure stay estimates until researched (rule 5). A
+custom shelter type can carry what you observed under your own cover (a min/max thermometer under the tunnel beats
+a catalogue figure), with provenance `user`.
 
 Supports stay a column (`support_id`) for now: a trellis tends to stay put. If you move supports by season too, they
 get the same pair of tables.
@@ -226,8 +232,8 @@ What the design takes from it:
 - **The soil's history is the space's.** What grew there and how it was fed (worm-casting tea, the old roots left as
   channels: chop-and-drop) belong to the space, and feed rotation (heavy feeders, then lighter ones) and soil care
   (#100). Step 3's assignment records which plantings a space held and when, so that history exists.
-- **Protection moves with the season, not with the bag.** The same bags went under a grow tunnel for winter. So
-  protection (#7 section 3: a cold frame, row cover or tunnel shifting the frost dates) is recorded **per space per
+- **Shelter moves with the season, not with the bag.** The same bags went under a grow tunnel for winter. So
+  shelter (#7 section 3's "protection": a cold frame, row cover or tunnel shifting the frost dates) is recorded **per space per
   period** ("east bags under the tunnel from 2026-11-15 to 2027-03-15"), not as a fixed property of the bag.
 
 ### 3. What changes in the plan
@@ -249,7 +255,7 @@ What the design takes from it:
 
   "Spreading" and "climbing" need a `habit` per variety (`bush` · `climbing` · `vining` · `spreading`). It would join
   the crop facts of #28 with provenance, so this epic adds the column rather than guessing it from names.
-- **Protection** (cold frames, row cover) shifting frost dates is #7's section 3. It hangs off a space too, once its
+- **Shelter** (cold frames, row cover; #7 section 3 calls it protection) shifting frost dates hangs off a space, once its
   values are researched.
 - **Density** (rows, square or hexagonal grids) is #99, and belongs to the space.
 
@@ -298,8 +304,8 @@ shopping) are identical before and after (rule 2).
    better (a shade-tolerant cultivar, a pot sunk on a paver).
 5. ~~Name~~ **Decided (2026-12-08): `garden space`.**
 8. **Places and containers (section 1c):** one table with `kind` and `within`, food only from what is planted into,
-   and a place's area as a fit check. Does that match how you count? And for protection: `growing_protection_types`
-   plus `growing_spaces_protection` (with dates), or would you rather call it `sheltered`?
+   and a place's area as a fit check. Does that match how you count? (Settled 2026-12-08: it is **shelter**,
+   `growing_shelter_types` and `growing_spaces_shelter`, not protection.)
 6. ~~Purposes~~ **Decided (2026-12-08):** kitchen, market, livestock, seed, soil. Purpose is the grower's intent: on
    the planting (defaulting from its space), **one purpose per planting** for now, with soil intents (nitrogen,
    minerals, drainage, green manure, cover).

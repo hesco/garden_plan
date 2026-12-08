@@ -1,5 +1,8 @@
-Garden plan report builder
-==========================
+Garden plan report builder (legacy)
+===================================
+The report is now `garden report build` (garden/report/, no LibreOffice; Usage.md 5.8). These scripts are the old
+pipeline, run by `garden report build --legacy` until they are retired (#56 phase 6).
+
 Debian setup (once):
   sudo apt install libreoffice-calc python3-uno python3-pandas python3-odf python3-pypdf python3-venv
   python3 -m venv --system-site-packages .venv && . .venv/bin/activate

@@ -1,6 +1,12 @@
 """Check that every number in one garden report is in another, section by section (#56).
 
     python3 tests/compare_report_values.py LEGACY.pdf NEW.pdf
+    python3 tests/compare_report_values.py BASELINE.json NEW.pdf          # the frozen legacy values
+    python3 tests/compare_report_values.py --freeze LEGACY.pdf BASELINE.json LIBREOFFICE_VERSION
+
+The legacy pipeline was removed after 0.29.0 (#56 phase 6). Its last report of the 2027 fixture is kept as values
+only, in tests/fixtures/legacy_report_values_2027.json ({section: [distinct values]}), so the new report is still
+checked against every value the legacy report printed.
 
 The legacy report (LibreOffice prints) and the new one (garden/report) are laid out differently, so this compares
 values, not pages: for each section, every number, money amount, percentage and date printed in the legacy section
@@ -8,6 +14,7 @@ must appear in the new section, at the precision the legacy report printed it. P
 the report's own page references are left out. Exit status 1 when a section is missing values.
 """
 import collections
+import json
 import os
 import re
 import sys
@@ -119,8 +126,31 @@ KNOWN_WITH_LIBREOFFICE_24 = {"varieties": {"2027-02-22"}}
 OLD_ROUNDING = os.environ.get("GARDEN_OLD_LIBREOFFICE_ROUNDING") == "1"
 
 
+def legacy_values(path):
+    """({section: [values]}, made with LibreOffice before 25?) from a legacy PDF, or from a baseline frozen with
+    --freeze (which records the LibreOffice version it was made with)."""
+    if path.endswith(".json"):
+        with open(path, encoding="utf-8") as baseline:
+            frozen = json.load(baseline)
+        return frozen["sections"], int(frozen["libreoffice"].split(".")[0]) < 25
+    return section_values(page_sections(path, legacy_marker)), OLD_ROUNDING
+
+
+def freeze(legacy_pdf, baseline_path, libreoffice_version):
+    """Write the legacy report's distinct values per section, with where they came from and which LibreOffice
+    version printed it (LibreOffice before 25 rounds row 22 differently: KNOWN_WITH_LIBREOFFICE_24)."""
+    sections = {name: sorted(set(found)) for name, found in section_values(page_sections(legacy_pdf, legacy_marker)).items()}
+    with open(baseline_path, "w", encoding="utf-8") as baseline:
+        json.dump({"about": "Distinct values per section of the last legacy report (scripts/build_report.py, removed "
+                            "after 0.29.0) of tests/fixtures/garden_plan_2027.ods; made with "
+                            "`compare_report_values.py --freeze` (#56 phase 6).",
+                   "libreoffice": libreoffice_version, "sections": sections}, baseline, indent=1, sort_keys=True)
+        baseline.write("\n")
+    return 0
+
+
 def compare(legacy_path, new_path):
-    legacy = section_values(page_sections(legacy_path, legacy_marker))
+    legacy, old_rounding = legacy_values(legacy_path)
     new = section_values(page_sections(new_path, new_marker))
     missing_any = False
     for name, _ in SECTION_TITLES:
@@ -133,7 +163,7 @@ def compare(legacy_path, new_path):
             (new_values["dates"].add(value) if decimals is None else new_values["numbers"].append(value))
         legacy_tokens = sorted(set(legacy.get(name, [])))
         artifacts = set(KNOWN_EXTRACTION_ARTIFACTS.get(name, set()))
-        if OLD_ROUNDING:
+        if old_rounding:
             artifacts |= KNOWN_WITH_LIBREOFFICE_24.get(name, set())
         missing = [token for token in legacy_tokens if token not in artifacts and not present(token, new_values)]
         status = "ok" if not missing else "%d missing" % len(missing)
@@ -145,4 +175,6 @@ def compare(legacy_path, new_path):
 
 
 if __name__ == "__main__":
+    if sys.argv[1] == "--freeze":
+        sys.exit(freeze(sys.argv[2], sys.argv[3], sys.argv[4]))
     sys.exit(compare(sys.argv[1], sys.argv[2]))

@@ -84,3 +84,22 @@ Remote `hesco/garden_plan`, default branch master; the user tags releases (`git 
 Issues: every ticket has the sections **User story**, **Steps to reproduce** and **Anticipated acceptance tests**
 (`.github/ISSUE_TEMPLATE/`, required on the web form). Tickets made through the API (`gh api .../issues`) skip the
 form, so write those three headings into the body yourself.
+
+## Pull requests: a command-by-command test recipe
+Every PR's description has a **How to test this PR** section, between `<!-- how-to-test: start -->` and
+`<!-- how-to-test: end -->`. The user learns the `garden` API by running it, so the recipe is specific, not advice:
+1. **Set up**: `scripts/garden-try N` (or `--empty`) from an up-to-date master checkout, `bash --rcfile …/env`,
+   `which garden`. The PR template (`.github/pull_request_template.md`) holds this text; keep it short and the same
+   on every PR, since the user rereads it each time.
+2. **Check**: the issue's acceptance tests turned into commands, one per line, each followed by the output to
+   expect as `#   …` comments, copied from a real run in a try shell (not written from memory). Say which acceptance
+   test each check covers, how to see the change by eye (a page of the report, a file to import), and the unit tests
+   to run from `../code`. A step that could not run where the PR was written (no network, no LibreOffice, Docker)
+   says so and why. A stacked PR says "merge #M first". Anything odd found while running it goes in a short
+   "Notes from running this" list, or gets fixed on the branch before the recipe is posted.
+3. **Clean up**: `exit`, `scripts/garden-try --clean`.
+
+The browser's "New pull request" form fills in the template; PRs opened through the API skip it, so write the
+checks to a file and run `scripts/pr-test-recipe N CHECKS.md` (`--dry-run` to preview), which fills the template's
+section in and puts it into the PR's description, replacing an earlier one. Update the recipe when the PR changes.
+The linked issue gets a one-line comment pointing to the PR's recipe.

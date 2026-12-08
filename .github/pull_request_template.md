@@ -1,0 +1,38 @@
+Closes #<!-- issue number -->
+
+## What changes
+<!-- What a user notices, then how the code does it. Say if this PR is stacked on another ("Merge #NN first"). -->
+
+<!-- how-to-test: start -->
+## How to test this PR
+
+**1. Set up** (in your own shell, not a try shell):
+```
+cd ~/sandbox/garden_plan && git checkout master && git pull   # garden-try comes with master
+scripts/garden-try NN            # the PR number; add --empty for a new, empty garden instead of the 2027 fixture
+bash --rcfile /tmp/garden-try-NN-XXXX/env     # the folder it just printed; your prompt becomes (try #NN)
+which garden                                  # /tmp/garden-try-NN-XXXX/venv/bin/garden: this PR's code
+```
+You start in the try garden. `garden` runs this PR's code, and `../code` is the PR's checkout (tests run from
+there). Your own `~/sandbox/garden_plan`, its venv and your default garden are not touched.
+
+**2. Check**
+
+<!-- One command per line, each followed by the output to expect, as "#   …" comments. Real output from a
+     run, not a guess. Say what each check proves (the issue's acceptance test it covers). Mark any step
+     that could not be run where the PR was written (no network, no LibreOffice) and why. -->
+```
+garden …
+#   expected output
+cd ../code && python3 -m unittest tests.test_…     # OK
+```
+
+**3. Clean up:**
+```
+exit                          # leave the try shell; you're back in your own shell
+scripts/garden-try --clean    # remove every try folder, its worktree and its try-* branch
+```
+<!-- how-to-test: end -->
+
+## Tests
+<!-- New and changed unit tests; "full suite OK". Rule 2: the before/after comparison, if the report or sheet changed. -->

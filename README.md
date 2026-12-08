@@ -15,7 +15,7 @@ the workbook and report LibreOffice Calc. About 15 minutes.
 **1. Install** (once):
 
 ```
-sudo apt install git python3-venv libreoffice-calc python3-uno python3-pandas python3-odf python3-pypdf python3-matplotlib
+sudo apt install git python3-venv libreoffice-calc python3-uno python3-pypdf python3-matplotlib
 git clone https://github.com/hesco/garden_plan.git && cd garden_plan
 python3 -m venv --system-site-packages .venv          # --system-site-packages: LibreOffice's python3-uno lives there
 . .venv/bin/activate                                  # your prompt starts with (.venv)
@@ -87,10 +87,8 @@ Ideas and questions are welcome as issues too.
 - the workbook (LibreOffice Calc; not tracked, `garden sheet build` makes it in `data/local/out/`; your own copy may sit here as `garden_plan_2027.ods`, gitignored): Varieties, Plantings, Market Prices, Seed vendors, Seed costs, Settings, Local data, Budget, Weekly and more.
 - the report PDF (not tracked; `garden report build` writes it to `data/local/out/report/`): cover, budget and charts, settings, variety summaries, appendices.
 - `tests/fixtures/garden_plan_2027.ods` - frozen copy of the 2027 workbook used by the tests.
-- `scripts/` - the reproducible pipeline. Start with `scripts/README.txt`.
-  - `build_report.py` rebuilds the workbook stages and the PDF report (LibreOffice + python3-uno, pandas, odfpy, pypdf, playwright/chromium).
+- `scripts/` - `fetch_photos.py` (plant photos for the report) and the `seed_ingest.py` wrapper; `scripts/README.txt`. The report is `garden report build` (no LibreOffice); the old `build_report.py` pipeline was removed after 0.29.0.
   - `garden seed` reads seed-vendor product pages into the varieties, seed vendors and seed costs tables (`fetch`, `apply`, `add`, `fill`, `rename`; Usage.md 5.4); `data/crops/crop_reference.json` holds generic crop profiles. `seed_ingest.py` remains as a wrapper.
-  - `local_data.py` keeps your own researched/observed values from being overwritten and installs the pair auto-balance macro.
 - `seed_ingest_example/` - parser fixtures: excerpts of saved vendor pages and the records they must give, at least one per supported vendor. Seed facts are in `data/seeds/`; your own fetches go to `data/local/seed_ingest/`.
 
 ## `garden` command (in progress)

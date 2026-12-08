@@ -13,6 +13,11 @@
   "crop_guess": "Rosemary",
   "cultivar_guess": "Rosy"
  },
+ "images": [
+  "https://www.rareseeds.com/cdn/shop/files/rosemary_rosy.jpg?v=1782397230&width=800",
+  "https://www.rareseeds.com/cdn/shop/files/rosemary_rosy_rosemary_soup_zs009_850x850_6afc093c-d7e7-45fb-a12a-de107c5ef55b.jpg?v=1782397236&width=800",
+  "https://www.rareseeds.com/cdn/shop/files/soap_rosemary_lavender_zs003_850x850_905bf824-a3ab-497f-bf13-7482f2b3c05d.jpg?v=1782397242&width=800"
+ ],
  "offers": [
   {
    "sku": "HB218",

@@ -12,6 +12,11 @@
   "crop_guess": "Mizuna",
   "cultivar_guess": "Early"
  },
+ "images": [
+  "https://www.rareseeds.com/cdn/shop/files/mizuna_early.jpg?v=1782394252&width=800",
+  "https://www.rareseeds.com/cdn/shop/files/hqdefault_100_2.jpg?v=1782394258&width=800",
+  "https://www.rareseeds.com/cdn/shop/files/mizuna_early_w_sauteed_asparagus_babybella_mushrooms_garlic_and_mizuna_lss_dsc_1461_850x850_6d9801c8-82cc-472f-9a58-9bc7ee8fdcb9.jpg?v=1782394264&width=800"
+ ],
  "offers": [
   {
    "sku": "OR152",

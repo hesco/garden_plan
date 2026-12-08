@@ -12,6 +12,7 @@ def add_arguments(parser):
     parser.add_argument("--out", metavar="DIR", help="where to write records (default: DATA/local/seed_ingest)")
     parser.add_argument("--sleep", type=float, default=5.0, metavar="SECONDS")
     parser.add_argument("--render", action="store_true", help="load pages in headless Chromium first")
+    parser.add_argument("--no-images", action="store_true", help="do not keep the vendor's product photos")
     seed_apply.add_apply_options(parser)
 
 

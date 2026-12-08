@@ -975,6 +975,27 @@ varieties,Mizuna 'Early',sun_fit_6hr,estimated,"inherited from 'Mustard greens (
 varieties,Mizuna 'Early',sun_hours_needed,estimated,"inherited from 'Mustard greens (variety TBD)' (generic estimate, not on the page)"
 varieties,Mizuna 'Early',thin_to_in,researched,https://www.rareseeds.com/products/mizuna-early
 varieties,Mizuna 'Early',winter_slowdown_applies,estimated,"inherited from 'Mustard greens (variety TBD)' (generic estimate, not on the page)"
+varieties,Mizuna Asian Green,annual_perennial,estimated,"inherited from 'Mustard greens (variety TBD)' (generic estimate, not on the page)"
+varieties,Mizuna Asian Green,bag_size_min_gal,estimated,"inherited from 'Mustard greens (variety TBD)' (generic estimate, not on the page)"
+varieties,Mizuna Asian Green,bag_size_preferred_gal,estimated,"inherited from 'Mustard greens (variety TBD)' (generic estimate, not on the page)"
+varieties,Mizuna Asian Green,bolt_risk_temp_F,estimated,"inherited from 'Mustard greens (variety TBD)' (generic estimate, not on the page)"
+varieties,Mizuna Asian Green,cold_hardy_to_F,estimated,"inherited from 'Mustard greens (variety TBD)' (generic estimate, not on the page)"
+varieties,Mizuna Asian Green,days_to_germinate,researched,https://shop.seedsavers.org/mizuna-organic-asian-green
+varieties,Mizuna Asian Green,days_to_harvest,researched,https://shop.seedsavers.org/mizuna-organic-asian-green
+varieties,Mizuna Asian Green,est_yield_lb_per_plant,estimated,derived: base 0.2 lb/plant x 8/4 so the yield per bag stays the same
+varieties,Mizuna Asian Green,food_crop,estimated,"inherited from 'Mustard greens (variety TBD)' (generic estimate, not on the page)"
+varieties,Mizuna Asian Green,harvest_type,estimated,"inherited from 'Mustard greens (variety TBD)' (generic estimate, not on the page)"
+varieties,Mizuna Asian Green,harvest_window_days,estimated,"inherited from 'Mustard greens (variety TBD)' (generic estimate, not on the page)"
+varieties,Mizuna Asian Green,heat_tolerance_F,estimated,"inherited from 'Mustard greens (variety TBD)' (generic estimate, not on the page)"
+varieties,Mizuna Asian Green,needs_push_into_sun,estimated,"inherited from 'Mustard greens (variety TBD)' (generic estimate, not on the page)"
+varieties,Mizuna Asian Green,planting_depth_in,researched,https://shop.seedsavers.org/mizuna-organic-asian-green
+varieties,Mizuna Asian Green,plants_per_bag,estimated,"derived: base 8 per bag x (base thin-to 6 in / 9 in)^2, rounded"
+varieties,Mizuna Asian Green,root_depth_in,estimated,"inherited from 'Mustard greens (variety TBD)' (generic estimate, not on the page)"
+varieties,Mizuna Asian Green,spacing_in,estimated,"inherited from 'Mustard greens (variety TBD)' (generic estimate, not on the page)"
+varieties,Mizuna Asian Green,sun_fit_6hr,estimated,"inherited from 'Mustard greens (variety TBD)' (generic estimate, not on the page)"
+varieties,Mizuna Asian Green,sun_hours_needed,estimated,"inherited from 'Mustard greens (variety TBD)' (generic estimate, not on the page)"
+varieties,Mizuna Asian Green,thin_to_in,researched,https://shop.seedsavers.org/mizuna-organic-asian-green
+varieties,Mizuna Asian Green,winter_slowdown_applies,estimated,"inherited from 'Mustard greens (variety TBD)' (generic estimate, not on the page)"
 varieties,Mustard 'Japanese Giant Red',annual_perennial,researched,https://www.rareseeds.com/products/mustard-japanese-giant-red
 varieties,Mustard 'Japanese Giant Red',bag_size_min_gal,estimated,"inherited from 'Mustard greens (variety TBD)' (generic estimate, not on the page)"
 varieties,Mustard 'Japanese Giant Red',bag_size_preferred_gal,estimated,"inherited from 'Mustard greens (variety TBD)' (generic estimate, not on the page)"
@@ -1108,8 +1129,8 @@ varieties,Onion 'Texas Early Grano 502 PRR',bag_size_preferred_gal,estimated,"in
 varieties,Onion 'Texas Early Grano 502 PRR',bolt_risk_temp_F,estimated,"inherited from 'Onion, bulb (short-day, variety TBD)' (generic estimate, not on the page)"
 varieties,Onion 'Texas Early Grano 502 PRR',cold_hardy_to_F,estimated,"inherited from 'Onion, bulb (short-day, variety TBD)' (generic estimate, not on the page)"
 varieties,Onion 'Texas Early Grano 502 PRR',days_to_germinate,estimated,"inherited from 'Onion, bulb (short-day, variety TBD)' (generic estimate, not on the page)"
-varieties,Onion 'Texas Early Grano 502 PRR',days_to_harvest,estimated,"inherited from 'Onion, bulb (short-day, variety TBD)' (generic estimate, not on the page)"
-varieties,Onion 'Texas Early Grano 502 PRR',est_yield_lb_per_plant,estimated,"inherited from 'Onion, bulb (short-day, variety TBD)' (generic estimate, not on the page)"
+varieties,Onion 'Texas Early Grano 502 PRR',days_to_harvest,researched,https://victoryseeds.com/products/texas-early-grano-502-prr-onion
+varieties,Onion 'Texas Early Grano 502 PRR',est_yield_lb_per_plant,estimated,derived: base 0.4 lb/plant x 8/8 so the yield per bag stays the same
 varieties,Onion 'Texas Early Grano 502 PRR',food_crop,estimated,"inherited from 'Onion, bulb (short-day, variety TBD)' (generic estimate, not on the page)"
 varieties,Onion 'Texas Early Grano 502 PRR',harvest_type,estimated,"inherited from 'Onion, bulb (short-day, variety TBD)' (generic estimate, not on the page)"
 varieties,Onion 'Texas Early Grano 502 PRR',harvest_window_days,estimated,"inherited from 'Onion, bulb (short-day, variety TBD)' (generic estimate, not on the page)"
@@ -1117,12 +1138,12 @@ varieties,Onion 'Texas Early Grano 502 PRR',heat_tolerance_F,estimated,"inherite
 varieties,Onion 'Texas Early Grano 502 PRR',indoor_lead_days,estimated,"inherited from 'Onion, bulb (short-day, variety TBD)' (generic estimate, not on the page)"
 varieties,Onion 'Texas Early Grano 502 PRR',needs_push_into_sun,estimated,"inherited from 'Onion, bulb (short-day, variety TBD)' (generic estimate, not on the page)"
 varieties,Onion 'Texas Early Grano 502 PRR',planting_depth_in,researched,https://victoryseeds.com/products/texas-early-grano-502-prr-onion
-varieties,Onion 'Texas Early Grano 502 PRR',plants_per_bag,estimated,"inherited from 'Onion, bulb (short-day, variety TBD)' (generic estimate, not on the page)"
+varieties,Onion 'Texas Early Grano 502 PRR',plants_per_bag,estimated,"derived: base 8 per bag x (base thin-to 4 in / 4 in)^2, rounded"
 varieties,Onion 'Texas Early Grano 502 PRR',root_depth_in,estimated,"inherited from 'Onion, bulb (short-day, variety TBD)' (generic estimate, not on the page)"
 varieties,Onion 'Texas Early Grano 502 PRR',spacing_in,estimated,"inherited from 'Onion, bulb (short-day, variety TBD)' (generic estimate, not on the page)"
 varieties,Onion 'Texas Early Grano 502 PRR',sun_fit_6hr,estimated,"inherited from 'Onion, bulb (short-day, variety TBD)' (generic estimate, not on the page)"
 varieties,Onion 'Texas Early Grano 502 PRR',sun_hours_needed,estimated,"inherited from 'Onion, bulb (short-day, variety TBD)' (generic estimate, not on the page)"
-varieties,Onion 'Texas Early Grano 502 PRR',thin_to_in,estimated,"inherited from 'Onion, bulb (short-day, variety TBD)' (generic estimate, not on the page)"
+varieties,Onion 'Texas Early Grano 502 PRR',thin_to_in,researched,https://victoryseeds.com/products/texas-early-grano-502-prr-onion
 varieties,Onion 'Texas Early Grano 502 PRR',winter_slowdown_applies,estimated,"inherited from 'Onion, bulb (short-day, variety TBD)' (generic estimate, not on the page)"
 varieties,Onion greens / bunching onion (variety TBD),annual_perennial,estimated,generalized 8b estimate
 varieties,Onion greens / bunching onion (variety TBD),bag_size_min_gal,estimated,generalized 8b estimate

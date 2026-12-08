@@ -13,6 +13,11 @@
   "crop_guess": "Brussels Sprouts",
   "cultivar_guess": "Long Island Improved"
  },
+ "images": [
+  "https://www.rareseeds.com/cdn/shop/files/cld_693c3fb97b3d3_BS101-Brussels_Sprout_Seeds_-_Long_Island_Improved_jruugv.jpg?v=1782394806&width=800",
+  "https://www.rareseeds.com/cdn/shop/files/brussels-sprouts-long-island-improved-lss-dsc_9913.jpg?v=1782394812&width=800",
+  "https://www.rareseeds.com/cdn/shop/files/brussels-sprouts-long-island-improved-lss-dsc_9909.jpg?v=1782394818&width=800"
+ ],
  "offers": [
   {
    "sku": "BS101",

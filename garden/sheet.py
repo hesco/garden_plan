@@ -69,7 +69,16 @@ def default_out(root, con):
 
 
 def default_template(root):
+    """Where the garden's own workbook template lives (and where `garden sheet template` writes one)."""
     return os.path.join(root, "templates", "workbook.ods")
+
+
+def template_to_build_from(root):
+    """The garden's own template, else the one shipped with the program (a data folder made by `garden data
+    import-ods` alone has no templates/). Only for reading: `sheet template` writes to default_template."""
+    from . import paths
+    own = default_template(root)
+    return own if os.path.exists(own) else os.path.join(paths.shipped_data(), "templates", "workbook.ods")
 
 
 def range_limits(path):

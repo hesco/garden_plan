@@ -29,10 +29,12 @@ already.
    243 (over 10,000 cells) and every Varieties formula cell equals its column's first formula with the relative row
    numbers moved. No formula uses INDIRECT or OFFSET, so all references can be found in the text. The tests check
    both.
-2. **LibreOffice recalculates a file another program wrote.** I wrote an .ods with odfpy, holding a formula `=A1*10`
-   with a stale cached value of 999. Headless LibreOffice 24.2, default profile, gave 20 when it opened the file. So a
-   written workbook doesn't need `calculateAll`. In addition, `garden/model` can fill in correct cached values, so the
-   file reads right even in programs that don't recalculate (previewers, `import-ods`).
+2. **~~LibreOffice recalculates a file another program wrote.~~ Corrected in phase 2: it does not.** The spike's
+   one-cell file was recalculated, but the real workbook is not: LibreOffice's setting "Recalculation on File Load"
+   for ODF files saved by other programs defaults to "Never recalculate", and it trusts stored results. A formula with
+   no stored result is calculated only when something reads it on its own, so ranges (SUM, SUMIFS) over such cells
+   read 0. **So the writer stores every formula's result, calculated by `garden/model`** (`garden/odsresults.py`):
+   the file reads right in LibreOffice, in previewers and in `odsread`, with no recalculation.
 3. **Three tables are fixed blocks, not row tables:** the Budget, Weekly and Market Prices summary blocks. The
    template keeps them as they are; only the data tables that `sheet build` already resizes are touched.
 4. **Two fixture oddities, both harmless today:**
@@ -61,6 +63,15 @@ already.
    (#45). `garden doctor` stops listing LibreOffice as required and shows it as optional, for opening the workbook.
 5. One release later, drop the UNO writer, as #56 phase 6 does for the report.
 
-## Questions for the maintainer
-- Go ahead with option B?
-- Is the Seed costs constant worth a one-line fixture note, or should it wait for the next template rebuild?
+## Status
+- **Decided 2026-12-07: option B.** The spreadsheet stays a way to make and read planning decisions; LibreOffice
+  and UNO become optional.
+- **Phase 1** (#89): this note, `garden/odsformula.py`.
+- **Phase 2**: `garden/odswrite.py` (the writer) and `garden/odsresults.py` (stored results from the model);
+  `sheet build --writer odf`. On the fixture, every cell equals LibreOffice's build except Plantings row 22 on
+  LibreOffice 24 (its rounding of 31.5) and the four leftover rows, which the writer removes. Building takes about
+  1.5 s, against 17 s with LibreOffice.
+- **Phase 3** (next): the status dropdown (validation), the draft highlight (conditional format), optimal row heights.
+- **Phase 4**: `--writer auto` picks odf; `garden doctor` lists LibreOffice as optional.
+- **Phase 5**: one release later, drop the UNO writer.
+- The Seed costs constant is made consistent by any rebuild (the prototype row's 28.349523 reaches every row).

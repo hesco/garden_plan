@@ -326,13 +326,17 @@ inputs are kept in the planting templates, so nothing is lost and `enable` can r
 
 ```
 garden sheet template WORKBOOK.ods [-o FILE]   # make DATA/templates/workbook.ods from a garden_plan workbook
-garden sheet build [-o FILE] [--template FILE] [--force]
+garden sheet build [-o FILE] [--template FILE] [--force] [--writer auto|odf|uno]
 garden sheet pull [FILE] [--force] [--dry-run]
 garden sheet status [FILE]                     # edits in the file not yet pulled (exit 3 if none)
 garden sheet open [FILE]
 ```
 
-`build` and `template` need LibreOffice and python3-uno; `pull` and `status` do not.
+`template` needs LibreOffice and python3-uno; `pull` and `status` do not, and neither does `build --writer odf`, which
+writes the workbook directly (#13): the same cells, values and formulas as LibreOffice's build, in seconds. It stores
+every formula's result, calculated by garden, because LibreOffice does not recalculate an ODF file it did not save
+(its default, "Never recalculate"). `--writer auto` (the default) uses LibreOffice when it is installed, else odf;
+the odf writer does not add the status dropdown and the draft highlight yet (#13 phase 3).
 
 - **template** copies a workbook and clears every input cell. Formulas, charts, layout, conditional formats and the pair
   macro stay; photos are dropped (the report build adds them). The committed `data/templates/workbook.ods` holds no data.

@@ -3,7 +3,7 @@
 #
 # garden is pure Python, so the package installs it into /usr/lib/python3/dist-packages (any Python 3 the
 # distribution has), with the command as /usr/bin/garden. The reference data and the legacy report scripts ride
-# inside the package (garden/_data, garden/_scripts, #44). Run it in a git checkout with tags (the version comes
+# inside the package (garden/_data, #44). Run it in a git checkout with tags (the version comes
 # from `git describe --tags`); build the site tables first (`garden site build`) if they should ship.
 #
 # Needs: python3 with pip and setuptools, dpkg-deb. Writes OUTDIR/garden_VERSION_all.deb (default dist/).

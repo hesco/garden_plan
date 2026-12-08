@@ -7,7 +7,6 @@ Section: misc
 Priority: optional
 Depends: python3 (>= 3.11) | python3-tomli, python3 (>= 3.9)
 Recommends: git, libreoffice-calc, python3-uno, python3-pypdf, python3-matplotlib
-Suggests: python3-pandas, python3-odf
 Homepage: https://github.com/hesco/garden_plan
 Description: grow-bag garden planner: planting dates, budget and report
  garden plans a container (grow-bag) vegetable garden for your frost dates:

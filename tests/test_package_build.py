@@ -28,7 +28,7 @@ class DebianPackageTest(unittest.TestCase):
         self.assertIn("/usr/bin/garden", self.files)
         self.assertIn("/usr/lib/python3/dist-packages/garden/cli.py", self.files)
         self.assertIn("/usr/lib/python3/dist-packages/garden/_data/templates/workbook.ods", self.files)
-        self.assertIn("/usr/lib/python3/dist-packages/garden/_scripts/build_report.py", self.files)
+        self.assertFalse([name for name in self.files if "/garden/_scripts/" in name], "scripts are not packaged (#56)")
         self.assertIn("/usr/share/doc/garden/copyright", self.files)
         self.assertFalse([name for name in self.files if "/_data/local" in name or name.endswith(".sqlite")])
         self.assertFalse([name for name in self.files if name.endswith("direct_url.json")])

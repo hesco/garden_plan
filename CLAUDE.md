@@ -76,3 +76,6 @@ should not make that harder:
 
 ## Git
 Remote `hesco/garden_plan`, default branch master; the user tags releases (`git describe --tags`). Commit only when asked. Keep binary workbook/PDF updates deliberate.
+Issues: every ticket has the sections **User story**, **Steps to reproduce** and **Anticipated acceptance tests**
+(`.github/ISSUE_TEMPLATE/`, required on the web form). Tickets made through the API (`gh api .../issues`) skip the
+form, so write those three headings into the body yourself.

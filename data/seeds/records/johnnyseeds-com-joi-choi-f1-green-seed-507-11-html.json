@@ -12,6 +12,9 @@
   "crop_guess": "Green",
   "cultivar_guess": "Joi Choi"
  },
+ "images": [
+  "https://www.johnnyseeds.com/dw/image/v2/BJGJ_PRD/on/demandware.static/-/Sites-jss-master/default/dw8c2c02af/images/products/vegetables/00507_01_joichoi.jpg?sw=800&sh=800"
+ ],
  "offers": [
   {
    "sku": "507.11",

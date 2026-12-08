@@ -64,6 +64,19 @@ class SeedPageTest(unittest.TestCase):
         self.assertEqual(seedpage.inches_midpoint("1/4-1/2 inch"), 0.375)
         self.assertEqual(seedpage.find_seeds_per_lb("Avg. 181,650 seeds/lb")["num"], 181650)
 
+    def test_product_images(self):
+        page = ('<html><head><meta property="og:image" content="//www.rareseeds.com/cdn/shop/files/a.jpg?v=1&width=1200">'
+                '</head><body><p>x</p></body></html>')
+        self.assertEqual(seedpage.parse_page(page, "https://www.rareseeds.com/products/a")["images"],
+                         ["https://www.rareseeds.com/cdn/shop/files/a.jpg?v=1&width=800"])      # Shopify CDN at 800 px
+        self.assertEqual(seedpage.parse_page(page, "https://www.amazon.com/dp/B0")["images"], [],
+                         "marketplace pictures are seller uploads: not kept")
+        product = {"image": [{"url": "/1.jpg"}, "https://shop.example/2.jpg", "https://shop.example/2.jpg?x=1",
+                             "https://shop.example/3.jpg", "https://shop.example/4.jpg"]}
+        images = seedpage.product_images({}, [product], {}, "shop.example", "https://shop.example/p/a")
+        self.assertEqual(images, ["https://shop.example/1.jpg", "https://shop.example/2.jpg",
+                                  "https://shop.example/3.jpg"], "absolute, no repeats, at most 3")
+
     def test_record_file_name(self):
         self.assertEqual(seedpage.record_file_name("https://www.rareseeds.com/products/arugula-wild-rocket"),
                          "rareseeds-com-arugula-wild-rocket")

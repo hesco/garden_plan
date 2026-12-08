@@ -5,7 +5,7 @@ database changed after it was built, then runs the report pipeline (scripts/buil
 DATA/local/out/report/. If the workbook has edits that were not pulled, it stops: pull them (`garden sheet pull`) so
 the report and the database agree, or pass --force to report the workbook as it is.
 --sheet FILE reports any garden_plan workbook as it is (no rebuild, no stamp check), e.g. the legacy one."""
-import os, subprocess, sys
+import json, os, subprocess, sys
 from . import db, paths, sheet
 from .db import GardenError
 from .cli import OK, ERROR, sheet_path, print_changes
@@ -16,6 +16,8 @@ SCRIPTS = paths.legacy_scripts()
 
 def add_arguments(p):
     p.add_argument("-o", "--output", metavar="DIR", help="default DATA/local/out/report")
+    p.add_argument("--no-vendor-photos", action="store_true",
+                   help="leave out the vendors' product photos (for a report you will share: they are the vendors')")
     p.add_argument("--photos", metavar="DIR", help="plant photos (scripts/fetch_photos.py); default: build_report.py's search")
     p.add_argument("--sheet", metavar="FILE", help="report this workbook as it is")
     p.add_argument("--template", metavar="FILE", help="template for a rebuild (default DATA/templates/workbook.ods)")
@@ -65,6 +67,27 @@ def _ensure_sheet(a, out, root):
     return path
 
 
+VENDOR_PHOTOS_VARIABLE = "GARDEN_VENDOR_PHOTOS"      # read by scripts/build_appendix.py
+
+
+def write_vendor_photo_list(data_folder, report_folder):
+    """Write {variety: [{"file", "credit", ...}]} of the vendors' product photos (#27) for the appendix; the path,
+    or None when there are none."""
+    from . import seed
+    connection = db.connect(data_folder, readonly=True)
+    try:
+        photos = seed.variety_photos(connection, data_folder)
+    finally:
+        connection.close()
+    if not photos:
+        return None
+    os.makedirs(report_folder, exist_ok=True)
+    path = os.path.join(report_folder, "_vendor_photos.json")
+    with open(path, "w", encoding="utf-8") as photo_list:
+        json.dump(photos, photo_list, indent=1, ensure_ascii=False)
+    return path
+
+
 def run(a, out):
     root = db.data_dir(a.data_dir)
     if a.sheet:
@@ -81,7 +104,14 @@ def run(a, out):
         out.info("Would run: %s" % " ".join(cmd))
         return OK
     out.info("Report from %s into %s (takes a few minutes)." % (path, dest))
-    r = subprocess.run(cmd, stdout=None if a.verbose else subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+    environment = dict(os.environ)
+    if not a.no_vendor_photos:
+        photos_file = write_vendor_photo_list(root, dest)
+        if photos_file:
+            environment[VENDOR_PHOTOS_VARIABLE] = photos_file
+            out.detail("vendor photos: %s" % photos_file)
+    r = subprocess.run(cmd, stdout=None if a.verbose else subprocess.PIPE, stderr=subprocess.STDOUT, text=True,
+                       env=environment)
     if r.returncode != 0:
         tail = "\n".join((r.stdout or "").strip().splitlines()[-12:])
         out.err(tail)

@@ -13,6 +13,10 @@ and when you will harvest. It produces a spreadsheet to make decisions in and a 
 
 Ideas the whole tool is built on:
 
+- **A planning tool: it helps, it never blocks.** You can test a hypothesis ("could two dozen okra plants, four
+  plantings two weeks apart, feed us in August?") before deciding the details, and see the harvest in the
+  projections at once. Anything not decided yet (where it grows, how much sun that spot gets, whether the bags are
+  filled) becomes a warning or a reminder, never a refusal. Numbers get more precise as you fill in the blanks.
 - **Text is the record, everything else is generated.** Your data is stored as sorted CSV/JSON text
   that diffs cleanly in git. The SQLite database, the `.ods` workbook and the PDF are generated from
   it and are gitignored.

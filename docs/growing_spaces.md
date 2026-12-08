@@ -63,8 +63,7 @@ raised beds. A double-dug bed and a no-dig bed on hardpan come with beds.
 | `surface`, `facing` | `wall`, `S` | places: `floor` (default) or `wall`, and which way a wall faces (section 1d) |
 | `water` | `hose` | places: `drip` · `hose` · `hand` · `rain only` |
 | `location` | east fence | free text |
-| `sun` | `full` · `part` · `shade` | required |
-| `sun_hours` | 7 | optional, more precise; warnings use it when given |
+| `sun` | `full` · `part` · `shade` | places: a first estimate, used until you record readings (section 1e) |
 | `moisture` | `dry` · `average` · `moist` | |
 | `soil_depth_in`, `impervious_bottom` | | blank = the type's value; set = your override |
 | `root_barrier` | yes | for beds; containers use `impervious_bottom` |
@@ -156,6 +155,41 @@ jars, Dutch buckets, towers) or `aquaponic` (fish feed the plants). For a soille
   question for its own ticket.
 
 Both arrive after containers (build order: walls with beds in step 5; hydroponics as its own step, ticket #122).
+
+### 1e. Sun: your own readings, through the year (maintainer, 2026-12-08)
+> "full sun means something different on the winter solstice, than it does on the summer solstice. No matter how long
+> the day, the South facing wall of this house get full solar exposure from sunrise-plus-two-hours until
+> sunset-less-an hour. But the yard behind (to the West of) the house gets two or four hours less sun. And the
+> concrete pad that passes as a patio get even less direct sun, than that. … With four numbers for the solstices and
+> equinoxes, we could interpolate solar exposure for a growing_space and use that to WARN, not refuse if a user
+> proposes tomatoes for the patio that does not see full sun until 1pm or 2pm. … we must depend on our users to
+> further refine what that means under local conditions."
+
+**A table of your readings,** `growing_spaces_sun`: up to four rows per place, one for each solstice and equinox.
+Each row says when the place is in direct sun, in either of two ways, whichever you observed:
+- **"from sunrise + 2 h to sunset − 1 h"** (`after_sunrise_h`, `before_sunset_h`), as for the south wall. garden turns
+  it into hours with that day's length, so the summer reading is longer than the winter one without your measuring
+  both;
+- **or hours of direct sun** (`direct_sun_h`), as you'd count them on the patio ("sun from 1 pm: 4 hours").
+
+| space_id | point | after_sunrise_h | before_sunset_h | direct_sun_h | observed | note |
+|---|---|---|---|---|---|---|
+| south wall | winter solstice | 2 | 1 | | 2026-12-21 | |
+| west yard | summer solstice | | | 9 | 2027-06-21 | the oak shades it after 5 pm |
+| patio | spring equinox | | | 4 | 2027-03-20 | sun from 1 pm |
+
+**Between the four points garden interpolates,** day by day, along the day length for your latitude. Day length
+needs no station data: sunrise and sunset follow from latitude and date by the standard solar equations, and garden
+already keeps your latitude (`site.latitude`). One reading is enough to start; each extra point refines the curve. With
+none, a place falls back on its `sun` (full · part · shade) as an estimate, flagged as such.
+
+**Readings are yours** (provenance `user`, with the date observed). A container takes its place's sun. A wall's
+`facing` only suggests the first guess; your reading wins.
+
+**What it's used for: warnings, never refusals** (decision 4). For each planting garden adds up the direct sun its
+place gets over the planting's own weeks in the ground. It compares that with the variety's `sun_hours_needed`, and
+warns when it falls short: "Tomato on the patio: about 4 h of direct sun a day in May–August (you observed sun from
+1 pm); tomatoes want 6–8. The south wall gets 9–11 h then." It says where the sun is better instead.
 
 ### 1b. Your own space types, next to the shipped ones (maintainer, 2026-12-08)
 > "growing_space_types should ship with app, but I wonder if user variations on the out-of-the-box options might
@@ -276,8 +310,8 @@ What the design takes from it:
 - **Shopping (`garden shop`).** First soil to fill the empty bags you own, then new bags with their soil. Empty bags
   grow no food.
 - **Warnings.** `plant templates`, `plant enable` and the report warn, never refuse, when:
-  - the variety's `sun_hours_needed` is more than the space's `sun_hours` (or `sun`: full ≈ 6+, part ≈ 3–6, shade < 3,
-    an estimate to be researched);
+  - the variety's `sun_hours_needed` is more than its place gets over the planting's weeks: your readings
+    (section 1e), or, without them, the `sun` estimate (full ≈ 6+ h, part ≈ 3–6, shade < 3);
   - a spreading crop (sunchoke, mint, horseradish, bamboo) goes in a space without an impervious bottom or root
     barrier, so it will escape;
   - a climbing crop (pole beans, peas, cucumbers, malabar spinach) goes in a space without a support, so it yields
@@ -326,12 +360,23 @@ shopping) are identical before and after (rule 2).
 ## Decisions wanted
 1. ~~Filled or empty?~~ **Decided (2026-12-08): ask, never assume.** "I own far more bags, than I have soil to fill
    them." Unknown stays unknown, and `shop`/`doctor` say so (section 2).
-2. **A blank space means "any space of the right size",** so plans keep working unassigned. Or should every enabled
-   planting be assigned before the report counts it? *Suggestion: blank = any, with assignment optional.*
-3. **Sun categories:** full ≥ 6 h, part 3–6 h, shade < 3 h, as working estimates, marked estimated until sourced. Or do
-   you want hours only?
-4. **Warnings only,** never a refusal, for sun, spreading and climbing? *Suggestion: warnings.* A gardener may know
-   better (a shade-tolerant cultivar, a pot sunk on a paver).
+2. **Plantings you haven't put anywhere yet.** Each planting gets a `space` column saying where it grows ("east
+   bags", "south wall"). Every planting in your plan today has it blank, because spaces don't exist yet. Even
+   afterwards you'll often enable a crop before deciding where it goes. The question is what garden does with such a
+   planting:
+   - (a) **count it against any space that suits it:** your kale wants 10-gallon bags, you own 18 filled 10-gallon
+     bags (12 on the patio, 6 by the south wall), so the capacity check counts kale against all 18, as the Budget does
+     today. It can't warn about sun, because it doesn't know which of those places the kale will sit in, so `plant
+     list` marks it "not placed yet" and asks you to place it when its sowing date comes close; or
+   - (b) **leave it out until you place it:** the kale isn't counted in capacity, sun or harvest until you say
+     "south wall". Stricter, but every number changes the day spaces arrive, and a half-made plan looks emptier than
+     it is.
+
+   *Suggestion: (a).* Nothing changes until you start placing things, and placing becomes a prompt rather than a
+   requirement.
+3. ~~Sun~~ **Decided (2026-12-08):** your own readings at the solstices and equinoxes (section 1e), interpolated
+   along the day length; full/part/shade only as a first estimate until you record them.
+4. ~~Warnings only~~ **Decided (2026-12-08): warn, never refuse.**
 5. ~~Name~~ **Decided (2026-12-08): `garden space`.**
 8. ~~Places and containers~~ **Decided (2026-12-08):** one table with `kind` and `within`; food only from what is
    planted into; a place's area (floor or wall face) is a fit check. Shelter, not protection. Walls and hydroponics:

@@ -13,7 +13,10 @@ import dataclasses
 import datetime
 import re
 
-from . import db, doctor, paths, plant, plant_list, shop
+import os
+import tempfile
+
+from . import db, doctor, model, paths, plant, plant_list, seed, shop
 from .db import GardenError
 
 API_PREFIX = "/api/v1"
@@ -198,6 +201,89 @@ def set_planting_status(data_folder, query, body):
     return {"planting_id": planting_id, "status": status, "date": body.get("date"),
             "rows": [{"species_variety": row[0], "row_type": row[1], "planting_number": row[2],
                       "status_before": row[3]} for row in before]}
+
+
+# ================================================================================================ seeds (#102)
+LARGEST_SAVED_PAGE = 900_000            # characters: a product page saved from a browser, HTML only
+
+
+def seed_ingest_folder(data_folder):
+    return os.path.join(data_folder, "local", "seed_ingest")
+
+
+@route("POST", "/seeds/read", "Read a vendor's product page into a record to check (garden seed fetch). Body: url; "
+                              "or html (a page saved from your browser) with url, its address. Writes the record to "
+                              "local/seed_ingest/; changes nothing in the plan.")
+def read_seed_page(data_folder, query, body):
+    url = required(body, "url")
+    saved_html = body.get("html")
+    if saved_html and len(saved_html) > LARGEST_SAVED_PAGE:
+        raise GardenError("the saved page is larger than %d characters; save it as 'Webpage, HTML only'"
+                          % LARGEST_SAVED_PAGE)
+    messages = []
+
+    with tempfile.TemporaryDirectory() as scratch:
+        saved_page = None
+        if saved_html:
+            saved_page = os.path.join(scratch, "saved.html")
+            with open(saved_page, "w", encoding="utf-8") as page_file:
+                page_file.write(saved_html)
+        record_paths = seed.fetch_records([] if saved_html else [url], seed_ingest_folder(data_folder),
+                                          saved_page=saved_page, saved_page_url=url if saved_html else None,
+                                          say=messages.append, with_images=not saved_html)
+    if not record_paths:
+        raise GardenError(" ".join(messages) or "nothing was read from %s" % url)
+
+    record_file = os.path.basename(record_paths[0])
+    record = seed.read_record(record_paths[0])
+    return {"record_file": record_file, "record": without_private_fields(record), "messages": messages,
+            "suggested_name": suggested_variety_name(record)}
+
+
+def without_private_fields(record):
+    return {key: value for key, value in record.items() if not key.startswith("_")}
+
+
+def suggested_variety_name(record):
+    """The name `seed apply` would use, or None when it needs one (marketplace listings)."""
+    try:
+        return seed.variety_name([record])
+    except GardenError:
+        return None
+
+
+def record_path(data_folder, record_file):
+    """A record in local/seed_ingest/, by file name only: the API never reads a path it was handed."""
+    name = os.path.basename(record_file or "")
+    if not name.endswith(".json") or name != record_file:
+        raise GardenError("record_file must be a record's file name, as /seeds/read returned it")
+    path = os.path.join(seed_ingest_folder(data_folder), name)
+    if not os.path.isfile(path):
+        raise NotFound("no record %s; read the page first (POST /seeds/read)" % name)
+    return path
+
+
+@route("POST", "/seeds/apply", "Add a record's vendor, prices and variety to the garden (garden seed apply). Body: "
+                               "record_file (from /seeds/read); optional name (\"Crop 'Cultivar'\"), base, update; "
+                               "confirm: true to apply, else what would happen.")
+def apply_seed_record(data_folder, query, body):
+    record = seed.read_record(record_path(data_folder, required(body, "record_file")))
+    name = body.get("name") or None
+    variety = seed.variety_name([record], name)
+    connection = db.connect(data_folder)
+    try:
+        exists = variety in seed.read_varieties(connection)
+        if not body.get("confirm"):
+            return {"applied": False, "variety": variety, "new_variety": not exists,
+                    "offers": record["offers"], "update": bool(body.get("update"))}
+        report = seed.apply_records(connection, [record], paths.crop_reference(data_folder), name=name,
+                                    base=body.get("base") or None, update=bool(body.get("update")),
+                                    data_folder=data_folder)
+        model.refresh(connection)
+    finally:
+        connection.close()
+    return {"applied": True, "variety": report.variety, "new_variety": report.is_new_variety,
+            "lines": report.lines()}
 
 
 # ================================================================================================ describing the API

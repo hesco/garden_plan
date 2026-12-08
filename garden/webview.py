@@ -1,12 +1,17 @@
-"""Pages for `garden serve` (#25 spike): the garden shown in a browser, built only on the API endpoints.
+"""Pages for `garden serve` (#25, #102): the garden in a browser, built only on the API endpoints.
 
 Every page is a function that takes the data folder and returns HTML, so the pages can be tested without a server and
 a real GUI could reuse the same calls: `doctor.diagnose`, `plant_list.list_plantings`, `shop.shopping_for_garden`.
-Read-only: nothing here changes the garden.
+
+The pages themselves change nothing. Their forms (#102) send JSON to the API (/api/v1, garden/api.py) from this
+server's own origin, the only way serve.py accepts a change; the API applies a change only with "confirm": true, so
+each form shows what would change first. Text that comes back from the API (vendor pages included) is put on the page
+as text, never as HTML, so a product page cannot inject script into your garden's pages.
 """
 import html
+import json
 
-from . import db, doctor, plant_list, shop
+from . import db, doctor, plant_list, schema, shop
 
 STYLE = """
 body { font: 15px/1.45 system-ui, sans-serif; margin: 2rem auto; max-width: 64rem; padding: 0 1rem; color: #1d2a1d; }
@@ -16,7 +21,131 @@ th, td { text-align: left; padding: .25rem .5rem; border-bottom: 1px solid #dde3
 td.number, th.number { text-align: right; font-variant-numeric: tabular-nums; }
 .ok { color: #2e7d32; } .warn { color: #b26a00; } .fail { color: #c62828; }
 .note { color: #5b665b; }
+form, .panel { background: #f4f7f4; border: 1px solid #dde3dd; padding: .6rem .8rem; margin: .5rem 0 1rem; }
+label { margin-right: .8rem; } input[type=number] { width: 4.5rem; } input[type=url] { width: 30rem; max-width: 100%; }
+button { margin-right: .4rem; } .result { white-space: pre-wrap; margin-top: .4rem; }
+.estimate { color: #b26a00; font-style: italic; }
 """
+
+# The one script every page shares: send JSON to the API, show the answer as text. No data is built into it.
+SCRIPT = r"""
+async function call(method, path, body) {
+  const request = {method: method, headers: {"Content-Type": "application/json"}};
+  if (body !== undefined) request.body = JSON.stringify(body);
+  const response = await fetch("/api/v1" + path, request);
+  const data = await response.json();
+  if (!response.ok) throw new Error(data.error || ("HTTP " + response.status));
+  return data;
+}
+function show(id, text, kind) {
+  const place = document.getElementById(id);
+  place.textContent = text;
+  place.className = "result " + (kind || "note");
+}
+function failed(id) { return function (problem) { show(id, problem.message, "fail"); }; }
+function rowLine(row) {
+  return [row.species_variety, row.row_type, "#" + row.planting_number, row.anchor + " " + row.offset_days + " d",
+          row.bags_to_plant + " bag(s)"].join("  ");
+}
+
+/* ---- plan: add a variety ---- */
+async function loadWindows() {
+  const variety = document.getElementById("variety").value;
+  const choice = document.getElementById("window");
+  choice.textContent = "";
+  if (!variety) return;
+  try {
+    const data = await call("GET", "/windows/" + encodeURIComponent(variety));
+    for (const window_ of data.windows) {
+      const option = document.createElement("option");
+      option.value = JSON.stringify([window_.anchor, window_.start_method]);
+      option.textContent = window_.label;
+      choice.appendChild(option);
+    }
+    show("enable-result", data.windows.length ? "Templates from: " + data.templates_from
+                                             : "No planting windows for " + variety + ".");
+  } catch (problem) { failed("enable-result")(problem); }
+}
+async function enableVariety(confirm) {
+  const choice = document.getElementById("window").value;
+  if (!choice) { show("enable-result", "Choose a variety and a window first.", "warn"); return; }
+  const [anchor, startMethod] = JSON.parse(choice);
+  const body = {variety: document.getElementById("variety").value, window: anchor, start_method: startMethod,
+                bags: Number(document.getElementById("bags").value || 0), confirm: confirm};
+  const successions = document.getElementById("successions").value;
+  if (successions) body.successions = Number(successions);
+  try {
+    const data = await call("POST", "/plantings/enable", body);
+    const lines = data.added.map(rowLine);
+    if (data.applied) { show("enable-result", "Added " + lines.length + " row(s). Reloading…", "ok"); location.reload(); }
+    else if (!lines.length) show("enable-result", "Already in the plan; nothing to add.");
+    else show("enable-result", "Would add " + lines.length + " row(s):\n" + lines.join("\n") +
+              "\nPress Add to plan to apply.");
+  } catch (problem) { failed("enable-result")(problem); }
+}
+async function disableVariety(variety, confirm) {
+  try {
+    const data = await call("POST", "/plantings/disable", {variety: variety, confirm: confirm});
+    if (data.applied) { location.reload(); return; }
+    if (window.confirm("Set " + data.would_disable.length + " row(s) of " + variety + " to 0 bags?"))
+      disableVariety(variety, true);
+  } catch (problem) { failed("enable-result")(problem); }
+}
+
+/* ---- plan: record progress ---- */
+async function recordStatus(button) {
+  const row = button.closest("tr");
+  const status = row.querySelector("select").value;
+  const date = row.querySelector("input[type=date]").value;
+  const body = {status: status, row_type: row.dataset.rowType, planting_number: Number(row.dataset.number)};
+  if (date && status !== "none") body.date = date;
+  try {
+    await call("PATCH", "/plantings/" + encodeURIComponent(row.dataset.plantingId), body);
+    row.querySelector(".saved").textContent = "saved";
+  } catch (problem) { row.querySelector(".saved").textContent = problem.message; }
+}
+
+/* ---- seeds ---- */
+let seedRecordFile = null;
+async function readSeedPage() {
+  const url = document.getElementById("seed-url").value.trim();
+  const file = document.getElementById("seed-file").files[0];
+  if (!url) { show("seed-result", "Give the product page's address (also for a saved page).", "warn"); return; }
+  const body = {url: url};
+  if (file) body.html = await file.text();
+  show("seed-result", file ? "Reading the saved page…" : "Fetching the page (robots.txt is respected)…");
+  try {
+    const data = await call("POST", "/seeds/read", body);
+    seedRecordFile = data.record_file;
+    document.getElementById("seed-name").value = data.suggested_name || "";
+    document.getElementById("seed-apply").hidden = false;
+    show("seed-result", describeRecord(data.record) + (data.suggested_name ? ""
+         : "\nThis listing needs a variety name: Crop 'Cultivar'."));
+  } catch (problem) { failed("seed-result")(problem); }
+}
+function describeRecord(record) {
+  const offers = record.offers.map(offer => "  " + offer.label + ": " +
+      (offer.price_usd == null ? "no price" : "$" + offer.price_usd.toFixed(2)) +
+      (offer.seed_count ? ", " + offer.seed_count + " seeds" + (offer.seed_count_estimated ? " (estimated)" : "") : "") +
+      (offer.price_matched_by_range ? "  (price ESTIMATED from the page's range)" : ""));
+  return [record.product.name + " — " + record.vendor.name, "Price options:", ...offers,
+          "Found: " + (record.found.join(", ") || "nothing"), "Not found: " + (record.missing.join(", ") || "nothing")]
+         .join("\n");
+}
+async function applySeedRecord(confirm) {
+  if (!seedRecordFile) return;
+  const body = {record_file: seedRecordFile, name: document.getElementById("seed-name").value.trim(),
+                update: document.getElementById("seed-update").checked, confirm: confirm};
+  try {
+    const data = await call("POST", "/seeds/apply", body);
+    if (data.applied) show("seed-result", data.lines.join("\n"), "ok");
+    else show("seed-result", (data.new_variety ? "Would add the new variety " : "Would add prices to ") +
+              data.variety + " (" + data.offers.length + " price option(s))" +
+              (data.update ? ", and update its facts from the page" : "") + ". Press Apply to save.");
+  } catch (problem) { failed("seed-result")(problem); }
+}
+"""
+STATUS_CHOICES = ["none"] + [status for status in schema.STATUS_ORDER if status != "new"]
 
 PAGES = {}      # path -> (title, function(data_folder) -> body HTML)
 
@@ -39,9 +168,8 @@ def render(path, data_folder):
 def document(title, body):
     links = "".join('<a href="%s">%s</a>' % (path, escape(page_title)) for path, (page_title, _) in PAGES.items())
     return ("<!DOCTYPE html><html><head><meta charset='utf-8'><title>%s · garden</title><style>%s</style></head>"
-            "<body><nav>%s</nav><h1>%s</h1>%s<p class='note'>Read-only view (#25 spike). Change the plan with the "
-            "<code>garden</code> command, then reload.</p></body></html>" % (escape(title), STYLE, links,
-                                                                             escape(title), body))
+            "<body><nav>%s</nav><h1>%s</h1>%s<script>%s</script></body></html>"
+            % (escape(title), STYLE, links, escape(title), body, SCRIPT))
 
 
 def escape(value):
@@ -61,21 +189,68 @@ def table(headings, rows, number_columns=()):
 
 @page("/", "Plan")
 def plan_page(data_folder):
-    """What is enabled, with its dates: `garden plant list --enabled --dates`."""
+    """What is enabled, with its dates (`garden plant list --enabled --dates`), and the forms to change it (#102)."""
     connection = db.connect(data_folder)
     try:
         plantings = plant_list.list_plantings(connection, enabled=True, dates=True)
+        varieties = [variety for (variety,) in connection.execute("SELECT variety FROM varieties ORDER BY variety")]
     finally:
         connection.close()
 
+    parts = [enable_form(varieties)]
     if not plantings:
-        return "<p>Nothing enabled yet: <code>garden plant enable VARIETY</code>.</p>"
-    rows = [(planting["species_variety"], planting["row_type"], planting["bags_to_plant"], planting["action_date"],
-             planting["in_bag_date"], planting["first_harvest_date"], planting["harvest_window_end"],
-             planting["status"]) for planting in plantings]
-    return ("<p>%d enabled planting step(s).</p>" % len(plantings)
-            + table(["Variety", "Step", "Bags", "Action", "In bag", "First harvest", "Harvest ends", "Status"],
-                    rows, number_columns=(2,)))
+        parts.append("<p>Nothing enabled yet.</p>")
+        return "".join(parts)
+
+    parts.append("<p>%d enabled planting step(s). Record progress on any row; the date defaults to today.</p>"
+                 % len(plantings))
+    parts.append(progress_table(plantings))
+    parts.append(disable_buttons(sorted({planting["species_variety"] for planting in plantings})))
+    return "".join(parts)
+
+
+def enable_form(varieties):
+    """Add a variety in one of its planting windows: preview, then add (POST /plantings/enable)."""
+    options = "<option value=''>choose…</option>" + "".join(
+        "<option>%s</option>" % escape(variety) for variety in varieties)
+    return ("<form onsubmit='return false'><b>Add to the plan</b><br>"
+            "<label>Variety <select id='variety' onchange='loadWindows()'>%s</select></label>"
+            "<label>Window <select id='window'></select></label>"
+            "<label>Bags <input id='bags' type='number' min='0' step='0.5' value='1'></label>"
+            "<label>Successions <input id='successions' type='number' min='1' placeholder='default'></label><br>"
+            "<button onclick='enableVariety(false)'>Preview</button>"
+            "<button onclick='enableVariety(true)'>Add to plan</button>"
+            "<div id='enable-result' class='result note'></div></form>" % options)
+
+
+def progress_table(plantings):
+    """One row per planting step, with a status picker and date (PATCH /plantings/{planting_id})."""
+    choices = "".join("<option>%s</option>" % escape(status) for status in STATUS_CHOICES)
+    rows = []
+    for planting in plantings:
+        status_picker = choices.replace("<option>%s</option>" % escape(planting["status"] or "none"),
+                                        "<option selected>%s</option>" % escape(planting["status"] or "none"))
+        cells = [escape(planting[column]) for column in
+                 ("species_variety", "row_type", "bags_to_plant", "action_date", "in_bag_date", "first_harvest_date",
+                  "harvest_window_end")]
+        rows.append("<tr data-planting-id='%s' data-row-type='%s' data-number='%s'>%s"
+                    "<td><select>%s</select> <input type='date' value='%s'> "
+                    "<button onclick='recordStatus(this)'>Save</button> <span class='saved note'></span></td></tr>"
+                    % (escape(planting["planting_id"]), escape(planting["row_type"]),
+                       escape(planting["planting_number"]), "".join("<td>%s</td>" % cell for cell in cells),
+                       status_picker, escape(planting["planted_date_actual"] or "")))
+    headings = "".join("<th>%s</th>" % heading for heading in
+                       ("Variety", "Step", "Bags", "Action", "In bag", "First harvest", "Harvest ends", "Progress"))
+    return ("<table><tr>%s</tr>%s</table>" % (headings, "".join(rows))
+            + "<script>for (const field of document.querySelectorAll(\"input[type=date]\")) "
+              "if (!field.value) field.valueAsDate = new Date();</script>")
+
+
+def disable_buttons(varieties):
+    """Take a variety out of the plan (its rows go to 0 bags; POST /plantings/disable)."""
+    buttons = "".join("<button onclick='disableVariety(%s, false)'>%s</button>"
+                      % (escape(json.dumps(variety)), escape(variety)) for variety in varieties)
+    return "<div class='panel'><b>Disable a variety</b> (its rows go to 0 bags)<br>%s</div>" % buttons
 
 
 @page("/shop", "Shopping list")
@@ -95,6 +270,23 @@ def shopping_page(data_folder):
             + "<p>Soil for new bags: %.1f cu ft (%s).</p>" % (shopping.soil_new_cu_ft, shop.money(shopping.soil_new_cost))
             + "<h2>Seed</h2>" + seeds + "<h2>Plants to buy</h2>" + plants
             + "<p><b>%s</b> for everything with a price.</p>" % shop.money(shopping.total_priced))
+
+
+@page("/seeds", "Add seeds")
+def seeds_page(data_folder):
+    """Add a seed packet from a vendor's page: read it, check the record, then apply it (#102; garden seed add)."""
+    return ("<form onsubmit='return false'>"
+            "<label>Product page <input id='seed-url' type='url' placeholder='https://…'></label><br>"
+            "<label>or a page saved from your browser (Webpage, HTML only) "
+            "<input id='seed-file' type='file' accept='.html,.htm'></label><br>"
+            "<button onclick='readSeedPage()'>Read the page</button>"
+            "<div id='seed-apply' hidden><label>Variety name <input id='seed-name' size='40'></label>"
+            "<label><input id='seed-update' type='checkbox'> update the variety's facts from the page</label><br>"
+            "<button onclick='applySeedRecord(false)'>Preview</button>"
+            "<button onclick='applySeedRecord(true)'>Apply</button></div>"
+            "<div id='seed-result' class='result note'></div></form>"
+            "<p class='note'>A site that refuses automated requests (or whose robots.txt asks tools not to fetch "
+            "it) is not worked around: save the page from your browser and choose it above, with its address.</p>")
 
 
 @page("/doctor", "Health")

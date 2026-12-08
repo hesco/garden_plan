@@ -24,6 +24,9 @@ PARTS_READ_AS_HTML = [
     r'<li[^>]*data-attr-value="[^"]*"[^>]*>.*?</li>',                         # size swatches
     r'<h3 title="[^"]+">(?:(?!<h3 title=).){0,3500}?<h4>.*?</h4>',             # quick-facts blocks
     r'<a[^>]+href="[^"]*\.\d+\.html[^"]*"[^>]*>.*?</a>',                       # links to each size's page
+    r'<label[^>]*class="product-views-option-tile-picker[^"]*"[^>]*>.*?</label>',  # SuiteCommerce size tiles
+    r'<span[^>]*itemprop="lowPrice".*?itemprop="highPrice"[^>]*>[^<]*</span>',    # SuiteCommerce price range
+    r'<span class="custom-pdp-fields-label">[^<]*</span>',                     # SuiteCommerce botanical name
 ]
 
 

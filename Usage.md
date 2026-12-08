@@ -353,16 +353,41 @@ Pair auto-balance runs when the file is opened in LibreOffice with macros enable
 ### 5.8 `garden report` *(built)* and `garden images` *(planned)*
 
 ```
-garden report build [-o DIR] [--photos DIR] [--sheet FILE] [--no-vendor-photos]
+garden report build [-o DIR] [--photos DIR] [--no-vendor-photos] [--force] [--legacy | --sheet FILE]
 garden images fetch [--only TEXT] [--sleep SECONDS]
 garden images charts
 ```
 
-`report build` uses the workbook `garden sheet build` makes, rebuilds it first when the database changed after it was
-built, and stops if the workbook has edits not yet pulled (`--force` reports it as it is; `--sheet FILE` reports any
-workbook as it is). It runs the report pipeline (`scripts/build_report.py`, with the same Python) into
-`data/local/out/report/` (`-o DIR`; `-v` shows every step). It produces the PDF (cover, contents, Budget, Settings, variety appendix,
-Plantings, Weekly). `images fetch` uses open-licence Wikimedia Commons photos with credits; your own photos override them.
+`report build` makes the PDF from the database and the Python model (`garden/report`, #56) into
+`data/local/out/report/` (`-o DIR`; `-v` lists the sections and their pages): cover, contents, Budget with its
+charts, Settings, the variety appendix, Read me, Columns, Plantings and Weekly. It needs Playwright's Chromium,
+pypdf and matplotlib; not LibreOffice, and it takes seconds. It stops if the workbook `garden sheet build` made has
+edits not yet pulled (`garden sheet pull`, or `--force` to report the database as it is). The Read me and Columns
+texts come from the workbook template (`--template`).
+
+`--legacy` runs the old pipeline instead (`scripts/build_report.py`: LibreOffice prints the workbook, rebuilt first
+when the database changed); `--sheet FILE` reports any workbook as it is with it. Both go in a later release. `images fetch` uses open-licence Wikimedia Commons photos with credits; your own photos override them.
+
+### 5.8.1 `garden shop` — what to buy for the plan *(built, #72)*
+
+```
+garden shop [--seeds-only] [-v]
+garden config set growing.bags_owned "5:12, 7:4"    # count your bags once
+```
+
+What the enabled plantings need for their best harvest, and what is left to buy. Every planting is planned in the bag
+size it grows best in (`bag_size_preferred_gal`), never a smaller one to fit the bags you own. **Bags:** per size,
+the most in use at once (the Budget's peak), less the ones you own (`growing.bags_owned`), with Settings prices.
+**Soil:** cubic feet for the new bags, and the yearly top-up of all bags in use (`soil_topup_fraction`). **Seed:**
+seeds to sow per variety (the quantity on Plantings, with the overage on Settings) and the cheapest whole packets
+among the seed costs you recorded (`garden seed`; the latest price of each vendor's packet). **Plants to buy:**
+transplants with no indoor seed row (bought starts), slips, crowns, tubers, cloves and cuttings, with the date each is
+first needed. **Estimates:** a "(variety TBD)" row with no packet of its own is priced from a named variety of the
+same crop (Kale (variety TBD) from Kale 'Dwarf Siberian'), marked `~ estimate, as …` and totalled separately ("Plus
+estimates"), never in the researched total (rule 8): research a packet for it with `garden seed add URL` and the
+estimate gives way to the real price. Anything else without a price is counted and listed (`-v`). With nothing owned, bags plus soil
+equals the Budget's total cost. The API is `garden/model/shopping.py` (`shopping_list(inputs, results, owned)`) and
+`garden/shop.py` (`shopping_for_garden(data_folder)`).
 
 ### 5.8.2 `garden cal` — the plan in your calendar *(built, #14)*
 
@@ -400,7 +425,7 @@ text in `data/` and of the database, whether the text dump matches the database,
 ### 5.10 Backlog targets *(backlog)*
 
 `garden beds` (in-ground beds: size, cold frames, units in plants or beds), `garden prices` (market price placeholders by region),
-`garden shop` (seed order list with totals), `garden plant rollover` (next year).
+`garden plant rollover` (next year).
 
 Colour output: red for errors and failures, yellow for warnings, green for passes and ok lines (as `puppet agent`
 does), on a terminal only and never with `--no-color`. `--no-color` already exists so scripts can rely on it.

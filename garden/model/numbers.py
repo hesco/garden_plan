@@ -4,6 +4,8 @@ The plan's numbers must not change when a calculation moves from a LibreOffice f
 where Python and a spreadsheet disagree are handled here, in one place:
 
 - ROUND in a spreadsheet rounds halves away from zero (2.5 -> 3); Python's round() rounds halves to even (2.5 -> 2).
+  It also rounds what the arithmetic means, not its binary noise: 45 x 0.7 is 31.499999999999996 in floating point
+  but 31.5 on paper, and ROUND gives 32. So values are read at 15 significant digits first, as LibreOffice does.
 - ROUNDUP rounds away from zero.
 - N() turns anything that is not a number (blank, text) into 0.
 - Joining a number into text writes 3, not 3.0.
@@ -27,9 +29,13 @@ def is_blank(value):
     return value is None or value == ""
 
 
+SIGNIFICANT_DIGITS = 15                     # what a double holds reliably; past this is binary noise
+
+
 def round_half_away_from_zero(value, digits=0):
-    """Round like the spreadsheet's ROUND: 2.5 -> 3, -2.5 -> -3, 0.125 to 2 digits -> 0.13."""
-    exact = decimal.Decimal(repr(value))
+    """Round like the spreadsheet's ROUND: 2.5 -> 3, -2.5 -> -3, 0.125 to 2 digits -> 0.13, and
+    31.499999999999996 (45 x 0.7) -> 32, because the value is read at 15 significant digits first."""
+    exact = decimal.Decimal("%.*g" % (SIGNIFICANT_DIGITS, value))
     step = decimal.Decimal(1).scaleb(-digits)
     rounded = exact.quantize(step, rounding=decimal.ROUND_HALF_UP)
     return int(rounded) if digits <= 0 else float(rounded)

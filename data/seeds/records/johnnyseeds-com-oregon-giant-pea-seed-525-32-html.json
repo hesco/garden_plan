@@ -12,6 +12,9 @@
   "crop_guess": "Pea",
   "cultivar_guess": "Oregon Giant"
  },
+ "images": [
+  "https://www.johnnyseeds.com/dw/image/v2/BJGJ_PRD/on/demandware.static/-/Sites-jss-master/default/dw24cda1c5/images/products/vegetables/00525_01_oregongiantstudiohorz.jpg?sw=800&sh=800"
+ ],
  "offers": [
   {
    "sku": "525.11",

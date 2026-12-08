@@ -34,6 +34,8 @@ class ScratchGarden:
         patcher.start()
         self.addCleanup(patcher.stop)
         os.environ.pop("GARDEN_HOME", None)
+        os.environ.pop("GIT_CONFIG_GLOBAL", None)        # garden-try points this at your real ~/.gitconfig; the tests
+                                                         # need git to see only the empty HOME above
         self.workspace = os.path.join(self.tmp, "garden")
         self.data = os.path.join(self.workspace, "data")
 

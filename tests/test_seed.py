@@ -8,11 +8,12 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from unittest import mock
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
 sys.path.insert(0, os.path.join(ROOT, "tests"))
-from garden import cli, paths, seed                         # noqa: E402
+from garden import cli, db, paths, seed, webfetch  # noqa: E402
 from test_data import run, ODS                              # noqa: E402
 
 SAMPLES = os.path.join(ROOT, "seed_ingest_example")
@@ -51,7 +52,7 @@ class GardenSeedTest(unittest.TestCase):
             connection.close()
 
     def fetch_kale(self):
-        code, out, error = self.garden("seed", "fetch", "--html", KALE_PAGE, "--url", KALE_URL)
+        code, out, error = self.garden("seed", "fetch", "--html", KALE_PAGE, "--url", KALE_URL, "--no-images")
         self.assertEqual(code, 0, error)
         record = os.path.join(self.data, "local", "seed_ingest", "rareseeds-com-kale-dwarf-siberian.json")
         self.assertTrue(os.path.exists(record), out)
@@ -126,6 +127,64 @@ class GardenSeedTest(unittest.TestCase):
         self.assertGreater(self.query("SELECT COUNT(*) FROM plantings WHERE species_variety LIKE 'Kale ''Siberian''%'")[0][0], 0)
         self.assertEqual(self.query("SELECT COUNT(*) FROM plantings WHERE species_variety LIKE 'Kale ''Dwarf%'")[0][0], 0)
         self.assertEqual(self.garden("seed", "rename", "Kale 'Siberian'", "Kale (variety TBD)")[0], cli.ERROR)
+
+    # ------------------------------------------------------------------------------------- vendor photos
+    def test_product_photos_from_a_saved_page_and_by_download(self):
+        """A page saved with its images gives the first photo from PAGE_files/; the others are downloaded (mocked)."""
+        saved_page = os.path.join(self.folder, "Kale.html")
+        shutil.copyfile(KALE_PAGE, saved_page)
+        os.makedirs(os.path.join(self.folder, "Kale_files"))
+        with open(os.path.join(self.folder, "Kale_files", "kale_dwarf_siberian.jpg"), "wb") as image:
+            image.write(b"saved by the browser")
+
+        downloaded = []
+
+        def fake_download(url, *args, **kwargs):
+            downloaded.append(url)
+            return b"downloaded", None, "image/jpeg"
+
+        with mock.patch.object(webfetch, "get_bytes", fake_download), \
+                mock.patch.object(webfetch, "allowed", lambda url: True), \
+                mock.patch.object(seed.time, "sleep", lambda seconds: None):
+            code, out, error = self.garden("seed", "fetch", "--html", saved_page, "--url", KALE_URL)
+        self.assertEqual(code, 0, error)
+        self.assertIn("photos: 3 kept of 3 found", out)
+        self.assertEqual(len(downloaded), 2, "the saved copy is used for the first photo")
+
+        record_path = os.path.join(self.data, "local", "seed_ingest", "rareseeds-com-kale-dwarf-siberian.json")
+        with open(record_path, encoding="utf-8") as record_file:
+            record = json.load(record_file)
+        first = record["image_files"][0]
+        self.assertEqual((first["file"], first["credit"]),
+                         (os.path.join("images", "rareseeds-com-kale-dwarf-siberian", "1.jpg"),
+                          "\u00a9 Baker Creek Heirloom Seeds"))
+        with open(os.path.join(self.data, "local", "seed_ingest", first["file"]), "rb") as image:
+            self.assertEqual(image.read(), b"saved by the browser")
+
+        code, out, error = self.garden("seed", "apply", record_path, "--name", "Kale 'Pictured'")
+        self.assertEqual(code, 0, error)
+        self.assertIn("vendor photos linked to the variety: 3", out)
+        stored = self.query("SELECT file, vendor FROM variety_photos WHERE variety = ? ORDER BY file", "Kale 'Pictured'")
+        self.assertEqual(stored[0], (os.path.join("local", "seed_ingest", "images",
+                                                  "rareseeds-com-kale-dwarf-siberian", "1.jpg"),
+                                     "Baker Creek Heirloom Seeds"), "stored relative to the data folder")
+
+        connection = db.connect(self.data, readonly=True)                # what the report's variety pages read
+        try:
+            photos = seed.variety_photos(connection, self.data)
+        finally:
+            connection.close()
+        self.assertEqual(len(photos["Kale 'Pictured'"]), 3)
+        self.assertTrue(os.path.isabs(photos["Kale 'Pictured'"][0]["file"]))
+
+        self.assertEqual(self.garden("seed", "rename", "Kale 'Pictured'", "Kale 'Photographed'")[0], 0)
+        self.assertEqual(self.query("SELECT COUNT(*) FROM variety_photos WHERE variety = ?", "Kale 'Photographed'")[0][0], 3)
+
+    def test_no_images_keeps_none(self):
+        self.fetch_kale()                                        # --no-images
+        record_path = os.path.join(self.data, "local", "seed_ingest", "rareseeds-com-kale-dwarf-siberian.json")
+        with open(record_path, encoding="utf-8") as record_file:
+            self.assertNotIn("image_files", json.load(record_file))
 
     # ---------------------------------------------------------------------------- the old script's wrapper
     def test_seed_ingest_script_fetches_and_points_to_garden(self):

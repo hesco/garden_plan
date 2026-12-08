@@ -133,6 +133,12 @@ def run(a, out):
     return OK
 
 
+LEGACY_NOTICE = ("--legacy is deprecated: the LibreOffice report pipeline (scripts/build_report.py and its stages) "
+                 "will be removed one release after the new renderer (#56 phase 6). Plain `garden report build` "
+                 "makes the same report without LibreOffice. Tell us on the tracker if you still need --legacy.")
+LEGACY_WARNED_VARIABLE = "GARDEN_LEGACY_WARNED"     # set for the script, so it does not warn a second time
+
+
 def run_legacy(a, out, root):
     """The old pipeline: LibreOffice prints the workbook (scripts/build_report.py)."""
     if a.sheet:
@@ -144,12 +150,14 @@ def run_legacy(a, out, root):
         if path is None:
             return ERROR
     dest = os.path.abspath(a.output or os.path.join(root, "local", "out", "report"))
+    out.info("WARNING: " + LEGACY_NOTICE)
     cmd = [sys.executable, os.path.join(SCRIPTS, "build_report.py"), path, dest] + ([os.path.abspath(a.photos)] if a.photos else [])
     if a.dry_run:
         out.info("Would run: %s" % " ".join(cmd))
         return OK
     out.info("Report from %s into %s (takes a few minutes)." % (path, dest))
     environment = dict(os.environ)
+    environment[LEGACY_WARNED_VARIABLE] = "1"
     if not a.no_vendor_photos:
         photos_file = write_vendor_photo_list(root, dest)
         if photos_file:

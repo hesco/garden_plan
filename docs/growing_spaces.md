@@ -19,7 +19,7 @@ units.
 
 | table | whose | what a row is |
 |---|---|---|
-| `growing_space_types` | shipped, extendable (shared text, `data/spaces/types.csv`) | a kind of space: "cloth grow bag 10 gal", "half barrel", "galvanized raised bed 4x8", "double-dug bed" … |
+| `growing_space_types` | shipped **and** your own, in one table (section 1b) | a kind of space: "cloth grow bag 10 gal", "half barrel", "galvanized raised bed 4x8", "double-dug bed" … |
 | `growing_supports` | shipped, extendable (`data/spaces/supports.csv`) | a way to hold plants up: "cattle-panel arch", "string trellis", "A-frame", "stakes", "cage" |
 | `growing_spaces` | yours (`local/plan/spaces.csv`) | a space you have, made from a type and adapted |
 | `provenance` (exists) | both | where each shipped default came from (rule 8), as for varieties today |
@@ -66,6 +66,36 @@ raised beds. A double-dug bed and a no-dig bed on hardpan come with beds.
 
 A space overrides only what differs from its type. A blank means "as the type says", so a corrected catalogue value
 reaches every space that didn't override it.
+
+### 1b. Your own space types, next to the shipped ones (maintainer, 2026-12-08)
+> "growing_space_types should ship with app, but I wonder if user variations on the out-of-the-box options might
+> also be added to this table … As a local customization it should be stored with the garden instance … so a query
+> can be made on a single table … the type_id key must be unique across both … for user_defined options, the source
+> of truth must be the isolated user db, not the apps db. But any changes on the garden object's definition must be
+> immediately ported to the app's db."
+
+How that maps onto garden as it is built: **each garden has one database** (`data/local/garden.sqlite`). The program
+ships no database, only text (`data/…csv`), which `garden init` and `garden data load` load into the garden's
+database next to your plan. So "one table to query" is simply one table in your garden's database:
+
+- `growing_space_types` holds both kinds of row, with an `origin` column: `shipped` or `garden`.
+- **Shipped rows** come from the program's text (`data/spaces/types.csv`). An upgrade refreshes them, and never
+  touches a `garden` row.
+- **Your rows** (`origin = garden`) are written by `garden space type add|set|remove`, in the same short transaction
+  as anything else, so they are in the table the moment the command returns. Their source of truth is your garden:
+  `data dump` writes them to your own plan's text (`local/plan/space_types.csv`), versioned with your plan (`garden
+  save`), never to the shared catalogue. A type you'd like everyone to have can be proposed for the catalogue with
+  `export-shared` (#71).
+- **One key across both:** `type_id` is the table's primary key, so the database itself refuses a duplicate. Your
+  types are prefixed `garden:` (`garden:fabric-bed-3x6`), so a later shipped type can never take an id you've used.
+  Code also checks, on load and on upgrade, that no shipped row and garden row share an id, and stops with a message
+  if they do (a type you copied in by hand, say).
+- A type of your own can start as a copy of a shipped one: `garden space type add "garden:cloth-bag-12" --like
+  cloth-bag-10 --volume 12`.
+
+If someday there is a separate program database (a hosted garden, #103, or a shared catalogue service), the same rule
+holds: your garden is the source of truth for its own types, and they are copied to the shared table whenever they
+change.
 
 ### 1a. What a space is for: its purpose (maintainer, 2026-12-08)
 > "for larger operations, a farm family might maintain a quarter or half acre cut-and-come-again kitchen garden to
@@ -121,9 +151,9 @@ Yields per area come from the variety facts, as estimates (rule 8).
 `growing.bags_owned` moves into `growing_spaces` (decision 3 of #7): `"5:12, 7:4"` becomes two spaces, "5 gal bags"
 (count 12) and "7 gal bags" (count 4), of the cloth-bag types. `sun` is `full` (what garden assumes today). **How
 many are filled is asked, never assumed** (decision 1): the move asks "How many of your 12 five-gallon bags are
-filled with soil?", and so do `garden init` and `garden spaces add`. Where nobody can be asked (the API, a
+filled with soil?", and so do `garden init` and `garden space add`. Where nobody can be asked (the API, a
 non-interactive run), `filled` stays blank: `garden shop` and `garden doctor` then say "12 five-gallon bags of unknown
-fill: `garden spaces set "5 gal bags" filled N`" rather than pricing soil on a guess. The garden.toml key is still
+fill: `garden space set "5 gal bags" filled N`" rather than pricing soil on a guess. The garden.toml key is still
 read for one release and then dropped, with a message saying what replaced it. The household's weekly need
 (`growing.need_lb_per_week`) moves to the database with the purposes, as a target per purpose.
 
@@ -148,7 +178,7 @@ What the design takes from it:
 ### 3. What changes in the plan
 - **A planting's space.** `plantings.space` names a space. A blank means "any space of the planting's preferred bag
   size", which is today's behaviour, so every number stays the same until you assign spaces (rule 2). `plant enable
-  --space "east bags"` and `garden spaces assign` set it.
+  --space "east bags"` and `garden space assign` set it.
 - **Capacity.** The Budget's "bags in use by week" (already per size) is compared with the **filled** bags of that
   size. A week that needs more than you have filled is flagged in `plant list`, on the report's Budget page and in
   `garden doctor`.
@@ -170,16 +200,18 @@ What the design takes from it:
 
 ### 4. Commands and API (logic in `garden/spaces.py`, as importable functions for the GUI, #25)
 ```
-garden spaces types                       # the catalogue, with each default's provenance
-garden spaces list                        # your spaces: count, filled, sun, what is planted in them by week
-garden spaces add NAME --type TYPE [--count N] [--filled N] --sun full|part|shade [--sun-hours H]
-                  [--moisture dry|average|moist] [--location TEXT] [--depth IN] [--support SUPPORT]
-garden spaces set NAME FIELD VALUE        # e.g. filled 12
-garden spaces remove NAME                 # asks; refused while a planting uses it
-garden spaces assign NAME VARIETY|PLANTING_ID
+garden space types                        # shipped and your own types, with each default's provenance
+garden space type add garden:ID --like TYPE [FIELD VALUE ...]   # your own type (origin = garden)
+garden space type set|remove garden:ID ... # your own types only; shipped ones are read-only
+garden space list                         # your spaces: count, filled, sun, what is planted in them by week
+garden space add NAME --type TYPE [--count N] [--filled N] --sun full|part|shade [--sun-hours H]
+                 [--moisture dry|average|moist] [--location TEXT] [--depth IN] [--support SUPPORT]
+garden space set NAME FIELD VALUE         # e.g. filled 12
+garden space remove NAME                  # asks; refused while a planting uses it
+garden space assign NAME VARIETY|PLANTING_ID
 ```
 API (#101): `GET /spaces`, `GET /spaces/types`, `POST /spaces`, `PATCH /spaces/{space_id}`, `DELETE
-/spaces/{space_id}` (with confirm). Forms in `garden serve` (#102) follow.
+/spaces/{space_id}` (with confirm), and `POST/PATCH/DELETE /spaces/types/{type_id}` for your own types. Forms in `garden serve` (#102) follow.
 
 ## Migration
 One schema version, after v5 (#106); the number is whatever is next when this merges. It creates the four tables
@@ -209,7 +241,7 @@ shopping) are identical before and after (rule 2).
    you want hours only?
 4. **Warnings only,** never a refusal, for sun, spreading and climbing? *Suggestion: warnings.* A gardener may know
    better (a shade-tolerant cultivar, a pot sunk on a paver).
-5. **Name:** `garden spaces` (plural, like the table), or `garden space`?
+5. ~~Name~~ **Decided (2026-12-08): `garden space`.**
 6. ~~Purposes~~ **Decided (2026-12-08):** kitchen, market, livestock, seed, soil. Purpose is the grower's intent: on
    the planting (defaulting from its space), **one purpose per planting** for now, with soil intents (nitrogen,
    minerals, drainage, green manure, cover).

@@ -113,6 +113,15 @@ class ReportContentTest(unittest.TestCase):
         five_gallon = next(row for row in bags.table.rows if row["label"] == 5)
         self.assertEqual(five_gallon["meaning"], "0.67 cu ft of soil (nominal)")
 
+    def test_shopping_list_matches_the_budget(self):
+        """The report's Shopping list is `garden shop`'s list; with no bags counted it buys what the Budget does."""
+        shop = self.report.shopping
+        self.assertFalse(shop.owned_counted)
+        bags_cost = sum(line.cost or 0 for line in shop.bags)
+        self.assertAlmostEqual(bags_cost + shop.soil_new_cost, 1130.62, places=2)
+        self.assertTrue(all(line.owned == 0 for line in shop.bags))
+        self.assertTrue(any(line.estimate_from for line in shop.seeds), "#82: TBD rows priced as estimates")
+
     def test_workbook_texts(self):
         read_me_headings = [block.heading for block in self.report.read_me]
         self.assertIn("HOW PLAN DATES WORK", read_me_headings)
@@ -162,7 +171,7 @@ class ReportPdfTest(unittest.TestCase):
 
     def test_sections_in_order(self):
         titles = [title for title, _, _ in self.result["sections"]]
-        self.assertEqual(titles, ["Cover", "Budget and charts", "Settings", "Appendix A: Variety summaries",
+        self.assertEqual(titles, ["Cover", "Budget and charts", "Shopping list", "Settings", "Appendix A: Variety summaries",
                                   "Appendix B: Read me", "Appendix C: Column guide", "Appendix D: Plantings",
                                   "Appendix E: Weekly summary"])
         self.assertEqual(len(self.pages), self.result["pages"])
@@ -186,3 +195,17 @@ class ReportPdfTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class LegacyDeprecationTest(unittest.TestCase):
+    """#56 phase 6: one release in which --legacy still works but says it is going away."""
+
+    def test_legacy_dry_run_warns(self):
+        folder = tempfile.mkdtemp()
+        try:
+            code, printed, errors = run("--data-dir", os.path.join(folder, "data"), "--dry-run", "report", "build",
+                                        "--legacy", "--sheet", ODS, "-o", os.path.join(folder, "out"))
+            self.assertEqual(code, 0, printed + errors)
+            self.assertIn("--legacy is deprecated", printed + errors)
+        finally:
+            shutil.rmtree(folder)

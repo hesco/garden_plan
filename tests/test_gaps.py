@@ -1,0 +1,109 @@
+"""#119: hungry gaps. The weeks with no enabled food crop in harvest (the Budget's GAP weeks), the disabled plantings
+that would fill them, and `garden plant bags` to enable one."""
+import datetime
+import os
+import shutil
+import sys
+import tempfile
+import unittest
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, ROOT)
+sys.path.insert(0, os.path.join(ROOT, "tests"))
+from garden import db, model, plant_bags, plant_gaps      # noqa: E402
+from garden.model import gaps, inputs as plan_inputs      # noqa: E402
+from test_data import run, ODS                             # noqa: E402
+
+BEFORE_THE_PLAN = datetime.date(2026, 11, 1)
+
+
+class HungryGapsTest(unittest.TestCase):
+    def setUp(self):
+        self.folder = tempfile.mkdtemp(prefix="garden-gaps-")
+        self.data = os.path.join(self.folder, "data")
+        code, out, err = run("--data-dir", self.data, "-y", "-q", "data", "import-ods", ODS)
+        self.assertEqual(code, 0, out + err)
+
+    def tearDown(self):
+        shutil.rmtree(self.folder)
+
+    def budget_gap_weeks(self):
+        connection = db.connect(self.data, readonly=True)
+        try:
+            results = model.calculate_from_inputs(plan_inputs.read_inputs(connection))
+        finally:
+            connection.close()
+        return results.budget["summary"]["weeks_with_no_food_harvest"]
+
+    def test_runs_are_the_budget_gap_weeks(self):
+        runs = plant_gaps.gaps_for_garden(self.data, BEFORE_THE_PLAN)
+        self.assertEqual(sum(gap.weeks for gap in runs), self.budget_gap_weeks())
+        self.assertEqual((runs[0].first_week, runs[0].weeks), (datetime.date(2026, 11, 30), 13))
+
+    def test_candidates_are_disabled_food_plantings_in_harvest_during_the_gap(self):
+        gap = plant_gaps.gaps_for_garden(self.data, BEFORE_THE_PLAN, target_lb_per_week=2)[0]
+        names = [(candidate.variety, candidate.planting_number) for candidate in gap.candidates]
+        self.assertIn(("Arugula (variety TBD)", 1), names)
+        for candidate in gap.candidates:
+            self.assertGreater(candidate.pounds_per_bag_in_gap, 0)
+            self.assertLessEqual(candidate.first_harvest_date, gap.last_day)
+            self.assertGreaterEqual(candidate.bags_for_target, 1)
+        self.assertEqual(len(gap.uncovered_weeks), 12, "most of the winter gap has no candidate at all")
+
+    def test_enabling_a_candidate_takes_its_covered_weeks_off_the_budget(self):
+        gap = plant_gaps.gaps_for_garden(self.data, BEFORE_THE_PLAN)[0]
+        arugula = next(candidate for candidate in gap.candidates if candidate.gap_weeks_covered)
+        before = self.budget_gap_weeks()
+
+        connection = db.connect(self.data)
+        try:
+            plant_bags.set_bags(connection, arugula.planting_id, 1, arugula.planting_number)
+        finally:
+            connection.close()
+
+        self.assertEqual(self.budget_gap_weeks(), before - arugula.gap_weeks_covered)
+
+    def test_a_date_that_has_passed_is_next_years(self):
+        gap = plant_gaps.gaps_for_garden(self.data, datetime.date(2026, 12, 8))[0]
+        first_arugula = next(candidate for candidate in gap.candidates
+                             if candidate.variety == "Arugula (variety TBD)" and candidate.planting_number == 1)
+        self.assertTrue(first_arugula.too_late)
+        self.assertFalse(gap.candidates[0].too_late, "candidates still possible this year come first")
+
+    def test_bags_set_both_rows_of_a_pair(self):
+        connection = db.connect(self.data)
+        try:
+            pair_id = connection.execute(
+                "SELECT planting_id FROM plantings WHERE row_type = 'start indoors' LIMIT 1").fetchone()[0]
+            number = connection.execute("SELECT MIN(planting_number) FROM plantings WHERE planting_id = ?",
+                                        (pair_id,)).fetchone()[0]
+            plant_bags.set_bags(connection, pair_id, 3, number)
+            bags = {row_type: value for row_type, value in connection.execute(
+                "SELECT row_type, bags_to_plant FROM plantings WHERE planting_id = ? AND planting_number = ?",
+                (pair_id, number))}
+        finally:
+            connection.close()
+        self.assertEqual(set(bags.values()), {3})
+        self.assertEqual(len(bags), 2, "start indoors and transplant")
+
+    def test_runs_and_ranges(self):
+        mondays = [datetime.date(2027, 1, 4), datetime.date(2027, 1, 11), datetime.date(2027, 2, 1)]
+        self.assertEqual([(run_.first_week, run_.weeks) for run_ in gaps.gap_runs(mondays)],
+                         [(datetime.date(2027, 1, 4), 2), (datetime.date(2027, 2, 1), 1)])
+        self.assertEqual(gaps.week_ranges(mondays), "2027-01-04 to 2027-01-11, 2027-02-01")
+        self.assertEqual(gaps.bags_for(2, 0.32), 7)
+        self.assertIsNone(gaps.bags_for(None, 0.32))
+
+    def test_commands(self):
+        code, out, err = run("--data-dir", self.data, "plant", "gaps", "--date", "2026-11-01",
+                             "--target-lb-per-week", "2")
+        self.assertEqual(code, 0, err)
+        self.assertIn("Hungry gaps: 13 week(s)", out)
+        self.assertIn("garden plant bags 'arugula|NOW26|0|direct' 7 --number 1", out)
+        code, out, err = run("--data-dir", self.data, "plant", "bags", "nothing|here", "1", "-y")
+        self.assertNotEqual(code, 0)
+        self.assertIn("No planting", err)
+
+
+if __name__ == "__main__":
+    unittest.main()

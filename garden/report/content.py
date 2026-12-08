@@ -15,6 +15,7 @@ import os
 import re
 
 from .. import model
+from ..model import gaps
 from ..model import inputs as plan_inputs
 from ..model.numbers import number_or_zero, round_half_away_from_zero
 
@@ -89,6 +90,7 @@ class BudgetSection:
     value_note: str
     week_table: Table
     charts: list                # [Chart]
+    hungry_gaps: list = dataclasses.field(default_factory=list)   # [gaps.GapRun] (#119)
 
 
 @dataclasses.dataclass
@@ -338,6 +340,7 @@ def budget_section(plan):
                     "Crops with no price count as $0."),
         week_table=budget_week_table(plan, budget["weeks"]),
         charts=budget_charts(plan, budget["weeks"]),
+        hungry_gaps=gaps.hungry_gaps(plan.inputs, plan.results),
     )
 
 

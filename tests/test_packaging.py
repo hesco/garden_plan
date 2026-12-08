@@ -17,7 +17,13 @@ except ImportError:                                        # Python 3.9 / 3.10
 class PackagingTest(unittest.TestCase):
     def test_checkout_layout_is_used_in_a_checkout(self):
         self.assertEqual(paths.shipped_data(), os.path.join(ROOT, "data"))
-        self.assertEqual(paths.legacy_scripts(), os.path.join(ROOT, "scripts"))
+
+    def test_scripts_are_not_packaged(self):
+        """Since the legacy report went (#56), scripts/ holds only checkout tools: no garden._scripts package."""
+        with open(os.path.join(ROOT, "pyproject.toml"), "rb") as project_file:
+            setuptools = tomllib.load(project_file)["tool"]["setuptools"]
+        self.assertNotIn("garden._scripts", setuptools["packages"])
+        self.assertFalse(hasattr(paths, "legacy_scripts"))
 
     def test_package_data_covers_what_garden_init_copies(self):
         """Every file garden init copies from data/ matches a package-data pattern (so an installed copy has it)."""

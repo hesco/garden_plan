@@ -15,19 +15,18 @@ dependencies = ['tomli>=1.1; python_version < "3.11"']    # garden.toml reader; 
 garden = "garden.cli:main"
 
 [tool.setuptools]
-# The reference data (data/) and the legacy report scripts (scripts/) stay where they are in the checkout; a built
-# package carries them inside as garden/_data and garden/_scripts (paths.shipped_data(), paths.legacy_scripts()).
-packages = ["garden", "garden.model", "garden.report", "garden._data", "garden._scripts"]
+# The reference data (data/) stays where it is in the checkout; a built package carries it inside as garden/_data
+# (paths.shipped_data()). scripts/ is not packaged: since the legacy report was removed (#56) it holds only tools run
+# from a checkout (fetch_photos.py, seed_ingest.py, garden-try).
+packages = ["garden", "garden.model", "garden.report", "garden._data"]
 
 [tool.setuptools.package-dir]
 "garden._data" = "data"
-"garden._scripts" = "scripts"
 
 [tool.setuptools.package-data]
 "garden.report" = ["*.css"]
 # never data/local/ (a gardener's own plan) and never fetched vendor images
 "garden._data" = ["manifest.json", "crops/*", "templates/*", "seeds/*.csv", "seeds/records/*.json", "zones/*"]
-"garden._scripts" = ["*.py", "*.json", "README.txt"]
 
 [tool.setuptools.dynamic]
 version = { attr = "garden.__version__" }

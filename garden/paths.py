@@ -43,10 +43,6 @@ def shipped_data():
     return _checkout_or_package("data", "_data", "manifest.json")
 
 
-def legacy_scripts():
-    """The legacy report scripts (scripts/ in a checkout, garden/_scripts in an installed package)."""
-    return _checkout_or_package("scripts", "_scripts", "build_report.py")
-
 
 def _checkout_or_package(checkout_folder, package_folder, marker):
     in_checkout = os.path.join(code_root(), checkout_folder)

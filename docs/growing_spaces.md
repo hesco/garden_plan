@@ -19,7 +19,7 @@ units.
 
 | table | whose | what a row is |
 |---|---|---|
-| `growing_space_types` | shipped **and** your own, in one table (section 1b) | a kind of space: "cloth grow bag 10 gal", "half barrel", "galvanized raised bed 4x8", "double-dug bed" … |
+| `growing_space_types` | stock **and** custom, in one table (section 1b) | a kind of space: "cloth grow bag 10 gal", "half barrel", "galvanized raised bed 4x8", "double-dug bed" … |
 | `growing_supports` | shipped, extendable (`data/spaces/supports.csv`) | a way to hold plants up: "cattle-panel arch", "string trellis", "A-frame", "stakes", "cage" |
 | `growing_spaces` | yours (`local/plan/spaces.csv`) | a space you have, made from a type and adapted |
 | `provenance` (exists) | both | where each shipped default came from (rule 8), as for varieties today |
@@ -111,7 +111,7 @@ So it takes two tables:
 
 | table | whose | a row is |
 |---|---|---|
-| `growing_protection_types` | shipped and your own (like space types, section 1b) | `greenhouse`, `grow_tunnel`, `cold_frame`, `cloche`, `row_cover`, `thermal_mass` …: how much it typically shifts the spring and fall frost dates and the coldest night it protects to, each value with provenance, estimated until researched (rule 5, #7 section 3) |
+| `growing_protection_types` | stock and custom (like space types, section 1b) | `greenhouse`, `grow_tunnel`, `cold_frame`, `cloche`, `row_cover`, `thermal_mass` …: how much it typically shifts the spring and fall frost dates and the coldest night it protects to, each value with provenance, estimated until researched (rule 5, #7 section 3) |
 | `growing_spaces_protection` | yours | a protection on a space for a period: `south patio`, `grow_tunnel`, 2026-11-15 to 2027-03-15 |
 
 Protection is put on a place (everything within it is protected), or on one container group (a cloche or a cold
@@ -132,19 +132,20 @@ How that maps onto garden as it is built: **each garden has one database** (`dat
 ships no database, only text (`data/…csv`), which `garden init` and `garden data load` load into the garden's
 database next to your plan. So "one table to query" is simply one table in your garden's database:
 
-- `growing_space_types` holds both kinds of row, with an `origin` column: `shipped` or `garden`.
-- **Shipped rows** come from the program's text (`data/spaces/types.csv`). An upgrade refreshes them, and never
-  touches a `garden` row.
-- **Your rows** (`origin = garden`) are written by `garden space type add|set|remove`, in the same short transaction
+- `growing_space_types` holds both kinds of row, with an `origin` column: `stock` (shipped with garden) or
+  `custom` (yours).
+- **Stock rows** come from the program's text (`data/spaces/types.csv`). An upgrade refreshes them, and never
+  touches a `custom` row.
+- **Your rows** (`origin = custom`) are written by `garden space type add|set|remove`, in the same short transaction
   as anything else, so they are in the table the moment the command returns. Their source of truth is your garden:
   `data dump` writes them to your own plan's text (`local/plan/space_types.csv`), versioned with your plan (`garden
   save`), never to the shared catalogue. A type you'd like everyone to have can be proposed for the catalogue with
   `export-shared` (#71).
 - **One key across both:** `type_id` is the table's primary key, so the database itself refuses a duplicate. Your
-  types are prefixed `garden:` (`garden:fabric-bed-3x6`), so a later shipped type can never take an id you've used.
-  Code also checks, on load and on upgrade, that no shipped row and garden row share an id, and stops with a message
+  types are prefixed `custom:` (`custom:fabric-bed-3x6`), so a later stock type can never take an id you've used.
+  Code also checks, on load and on upgrade, that no stock row and custom row share an id, and stops with a message
   if they do (a type you copied in by hand, say).
-- A type of your own can start as a copy of a shipped one: `garden space type add "garden:cloth-bag-12" --like
+- A custom type can start as a copy of a stock one: `garden space type add "custom:cloth-bag-12" --like
   cloth-bag-10 --volume 12`.
 
 If someday there is a separate program database (a hosted garden, #103, or a shared catalogue service), the same rule
@@ -254,9 +255,9 @@ What the design takes from it:
 
 ### 4. Commands and API (logic in `garden/spaces.py`, as importable functions for the GUI, #25)
 ```
-garden space types                        # shipped and your own types, with each default's provenance
-garden space type add garden:ID --like TYPE [FIELD VALUE ...]   # your own type (origin = garden)
-garden space type set|remove garden:ID ... # your own types only; shipped ones are read-only
+garden space types                        # stock and custom types, with each default's provenance
+garden space type add custom:ID --like TYPE [FIELD VALUE ...]   # your own type (origin = custom)
+garden space type set|remove custom:ID ... # your own types only; stock ones are read-only
 garden space list                         # your spaces: count, filled, sun, what is planted in them by week
 garden space add NAME --type TYPE [--count N] [--filled N] --sun full|part|shade [--sun-hours H]
                  [--moisture dry|average|moist] [--location TEXT] [--depth IN] [--support SUPPORT]

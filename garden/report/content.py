@@ -136,6 +136,7 @@ class Report:
     year: int
     cover: CoverPage
     budget: BudgetSection
+    shopping: object            # garden.model.shopping.ShoppingList (#72)
     settings: list              # [TextBlock]
     varieties: list             # [VarietyPage]
     read_me: list               # [TextBlock]
@@ -162,6 +163,7 @@ def report_content(connection, data_folder, photo_folder=None, vendor_photos=Non
         year=year,
         cover=cover_page(plan, title, data_folder, now or datetime.datetime.now().astimezone()),
         budget=budget_section(plan),
+        shopping=shopping_section(plan, data_folder),
         settings=settings_blocks(connection, results),
         varieties=variety_pages(plan, photo_folder, vendor_photos or {}),
         read_me=texts.get("Read me", []),
@@ -401,6 +403,21 @@ def budget_charts(plan, weeks):
 
 def gallons_label(gallons):
     return ("%g" % gallons).replace(".", "_")
+
+
+# ----------------------------------------------------------------------------------------------- shopping
+def shopping_section(plan, data_folder):
+    """What to buy (#72): the same ShoppingList `garden shop` prints, with the bags owned from garden.toml."""
+    from .. import config, paths
+    from ..model import shopping
+    workspace_folder = paths._ws_of(data_folder)
+    settings = {}
+    if workspace_folder:
+        try:
+            settings = config.read(os.path.join(workspace_folder, paths.CONFIG_NAME))
+        except (OSError, ValueError):
+            settings = {}
+    return shopping.shopping_list(plan.inputs, plan.results, config.bags_owned(settings))
 
 
 # ----------------------------------------------------------------------------------------------- weekly

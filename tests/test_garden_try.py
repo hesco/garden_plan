@@ -26,6 +26,7 @@ class GardenTryTest(unittest.TestCase):
         self.assertEqual(result.returncode, 0)
         self.assertIn("garden-try PR [--empty]", result.stdout)
         self.assertNotIn("set -eu", result.stdout)
+        self.assertIn("the packages of the venv you", result.stdout)      # #132: Playwright for the report
 
     def test_no_pr_shows_usage_and_fails(self):
         result = garden_try()
@@ -70,6 +71,13 @@ class ExistingTryTest(unittest.TestCase):
         self.assertIn("the try for #99997 made earlier: %s" % self.try_folder, result.stdout)
         self.assertIn("Ready. Open its shell with:  garden-try 99997", result.stdout)    # no terminal: no shell
         self.assertNotIn("== PR #99997's code", result.stdout)
+
+    def test_inside_a_try_shell_it_warns_before_nesting(self):
+        self.write_env('export HOME="%s/home"\n' % self.try_folder)
+        result = garden_try("99997", environment={"GARDEN_TRY_PR": "133"})
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("you're inside try #133's shell", result.stderr)
+        self.assertIn("`exit` twice", result.stderr)
 
     def test_a_missing_env_file_is_reported(self):
         result = garden_try("99997")

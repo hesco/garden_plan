@@ -33,5 +33,6 @@ Trying a pull request -- garden-try
   scripts/garden-try 123          # again: back into the same try, no setup (--new: a fresh one)
   scripts/garden-try --clean      # afterwards: removes every try folder, worktree and try-* branch
   Every try shell shares one history (~/.garden_try_history), saved after each command and kept by --clean.
+  Run it from your venv: the try also sees that venv's packages (Playwright, for `garden report build`).
   Nothing of yours is touched. It uses the clone it lives in (GARDEN_REPO overrides); to run it from anywhere:
   ln -s "$PWD/scripts/garden-try" ~/bin/garden-try

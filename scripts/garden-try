@@ -12,7 +12,8 @@
 #
 # Nothing of yours is touched: the PR's code is a git worktree, garden is installed into its own venv, and HOME is a
 # fresh folder, so `garden init` cannot change your default garden and nothing reads your ~/.config/garden. Your git
-# identity, Playwright's browsers and your ~/.bashrc (aliases, prompt) are still found.
+# identity, Playwright's browsers and your ~/.bashrc (aliases, prompt) are still found, and the packages of the venv you
+# run it from (or the clone's .venv) are available after the try's own: Playwright, for the report, is usually there.
 #
 # The repository is the one this script lives in (scripts/garden-try, also through a symlink in ~/bin), or
 # GARDEN_REPO when set. Put it on your PATH once:  ln -s "$PWD/scripts/garden-try" ~/bin/garden-try
@@ -51,6 +52,40 @@ open_shell() {
     fi
     echo "== the try shell for #$PR; \`exit\` returns you to your own shell. Code: $try_folder/code"
     exec bash --rcfile "$env_file" -i
+}
+
+your_venv() {
+    # The venv you ran garden-try from, else the clone's .venv. Inside a try shell, VIRTUAL_ENV is the try's own, so
+    # the venv that try was made from (GARDEN_TRY_YOUR_VENV, set in its env file) is used instead.
+    candidate=${GARDEN_TRY_YOUR_VENV:-${VIRTUAL_ENV:-$REPO/.venv}}
+    case "$candidate" in
+        /tmp/garden-try-*) return 0 ;;                       # never link one try's venv to another's
+    esac
+    [ -x "$candidate/bin/python" ] && echo "$candidate"
+    return 0
+}
+
+warn_if_nested() {
+    # Run from inside a try shell, the new try shell opens inside it: say so, and how to get back (rule 9: warn).
+    if [ -n "${GARDEN_TRY_PR:-}" ]; then
+        echo "garden-try: note: you're inside try #$GARDEN_TRY_PR's shell, so this one opens inside it." \
+             "\`exit\` twice gets you back to your own shell." >&2
+    fi
+}
+
+link_your_packages() {
+    # Packages Debian doesn't ship (Playwright, for the report) are usually in your own venv. A .pth file adds that
+    # venv's site-packages after the try's own, so the try's garden still comes first and nothing is downloaded (#132).
+    try_venv=$1
+    yours=$(your_venv)
+    if [ -z "$yours" ]; then
+        echo "   (no venv of yours found: if the report needs Playwright, run garden-try from your venv)"
+        return 0
+    fi
+    your_packages=$("$yours/bin/python" -c 'import sysconfig; print(sysconfig.get_paths()["purelib"])')
+    try_packages=$("$try_venv/bin/python" -c 'import sysconfig; print(sysconfig.get_paths()["purelib"])')
+    echo "$your_packages" > "$try_packages/your-venv.pth"
+    echo "   with your venv's packages too (Playwright and the like): $yours"
 }
 
 if [ "${1:-}" = "-h" ] || [ "${1:-}" = "--help" ] || [ -z "${1:-}" ]; then
@@ -92,6 +127,7 @@ for option in "$@"; do
     esac
 done
 
+warn_if_nested
 EXISTING=$(newest_try "$PR")
 if [ -n "$EXISTING" ] && [ "$FRESH" = no ]; then
     echo "== the try for #$PR made earlier: $EXISTING (garden-try $PR --new for a fresh one)"
@@ -114,6 +150,7 @@ fi
 echo "== garden in its own venv"
 python3 -m venv --system-site-packages "$TRY/venv"        # --system-site-packages: LibreOffice's python3-uno
 "$TRY/venv/bin/pip" install -q --no-build-isolation -e "$TRY/code"   # system setuptools: works offline
+link_your_packages "$TRY/venv"
 
 echo "== a fresh HOME"
 mkdir -p "$TRY/home"
@@ -131,6 +168,8 @@ export PLAYWRIGHT_BROWSERS_PATH="\${PLAYWRIGHT_BROWSERS_PATH:-$REAL_HOME/.cache/
 export VIRTUAL_ENV="$TRY/venv"
 export PATH="$TRY/venv/bin:\$PATH"
 unset GARDEN_HOME
+export GARDEN_TRY_PR="$PR"                                  # this is a try shell (garden-try warns before nesting)
+export GARDEN_TRY_YOUR_VENV="$(your_venv)"                  # the venv it was made from, for a try made inside it
 if [ -n "\${BASH_VERSION:-}" ]; then
     export HISTFILE="$REAL_HOME/.garden_try_history"        # one history for every try, kept by --clean
     shopt -s histappend

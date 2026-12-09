@@ -100,6 +100,22 @@ date. Then the box is checked and links to that comment (`- [x] **Q1.** … **An
 checked, the maintainer is unassigned and the ticket goes back for implementation. Only the maintainer, or Claude
 recording the maintainer's answer, checks a box.
 
+## Acceptance tests live in the code, not only in tickets
+A ticket's **Anticipated acceptance tests** are a promise the test suite keeps (the maintainer, 2026-12-09):
+- **Every PR** that builds or fixes ticket #NN adds or extends `tests/acceptance/NN_<topic>.t`. These are bash scripts
+  reporting TAP (`tests/acceptance/tap.sh`) that run the real `garden` command in a throwaway HOME: one test line per
+  checkbox in the ticket's acceptance tests, worded as the box is. Behaviour belongs here; unit tests (`tests/test_*.py`)
+  still cover the code underneath.
+- **The same commands, twice:** the PR's test recipe (step 2) and the `.t` file check the same things. The recipe shows
+  the maintainer by hand; the `.t` file keeps checking it on every push (Jenkins runs `ci/run_tests.sh acceptance`).
+- **Not built yet:** write the test anyway, marked `TODO="#NN …"` (it shows as `not ok … # TODO`, which doesn't fail the
+  run). The ticket is done when its TODO markers are gone and the tests pass.
+- **Can't run here** (network, LibreOffice, a hosted service): `skip` with the reason, as `site_reanchor.t` does for the
+  postal-code tables, so the test is written and runs wherever it can.
+- **A checkbox no script can check** (looking at a PDF page, importing into a calendar app) stays a by-hand step in the
+  recipe, and the `.t` file names it in a comment, so the gap is visible.
+- A ticket's acceptance tests change? Change its `.t` file in the same PR.
+
 ## Pull requests: a command-by-command test recipe
 Every PR's description has a **How to test this PR** section, between `<!-- how-to-test: start -->` and
 `<!-- how-to-test: end -->`. The user learns the `garden` API by running it, so the recipe is specific, not advice:
@@ -113,7 +129,7 @@ Every PR's description has a **How to test this PR** section, between `<!-- how-
    expect as `#   …` comments, copied from a real run in a try shell (not written from memory). Say which acceptance
    test each check covers, how to see the change by eye (a page of the report, a file to import), and the unit tests
    to run from `../code`. A step that could not run where the PR was written (no network, no LibreOffice, Docker)
-   says so and why. A stacked PR says "merge #M first". Anything odd found while running it goes in a short
+   says so and why. The same checks go into `tests/acceptance/NN_<topic>.t` (above). A stacked PR says "merge #M first". Anything odd found while running it goes in a short
    "Notes from running this" list, or gets fixed on the branch before the recipe is posted.
 3. **Clean up**: `exit`, `scripts/garden-try --clean`.
 

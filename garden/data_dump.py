@@ -36,6 +36,8 @@ def run(a, out):
     dumped = dataops.dump_text(root)
     for path in dumped["calculated"] + dumped["written"]:
         out.info("wrote " + path)
+    if dumped["skipped"]:
+        out.info("Note: %s. The shared data is dumped." % dumped["skipped"])
     if not dumped["written"]:
         out.info("Nothing to dump: text already matches the database.")
         return NOTHING

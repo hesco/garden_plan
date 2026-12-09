@@ -56,10 +56,11 @@ def venv_system_site_packages():
     """True/False from pyvenv.cfg, None when it cannot be read."""
     cfg = os.path.join(sys.prefix, "pyvenv.cfg")
     try:
-        for line in open(cfg, encoding="utf-8"):
-            k, _, v = line.partition("=")
-            if k.strip() == "include-system-site-packages":
-                return v.strip().lower() == "true"
+        with open(cfg, encoding="utf-8") as venv_config:
+            for line in venv_config:
+                k, _, v = line.partition("=")
+                if k.strip() == "include-system-site-packages":
+                    return v.strip().lower() == "true"
     except OSError:
         return None
     return False
@@ -195,7 +196,16 @@ def _data(r, data_dir):
     if not os.path.exists(p):
         r.warn("no database at %s" % p, "garden data load (from the text) or garden data import-ods WORKBOOK.ods")
         return
-    con = db.connect(root, readonly=True, check_version=False)
+    connection = db.connect(root, readonly=True, check_version=False)
+    try:
+        check_database(r, connection, root)
+    finally:
+        connection.close()
+
+
+def check_database(r, con, root):
+    """Schema version, text dump and `garden data check`. The caller closes the connection, so a long-running
+    caller (garden serve's health page) does not leak one per visit."""
     v = db.user_version(con)
     if v != schema.SCHEMA_VERSION:
         r.fail("database schema v%d, this garden needs v%d" % (v, schema.SCHEMA_VERSION),

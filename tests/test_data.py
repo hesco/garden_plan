@@ -400,6 +400,27 @@ class DataTest(unittest.TestCase):
         schema_finding = next(finding for finding in findings if "database schema" in finding.text)
         self.assertEqual((schema_finding.level, schema_finding.how_to_fix), ("fail", "garden data migrate"))
 
+    def test_doctor_closes_its_database(self):
+        """garden serve calls doctor.diagnose on every visit to its health page: each connection must be closed."""
+        from unittest import mock
+        from garden import doctor
+        self.imported()
+        opened = []
+        real_connect = db.connect
+
+        def recording_connect(*args, **kwargs):
+            connection = real_connect(*args, **kwargs)
+            opened.append(connection)
+            return connection
+
+        with mock.patch.object(db, "connect", recording_connect):
+            doctor.diagnose(self.dd, quick=True)
+
+        self.assertTrue(opened)
+        for connection in opened:
+            with self.assertRaises(sqlite3.ProgrammingError):     # "Cannot operate on a closed database."
+                connection.execute("SELECT 1")
+
     def test_schema_and_usage(self):
         code, out, _ = run("data", "schema")
         self.assertEqual(code, 0)

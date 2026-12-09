@@ -84,3 +84,36 @@ Remote `hesco/garden_plan`, default branch master; the user tags releases (`git 
 Issues: every ticket has the sections **User story**, **Steps to reproduce** and **Anticipated acceptance tests**
 (`.github/ISSUE_TEMPLATE/`, required on the web form). Tickets made through the API (`gh api .../issues`) skip the
 form, so write those three headings into the body yourself.
+
+**Questions on Design.** A decision only the maintainer can make goes in the ticket's **Questions on Design**
+section, one checkbox each (`- [ ] **Q1.** the question, with the options`), never only in chat or a PR comment. A PR
+that needs one says "See #NN" in its own section. While any box is unchecked:
+- the ticket is assigned to the maintainer (`hesco`), and the roadmap (#81) lists it under "Waiting on you";
+- Claude goes on with work that doesn't depend on the answer, and says on the ticket what was assumed meanwhile.
+
+The answer goes in a comment: the maintainer's own, or Claude's quoting the maintainer's words from chat, with the
+date. Then the box is checked and links to that comment (`- [x] **Q1.** … **Answered:** <link>`). When every box is
+checked, the maintainer is unassigned and the ticket goes back for implementation. Only the maintainer, or Claude
+recording the maintainer's answer, checks a box.
+
+## Pull requests: a command-by-command test recipe
+Every PR's description has a **How to test this PR** section, between `<!-- how-to-test: start -->` and
+`<!-- how-to-test: end -->`. The user learns the `garden` API by running it, so the recipe is specific, not advice:
+0. **How to reproduce the issue**: the issue's Steps to reproduce as commands, run in the user's own shell on
+   master (without the PR), each followed by what goes wrong today; for new work, what shows it's missing. Kept
+   apart from the checks, and first, so the before and after are plain.
+1. **Set up**: `scripts/garden-try N` (or `--empty`) from an up-to-date master checkout, which opens the try shell
+   (#130), then `which garden`. The PR template (`.github/pull_request_template.md`) holds this text; keep it short and the same
+   on every PR, since the user rereads it each time.
+2. **Check**: the issue's acceptance tests turned into commands, one per line, each followed by the output to
+   expect as `#   …` comments, copied from a real run in a try shell (not written from memory). Say which acceptance
+   test each check covers, how to see the change by eye (a page of the report, a file to import), and the unit tests
+   to run from `../code`. A step that could not run where the PR was written (no network, no LibreOffice, Docker)
+   says so and why. A stacked PR says "merge #M first". Anything odd found while running it goes in a short
+   "Notes from running this" list, or gets fixed on the branch before the recipe is posted.
+3. **Clean up**: `exit`, `scripts/garden-try --clean`.
+
+The browser's "New pull request" form fills in the template; PRs opened through the API skip it, so write the
+checks to a file and run `scripts/pr-test-recipe N CHECKS.md --reproduce STEPS.md` (`--dry-run` to preview), which fills the template's
+section in and puts it into the PR's description, replacing an earlier one. Update the recipe when the PR changes.
+The linked issue gets a one-line comment pointing to the PR's recipe.

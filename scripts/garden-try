@@ -55,13 +55,22 @@ open_shell() {
 }
 
 your_venv() {
-    # The venv you ran garden-try from, else the clone's .venv; nothing when neither (or when run from a try shell).
-    candidate=${VIRTUAL_ENV:-$REPO/.venv}
+    # The venv you ran garden-try from, else the clone's .venv. Inside a try shell, VIRTUAL_ENV is the try's own, so
+    # the venv that try was made from (GARDEN_TRY_YOUR_VENV, set in its env file) is used instead.
+    candidate=${GARDEN_TRY_YOUR_VENV:-${VIRTUAL_ENV:-$REPO/.venv}}
     case "$candidate" in
-        /tmp/garden-try-*) return 0 ;;
+        /tmp/garden-try-*) return 0 ;;                       # never link one try's venv to another's
     esac
     [ -x "$candidate/bin/python" ] && echo "$candidate"
     return 0
+}
+
+warn_if_nested() {
+    # Run from inside a try shell, the new try shell opens inside it: say so, and how to get back (rule 9: warn).
+    if [ -n "${GARDEN_TRY_PR:-}" ]; then
+        echo "garden-try: note: you're inside try #$GARDEN_TRY_PR's shell, so this one opens inside it." \
+             "\`exit\` twice gets you back to your own shell." >&2
+    fi
 }
 
 link_your_packages() {
@@ -118,6 +127,7 @@ for option in "$@"; do
     esac
 done
 
+warn_if_nested
 EXISTING=$(newest_try "$PR")
 if [ -n "$EXISTING" ] && [ "$FRESH" = no ]; then
     echo "== the try for #$PR made earlier: $EXISTING (garden-try $PR --new for a fresh one)"
@@ -158,6 +168,8 @@ export PLAYWRIGHT_BROWSERS_PATH="\${PLAYWRIGHT_BROWSERS_PATH:-$REAL_HOME/.cache/
 export VIRTUAL_ENV="$TRY/venv"
 export PATH="$TRY/venv/bin:\$PATH"
 unset GARDEN_HOME
+export GARDEN_TRY_PR="$PR"                                  # this is a try shell (garden-try warns before nesting)
+export GARDEN_TRY_YOUR_VENV="$(your_venv)"                  # the venv it was made from, for a try made inside it
 if [ -n "\${BASH_VERSION:-}" ]; then
     export HISTFILE="$REAL_HOME/.garden_try_history"        # one history for every try, kept by --clean
     shopt -s histappend

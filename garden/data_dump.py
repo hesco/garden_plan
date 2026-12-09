@@ -17,8 +17,11 @@ def run(a, out):
         from . import model
         connection = db.connect(root)
         try:
-            for path in model.update(connection, root)["written"]:
+            outcome = model.update(connection, root, skip_if_no_plan=True)
+            for path in outcome["written"]:
                 out.info("wrote " + path)
+            if outcome["skipped"]:
+                out.info("Note: %s. The shared data is dumped." % outcome["skipped"])
         finally:
             connection.close()
     con = db.connect(root, readonly=True)

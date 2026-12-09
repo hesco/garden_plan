@@ -1,8 +1,8 @@
 # garden — usage and design
 
 > **Status: design document.** This describes the *intended* interface of the `garden`
-> command. Today the project is a set of scripts under `scripts/` (`build_report.py`,
-> `seed_ingest.py`, `local_data.py`, ...). Each target below says which script it replaces.
+> command, most of it now built. The old scripts under `scripts/` are retired (section 7.2); `fetch_photos.py` and
+> the `seed_ingest.py` wrapper remain.
 > Where a command is not built yet it is marked *(planned)*; items in the backlog are marked *(backlog)*.
 
 ## 1. What garden is
@@ -13,6 +13,10 @@ and when you will harvest. It produces a spreadsheet to make decisions in and a 
 
 Ideas the whole tool is built on:
 
+- **A planning tool: it helps, it never blocks.** You can test a hypothesis ("could two dozen okra plants, four
+  plantings two weeks apart, feed us in August?") before deciding the details, and see the harvest in the
+  projections at once. Anything not decided yet (where it grows, how much sun that spot gets, whether the bags are
+  filled) becomes a warning or a reminder, never a refusal. Numbers get more precise as you fill in the blanks.
 - **Text is the record, everything else is generated.** Your data is stored as sorted CSV/JSON text
   that diffs cleanly in git. The SQLite database, the `.ods` workbook and the PDF are generated from
   it and are gitignored.
@@ -29,7 +33,7 @@ Ideas the whole tool is built on:
 ## 2. Install
 
 ```
-sudo apt install libreoffice-calc python3-uno python3-pandas python3-odf python3-pypdf python3-matplotlib python3-venv
+sudo apt install libreoffice-calc python3-uno python3-pypdf python3-matplotlib python3-venv
 git clone https://github.com/hesco/garden_plan && cd garden_plan
 python3 -m venv --system-site-packages .venv && . .venv/bin/activate
 pip install -e .            # installs the `garden` command (planned)
@@ -74,7 +78,7 @@ garden --help        garden <target> --help        garden <target> <subcommand> 
 | `--dry-run` | Show what would change; write nothing. Default for anything that deletes or rewrites. |
 | `--yes`, `-y` | Apply without prompting. Required in non-interactive runs. |
 | `--verbose`, `-v` / `--quiet`, `-q` | Output level. |
-| `--no-color` | Plain output. Output has no colour yet (backlog: red errors, yellow warnings, green passes). |
+| `--no-color` | Plain output. On a terminal, garden colours its status lines with the Okabe–Ito palette, which stays readable with red-green and blue-yellow colour blindness: ok lines sky blue, WARN lines orange, FAIL and ERROR lines and error messages bold vermillion. The words (ok, WARN, FAIL) carry the meaning too. 24-bit colour where the terminal says it has it (`COLORTERM=truecolor`), else the nearest of 256. Set your own with `GARDEN_COLOURS` (#134). Never into a pipe or a file, with `--no-color`, or with `NO_COLOR` set. |
 
 Rules: destructive commands default to a dry run and make a timestamped backup under `data/local/backup/`
 before applying. Exit code 0 = success, 1 = error, 2 = usage error, 3 = nothing to do, 4 = check found problems.
@@ -227,7 +231,7 @@ a generic row, derived, or with no recorded source are `estimated`.
 
 What the workbook's formulas work out is calculated in Python (`garden/model/`, one module per sheet): planting dates,
 cold-soil and winter-stall delays, harvest windows, quantities, yields and values, the pair check, Market Prices
-placeholders, Seed costs per 1000 seeds and per ounce, Weekly and Budget. `tests/test_model.py` checks every value
+placeholders, Seed costs per 1000 seeds and per ounce, Weekly and Budget. `tests/unit/test_model.py` checks every value
 against what LibreOffice calculated in the 2027 workbook.
 
 The results are kept, not recalculated on every read: in the database (tables `calculated_*`) and as text in
@@ -271,7 +275,7 @@ garden seed rename OLD NEW
 - `rename` renames a variety everywhere: varieties, seed costs, market prices, provenance, local data and plantings.
 - To correct the parser's reading, edit the record and `apply` it again with `--update`.
 - The parser (`garden/seedpage.py`) is checked against every fixture in `seed_ingest_example/`
-  (`tests/test_seedpage.py`): page excerpts holding only what it reads. `tests/live_seed_check.py` (opt-in, needs
+  (`tests/unit/test_seedpage.py`): page excerpts holding only what it reads. `tests/live_seed_check.py` (opt-in, needs
   internet) checks the live pages; report a vendor that fails as an issue, with the page saved.
 - Shared seed facts are in `data/seeds/`: `vendors.csv`, `costs.csv`, and `records/` (the records without the vendors'
   descriptions), which `garden init` copies into a new garden.
@@ -297,9 +301,25 @@ garden plant cleanup [--yes]          # remove un-enabled rows (dry run by defau
 garden plant list [--enabled|--draft|--status S] [--dates]   # --dates: action, in-bag and harvest dates
 garden plant templates [CROP]
 garden plant status PLANTING --set planned|seeded|transplanted|direct-sown|harvesting|done [--date YYYY-MM-DD]
+garden plant gaps [--need-lb-per-week LB] [--target-lb-per-week LB] [--lean-below 0.5] [--all] [--date YYYY-MM-DD]
+garden plant bags PLANTING N [--number N] [--yes]                 # set the bags of a planting already in the plan
 ```
 
 Also `garden plant list --variety V` and `garden plant status ID --row-type "start indoors" --number N` to pick one row of a pair.
+
+`plant gaps` lists the **hungry gaps**: runs of weeks in which no enabled food crop is in harvest (the Budget's GAP
+weeks); and the **lean weeks**: runs with a harvest below the lean line. If you said what your household needs each
+week (`garden init --need-lb-per-week 15`, or `garden config set growing.need_lb_per_week 15`), the line is that
+need: a 14 lb week is lean. Otherwise it is `--lean-below` (default 0.5) of the plan's average week, averaged over the
+weeks that harvest anything (a hobby garden may not be feeding anyone). It opens with **Act soon**: the candidates
+whose sowing or planting date is in the next 8 weeks, soonest first, because preventing a shortfall means sowing two
+to four months before it. For each run it shows (the best five; `--all` for every one) the disabled plantings in your plan that would harvest during it: one bag's estimated
+pounds in the gap and per week; with `--target-lb-per-week`, the bags each one needs for that much food a week; its
+sowing or planting date ("next year" when that has passed); and the `plant bags` command that enables it. Then it
+lists the weeks nothing in your plan can fill. "Gap weeks covered" uses the Budget's rule (a week counts as in harvest
+when the window includes its Monday), so enabling a candidate lowers the Budget's count by exactly that. The report's
+Budget page has the same panel under the harvest charts. `plant bags` sets both rows of a start-indoors + transplant
+pair; 0 disables a planting again.
 
 A *window* is an anchor plus a start method in a crop's templates (e.g. `FFF27`, direct). Successions in a window are
 spaced by the interval: offset of succession n = offset of the first + (n - 1) x interval; asking for more successions
@@ -350,24 +370,48 @@ garden sheet open [FILE]
   every Varieties and Market Prices input (recorded with provenance `user`); Settings values; the Weekly/Budget start
   dates. Rows added or removed in the sheet, Seed vendors/costs and Local data are reported, not pulled. If the database
   changed after the build, `pull` refuses unless `--force`.
-- After `build`, use `pull` rather than `scripts/local_data.py capture`: the generated sheet has no Local baseline, so
-  the legacy capture step records nothing on its first run. The legacy `build_report.py` works on a generated sheet.
+- After `build`, use `pull` to bring your workbook edits into the database.
 
 Pair auto-balance runs when the file is opened in LibreOffice with macros enabled (not on hidden/headless loads).
 
 ### 5.8 `garden report` *(built)* and `garden images` *(planned)*
 
 ```
-garden report build [-o DIR] [--photos DIR] [--sheet FILE] [--no-vendor-photos]
+garden report build [-o DIR] [--photos DIR] [--no-vendor-photos] [--force]
 garden images fetch [--only TEXT] [--sleep SECONDS]
 garden images charts
 ```
 
-`report build` uses the workbook `garden sheet build` makes, rebuilds it first when the database changed after it was
-built, and stops if the workbook has edits not yet pulled (`--force` reports it as it is; `--sheet FILE` reports any
-workbook as it is). It runs the report pipeline (`scripts/build_report.py`, with the same Python) into
-`data/local/out/report/` (`-o DIR`; `-v` shows every step). It produces the PDF (cover, contents, Budget, Settings, variety appendix,
-Plantings, Weekly). `images fetch` uses open-licence Wikimedia Commons photos with credits; your own photos override them.
+`report build` makes the PDF from the database and the Python model (`garden/report`, #56) into
+`data/local/out/report/` (`-o DIR`; `-v` lists the sections and their pages): cover, contents, Budget with its
+charts, Settings, the variety appendix, Read me, Columns, Plantings and Weekly. It needs Playwright's Chromium,
+pypdf and matplotlib; not LibreOffice, and it takes seconds. It stops if the workbook `garden sheet build` made has
+edits not yet pulled (`garden sheet pull`, or `--force` to report the database as it is). The Read me and Columns
+texts come from the workbook template (`--template`).
+
+The old LibreOffice pipeline (`--legacy`, `--sheet FILE`, `scripts/build_report.py`) was deprecated in 0.29.0 and
+removed after it (#56 phase 6); asking for it says so. `images fetch` uses open-licence Wikimedia Commons photos with credits; your own photos override them.
+
+### 5.8.1 `garden shop` — what to buy for the plan *(built, #72)*
+
+```
+garden shop [--seeds-only] [-v]
+garden config set growing.bags_owned "5:12, 7:4"    # count your bags once
+```
+
+What the enabled plantings need for their best harvest, and what is left to buy. Every planting is planned in the bag
+size it grows best in (`bag_size_preferred_gal`), never a smaller one to fit the bags you own. **Bags:** per size,
+the most in use at once (the Budget's peak), less the ones you own (`growing.bags_owned`), with Settings prices.
+**Soil:** cubic feet for the new bags, and the yearly top-up of all bags in use (`soil_topup_fraction`). **Seed:**
+seeds to sow per variety (the quantity on Plantings, with the overage on Settings) and the cheapest whole packets
+among the seed costs you recorded (`garden seed`; the latest price of each vendor's packet). **Plants to buy:**
+transplants with no indoor seed row (bought starts), slips, crowns, tubers, cloves and cuttings, with the date each is
+first needed. **Estimates:** a "(variety TBD)" row with no packet of its own is priced from a named variety of the
+same crop (Kale (variety TBD) from Kale 'Dwarf Siberian'), marked `~ estimate, as …` and totalled separately ("Plus
+estimates"), never in the researched total (rule 8): research a packet for it with `garden seed add URL` and the
+estimate gives way to the real price. Anything else without a price is counted and listed (`-v`). With nothing owned, bags plus soil
+equals the Budget's total cost. The API is `garden/model/shopping.py` (`shopping_list(inputs, results, owned)`) and
+`garden/shop.py` (`shopping_for_garden(data_folder)`).
 
 ### 5.9 `garden save`, `garden doctor` *(built)*
 
@@ -392,10 +436,8 @@ text in `data/` and of the database, whether the text dump matches the database,
 ### 5.10 Backlog targets *(backlog)*
 
 `garden beds` (in-ground beds: size, cold frames, units in plants or beds), `garden prices` (market price placeholders by region),
-`garden shop` (seed order list with totals), `garden cal` (`.ics` export of planting dates), `garden plant rollover` (next year).
+`garden cal` (`.ics` export of planting dates), `garden plant rollover` (next year).
 
-Colour output: red for errors and failures, yellow for warnings, green for passes and ok lines (as `puppet agent`
-does), on a terminal only and never with `--no-color`. `--no-color` already exists so scripts can rely on it.
 
 ## 6. Life cycle with examples
 
@@ -523,13 +565,14 @@ exists now (0.13.0); *planned* means the legacy way is still the way.
 
 | Script | What it does | `garden` command | Status |
 |---|---|---|---|
-| `build_report.py` | Runs the whole pipeline: workbook stages, images, PDF | `garden report build` | built (`report build` runs it on the workbook `sheet build` makes) |
-| `print_setup.py`, `build_front.py`, `build_appendix.py`, `stamp_pages.py` | Print areas and workbook PDF; cover and contents; per-variety appendix; page numbers | internals of `garden report build` | built (run by `build_report.py`) |
-| `fetch_photos.py`, `make_images.py`, `insert_images.py` | Wikimedia photos; harvest charts; place them in the workbook | `garden images fetch / charts` | planned |
+| `build_report.py` | Ran the whole pipeline: workbook stages, images, PDF | `garden report build` | **removed** after 0.29.0 (#56) |
+| `print_setup.py`, `build_front.py`, `build_appendix.py`, `stamp_pages.py` | Print areas and workbook PDF; cover and contents; per-variety appendix; page numbers | `garden/report/` | **removed** after 0.29.0 |
+| `make_images.py`, `insert_images.py` | Harvest charts; placed them in the workbook | `garden/report/` charts | **removed** after 0.29.0 |
+| `fetch_photos.py` | Wikimedia photos for the report | `garden images fetch` | kept until `garden images` (#77) |
 | `seed_ingest.py fetch / apply / add / fill / rename` | Vendor product pages to Varieties, Seed vendors and Seed costs rows | `garden seed ...` | planned (issue #6) |
-| `local_data.py setup / capture / apply` | Protects your edits across rebuilds; status columns; pair macro | `garden data` + `garden sheet pull` | built. On a generated sheet use `sheet pull`, not `capture` |
-| `add_market_prices.py`, `add_fm_placeholder.py` | Steps that shaped the workbook (prices, placeholder prices); `add_plantings.py`, `apply_changes.py`, `split_varieties.py` were removed (2026-12-07): their result is in the template | Their result is the imported data and the template (`garden data import-ods`, `garden sheet template`) | built (the two price steps still run in `build_report.py`, idempotent) |
-| `gp_common.py` | Shared UNO and layout helpers for the scripts | `garden/uno_session.py`, `garden/sheet.py` | built for `garden`; scripts keep their own |
+| `local_data.py setup / capture / apply` | Protected your edits across rebuilds; status columns; pair macro | `garden data` + `garden sheet pull`; the macro ships in the template | **removed** after 0.29.0 |
+| `add_market_prices.py`, `add_fm_placeholder.py` | Steps that shaped the workbook (prices, placeholder prices) | the imported data, the template and `garden/model/prices.py` | **removed** after 0.29.0 |
+| `gp_common.py` | Shared UNO and layout helpers for the scripts | `garden/uno_session.py`, `garden/sheet.py` | **removed** after 0.29.0 |
 | Manual edits on the Plantings tab | Adding and removing planting rows by hand | `garden plant enable / disable / cleanup` | built |
 
 The scripts stay where they are. Thin wrappers (old script names that call `garden`) come once `garden seed`,

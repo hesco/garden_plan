@@ -23,9 +23,11 @@ def run(args, out):
             return OK
         results = seed.fill_blanks(connection, paths.crop_reference(data_folder), variety=args.variety,
                                    crop=args.crop, all_rows=args.all_rows)
-        model.refresh(connection)
+        skipped = model.refresh_unless_no_plan(connection)
     finally:
         connection.close()
+    if skipped:
+        out.info("Note: %s. The filled values are saved." % skipped)
 
     filled_any = False
     for variety, profile, filled, still_blank in results:

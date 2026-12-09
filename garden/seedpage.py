@@ -6,7 +6,7 @@ maturity: 40", "Planting depth 1/4 in" ...). Every record lists what it found an
 
     record = parse_page(page_html, url, shop_json=None)
 
-Stdlib only. seed_ingest_example/ holds saved pages and the records they must give (tests/test_seedpage.py).
+Stdlib only. seed_ingest_example/ holds saved pages and the records they must give (tests/unit/test_seedpage.py).
 """
 import datetime
 import html

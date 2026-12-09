@@ -6,7 +6,7 @@ import zipfile
 
 from garden import odsformula
 
-FIXTURE = os.path.join(os.path.dirname(__file__), "fixtures", "garden_plan_2027.ods")
+FIXTURE = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "fixtures", "garden_plan_2027.ods")   # tests/fixtures/
 
 FIRST_PLANTING_ROW = 4          # 0-based: workbook row 5
 LAST_FIXED_RANGE_ROW = 242      # 0-based: workbook row 243, the end of pair_check's fixed ranges

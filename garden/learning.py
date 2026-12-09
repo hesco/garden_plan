@@ -14,6 +14,7 @@ import calendar
 import dataclasses
 import datetime
 import re
+import time
 
 from . import db, paths, plant, plant_list
 from .db import GardenError
@@ -215,3 +216,44 @@ def unused_id(connection, wanted):
         candidate = "%s-%d" % (wanted, number)
         number += 1
     return candidate
+
+
+# ============================================================================================ link health
+@dataclasses.dataclass
+class LinkCheck:
+    resource: Resource
+    state: str          # ok · moved · gone · refused · not checked · failed
+    detail: str
+
+
+def check_links(connection, link_status, allowed, pause_seconds=2.0, say=None):
+    """[LinkCheck] for every resource, run when a person asks (`garden learn check`, rule 7): robots.txt honoured,
+    one request per link, a pause between them. link_status(url) -> (HTTP status, final URL); allowed(url) -> bool
+    (webfetch's, passed in so tests need no network)."""
+    checks = []
+    for number, resource in enumerate(all_resources(connection).values()):
+        if number:
+            time.sleep(pause_seconds)
+        checks.append(check_one(resource, link_status, allowed))
+        if say:
+            say("%-11s %s" % (checks[-1].state, resource.url))
+    return checks
+
+
+def check_one(resource, link_status, allowed):
+    if not allowed(resource.url):
+        return LinkCheck(resource, "not checked", "the site's robots.txt asks automated tools not to; open it yourself")
+    try:
+        status, final_url = link_status(resource.url)
+    except Exception as error:                      # network down, DNS, TLS: say what happened, check the rest
+        return LinkCheck(resource, "failed", str(error))
+
+    if status in (404, 410):
+        return LinkCheck(resource, "gone", "HTTP %d: find a replacement or remove it" % status)
+    if status in (401, 403, 429, 503):
+        return LinkCheck(resource, "refused", "HTTP %d: the site refuses automated checks; open it yourself" % status)
+    if status is None or status >= 400:
+        return LinkCheck(resource, "failed", "HTTP %s" % status)
+    if final_url.rstrip("/") != resource.url.rstrip("/"):
+        return LinkCheck(resource, "moved", "now at %s" % final_url)
+    return LinkCheck(resource, "ok", "HTTP %d" % status)

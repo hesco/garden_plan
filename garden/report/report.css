@@ -94,3 +94,8 @@ table.toc .page-number { text-align: right; font-size: 14px; font-weight: 600; }
 
 .appendix-index { padding: .45in .5in .55in; }
 .appendix-index table.data { width: 90%; font-size: 10px; }
+
+/* #106: the education library's lessons on a variety page */
+.learn { font-size: 8pt; margin: 4px 0 6px; }
+.learn ul { margin: 2px 0 0 14px; padding: 0; }
+.learn a { color: #1f5a2e; }

@@ -363,14 +363,26 @@ def variety_html(page, number, count, report_page, built):
             "<div class='report-page'>Report page %d</div></div>"
             "<p class='summary'>%s</p><div class='boxes'>%s</div>%s%s"
             "<h3>Anticipated value of the harvest (US$, from Market Prices)</h3>%s%s"
-            "<div class='growing-notes'><b>Growing notes:</b> %s</div>"
+            "<div class='growing-notes'><b>Growing notes:</b> %s</div>%s"
             "<h3>All plantings of this variety in the plan (enabled and recommended-but-disabled)</h3>%s"
             "<div class='footer-note'>From the plan database, built %s. Dates include the winter slowdown (cold "
             "germination + short-day growth delay). Generalized zone 8b estimates, not packet data.</div>"
             "</div></section>"
             % (number, count, escape(page.variety), report_page, escape(page.summary), boxes, photos, chart,
                table_html(page.value_table, "data value", wrap_columns=("source",)), per_gallon, notes,
-               table_html(page.plantings, wrap_columns=("note",)), built))
+               lessons_html(page.lessons), table_html(page.plantings, wrap_columns=("note",)), built))
+
+
+def lessons_html(lessons):
+    """#106: the library's lessons for this variety, as links with the description written for garden."""
+    if not lessons:
+        return ""
+    items = "".join("<li><a href='%s'>%s</a>%s: %s</li>"
+                    % (escape(lesson.resource.url), escape(lesson.resource.title),
+                       " (%s)" % escape(lesson.resource.source) if lesson.resource.source else "",
+                       escape(lesson.resource.description))
+                    for lesson in lessons[:4])
+    return "<div class='learn'><b>Learn:</b><ul>%s</ul></div>" % items
 
 
 def html_document(body, script=""):

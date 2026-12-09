@@ -167,8 +167,8 @@ The command also returns an exit status: `echo $?` right after it prints `0` whe
 | To | Run |
 |---|---|
 | see each test's name as it runs | `python3 -m unittest discover -s tests -v` |
-| run one file of tests | `python3 -m unittest tests.test_plant` |
-| run a single test | `python3 -m unittest tests.test_plant.PlantTest.test_enable_new_variety` |
+| run one file of tests | `python3 -m unittest tests.unit.test_plant` |
+| run a single test | `python3 -m unittest tests.unit.test_plant.PlantTest.test_enable_new_variety` |
 | stop at the first failure | `python3 -m unittest discover -s tests -f` |
 | check the whole PDF report too (several minutes) | `sh tests/acceptance_report.sh` |
 

@@ -2,7 +2,7 @@
 import argparse, io, os, shutil, stat, sys, tempfile, unittest
 from unittest import mock
 
-ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))   # tests/unit/ -> the repository
 sys.path.insert(0, ROOT)
 from garden import cli, launcher                                # noqa: E402
 from garden.db import GardenError                               # noqa: E402

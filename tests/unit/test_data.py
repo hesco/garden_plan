@@ -4,7 +4,7 @@ The maintainer's 2027 workbook in the repo root is the fixture."""
 import contextlib, io, os, shutil, sqlite3, sys, tempfile, unittest
 from unittest import mock
 
-ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))   # tests/unit/ -> the repository
 sys.path.insert(0, ROOT)
 from garden import cli, db, schema, textio, imp_ods, check          # noqa: E402
 from garden.odsread import read_ods                                   # noqa: E402

@@ -48,9 +48,9 @@ like "$(cat "$tmp/serve.log")" "^Your garden at $base/ +\(read-only" "garden ser
 
 steps=$(g plant list --enabled --dates | tail -n +2 | wc -l)
 plan_page=$(curl -s "$base/")
-is "$(printf '%s' "$plan_page" | grep -o '<tr><td>' | wc -l)" "$steps" \
+is "$(printf '%s' "$plan_page" | grep -oE '<tr[^>]*><td>' | wc -l)" "$steps" \
    "the Plan page shows the same planting steps as garden plant list --enabled --dates"
-like "$plan_page" "<td>Beets \(variety TBD\) — seed</td><td>direct sow</td><td class='number'>2</td><td>2026-11-28</td>" \
+like "$plan_page" "<td>Beets \(variety TBD\) — seed</td><td>direct sow</td><td[^>]*>2</td><td>2026-11-28</td>" \
      "with the same dates and bags"
 
 shop_total=$(g shop | sed -n 's/.*Total with a researched price: //p')

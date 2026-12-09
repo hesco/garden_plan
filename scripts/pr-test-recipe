@@ -1,12 +1,13 @@
 #!/usr/bin/env python3
-"""pr-test-recipe PR CHECKS.md [--empty] [--note TEXT] [--dry-run]
+"""pr-test-recipe PR CHECKS.md [--reproduce STEPS.md] [--empty] [--note TEXT] [--dry-run]
 
 Put the "How to test this PR" section into a pull request's description, for PRs opened through the API
 (`gh api .../pulls`), which skip .github/pull_request_template.md just as API issues skip the issue forms.
 
 The set-up and clean-up text comes from the template's how-to-test section, so the browser and the API give the
 same recipe. CHECKS.md is the PR's own part: commands, each followed by the output to expect (CLAUDE.md, "Pull
-requests"). The section replaces an earlier one between the how-to-test markers, or goes before the
+requests"). STEPS.md, the issue's steps to reproduce as commands run on master, becomes step 0; without it
+step 0 is left out. The section replaces an earlier one between the how-to-test markers, or goes before the
 "Generated with" footer. Needs `gh`, signed in."""
 import argparse
 import os
@@ -18,6 +19,7 @@ REPOSITORY = "hesco/garden_plan"
 START, END = "<!-- how-to-test: start -->", "<!-- how-to-test: end -->"
 TEMPLATE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", ".github", "pull_request_template.md")
 CHECK_PLACEHOLDER = re.compile(r"\*\*2\. Check\*\*\n.*?(?=\n\*\*3\. Clean up)", re.S)
+REPRODUCE_PLACEHOLDER = re.compile(r"\*\*0\. How to reproduce the issue\*\*.*?\n```\n.*?```\n\n", re.S)
 
 
 def template_section():
@@ -27,17 +29,25 @@ def template_section():
     return template[template.index(START):template.index(END) + len(END)]
 
 
-def recipe_section(pr_number, checks, empty, note):
-    """The template's section with this PR's number, garden kind, note and checks filled in."""
+def recipe_section(pr_number, checks, empty, note, reproduce=None):
+    """The template's section with this PR's number, garden kind, note, steps to reproduce and checks filled in."""
     section = template_section().replace("NN", str(pr_number))
 
     setup_line = "scripts/garden-try %s            # the PR number; add --empty for a new, empty garden instead of the 2027 fixture" % pr_number
     garden_kind = "a new, empty garden (`garden init`)" if empty else "the 2027 fixture garden (your workbook's plan)"
-    section = section.replace(setup_line, "scripts/garden-try %s%s" % (pr_number, " --empty" if empty else ""))
+    section = section.replace(setup_line, "scripts/garden-try %s%s" % (pr_number, " --empty" if empty else "")
+                              + "   # sets up, then opens the try shell")
     section = section.replace("You start in the try garden.", "You start in the try garden, %s." % garden_kind)
 
     if note:
-        section = section.replace("are not touched.\n", "are not touched. %s\n" % note, 1)
+        section = section.replace("are not touched.", "are not touched. %s" % note, 1)
+
+    if reproduce:
+        step_zero = ("**0. How to reproduce the issue** (in your own shell, on master, without this PR):\n\n"
+                     + reproduce.strip() + "\n\n")
+    else:
+        step_zero = ""
+    section = REPRODUCE_PLACEHOLDER.sub(lambda match: step_zero, section)
 
     return CHECK_PLACEHOLDER.sub(lambda match: "**2. Check**\n\n" + checks.strip() + "\n", section)
 
@@ -61,6 +71,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[1])
     parser.add_argument("pr_number", type=int)
     parser.add_argument("checks_file", metavar="CHECKS.md")
+    parser.add_argument("--reproduce", metavar="STEPS.md", help="step 0: the issue's steps to reproduce, on master")
     parser.add_argument("--empty", action="store_true", help="the checks start from a new, empty garden")
     parser.add_argument("--note", default="", help="one more sentence after the set-up")
     parser.add_argument("--dry-run", action="store_true", help="print the new description; change nothing")
@@ -68,7 +79,11 @@ def main():
 
     with open(arguments.checks_file, encoding="utf-8") as checks_file:
         checks = checks_file.read()
-    section = recipe_section(arguments.pr_number, checks, arguments.empty, arguments.note)
+    reproduce = None
+    if arguments.reproduce:
+        with open(arguments.reproduce, encoding="utf-8") as reproduce_file:
+            reproduce = reproduce_file.read()
+    section = recipe_section(arguments.pr_number, checks, arguments.empty, arguments.note, reproduce)
 
     pull_path = "repos/%s/pulls/%d" % (REPOSITORY, arguments.pr_number)
     body = gh("api", pull_path, "--jq", ".body").rstrip("\n")

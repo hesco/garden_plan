@@ -99,8 +99,11 @@ recording the maintainer's answer, checks a box.
 ## Pull requests: a command-by-command test recipe
 Every PR's description has a **How to test this PR** section, between `<!-- how-to-test: start -->` and
 `<!-- how-to-test: end -->`. The user learns the `garden` API by running it, so the recipe is specific, not advice:
-1. **Set up**: `scripts/garden-try N` (or `--empty`) from an up-to-date master checkout, `bash --rcfile …/env`,
-   `which garden`. The PR template (`.github/pull_request_template.md`) holds this text; keep it short and the same
+0. **How to reproduce the issue**: the issue's Steps to reproduce as commands, run in the user's own shell on
+   master (without the PR), each followed by what goes wrong today; for new work, what shows it's missing. Kept
+   apart from the checks, and first, so the before and after are plain.
+1. **Set up**: `scripts/garden-try N` (or `--empty`) from an up-to-date master checkout, which opens the try shell
+   (#130), then `which garden`. The PR template (`.github/pull_request_template.md`) holds this text; keep it short and the same
    on every PR, since the user rereads it each time.
 2. **Check**: the issue's acceptance tests turned into commands, one per line, each followed by the output to
    expect as `#   …` comments, copied from a real run in a try shell (not written from memory). Say which acceptance
@@ -111,6 +114,6 @@ Every PR's description has a **How to test this PR** section, between `<!-- how-
 3. **Clean up**: `exit`, `scripts/garden-try --clean`.
 
 The browser's "New pull request" form fills in the template; PRs opened through the API skip it, so write the
-checks to a file and run `scripts/pr-test-recipe N CHECKS.md` (`--dry-run` to preview), which fills the template's
+checks to a file and run `scripts/pr-test-recipe N CHECKS.md --reproduce STEPS.md` (`--dry-run` to preview), which fills the template's
 section in and puts it into the PR's description, replacing an earlier one. Update the recipe when the PR changes.
 The linked issue gets a one-line comment pointing to the PR's recipe.

@@ -12,15 +12,25 @@ Closes #<!-- issue number -->
 <!-- how-to-test: start -->
 ## How to test this PR
 
+**0. How to reproduce the issue** (in your own shell, on master, without this PR):
+<!-- The issue's Steps to reproduce as commands, each followed by what goes wrong today ("#   …"). For new work,
+     the commands that show it's missing. -->
+```
+cd ~/sandbox/garden_plan && git checkout master && git pull
+garden …
+#   what happens today
+```
+
 **1. Set up** (in your own shell, not a try shell):
 ```
 cd ~/sandbox/garden_plan && git checkout master && git pull   # garden-try comes with master
 scripts/garden-try NN            # the PR number; add --empty for a new, empty garden instead of the 2027 fixture
-bash --rcfile /tmp/garden-try-NN-XXXX/env     # the folder it just printed; your prompt becomes (try #NN)
-which garden                                  # /tmp/garden-try-NN-XXXX/venv/bin/garden: this PR's code
+which garden                     # /tmp/garden-try-NN-XXXX/venv/bin/garden: this PR's code
 ```
-You start in the try garden. `garden` runs this PR's code, and `../code` is the PR's checkout (tests run from
-there). Your own `~/sandbox/garden_plan`, its venv and your default garden are not touched.
+garden-try sets up, then opens the try shell: your prompt starts `(try #NN)`. You start in the try garden. `garden`
+runs this PR's code, and `../code` is the PR's checkout (tests run from there). Your own `~/sandbox/garden_plan`, its
+venv and your default garden are not touched. `exit` takes you back; `scripts/garden-try NN` again re-enters the
+same try without setup.
 
 **2. Check**
 

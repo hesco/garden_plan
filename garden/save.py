@@ -75,14 +75,18 @@ def save(data_folder, message=None, init_local=False, commit=True, dry_run=False
 
 
 def refresh_calculated(data_folder, result):
-    """Bring garden/model's cached tables up to date, so the dump carries current calculated values."""
+    """Bring garden/model's cached tables up to date, so the dump carries current calculated values. A garden with
+    no plan yet (#113) is saved without them, and the messages say so."""
     from . import model
     connection = db.connect(data_folder)
     try:
-        for path in model.update(connection, data_folder)["written"]:
-            result.details.append("wrote " + path)
+        outcome = model.update(connection, data_folder, skip_if_no_plan=True)
     finally:
         connection.close()
+    for path in outcome["written"]:
+        result.details.append("wrote " + path)
+    if outcome["skipped"]:
+        result.messages.append("Note: %s. The shared data is saved." % outcome["skipped"])
 
 
 def dump_text(data_folder, result, dry_run):

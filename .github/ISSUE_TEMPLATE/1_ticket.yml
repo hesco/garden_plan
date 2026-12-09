@@ -38,6 +38,20 @@ body:
     validations:
       required: true
   - type: textarea
+    id: questions_on_design
+    attributes:
+      label: Questions on Design
+      description: >-
+        Decisions only the maintainer can make before this can be built, one checkbox each. While any box is
+        unchecked the ticket is assigned to the maintainer. Each answer goes in a comment (the maintainer's, or
+        Claude's quoting them); its box is then checked, with a link to that comment. When every box is checked,
+        the ticket goes back for implementation. Leave empty when there is nothing to decide.
+      placeholder: |
+        - [ ] **Q1.** Should `garden plant rollover` run `garden data dump` itself when the text is behind, or stop and ask? (a) dump and say so; (b) stop, as now.
+        - [ ] **Q2.** ...
+    validations:
+      required: false
+  - type: textarea
     id: notes
     attributes:
       label: Notes

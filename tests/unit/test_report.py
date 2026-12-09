@@ -11,10 +11,12 @@ import sqlite3
 import sys
 import tempfile
 import unittest
+from unittest import mock
 
-ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))   # tests/unit/ -> the repository
 sys.path.insert(0, ROOT)
-sys.path.insert(0, os.path.join(ROOT, "tests"))
+sys.path.insert(0, os.path.join(ROOT, "tests"))                   # helpers: model_expected, seed_fixture
+sys.path.insert(0, os.path.join(ROOT, "tests", "unit"))           # other unit tests: test_data
 from garden import model                                    # noqa: E402
 from garden.report import content, render                   # noqa: E402
 from test_data import run, ODS                              # noqa: E402
@@ -206,6 +208,20 @@ class LegacyRemovedTest(unittest.TestCase):
                 self.assertIn("garden report build", errors)
         finally:
             shutil.rmtree(folder)
+
+
+class MissingChromiumTest(unittest.TestCase):
+    """Playwright installed but its Chromium missing: a clear message, not a traceback (CLAUDE.md: optional at run time)."""
+
+    def test_says_how_to_install_it(self):
+        from garden.db import GardenError
+        from garden.report import render
+        with tempfile.TemporaryDirectory() as empty, mock.patch.dict(os.environ, {"PLAYWRIGHT_BROWSERS_PATH": empty}):
+            with self.assertRaises(GardenError) as raised:
+                with render.Printer(empty):
+                    pass
+        self.assertIn("playwright install chromium", str(raised.exception))
+        self.assertIn(empty, str(raised.exception))
 
 
 if __name__ == "__main__":

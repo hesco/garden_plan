@@ -131,7 +131,7 @@ def bag_lines(rows, week_starts, owned, settings):
             gallons=gallons, needed=needed, owned=owned.get(gallons, 0), to_buy=to_buy, price_each=price,
             cost=to_buy * price if price is not None else None,
             first_needed=min(calculated["in_bag_date"] for _, calculated in using)))
-    return lines
+    return chronological(lines, lambda line: line.first_needed, lambda line: line.gallons)
 
 
 def peak_in_use(rows, week_starts):
@@ -167,7 +167,7 @@ def seed_lines(rows, seed_costs):
         if not packets and is_to_be_decided(variety):
             borrow_a_price(line, packets_by_variety)
         lines.append(line)
-    return lines
+    return chronological(lines, lambda line: line.first_sowing, lambda line: line.variety)
 
 
 def is_to_be_decided(variety):
@@ -254,5 +254,16 @@ def plant_lines(rows, all_plantings):
         day = calculated["action_date"]
         totals[key] = (quantity + int(number_or_zero(calculated["qty_to_plant"])),
                        day if needed_by is None or (day and day < needed_by) else needed_by)
-    return [PlantLine(variety, kind, quantity, needed_by)
-            for (variety, kind), (quantity, needed_by) in sorted(totals.items())]
+    lines = [PlantLine(variety, kind, quantity, needed_by)
+             for (variety, kind), (quantity, needed_by) in totals.items()]
+    return chronological(lines, lambda line: line.needed_by, lambda line: (line.variety, line.kind))
+
+
+# ----------------------------------------------------------------------------------------------- order
+def chronological(lines, date_of, then_by):
+    """Lines in the order you act on them: earliest date first; lines on the same day by then_by (size or name);
+    lines with no date at the end, so they are not mistaken for the most urgent."""
+    def order(line):
+        day = date_of(line)
+        return (day is None, day or datetime.date.max, then_by(line))
+    return sorted(lines, key=order)

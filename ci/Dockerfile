@@ -15,7 +15,7 @@ RUN apt-get update \
       git ca-certificates \
       python3 python3-venv python3-pip \
       libreoffice-calc-nogui python3-uno \
-      python3-pandas python3-odf python3-pypdf python3-matplotlib \
+      python3-pypdf python3-matplotlib \
       perl fonts-dejavu-core fonts-liberation \
  && rm -rf /var/lib/apt/lists/*
 

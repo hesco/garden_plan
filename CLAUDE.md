@@ -1,7 +1,7 @@
 # garden_plan — project guide for Claude
 
-Zone 8b (Fairburn, GA / metro Atlanta) grow-bag garden plan. A LibreOffice workbook
-(`garden_plan_2027.ods`) plus a reproducible Python/UNO pipeline that builds a PDF report.
+Zone 8b (Fairburn, GA / metro Atlanta) grow-bag garden plan. The `garden` command keeps the plan in a database,
+calculates it in Python and builds a PDF report; a LibreOffice workbook (`garden_plan_2027.ods`) is an optional view.
 See `HANDOFF.md` for current status and the pending feature spec; `README.md` and
 `scripts/README.txt` for user docs.
 
@@ -23,17 +23,17 @@ See `HANDOFF.md` for current status and the pending feature spec; `README.md` an
 
 ## Run
 - Build: `garden report build` (the PDF from the database and `garden/model`, in `data/local/out/report/`; no
-  LibreOffice: `garden/report/` content -> charts -> render). Legacy: `garden report build --legacy` (rebuilds the
-  workbook if needed, then `scripts/build_report.py`), until it is retired (#56 phase 6).
+  LibreOffice: `garden/report/` content -> charts -> render). The legacy LibreOffice pipeline
+  (`scripts/build_report.py` and its stages) was removed after 0.29.0 (#56 phase 6); its last report of the 2027
+  fixture is kept as values in `tests/fixtures/legacy_report_values_2027.json` for the acceptance test.
 - Save: `garden save` (dump; commit shared `data/`; plan committed in `data/local` git repo or archived).
-- Legacy stage order: local_data setup -> capture ->
-  add_market_prices -> add_fm_placeholder -> local_data apply -> make_images -> insert_images ->
-  print_setup -> build_appendix -> merge -> stamp_pages. Every stage must stay idempotent.
 - Seeds: `garden seed fetch|apply|add|fill|rename` (#46): pages -> records -> database (seed_vendors, seed_costs,
   varieties, provenance); `garden/seedpage.py` parses, `garden/seed.py` applies. `scripts/seed_ingest.py` is a wrapper.
-- Local data: `scripts/local_data.py setup|capture|apply` preserves user edits across rebuilds.
-- Dependencies: Debian + open source only (libreoffice-calc, python3-uno, pandas, odf, pypdf, matplotlib, playwright).
-  Headless soffice uses a private profile and `GARDEN_UNO_PORT`. Shared helpers are in `gp_common.py`.
+- Local data: the database is the record; `garden sheet pull` brings workbook edits back (the pair macro ships in
+  the workbook template).
+- Dependencies: Debian + open source only (libreoffice-calc, python3-uno, pypdf, matplotlib, playwright; pandas only for
+  `scripts/fetch_photos.py`).
+  Headless soffice (for `garden sheet`) uses a private profile and `GARDEN_UNO_PORT`.
 
 ## Code style (the user's code review)
 Write for a human reviewer (McConnell, *Code Complete*): descriptive names (`in_bag_date`, `harvest_window_end`, not
@@ -51,6 +51,10 @@ function, small functions named for what they do, a docstring that says why. `ga
 6. Scripts must run on the user's Debian machine; do not add heavy or closed dependencies.
 7. Do not disguise scrapers as browsers or evade bot protection; respect robots.txt. Use `--html` on saved pages.
 8. Inherited/estimated values are shown orange italic; do not silently present estimates as researched.
+9. garden is a planning tool: it helps, it never blocks. A grower tests hypotheses about feeding themselves months
+   ahead with details still undecided, so every feature works with what it has and gets more precise as blanks are
+   filled in. A planting shows in the projections the moment it is enabled. Missing details become warnings and
+   reminders, never refusals or gates. "Warn and remind, not refuse and frustrate" (the user, 2026-12-08).
 
 ## Direction: the `garden` API should be able to carry a GUI (#25)
 The long-term aim is a cross-platform GUI client (Linux, macOS, Windows) built on this package. Code written now
@@ -80,3 +84,36 @@ Remote `hesco/garden_plan`, default branch master; the user tags releases (`git 
 Issues: every ticket has the sections **User story**, **Steps to reproduce** and **Anticipated acceptance tests**
 (`.github/ISSUE_TEMPLATE/`, required on the web form). Tickets made through the API (`gh api .../issues`) skip the
 form, so write those three headings into the body yourself.
+
+**Questions on Design.** A decision only the maintainer can make goes in the ticket's **Questions on Design**
+section, one checkbox each (`- [ ] **Q1.** the question, with the options`), never only in chat or a PR comment. A PR
+that needs one says "See #NN" in its own section. While any box is unchecked:
+- the ticket is assigned to the maintainer (`hesco`), and the roadmap (#81) lists it under "Waiting on you";
+- Claude goes on with work that doesn't depend on the answer, and says on the ticket what was assumed meanwhile.
+
+The answer goes in a comment: the maintainer's own, or Claude's quoting the maintainer's words from chat, with the
+date. Then the box is checked and links to that comment (`- [x] **Q1.** … **Answered:** <link>`). When every box is
+checked, the maintainer is unassigned and the ticket goes back for implementation. Only the maintainer, or Claude
+recording the maintainer's answer, checks a box.
+
+## Pull requests: a command-by-command test recipe
+Every PR's description has a **How to test this PR** section, between `<!-- how-to-test: start -->` and
+`<!-- how-to-test: end -->`. The user learns the `garden` API by running it, so the recipe is specific, not advice:
+0. **How to reproduce the issue**: the issue's Steps to reproduce as commands, run in the user's own shell on
+   master (without the PR), each followed by what goes wrong today; for new work, what shows it's missing. Kept
+   apart from the checks, and first, so the before and after are plain.
+1. **Set up**: `scripts/garden-try N` (or `--empty`) from an up-to-date master checkout, which opens the try shell
+   (#130), then `which garden`. The PR template (`.github/pull_request_template.md`) holds this text; keep it short and the same
+   on every PR, since the user rereads it each time.
+2. **Check**: the issue's acceptance tests turned into commands, one per line, each followed by the output to
+   expect as `#   …` comments, copied from a real run in a try shell (not written from memory). Say which acceptance
+   test each check covers, how to see the change by eye (a page of the report, a file to import), and the unit tests
+   to run from `../code`. A step that could not run where the PR was written (no network, no LibreOffice, Docker)
+   says so and why. A stacked PR says "merge #M first". Anything odd found while running it goes in a short
+   "Notes from running this" list, or gets fixed on the branch before the recipe is posted.
+3. **Clean up**: `exit`, `scripts/garden-try --clean`.
+
+The browser's "New pull request" form fills in the template; PRs opened through the API skip it, so write the
+checks to a file and run `scripts/pr-test-recipe N CHECKS.md --reproduce STEPS.md` (`--dry-run` to preview), which fills the template's
+section in and puts it into the PR's description, replacing an earlier one. Update the recipe when the PR changes.
+The linked issue gets a one-line comment pointing to the PR's recipe.

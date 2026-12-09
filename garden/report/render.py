@@ -11,6 +11,7 @@ import io
 import os
 
 from . import charts
+from ..model import gaps
 from .content import PRICE_CHANNELS
 
 STYLESHEET = os.path.join(os.path.dirname(os.path.abspath(__file__)), "report.css")
@@ -151,8 +152,109 @@ def budget_html(report):
             + "<h3>Projected harvest value</h3>" + table_html(budget.value_table, "data compact")
             + "<p class='note'>%s</p>" % escape(budget.value_note)
             + "<h3>Charts</h3>" + chart_html
+            + hungry_gaps_html(budget.hungry_gaps)
             + "<h3 style='page-break-before: always'>Weekly view (weeks start Monday)</h3>"
             + table_html(budget.week_table))
+
+
+REPORT_CANDIDATES = 5
+
+
+def hungry_gaps_html(runs):
+    """#119: the weeks with no enabled food crop in harvest, and the disabled plantings that would fill them
+    (`garden plant gaps`). Pounds are estimates at one bag, shown as such (rule 8)."""
+    if not runs:
+        return "<h3>Hungry gaps</h3><p class='note'>None: an enabled food crop is in harvest every week.</p>"
+    intro = ("Weeks with no enabled food crop in harvest (the Budget's GAP weeks) and lean weeks (below half the "
+             "average week's harvest), and the disabled plantings in your plan that would harvest in them; the best "
+             "%d per run. Pounds are <span class='estimate'>estimates</span> for one bag. Enable one with "
+             "<code>garden plant bags PLANTING_ID N</code>; <code>garden plant gaps</code> lists the commands."
+             % REPORT_CANDIDATES)
+    parts = ["<h3>Hungry gaps and lean weeks</h3><p class='note'>%s</p>" % intro]
+    for run in runs:
+        kind = "lean: %.1f lb short in all" % run.pounds_short if run.kind == "lean" else "nothing to eat"
+        parts.append("<p><b>%s to %s</b> (%d week%s, %s)</p>" % (run.first_week, run.last_day, run.weeks,
+                                                                "" if run.weeks == 1 else "s", kind))
+        if run.candidates:
+            rows = "".join(
+                "<tr><td>%s</td><td>%s #%s</td><td>%s</td><td>%s to %s</td><td class='number'>%d</td>"
+                "<td class='number estimate'>%.1f</td><td class='number estimate'>%.2f</td></tr>"
+                % (escape(candidate.variety), escape(candidate.row_type), candidate.planting_number,
+                   "%s (next year)" % candidate.action_date if candidate.too_late else candidate.action_date,
+                   candidate.first_harvest_date, candidate.harvest_window_end, candidate.gap_weeks_covered,
+                   candidate.pounds_per_bag_in_gap, candidate.pounds_per_bag_per_week)
+                for candidate in run.candidates[:REPORT_CANDIDATES])
+            parts.append("<table class='data compact'><tr><th>Disabled planting</th><th>Step</th>"
+                         "<th>Sow or plant by</th><th>Harvest</th><th>Weeks of the run in harvest</th>"
+                         "<th>lb per bag in the gap</th><th>lb per bag per week</th></tr>%s</table>" % rows)
+        if run.uncovered_weeks:
+            parts.append("<p class='note'>Nothing in your plan harvests in %d of these weeks (%s): new varieties or "
+                         "templates are needed for them.</p>"
+                         % (len(run.uncovered_weeks), escape(gaps.week_ranges(run.uncovered_weeks))))
+    return "".join(parts)
+
+
+def shopping_html(report):
+    """What to buy (#72): bags by best size (owned vs to buy), soil, seed packets, plants to buy, totals."""
+    from .content import Column, Table
+    shop = report.shopping
+    bags = Table([Column("size", "Bag size"), Column("needed", "Needed (most at once)", "count"),
+                  Column("owned", "Owned", "count"), Column("to_buy", "To buy", "count"),
+                  Column("each", "Each", "usd"), Column("cost", "Cost", "usd"), Column("first", "First needed", "date")],
+                 [{"size": "%g gal" % line.gallons, "needed": line.needed, "owned": line.owned, "to_buy": line.to_buy,
+                   "each": line.price_each, "cost": line.cost, "first": line.first_needed} for line in shop.bags])
+    seeds = Table([Column("variety", "Variety"), Column("seeds", "Seeds to sow", "count"),
+                   Column("first", "First sown", "date"), Column("buy", "Packets"), Column("cost", "Cost", "usd")],
+                  [{"variety": line.variety, "seeds": line.seeds_needed, "first": line.first_sowing,
+                    "buy": packet_text(line), "cost": line.cost} for line in shop.seeds],
+                  row_classes=["estimate" if line.estimate_from else "" for line in shop.seeds])
+    plants = Table([Column("variety", "Variety"), Column("quantity", "Quantity", "count"), Column("kind", "As"),
+                    Column("needed_by", "Needed by", "date")],
+                   [{"variety": line.variety, "quantity": line.quantity, "kind": line.kind,
+                     "needed_by": line.needed_by} for line in shop.plants])
+    owned_note = ("" if shop.owned_counted else
+                  "<p class='note'>Bags you own are not counted yet: <code>garden config set growing.bags_owned "
+                  "\"5:12, 7:4\"</code>.</p>")
+    soil = ("<p>Soil: %.1f cu ft for the new bags (%s); %.1f cu ft a year to top up the bags in use (%s).</p>"
+            % (shop.soil_new_cu_ft, format_value(shop.soil_new_cost, "usd"), shop.soil_topup_cu_ft,
+               format_value(shop.soil_topup_cost, "usd")))
+    unpriced_bags = sum(1 for line in shop.bags if line.to_buy and line.cost is None)
+    unpriced_seed = sum(1 for line in shop.seeds if line.cost is None)
+    estimated_seed = [line for line in shop.seeds if line.estimate_from]
+    parts = []
+    if unpriced_bags:
+        parts.append("%d bag size(s) with no price on Settings" % unpriced_bags)
+    if unpriced_seed:
+        parts.append("seed for %d variet%s with no packet recorded (`garden seed fetch` a vendor page)"
+                     % (unpriced_seed, "y" if unpriced_seed == 1 else "ies"))
+    if shop.plants:
+        parts.append("the %d plant purchase(s) above (buy locally; no price recorded)" % len(shop.plants))
+    missing = "<p class='note'>Not in the total: %s.</p>" % escape("; ".join(parts)) if parts else ""
+    return (section_head(report.title, "Shopping list")
+            + "<p class='intro'>What the enabled plantings need for their best harvest. Each planting is planned in "
+              "the bag size it grows best in, never a smaller one to fit what you own; the bags you own are taken "
+              "off. Prices come from Settings and the seed costs you recorded. A variety still to be decided borrows the "
+              "price of a named variety of its crop, shown as an estimate (orange italic); anything else without a "
+              "price is listed.</p>"
+            + "<h3>Bags</h3>" + table_html(bags, "data compact") + owned_note + soil
+            + "<h3>Seed</h3>" + table_html(seeds, "data wrap", wrap_columns=("buy",))
+            + ("<h3>Plants to buy</h3>" + table_html(plants, "data compact") if shop.plants else "")
+            + "<h3>Total</h3><p><b>%s</b> for everything with a researched price.</p>" % format_value(shop.total_priced,
+                                                                                                    "usd")
+            + ("<p class='estimate'>Plus an estimated %s for %d seed line(s) of varieties still to be decided, priced "
+               "from a named variety of the same crop (orange italic above). Research a packet for each "
+               "(<code>garden seed add URL</code>) and its real price replaces the estimate.</p>"
+               % (format_value(shop.total_estimated, "usd"), len(estimated_seed)) if estimated_seed else "")
+            + missing)
+
+
+def packet_text(line):
+    if not line.packets:
+        return line.note
+    count, packet = line.packets[0]
+    text = "%d x %s from %s (%s)" % (count, packet.get("packet_label") or "%s seeds" % packet["seed_count"],
+                                    packet.get("vendor"), packet.get("observed_date"))
+    return "estimate, as %s: %s" % (line.estimate_from, text) if line.estimate_from else text
 
 
 def settings_html(report):
@@ -284,8 +386,18 @@ class Printer:
         except ImportError as error:
             from ..db import GardenError
             raise GardenError("the report needs Playwright: pip install playwright && playwright install chromium") from error
+        from playwright.sync_api import Error as PlaywrightError
         self.playwright = sync_playwright().start()
-        self.browser = self.playwright.chromium.launch()
+        try:
+            self.browser = self.playwright.chromium.launch()
+        except PlaywrightError as error:              # Playwright is there, its Chromium is not (or not where it looks)
+            self.playwright.stop()
+            self.playwright = None
+            from ..db import GardenError
+            where = os.environ.get("PLAYWRIGHT_BROWSERS_PATH")
+            raise GardenError("the report needs Playwright's Chromium, which is not installed%s: "
+                              "python3 -m playwright install chromium"
+                              % (" in PLAYWRIGHT_BROWSERS_PATH=%s" % where if where else "")) from error
         return self
 
     def __exit__(self, *exception):
@@ -326,10 +438,12 @@ def print_report(report, output_path, work_folder, built=None):
         budget = flowing("budget", "Budget and charts", "Budget",
                          "Bags and soil to buy, harvest value, the weekly charts and the week-by-week view",
                          budget_html(report))
+        shopping = flowing("shopping", "Shopping list", "Shopping list",
+                           "Bags by size (owned and to buy), soil, seed packets and plants to buy", shopping_html(report))
         settings = flowing("settings", "Settings", "Settings", "Frost and anchor dates, grow-bag and soil prices, the "
                            "winter model", settings_html(report))
 
-        appendix_first_page = front_pages + budget.pages + settings.pages + 1
+        appendix_first_page = front_pages + budget.pages + shopping.pages + settings.pages + 1
         appendix = print_variety_appendix(printer, report, appendix_first_page, built)
 
         read_me = flowing("read_me", "Appendix B: Read me", "Appendix B · Read me",
@@ -344,7 +458,7 @@ def print_report(report, output_path, work_folder, built=None):
         weekly = flowing("weekly", "Appendix E: Weekly summary", "Appendix E · Weekly",
                          "What goes in the ground each week", weekly_html(report))
 
-        body_sections = [budget, settings, appendix, read_me, columns, plantings, weekly]
+        body_sections = [budget, shopping, settings, appendix, read_me, columns, plantings, weekly]
         next_page = front_pages + 1
         for section in body_sections:
             section.first_page = next_page

@@ -9,7 +9,6 @@ from .cli import OK, PROBLEMS, check_link
 
 TARGET, NAME, HELP = "doctor", None, "check the installation and the data"
 REPORT_MODULES = ["pypdf", "matplotlib", "playwright"]          # garden report build
-LEGACY_REPORT_MODULES = ["pandas", "odf"]                          # only for --legacy
 
 
 def add_arguments(p):
@@ -57,10 +56,11 @@ def venv_system_site_packages():
     """True/False from pyvenv.cfg, None when it cannot be read."""
     cfg = os.path.join(sys.prefix, "pyvenv.cfg")
     try:
-        for line in open(cfg, encoding="utf-8"):
-            k, _, v = line.partition("=")
-            if k.strip() == "include-system-site-packages":
-                return v.strip().lower() == "true"
+        with open(cfg, encoding="utf-8") as venv_config:
+            for line in venv_config:
+                k, _, v = line.partition("=")
+                if k.strip() == "include-system-site-packages":
+                    return v.strip().lower() == "true"
     except OSError:
         return None
     return False
@@ -106,7 +106,7 @@ def _python(r):
 def _libreoffice(r, quick):
     so = shutil.which("soffice")
     if not so:
-        r.warn("LibreOffice (soffice) not found: `garden sheet build|template` and `report build --legacy` need it",
+        r.warn("LibreOffice (soffice) not found: `garden sheet build|template` need it (the report does not)",
                "sudo apt install libreoffice-calc python3-uno")
     elif quick:
         r.ok("LibreOffice at %s" % so)
@@ -122,7 +122,7 @@ def _libreoffice(r, quick):
     except ImportError:
         hint = ("this Python is %s; python3-uno belongs to the system Python (try /usr/bin/python3 -m venv "
                 "--system-site-packages)" % sys.executable)
-        r.warn("python3-uno is not importable: `garden sheet build|template` and `report build --legacy` need it", hint)
+        r.warn("python3-uno is not importable: `garden sheet build|template` need it (the report does not)", hint)
 
 
 def _report_tools(r, quick):
@@ -137,9 +137,6 @@ def _report_tools(r, quick):
                "sudo apt install python3-pypdf python3-matplotlib; pip install playwright")
     else:
         r.ok("report modules: %s" % ", ".join(REPORT_MODULES))
-    legacy_missing = [name for name in LEGACY_REPORT_MODULES if importlib.util.find_spec(name) is None]
-    if legacy_missing:
-        r.ok("legacy report modules missing: %s (only `report build --legacy` needs them)" % ", ".join(legacy_missing))
     if "playwright" not in missing and not quick:
         try:
             from playwright.sync_api import sync_playwright
@@ -199,7 +196,16 @@ def _data(r, data_dir):
     if not os.path.exists(p):
         r.warn("no database at %s" % p, "garden data load (from the text) or garden data import-ods WORKBOOK.ods")
         return
-    con = db.connect(root, readonly=True, check_version=False)
+    connection = db.connect(root, readonly=True, check_version=False)
+    try:
+        check_database(r, connection, root)
+    finally:
+        connection.close()
+
+
+def check_database(r, con, root):
+    """Schema version, text dump and `garden data check`. The caller closes the connection, so a long-running
+    caller (garden serve's health page) does not leak one per visit."""
     v = db.user_version(con)
     if v != schema.SCHEMA_VERSION:
         r.fail("database schema v%d, this garden needs v%d" % (v, schema.SCHEMA_VERSION),

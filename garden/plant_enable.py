@@ -41,8 +41,16 @@ def run(a, out):
     if delta:
         out.detail("Templates are written for another year; anchors moved by %+d year(s)." % delta)
     wins = plant.windows(con, crop, delta)
-    keys = plant.matching_windows(wins, a.window, a.start_method)
+    choices = {choice["window"]: choice for choice in plant.template_choices(con, plant.growing_preferences(root), delta)
+               if choice["crop"] == crop}
+    for reason in sorted({reason for choice in choices.values() for reason in choice["reasons"]}):
+        out.info("Note: %s; enabling it as you asked." % reason)
+    your_way_first = {window: wins[window]
+                      for window in sorted(wins, key=lambda window: not choices.get(window, {}).get("preferred", True))}
+    keys = plant.matching_windows(your_way_first, a.window, a.start_method)
     key = choose_window(a, out, plant, crop, wins, keys)
+    for warning in choices.get(key, {}).get("warnings", []):
+        out.info("  ! " + warning)
     n0, iv0 = plant.defaults(wins[key])
     n = a.successions if a.successions is not None else ask(a, "Successions", n0, int)
     iv = a.interval if a.interval is not None else (ask(a, "Interval days", iv0 or 14, int) if n > 1 else iv0)
@@ -61,5 +69,9 @@ def run(a, out):
     out.detail("backup: %s" % db.backup(db.db_path(root), root, "before-enable"))
     with con:
         plant.insert_rows(con, a.variety, crop, add)
-    out.info("Next: `garden sheet build`, set bags_to_plant in the highlighted rows, `garden sheet pull`.")
+    if plant.growing_preferences(root)["medium"] == "ground":
+        out.info("Next: `garden sheet build`, set bags_to_plant (plantings, for in-ground beds) in the highlighted "
+                 "rows, `garden sheet pull`.")
+    else:
+        out.info("Next: `garden sheet build`, set bags_to_plant in the highlighted rows, `garden sheet pull`.")
     return OK

@@ -1,34 +1,73 @@
-"""`garden plant templates`: planting templates, per crop."""
-import csv, os, sqlite3, sys  # noqa: F401
-from . import schema, textio, db, imp_ods, check  # noqa: F401
-from .db import GardenError  # noqa: F401
-from . import paths
-from .cli import OK, ERROR, USAGE, NOTHING, PROBLEMS, confirm, counts_table, print_changes, sheet_path, ask  # noqa: F401
+"""`garden plant templates [CROP]`: planting templates, per crop, judged against your garden.toml answers (#47).
+
+Crops left out by your answers (perennials = no) are hidden; --all shows them with the reason. A window marked *
+suits how you start plants (start_from); ! lines are things to watch, such as a crop that needs a bigger bag than
+any you own."""
+from . import db, paths
+from .cli import OK
 
 TARGET, NAME, HELP = 'plant', 'templates', 'planting templates, per crop'
 
 
 def add_arguments(p):
     p.add_argument("crop", metavar="CROP", nargs="?")
+    p.add_argument("--all", action="store_true", help="also list the crops your garden.toml answers leave out")
 
 
 def run(a, out):
     from . import plant
     root = db.data_dir(a.data_dir)
-    con = db.connect(root, readonly=True)
+    connection = db.connect(root, readonly=True)
+    preferences = plant.growing_preferences(root)
+    delta = plant.year_delta(connection)
+    choices = plant.template_choices(connection, preferences, delta)
+
     if not a.crop:
-        for crop, n in con.execute("SELECT crop, COUNT(*) FROM planting_templates GROUP BY crop ORDER BY MIN(ord)"):
-            wins = plant.windows(con, crop, plant.year_delta(con))
-            print("%-48s %3d row(s): %s" % (crop, n, ", ".join("%s/%s" % k for k in wins)))
+        print_crop_list(out, choices, a.all)
         return OK
+
     crop = a.crop
-    if not con.execute("SELECT 1 FROM planting_templates WHERE crop = ?", (crop,)).fetchone():
-        crop, how = plant.resolve(con, a.crop, paths.crop_reference(root))
+    if not any(choice["crop"] == crop for choice in choices):
+        crop, how = plant.resolve(connection, a.crop, paths.crop_reference(root))
         out.info("%s: using the %s." % (a.crop, how))
-    delta = plant.year_delta(con)
-    for k, rows in plant.windows(con, crop, delta).items():
-        n, iv = plant.defaults(rows)
-        print("%s   (default successions %d, interval %s)" % (plant.window_label(k, rows), n, iv))
-        for r in rows:
-            print("    #%s %-14s %-38s offset %+d" % (r["planting_number"], r["row_type"], "|".join(plant.shift_anchor(p, delta) for p in r["planting_id"].split("|")), r["offset_days"] or 0))
+    for choice in choices:
+        if choice["crop"] == crop:
+            print_window(out, plant, choice, delta)
     return OK
+
+
+def print_crop_list(out, choices, show_all):
+    by_crop = {}
+    for choice in choices:
+        by_crop.setdefault(choice["crop"], []).append(choice)
+    hidden = 0
+    for crop, crop_choices in by_crop.items():
+        included = any(choice["included"] for choice in crop_choices)
+        if not included and not show_all:
+            hidden += 1
+            continue
+        row_count = sum(len(choice["rows"]) for choice in crop_choices)
+        windows = ", ".join("%s%s/%s" % ("*" if choice["preferred"] else "", choice["window"][0], choice["window"][1])
+                            for choice in crop_choices)
+        out.info("%-48s %3d row(s): %s" % (crop, row_count, windows))
+        if not included:
+            out.info("    left out: %s" % "; ".join(crop_choices[0]["reasons"]))
+        for warning in sorted({warning for choice in crop_choices for warning in choice["warnings"]}):
+            out.detail("    ! " + warning)
+    if hidden:
+        out.info("(%d crop(s) left out by your garden.toml answers; --all lists them)" % hidden)
+
+
+def print_window(out, plant, choice, delta):
+    successions, interval = plant.defaults(choice["rows"])
+    mark = "*" if choice["preferred"] else " "
+    out.info("%s %s   (default successions %d, interval %s)" % (mark, plant.window_label(choice["window"], choice["rows"]),
+                                                                successions, interval))
+    for reason in choice["reasons"]:
+        out.info("    left out: " + reason)
+    for warning in choice["warnings"]:
+        out.info("    ! " + warning)
+    for row in choice["rows"]:
+        anchors = "|".join(plant.shift_anchor(part, delta) for part in row["planting_id"].split("|"))
+        out.info("    #%s %-14s %-38s offset %+d" % (row["planting_number"], row["row_type"], anchors,
+                                                      row["offset_days"] or 0))

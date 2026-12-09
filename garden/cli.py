@@ -25,6 +25,7 @@ TARGETS = {
     "seed":   ("seeds: vendor pages into varieties, vendors and dated prices",
                ["seed_fetch", "seed_apply", "seed_add", "seed_fill", "seed_rename"]),
     "site":   ("postal code -> zone, latitude, frost dates (offline tables)", ["site_lookup", "site_build"]),
+    "cal":    ("the plan's planting actions as a calendar file (.ics)", ["cal"]),
     "shop":   ("what to buy for the plan: bags, soil, seed, plants", ["shop"]),
     "learn":  ("garden education: lessons for your plan, by crop, family or topic", ["learn_now", "learn_about",
                                                                                       "learn_add"]),

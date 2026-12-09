@@ -13,6 +13,11 @@
   "crop_guess": "Mustard",
   "cultivar_guess": "Japanese Giant Red"
  },
+ "images": [
+  "https://www.rareseeds.com/cdn/shop/files/mustard_japanese_giant_red.jpg?v=1782395569&width=800",
+  "https://www.rareseeds.com/cdn/shop/files/cld_693c4756ad682_OR107-Mustard_Seeds_-_Japanese_Giant_Red_2_c5urtr.jpg?v=1782395575&width=800",
+  "https://www.rareseeds.com/cdn/shop/files/mustard_giant_japanese_red_lss_dsc_2903_850x850_0a0cb2fd-96d4-486d-a317-f1b0cdd3ead4.jpg?v=1782395581&width=800"
+ ],
  "offers": [
   {
    "sku": "OR107",

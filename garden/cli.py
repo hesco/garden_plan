@@ -17,13 +17,15 @@ TARGETS = {
     "sheet":  ("the workbook you plan in",
                ["sheet_template", "sheet_build", "sheet_pull", "sheet_status", "sheet_open"]),
     "plant":  ("decide what is in the plan",
-               ["plant_enable", "plant_disable", "plant_cleanup", "plant_list", "plant_templates", "plant_status"]),
+               ["plant_enable", "plant_disable", "plant_cleanup", "plant_list", "plant_templates", "plant_status",
+                "plant_gaps", "plant_bags"]),
     "init":   ("create a garden: settings, reference data, database (no plantings)", ["init"]),
     "config": ("this garden's settings (garden.toml) and where things live", ["config_show", "config_get", "config_set",
                                                                              "config_zone", "config_paths"]),
     "seed":   ("seeds: vendor pages into varieties, vendors and dated prices",
                ["seed_fetch", "seed_apply", "seed_add", "seed_fill", "seed_rename"]),
     "site":   ("postal code -> zone, latitude, frost dates (offline tables)", ["site_lookup", "site_build"]),
+    "shop":   ("what to buy for the plan: bags, soil, seed, plants", ["shop"]),
     "report": ("the PDF report", ["report_build"]),
     "save":   ("dump the text, commit the shared data, version or archive your plan", ["save"]),
     "doctor": ("check this installation: Python environment, LibreOffice, report tools, database, data", ["doctor"]),
@@ -75,6 +77,43 @@ def ask(a, prompt, default, conv=str):
             return conv(ans)
         except ValueError:
             print("  not understood: %r" % ans)
+
+
+def check_link(a, out, fix=None, info=None):
+    """Report the `garden` command (#36) and repair its link: the terminal side of launcher.survey/findings/repair,
+    shared by `garden init` and `garden doctor --fix-link`.
+
+    fix=True repairs without asking, fix=False only reports, fix=None asks when someone is at the terminal.
+    Returns the survey after any repair."""
+    from . import launcher
+    info = info or launcher.survey()
+    for level, text, how_to_fix in launcher.findings(info):
+        out.info("  command       %s%s" % ("" if level == "ok" else "WARN ", text))
+        if how_to_fix and not (fix and how_to_fix.startswith("garden doctor --fix-link")):
+            out.info("                -> " + how_to_fix)
+
+    if not launcher.needs_repair(info) or fix is False:
+        return info
+    if fix is None:
+        someone_is_there = not (getattr(a, "non_interactive", False) or a.yes) and sys.stdin.isatty()
+        if not someone_is_there:
+            return info
+        answer = ask(a, "  Point %s at %s? (yes/no)" % (info["link"], info["command"]), "yes")
+        if answer.strip().lower() not in ("y", "yes"):
+            return info
+
+    result = launcher.repair(info, dry_run=getattr(a, "dry_run", False))
+    if result["action"] == "would link":
+        out.info("                would link %s -> %s" % (result["link"], result["command"]))
+    elif result["action"] == "failed":
+        out.info("                " + result["error"])
+    elif result["action"] == "linked":
+        out.info("                linked %s -> %s" % (result["link"], result["command"]))
+        if not result["link_folder_on_path"]:
+            out.info("                %s is not on your PATH; add it (e.g. in ~/.profile) or open a new login shell"
+                     % os.path.dirname(result["link"]))
+        out.info("                if this shell still runs an old path: hash -r")
+    return result["survey"]
 
 
 def counts_table(counts, out, before=None):

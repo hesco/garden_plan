@@ -13,6 +13,11 @@
   "crop_guess": "Pea",
   "cultivar_guess": "Sugar Daddy Snap"
  },
+ "images": [
+  "https://www.rareseeds.com/cdn/shop/files/pea_sugar_daddy_snap.jpg?v=1782404109&width=800",
+  "https://www.rareseeds.com/cdn/shop/files/pea_sugar_daddy_snap_pea_lss_dsc_8946_850x850_59f0d062-152b-489a-a75f-55f700b7d182.jpg?v=1782404116&width=800",
+  "https://www.rareseeds.com/cdn/shop/files/pea_sugar_daddy_snap_zs012_850x850_05551124-0692-4eb0-b1d8-3db03cb5a3e5.jpg?v=1782404121&width=800"
+ ],
  "offers": [
   {
    "sku": "SN116",
@@ -36,6 +41,10 @@
    "text": "Planting Depth\n1 in",
    "num": 1.0
   },
+  "row_spacing_in": {
+   "text": "rows spaced 12-18 inches apart",
+   "num": 15.0
+  },
   "annual_perennial": {
    "text": "Life Cycle\nAnnual",
    "value": "annual"
@@ -52,6 +61,7 @@
   "days_to_maturity",
   "days_to_germination",
   "planting_depth_in",
+  "row_spacing_in",
   "annual_perennial",
   "frost_hardy",
   "latin_name"
@@ -59,7 +69,6 @@
  "missing": [
   "thin_to_in",
   "spacing_in",
-  "row_spacing_in",
   "sun",
   "sowing_season",
   "height",

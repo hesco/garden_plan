@@ -3,12 +3,12 @@ what) or FAIL (fix this first). Exit 0 when nothing failed, 4 when something did
 
 Python environment: garden runs from a virtualenv made with --system-site-packages, because LibreOffice's `uno`
 module comes from the system Python (python3-uno) and cannot be pip-installed."""
-import importlib, os, shutil, subprocess, sys
+import dataclasses, importlib, importlib.util, os, shutil, subprocess, sys
 from . import schema, db, textio, check as checks
-from .cli import OK, PROBLEMS
+from .cli import OK, PROBLEMS, check_link
 
 TARGET, NAME, HELP = "doctor", None, "check the installation and the data"
-REPORT_MODULES = ["pandas", "odf", "pypdf", "matplotlib", "playwright"]
+REPORT_MODULES = ["pypdf", "matplotlib", "playwright"]          # garden report build
 
 
 def add_arguments(p):
@@ -17,20 +17,35 @@ def add_arguments(p):
                    help="create or repair the `garden` command link first (also when there is no garden yet)")
 
 
-class Report:
-    def __init__(self, out):
-        self.out, self.fails, self.warns = out, 0, 0
+@dataclasses.dataclass
+class Finding:
+    level: str                  # "ok", "warn" (something will not work) or "fail" (fix this first)
+    text: str
+    how_to_fix: str = None
 
-    def ok(self, what, fix=None):
-        self.out.info("ok    " + what)
 
-    def warn(self, what, fix=None):
-        self.warns += 1
-        self.out.info("WARN  " + what + ("\n      -> " + fix if fix else ""))
+class Findings(list):
+    """The checks' results, as data: a GUI shows them its own way; `run` prints them."""
 
-    def fail(self, what, fix=None):
-        self.fails += 1
-        self.out.info("FAIL  " + what + ("\n      -> " + fix if fix else ""))
+    def ok(self, text, how_to_fix=None):
+        self.append(Finding("ok", text))
+
+    def warn(self, text, how_to_fix=None):
+        self.append(Finding("warn", text, how_to_fix))
+
+    def fail(self, text, how_to_fix=None):
+        self.append(Finding("fail", text, how_to_fix))
+
+
+def diagnose(data_dir=None, quick=False):
+    """Every check, in order: [Finding]. No printing, no prompts."""
+    findings = Findings()
+    _python(findings)
+    _libreoffice(findings, quick)
+    _report_tools(findings, quick)
+    _places(findings, data_dir)
+    _data(findings, data_dir)
+    return findings
 
 
 def in_virtualenv():
@@ -41,10 +56,11 @@ def venv_system_site_packages():
     """True/False from pyvenv.cfg, None when it cannot be read."""
     cfg = os.path.join(sys.prefix, "pyvenv.cfg")
     try:
-        for line in open(cfg, encoding="utf-8"):
-            k, _, v = line.partition("=")
-            if k.strip() == "include-system-site-packages":
-                return v.strip().lower() == "true"
+        with open(cfg, encoding="utf-8") as venv_config:
+            for line in venv_config:
+                k, _, v = line.partition("=")
+                if k.strip() == "include-system-site-packages":
+                    return v.strip().lower() == "true"
     except OSError:
         return None
     return False
@@ -90,7 +106,7 @@ def _python(r):
 def _libreoffice(r, quick):
     so = shutil.which("soffice")
     if not so:
-        r.warn("LibreOffice (soffice) not found: `garden sheet build|template` and the report need it",
+        r.warn("LibreOffice (soffice) not found: `garden sheet build|template` need it (the report does not)",
                "sudo apt install libreoffice-calc python3-uno")
     elif quick:
         r.ok("LibreOffice at %s" % so)
@@ -106,7 +122,7 @@ def _libreoffice(r, quick):
     except ImportError:
         hint = ("this Python is %s; python3-uno belongs to the system Python (try /usr/bin/python3 -m venv "
                 "--system-site-packages)" % sys.executable)
-        r.warn("python3-uno is not importable: `garden sheet build|template` and the report need it", hint)
+        r.warn("python3-uno is not importable: `garden sheet build|template` need it (the report does not)", hint)
 
 
 def _report_tools(r, quick):
@@ -118,7 +134,7 @@ def _report_tools(r, quick):
             missing.append(m)
     if missing:
         r.warn("report modules missing: %s (garden data/plant/sheet work without them)" % ", ".join(missing),
-               "sudo apt install python3-pandas python3-odf python3-pypdf python3-matplotlib; pip install playwright")
+               "sudo apt install python3-pypdf python3-matplotlib; pip install playwright")
     else:
         r.ok("report modules: %s" % ", ".join(REPORT_MODULES))
     if "playwright" not in missing and not quick:
@@ -133,9 +149,9 @@ def _report_tools(r, quick):
                    "python3 -m playwright install chromium")
 
 
-def _places(r, a):
+def _places(r, data_dir):
     from . import paths
-    data, ws, how = paths.resolve(a.data_dir)
+    data, ws, how = paths.resolve(data_dir)
     r.ok("platform %s; program in %s" % (paths.system(), paths.code_root()))
     r.ok("data folder %s, chosen by %s" % (data, how))
     if ws:
@@ -150,8 +166,8 @@ def _places(r, a):
                "`garden init` creates a garden; `garden config paths` shows where garden looks")
 
 
-def _data(r, a):
-    root = db.data_dir(a.data_dir)
+def _data(r, data_dir):
+    root = db.data_dir(data_dir)
     if not os.path.isdir(root):
         r.warn("no data directory at %s" % root, "run garden from your checkout, or pass --data-dir")
         return
@@ -180,7 +196,16 @@ def _data(r, a):
     if not os.path.exists(p):
         r.warn("no database at %s" % p, "garden data load (from the text) or garden data import-ods WORKBOOK.ods")
         return
-    con = db.connect(root, readonly=True, check_version=False)
+    connection = db.connect(root, readonly=True, check_version=False)
+    try:
+        check_database(r, connection, root)
+    finally:
+        connection.close()
+
+
+def check_database(r, con, root):
+    """Schema version, text dump and `garden data check`. The caller closes the connection, so a long-running
+    caller (garden serve's health page) does not leak one per visit."""
     v = db.user_version(con)
     if v != schema.SCHEMA_VERSION:
         r.fail("database schema v%d, this garden needs v%d" % (v, schema.SCHEMA_VERSION),
@@ -200,16 +225,18 @@ def _data(r, a):
         r.ok("garden data check: no errors, %d warning(s)" % len(warns))
 
 
+LABELS = {"ok": "ok    ", "warn": "WARN  ", "fail": "FAIL  "}
+
+
 def run(a, out):
     if a.fix_link:
-        from .init import check_link
         out.info("The garden command:")
         check_link(a, out, fix=True)
-    r = Report(out)
-    _python(r)
-    _libreoffice(r, a.quick)
-    _report_tools(r, a.quick)
-    _places(r, a)
-    _data(r, a)
-    out.info("%d failure(s), %d warning(s)." % (r.fails, r.warns))
-    return PROBLEMS if r.fails else OK
+    findings = diagnose(a.data_dir, a.quick)
+    for finding in findings:
+        out.info(LABELS[finding.level] + finding.text + ("\n      -> " + finding.how_to_fix
+                                                       if finding.how_to_fix and finding.level != "ok" else ""))
+    failures = sum(1 for finding in findings if finding.level == "fail")
+    warnings = sum(1 for finding in findings if finding.level == "warn")
+    out.info("%d failure(s), %d warning(s)." % (failures, warnings))
+    return PROBLEMS if failures else OK

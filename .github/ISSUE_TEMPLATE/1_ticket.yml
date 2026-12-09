@@ -1,0 +1,60 @@
+name: Ticket
+description: A feature, a change or a piece of work for garden
+title: "[short title of the outcome]"
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Every ticket carries three things: who wants what and why, how to see the current state, and the tests that will show the work is done. Write them for a reviewer who has not seen the conversation behind the ticket.
+  - type: textarea
+    id: user_story
+    attributes:
+      label: User story
+      description: "As a ..., I want ..., so that ..."
+      placeholder: |
+        As a gardener outside zone 8b, I want `garden plant templates` to skip windows that do not fit my season,
+        so that I only plan plantings that can mature before frost.
+    validations:
+      required: true
+  - type: textarea
+    id: steps_to_reproduce
+    attributes:
+      label: Steps to reproduce
+      description: The commands or clicks that show the current behaviour, and what they give today. For new work, the steps that show it is missing.
+      placeholder: |
+        1. garden init --postal 05401 --non-interactive
+        2. garden plant templates
+        3. Today: windows for zone 8b are listed, e.g. FFF27/direct for ...
+    validations:
+      required: true
+  - type: textarea
+    id: anticipated_acceptance_tests
+    attributes:
+      label: Anticipated acceptance tests
+      description: What a test (unit, bash-TAP in tests/acceptance, or a by-hand check) will do and expect when this is done.
+      placeholder: |
+        - garden plant templates in a zone 4b garden does not list FFF/direct windows that end after the first frost
+        - the zone 8b fixture lists the same windows as before (no regression)
+    validations:
+      required: true
+  - type: textarea
+    id: questions_on_design
+    attributes:
+      label: Questions on Design
+      description: >-
+        Decisions only the maintainer can make before this can be built, one checkbox each. While any box is
+        unchecked the ticket is assigned to the maintainer. Each answer goes in a comment (the maintainer's, or
+        Claude's quoting them); its box is then checked, with a link to that comment. When every box is checked,
+        the ticket goes back for implementation. Leave empty when there is nothing to decide.
+      placeholder: |
+        - [ ] **Q1.** Should `garden plant rollover` run `garden data dump` itself when the text is behind, or stop and ask? (a) dump and say so; (b) stop, as now.
+        - [ ] **Q2.** ...
+    validations:
+      required: false
+  - type: textarea
+    id: notes
+    attributes:
+      label: Notes
+      description: Context, links, difficulty, related tickets (optional).
+    validations:
+      required: false

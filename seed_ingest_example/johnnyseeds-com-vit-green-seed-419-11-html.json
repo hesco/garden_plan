@@ -13,6 +13,11 @@
   "crop_guess": "Green",
   "cultivar_guess": "Vit"
  },
+ "images": [
+  "https://www.johnnyseeds.com/dw/image/v2/BJGJ_PRD/on/demandware.static/-/Sites-jss-master/default/dw83e9dfec/images/products/vegetables/00419_01_vit.jpg?sw=800&sh=800",
+  "https://www.johnnyseeds.com/dw/image/v2/BJGJ_PRD/on/demandware.static/-/Sites-jss-master/default/dw15fbf6d6/images/products/vegetables/00419_02_vit.jpg?sw=800&sh=800",
+  "https://www.johnnyseeds.com/dw/image/v2/BJGJ_PRD/on/demandware.static/-/Sites-jss-master/default/dw9efb9ac3/images/products/vegetables/00419_03_vit.jpg?sw=800&sh=800"
+ ],
  "offers": [
   {
    "sku": "419.11",

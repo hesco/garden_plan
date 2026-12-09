@@ -7,36 +7,62 @@ this computer (`garden config paths`). It copies the shipped reference data (kee
 garden.toml, builds the database with Settings for your plan year and no plantings, writes the text, and remembers
 the garden as your default (--no-default to skip). --from-ods FILE then imports that workbook into the new garden.
 --non-interactive (or --yes) takes the defaults and flags without asking."""
-import argparse, datetime as dt, os, sys
-from . import config, launcher, paths, site, workspace
+import argparse, dataclasses, datetime as dt, os, sys
+from . import config, paths, site, workspace
 from .db import GardenError
-from .cli import OK, ask
+from .cli import OK, ask, check_link
 
 TARGET, NAME, HELP = "init", None, "create a garden: settings, reference data, database (no plantings)"
 
-# (dotted key, flag, prompt)
+@dataclasses.dataclass
+class Question:
+    """One question `garden init` asks; a GUI can draw its own form from the same list."""
+    key: str                    # dotted garden.toml key (config.KEYS)
+    flag: str                   # the command-line flag that answers it
+    label: str
+    looked_up: bool = False     # the postal-code lookup suggests its default
+
+    @property
+    def choices(self):
+        """The allowed answers, or None when any valid value will do."""
+        return getattr(config.KEYS[self.key][0], "choices", None)
+
+    @property
+    def help(self):
+        return config.KEYS[self.key][2]
+
+
 QUESTIONS = [
-    ("plan.year", "--year", "Plan year"),
-    ("site.postal_code", "--postal", "Postal code"),
-    ("site.frost_probability", "--frost-probability", "Frost-date probability, % (50/30/10)"),
-    ("site.zone", "--zone", "Hardiness zone"),
-    ("site.latitude", "--latitude", "Latitude"),
-    ("site.last_spring_frost", "--last-spring-frost", "Average last spring frost (MM-DD)"),
-    ("site.first_fall_frost", "--first-fall-frost", "Average first fall frost (MM-DD)"),
-    ("growing.medium", "--medium", "Growing in (containers/ground/both)"),
-    ("growing.bag_sizes", "--bag-sizes", "Bag sizes you own, gallons"),
-    ("growing.perennials", "--perennials", "Include perennials (yes/no)"),
-    ("growing.start_from", "--start-from", "Start from (seed/starts/both)"),
-    ("units.system", "--units", "Units (imperial/metric)"),
-    ("units.currency", "--currency", "Currency"),
-    ("market.region", "--market-region", "Market region (for farmers-market prices)"),
+    Question("plan.year", "--year", "Plan year"),
+    Question("site.postal_code", "--postal", "Postal code"),
+    Question("site.frost_probability", "--frost-probability", "Frost-date probability, % (50/30/10)"),
+    Question("site.zone", "--zone", "Hardiness zone", looked_up=True),
+    Question("site.latitude", "--latitude", "Latitude", looked_up=True),
+    Question("site.last_spring_frost", "--last-spring-frost", "Average last spring frost (MM-DD)", looked_up=True),
+    Question("site.first_fall_frost", "--first-fall-frost", "Average first fall frost (MM-DD)", looked_up=True),
+    Question("growing.medium", "--medium", "Growing in (containers/ground/both)"),
+    Question("growing.bag_sizes", "--bag-sizes", "Bag sizes you own, gallons"),
+    Question("growing.bags_owned", "--bags-owned", "How many of each you own, gallons:count (e.g. 5:12, 7:4)"),
+    Question("growing.need_lb_per_week", "--need-lb-per-week",
+             "Food your household needs each week, lb (0 if you are not feeding anyone from it)"),
+    Question("growing.perennials", "--perennials", "Include perennials (yes/no)"),
+    Question("growing.start_from", "--start-from", "Start from (seed/starts/both)"),
+    Question("units.system", "--units", "Units (imperial/metric)"),
+    Question("units.currency", "--currency", "Currency"),
+    Question("market.region", "--market-region", "Market region (for farmers-market prices)"),
 ]
+
+
+def argparse_safe(label):
+    """The question's label as argparse help text. argparse formats help with %, so a plain % in a label (the
+    frost-probability question's) must be doubled, or `garden init --help` crashes."""
+    return label.replace("%", "%%")
 
 
 def add_arguments(p):
     p.add_argument("dir", metavar="DIR", nargs="?", help="where to create the garden (default: see garden config paths)")
-    for key, flag, prompt in QUESTIONS:
-        p.add_argument(flag, dest=key.replace(".", "__"), metavar="VALUE", help=prompt)
+    for question in QUESTIONS:
+        p.add_argument(question.flag, dest=flag_dest(question.key), metavar="VALUE", help=argparse_safe(question.label))
     p.add_argument("--start-date", metavar="YYYY-MM-DD", help="plan start (NOW anchor); default today, within the season")
     p.add_argument("--non-interactive", action="store_true", help="take defaults and flags; ask nothing (also --yes)")
     p.add_argument("--no-default", action="store_true", help="do not make this your default garden")
@@ -46,103 +72,94 @@ def add_arguments(p):
     g.add_argument("--no-link", action="store_true", help="leave the `garden` command link alone")
 
 
+def flag_dest(key):
+    return key.replace(".", "__")
+
+
 def _fmt(v):
     return ",".join(str(x) for x in v) if isinstance(v, list) else ("yes" if v is True else "no" if v is False else v)
 
 
+# --------------------------------------------------------------------------------------- the questions as data
+def suggested_defaults(answers_so_far):
+    """The default for every question, given the answers so far. A US postal code (with the frost probability)
+    suggests the zone, latitude and frost dates from the offline tables.
+
+    Returns {"values": {key: default}, "notes": [text to show the gardener], "source": where the site values came
+    from, or None}. No prompts, no printing: `garden init` and a GUI form both call it."""
+    values = {question.key: config.KEYS[question.key][1] for question in QUESTIONS}
+    values["plan.year"] = workspace.default_year()
+    site_values, notes = site_suggestion(answers_so_far)
+    values.update({key: value for key, value in site_values.items() if key in values})
+    return {"values": values, "notes": notes, "source": site_values.get("site.source")}
+
+
+def site_suggestion(answers_so_far):
+    """({config key: value} looked up for the postal code, [notes]); empty when there is nothing to look up."""
+    postal = answers_so_far.get("site.postal_code")
+    if not postal:
+        return {}, ["No postal code: zone, latitude and frost dates default to Fairburn, GA, zone 8b."]
+    if (answers_so_far.get("site.country") or "US").upper() != "US":
+        return {}, []
+    if not site.available():
+        return {}, [site.missing_note()]
+    probability = answers_so_far.get("site.frost_probability", config.KEYS["site.frost_probability"][1])
+    found = site.lookup(postal, probability)
+    if not found:
+        return {}, ["%s is not in the postal-code tables; zone, latitude and frost dates keep their defaults." % postal]
+    description = site.describe(found, metric=answers_so_far.get("units.system") == "metric")
+    return site.config_values(found), ["Postal code %s: %s." % (found["zip"], description)]
+
+
+def note_changed_site_values(answers, suggestion):
+    """Say in site.source which looked-up values the gardener changed."""
+    if not suggestion or not suggestion["source"]:
+        return answers
+    answers = dict(answers)
+    answers["site.source"] = suggestion["source"]
+    looked_up_keys = [question.key for question in QUESTIONS if question.looked_up]
+    changed = [key for key in looked_up_keys if key in answers and answers[key] != suggestion["values"].get(key)]
+    if changed:
+        answers["site.source"] += "; changed by you: " + ", ".join(key.split(".", 1)[1] for key in changed)
+    return answers
+
+
+# --------------------------------------------------------------------------------------- asking at the terminal
 def answers(a, out):
     """{key: value} from flags, else prompts (interactive), else defaults. Values are validated."""
     interactive = not (a.non_interactive or a.yes) and sys.stdin.isatty()
-    got, looked_up = {}, {}
-    for key, flag, prompt in QUESTIONS:
-        flagged = getattr(a, key.replace(".", "__"))
-        default = workspace.default_year() if key == "plan.year" else looked_up.get(key, config.KEYS[key][1])
-        if key == "site.frost_probability" and interactive and flagged is None:
-            out.info("  " + site.PROBABILITY_NOTE % config.KEYS[key][1])
-        if key == "site.zone":
-            looked_up = _lookup(got, out)
-            default = looked_up.get(key, default)
-            if looked_up:
-                got["site.source"] = looked_up["site.source"]
+    got = {}
+    suggestion = None
+    for question in QUESTIONS:
+        flagged = getattr(a, flag_dest(question.key))
+        if question.key == "site.frost_probability" and interactive and flagged is None:
+            out.info("  " + site.PROBABILITY_NOTE % config.KEYS[question.key][1])
+        if question.looked_up and suggestion is None:
+            suggestion = suggested_defaults(got)
+            for note in suggestion["notes"]:
+                out.info("  (%s)" % note if not note.startswith("Postal code") else "  " + note)
+        default = (suggestion or suggested_defaults(got))["values"][question.key]
+
         if flagged is not None:
-            got[key] = config.convert(key, flagged)
-            continue
-        if not interactive:
+            got[question.key] = config.convert(question.key, flagged)
+        elif not interactive:
             if default not in (None, ""):
-                got[key] = default
-            continue
-        while True:
-            v = ask(a, "  " + prompt, _fmt(default) if default not in (None, "") else "")
-            if v in (None, ""):
-                break
-            try:
-                got[key] = config.convert(key, v)
-                break
-            except GardenError as e:
-                out.info("    " + str(e))
-    changed = [k for k, v in looked_up.items() if k != "site.source" and got.get(k) != v]
-    if changed:
-        got["site.source"] += "; changed by you: " + ", ".join(k.split(".", 1)[1] for k in changed)
-    return got
+                got[question.key] = default
+        else:
+            ask_until_valid(a, out, question, default, got)
+    return note_changed_site_values(got, suggestion)
 
 
-def _lookup(got, out):
-    """Zone, latitude and frost dates for the postal code answered so far (US only): {config key: value}."""
-    postal = got.get("site.postal_code")
-    if not postal or (got.get("site.country") or "US").upper() != "US":
-        if not postal:
-            out.info("  (No postal code: zone, latitude and frost dates default to Fairburn, GA, zone 8b.)")
-        return {}
-    if not site.available():
-        out.info("  (" + site.missing_note() + ")")
-        return {}
-    r = site.lookup(postal, got.get("site.frost_probability", config.KEYS["site.frost_probability"][1]))
-    if not r:
-        out.info("  (%s is not in the postal-code tables; zone, latitude and frost dates keep their defaults.)" % postal)
-        return {}
-    out.info("  Postal code %s: %s." % (r["zip"], site.describe(r, metric=got.get("units.system") == "metric")))
-    return site.config_values(r)
-
-
-def check_link(args, out, fix=None, info=None):
-    """Report the `garden` command (#36) and repair its link.
-
-    fix=True repairs without asking, fix=False only reports, fix=None asks when someone is at the terminal.
-    Shared by `garden init` and `garden doctor --fix-link`. Returns the survey (data), after any repair."""
-    info = info or launcher.survey()
-    for level, text, how_to_fix in launcher.findings(info):
-        out.info("  command       %s%s" % ("" if level == "ok" else "WARN ", text))
-        if how_to_fix and not (fix and how_to_fix.startswith("garden doctor --fix-link")):
-            out.info("                -> " + how_to_fix)
-
-    link, command, state = info["link"], info["command"], info["state"]
-    if state in ("ok", "windows", "not-a-link") or fix is False:
-        return info
-
-    if fix is None:
-        interactive = not (getattr(args, "non_interactive", False) or args.yes) and sys.stdin.isatty()
-        if not interactive:
-            return info
-        answer = ask(args, "  Point %s at %s? (yes/no)" % (link, command), "yes")
-        if answer.strip().lower() not in ("y", "yes"):
-            return info
-
-    if getattr(args, "dry_run", False):
-        out.info("                would link %s -> %s" % (link, command))
-        return info
-
-    try:
-        launcher.fix(link, command)
-    except GardenError as error:
-        out.info("                " + str(error))
-        return info
-
-    out.info("                linked %s -> %s" % (link, command))
-    if not launcher.on_path(os.path.dirname(link)):
-        out.info("                %s is not on your PATH; add it (e.g. in ~/.profile) or open a new login shell"
-                 % os.path.dirname(link))
-    out.info("                if this shell still runs an old path: hash -r")
-    return launcher.survey(command)
+def ask_until_valid(a, out, question, default, got):
+    while True:
+        answer = ask(a, "  " + question.label, _fmt(default) if default not in (None, "") else "")
+        if answer in (None, ""):
+            return
+        try:
+            got[question.key] = config.convert(question.key, answer)
+            return
+        except GardenError as error:
+            out.info("    " + str(error))
 
 
 def run(a, out):

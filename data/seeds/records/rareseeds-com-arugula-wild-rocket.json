@@ -12,6 +12,11 @@
   "crop_guess": "Arugula",
   "cultivar_guess": "Wild Rocket"
  },
+ "images": [
+  "https://www.rareseeds.com/cdn/shop/files/cld_693c46aa54c74_OG107-Arugula_Seeds_-_Wild_Rocket_doj1sk.jpg?v=1782394931&width=800",
+  "https://www.rareseeds.com/cdn/shop/files/arugula-wild-rocket-lss-dsc_3741_1.jpg?v=1782394937&width=800",
+  "https://www.rareseeds.com/cdn/shop/files/arugula-wild-rocket-lss-dsc_3726.jpg?v=1782394943&width=800"
+ ],
  "offers": [
   {
    "sku": "OG107",

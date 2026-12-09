@@ -4,9 +4,10 @@ The stations and dates here are made up for the tests; they are not NOAA values.
 import csv, datetime as dt, importlib.util, io, os, shutil, sys, tempfile, unittest, zipfile
 from unittest import mock
 
-ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))   # tests/unit/ -> the repository
 sys.path.insert(0, ROOT)
-sys.path.insert(0, os.path.join(ROOT, "tests"))
+sys.path.insert(0, os.path.join(ROOT, "tests"))                   # helpers: model_expected, seed_fixture
+sys.path.insert(0, os.path.join(ROOT, "tests", "unit"))           # other unit tests: test_data
 from garden import cli, config, paths, site                       # noqa: E402
 from test_data import run                                         # noqa: E402
 

@@ -11,6 +11,7 @@ import io
 import os
 
 from . import charts
+from ..model import gaps
 from .content import PRICE_CHANNELS
 
 STYLESHEET = os.path.join(os.path.dirname(os.path.abspath(__file__)), "report.css")
@@ -151,8 +152,46 @@ def budget_html(report):
             + "<h3>Projected harvest value</h3>" + table_html(budget.value_table, "data compact")
             + "<p class='note'>%s</p>" % escape(budget.value_note)
             + "<h3>Charts</h3>" + chart_html
+            + hungry_gaps_html(budget.hungry_gaps)
             + "<h3 style='page-break-before: always'>Weekly view (weeks start Monday)</h3>"
             + table_html(budget.week_table))
+
+
+REPORT_CANDIDATES = 5
+
+
+def hungry_gaps_html(runs):
+    """#119: the weeks with no enabled food crop in harvest, and the disabled plantings that would fill them
+    (`garden plant gaps`). Pounds are estimates at one bag, shown as such (rule 8)."""
+    if not runs:
+        return "<h3>Hungry gaps</h3><p class='note'>None: an enabled food crop is in harvest every week.</p>"
+    intro = ("Weeks with no enabled food crop in harvest (the Budget's GAP weeks) and lean weeks (below half the "
+             "average week's harvest), and the disabled plantings in your plan that would harvest in them; the best "
+             "%d per run. Pounds are <span class='estimate'>estimates</span> for one bag. Enable one with "
+             "<code>garden plant bags PLANTING_ID N</code>; <code>garden plant gaps</code> lists the commands."
+             % REPORT_CANDIDATES)
+    parts = ["<h3>Hungry gaps and lean weeks</h3><p class='note'>%s</p>" % intro]
+    for run in runs:
+        kind = "lean: %.1f lb short in all" % run.pounds_short if run.kind == "lean" else "nothing to eat"
+        parts.append("<p><b>%s to %s</b> (%d week%s, %s)</p>" % (run.first_week, run.last_day, run.weeks,
+                                                                "" if run.weeks == 1 else "s", kind))
+        if run.candidates:
+            rows = "".join(
+                "<tr><td>%s</td><td>%s #%s</td><td>%s</td><td>%s to %s</td><td class='number'>%d</td>"
+                "<td class='number estimate'>%.1f</td><td class='number estimate'>%.2f</td></tr>"
+                % (escape(candidate.variety), escape(candidate.row_type), candidate.planting_number,
+                   "%s (next year)" % candidate.action_date if candidate.too_late else candidate.action_date,
+                   candidate.first_harvest_date, candidate.harvest_window_end, candidate.gap_weeks_covered,
+                   candidate.pounds_per_bag_in_gap, candidate.pounds_per_bag_per_week)
+                for candidate in run.candidates[:REPORT_CANDIDATES])
+            parts.append("<table class='data compact'><tr><th>Disabled planting</th><th>Step</th>"
+                         "<th>Sow or plant by</th><th>Harvest</th><th>Weeks of the run in harvest</th>"
+                         "<th>lb per bag in the gap</th><th>lb per bag per week</th></tr>%s</table>" % rows)
+        if run.uncovered_weeks:
+            parts.append("<p class='note'>Nothing in your plan harvests in %d of these weeks (%s): new varieties or "
+                         "templates are needed for them.</p>"
+                         % (len(run.uncovered_weeks), escape(gaps.week_ranges(run.uncovered_weeks))))
+    return "".join(parts)
 
 
 def shopping_html(report):

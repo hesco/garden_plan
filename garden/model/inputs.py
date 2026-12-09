@@ -10,6 +10,11 @@ import re
 from ..db import GardenError
 from .numbers import as_date, is_blank, is_number
 
+
+class PlanIncomplete(GardenError):
+    """The garden has no plan to calculate yet: Settings or the first weeks are missing (#113). Commands that only
+    change shared data (seed apply, data dump) go on without the calculation; the report and plan commands stop."""
+
 ANCHOR_NAME = re.compile(r"^(NOW|LSF|FFF)\d\d$")
 
 # Settings labels (column a) the calculations read
@@ -76,7 +81,7 @@ def read_settings(con):
 
     def required(label):
         if label not in by_label or is_blank(by_label[label]):
-            raise GardenError("Settings has no value for %s; `garden data check` lists what is missing." % label)
+            raise PlanIncomplete("Settings has no value for %s; `garden data check` lists what is missing." % label)
         return by_label[label]
 
     return PlanSettings(
@@ -110,7 +115,7 @@ def _section(lines, header):
 def _first_week(con, sheet):
     row = con.execute("SELECT value FROM sheet_inputs WHERE sheet = ? AND label = 'week_start'", (sheet,)).fetchone()
     if not row:
-        raise GardenError("No first week for the %s sheet (sheet_inputs); `garden init` writes it." % sheet)
+        raise PlanIncomplete("No first week for the %s sheet (sheet_inputs); `garden init` writes it." % sheet)
     return as_date(row[0])
 
 

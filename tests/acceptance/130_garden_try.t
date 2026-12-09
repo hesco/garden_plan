@@ -4,6 +4,9 @@
 #   prove tests/acceptance/130_garden_try.t      or   bash tests/acceptance/130_garden_try.t
 # Not run here: a real try needs the PR from GitHub. By hand (#131's recipe): open a try, `exit`, re-enter it, and
 # check up-arrow finds another try's commands while your own tab's history is as you left it.
+# NEVER run `garden-try --clean` here: it removes every /tmp/garden-try-* folder on the machine, including the try
+# shell this test may be running in (it did, 2026-12-09). Only --help and a refused PR number are run; neither touches
+# a folder or a repository.
 here=$(cd "$(dirname "$0")" && pwd)
 . "$here/tap.sh"
 GARDEN=${GARDEN:-garden}
@@ -24,16 +27,15 @@ code=$(g config paths | sed -n 's/^ *program (code) *//p')
 
 try="$code/scripts/garden-try"
 [ -x "$try" ] || { echo "1..0 # SKIP no scripts/garden-try in $code"; exit 0; }
-git clone -q "$code" "$tmp/repo" 2>/dev/null       # garden-try works on this clone, never your own checkout
 
 plan 5
 
 like "$("$try" --help)" "garden-try 82 +# again \(after .exit.\): back into the same try, no setup" \
      "garden-try N sets up the try and opens its shell; again, it re-enters it (--new for a fresh one)"
-bad=$(cd "$tmp" && GARDEN_REPO="$tmp/repo" "$try" abc 2>&1; echo "exit $?")
+bad=$(cd "$tmp" && "$try" abc 2>&1; echo "exit $?")    # refused before any git operation or folder
 like "$bad" "'abc' is not a pull request number\. usage: garden-try" "a bad entry fails gracefully, from your own shell"
 like "$bad" "exit 2" "(with a non-zero exit)"
-like "$(cd "$tmp" && GARDEN_REPO="$tmp/repo" "$try" --clean)" "Your try history \(.*\.garden_try_history\) is kept" \
+like "$("$try" --help)" "~/\.garden_try_history, saved after each command and kept by --clean" \
      "one history file for every try shell, kept by --clean"
 like "$(cd "$code" && "$python" -m unittest tests.unit.test_garden_try 2>&1 | tail -1)" "^OK" \
      "python3 -m unittest tests.unit.test_garden_try (history saved after each command; your own history intact after exit)"

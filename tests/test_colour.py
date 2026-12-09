@@ -11,7 +11,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
 from garden import cli                                      # noqa: E402
 
-FAIL_STYLE, WARN_STYLE, OK_STYLE, RESET = "\033[1;97;41m", "\033[1;93m", "\033[1;92m", "\033[0m"
+FAIL_STYLE, WARN_STYLE, OK_STYLE, RESET = "\033[1;38;5;166m", "\033[38;5;214m", "\033[38;5;74m", "\033[0m"
 
 
 class Terminal(io.StringIO):
@@ -55,17 +55,17 @@ class ColourTest(unittest.TestCase):
         self.assertEqual(terminal.getvalue(), OK_STYLE + "ok    LibreOffice" + RESET + "\nReport from the database\n")
         self.assertEqual(errors.getvalue(), FAIL_STYLE + "garden: no such variety" + RESET + "\n")
 
-    def test_styles_differ_in_more_than_hue(self):
-        """For a colour-deficient eye: all bold and bright, and a failure is a solid block (a background)."""
-        defaults = cli.styles(environment={})
-        self.assertEqual(defaults, {"fail": FAIL_STYLE, "warn": WARN_STYLE, "ok": OK_STYLE})
-        self.assertIn(";41", defaults["fail"], "fail has a red background, not only red letters")
-        for style in defaults.values():
-            self.assertTrue(style.startswith("\033[1;"), "bold")
+    def test_the_okabe_ito_palette(self):
+        """Colour-blind safe (Okabe & Ito 2002): sky blue ok, orange warn, bold vermillion fail; 256 colours by default."""
+        self.assertEqual(cli.styles(environment={}), {"fail": FAIL_STYLE, "warn": WARN_STYLE, "ok": OK_STYLE})
+        exact = cli.styles(environment={"COLORTERM": "truecolor"})
+        self.assertEqual(exact["ok"], "\033[38;2;86;180;233m")
+        self.assertEqual(exact["warn"], "\033[38;2;230;159;0m")
+        self.assertEqual(exact["fail"], "\033[1;38;2;213;94;0m")
 
     def test_garden_colours_overrides_and_a_typo_is_ignored(self):
-        chosen = cli.styles(environment={"GARDEN_COLOURS": "ok=1;96:warn=banana:fail=7"})
-        self.assertEqual(chosen["ok"], "\033[1;96m")
+        chosen = cli.styles(environment={"GARDEN_COLOURS": "ok=38;2;0;114;178:warn=banana:fail=7"})
+        self.assertEqual(chosen["ok"], "\033[38;2;0;114;178m")
         self.assertEqual(chosen["warn"], WARN_STYLE, "a malformed entry keeps the default (rule 9)")
         self.assertEqual(chosen["fail"], "\033[7m")
 

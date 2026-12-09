@@ -33,11 +33,27 @@ TARGETS = {
 PLANNED = ["crops", "images"]
 
 
-# Styles, not just hues, so they read for a colour-deficient eye too (the maintainer, 2026-12-08): each differs in
-# brightness and shape as well as colour. fail is bold white on a red block, warn bold bright yellow (the brightest
-# terminal colour), ok bold bright green. The words already differ: FAIL, WARN, ok. GARDEN_COLOURS overrides them,
-# like GREP_COLORS: GARDEN_COLOURS="fail=1;97;41:warn=1;93:ok=1;92" (SGR codes; https://en.wikipedia.org/wiki/ANSI_escape_code#SGR).
-DEFAULT_STYLES = {"fail": "1;97;41", "warn": "1;93", "ok": "1;92"}
+# The Okabe-Ito palette (Okabe & Ito, "Color Universal Design", 2002), the colour-blind-safe set colour-vision
+# research recommends: its colours stay apart for red-blind, green-blind and blue-blind eyes and differ in brightness
+# too. Blue for success and orange for warnings follow the accessibility advice to avoid the red-green axis; failures
+# are vermillion, bold. Colour is never the only cue: the lines also say ok, WARN, FAIL (the maintainer, 2026-12-08).
+# 24-bit where the terminal says it can (COLORTERM=truecolor, as Konsole does), else the nearest of the 256 colours.
+OKABE_ITO = {                    # style: (R, G, B, nearest 256-colour index, bold)
+    "ok": (86, 180, 233, 74, False),         # sky blue
+    "warn": (230, 159, 0, 214, False),       # orange
+    "fail": (213, 94, 0, 166, True),         # vermillion
+}
+
+
+def default_styles(environment):
+    truecolour = environment.get("COLORTERM", "").lower() in ("truecolor", "24bit")
+    codes = {}
+    for name, (red, green, blue, index, bold) in OKABE_ITO.items():
+        colour = "38;2;%d;%d;%d" % (red, green, blue) if truecolour else "38;5;%d" % index
+        codes[name] = ("1;" if bold else "") + colour
+    return codes
+
+
 RESET = "\033[0m"
 LINE_STYLES = (                  # (how a line starts, after its indent; style), first match wins
     (re.compile(r"(FAIL|ERROR|not ok\b|Refusing|Import refused)"), "fail"),
@@ -48,10 +64,11 @@ SGR_CODES = re.compile(r"^\d{1,3}(;\d{1,3})*$")
 
 
 def styles(environment=None):
-    """{style: escape sequence}: the defaults, with any valid GARDEN_COLOURS entries in their place. A malformed
+    """{style: escape sequence}: the defaults, with any valid GARDEN_COLOURS entries in their place, e.g.
+    GARDEN_COLOURS="fail=1;7:ok=38;2;0;114;178" (SGR codes, as in GREP_COLORS: 1 bold, 7 reverse, 38;2;R;G;B a colour). A malformed
     entry is ignored rather than refused, so a typo never stops a command (rule 9)."""
     environment = os.environ if environment is None else environment
-    codes = dict(DEFAULT_STYLES)
+    codes = default_styles(environment)
     for entry in environment.get("GARDEN_COLOURS", "").split(":"):
         name, _, value = entry.partition("=")
         if name.strip() in codes and SGR_CODES.match(value.strip()):
@@ -82,8 +99,8 @@ def paint(text, style, environment=None):
 
 class Out:
     """Command output. On a terminal, lines starting FAIL or ERROR, and everything written with err(), get the fail
-    style (bold white on red), WARN the warn style (bold bright yellow), ok the ok style (bold bright green); never
-    with --no-color or NO_COLOR, nor into a pipe or file. GARDEN_COLOURS changes the styles."""
+    style (bold vermillion), WARN the warn style (orange), ok the ok style (sky blue), from the Okabe-Ito palette;
+    never with --no-color or NO_COLOR, nor into a pipe or file. GARDEN_COLOURS changes the styles."""
 
     def __init__(self, a):
         self.level = 0 if a.quiet else (2 if a.verbose else 1)

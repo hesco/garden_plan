@@ -26,7 +26,7 @@ next_month=$("$python" -c 'import datetime; today = datetime.date.today(); print
 next_month_number=$("$python" -c 'import datetime; print(datetime.date.today().month % 12 + 1)')
 add() { g learn add "$@" --by "acceptance test" -y; }
 
-plan 15
+plan 20
 
 # Commands: this month and next, from your own plan.
 now=$(g learn now)
@@ -40,6 +40,19 @@ else
          "from the plan's own action dates (${planned%%|*}, ${planned##*|})"
 fi
 like "$(g learn about Brassicaceae)" "^Brassicaceae \(family\): 0 lesson" "the library ships empty"
+report_text() {     # the report as text, or nothing when it can't be built here (Chromium, pdftotext)
+    command -v pdftotext >/dev/null || return 0
+    g report build >/dev/null || return 0
+    pdftotext -layout data/local/out/report/garden_plan_2027_report.pdf - 2>/dev/null
+}
+empty_report=$(report_text)
+if [ -z "$empty_report" ]; then
+    skip "the report needs Chromium (playwright) and pdftotext"
+else
+    is "$(printf '%s\n' "$empty_report" | grep -c "^ *Learn:")" 0 "with an empty library, the report's pages are unchanged (no Learn block)"
+fi
+is "$(g learn check; echo "exit $?")" "The library is empty: \`garden learn add URL ...\`.
+exit 0" "learn check on an empty library has nothing to do"
 
 # Add a lesson a person chose; nothing is fetched (rule 7).
 like "$(add https://example.org/kale-in-winter --title "Sowing kale in winter" --description "Why late-fall kale is sweet." --crop kale --month "$(date +%-m)")" \
@@ -61,11 +74,26 @@ like "$(g data dump)" "wrote .*/data/learning/resources\.csv" "the library is du
 is "$(g data sql "SELECT family, provenance FROM crop_families WHERE crop = 'kale'" | tail -1)" "Brassicaceae,estimated" \
    "families: each crop has a plant family, with provenance"
 
-# Where it shows; link health.
-TODO="#106 step 2 (PR #121): lessons on the report's variety pages"
-like "$(g report build >/dev/null; pdftotext data/local/out/report/garden_plan_2027_report.pdf - 2>/dev/null)" "Learn:" \
-     "a Learn block on the report's variety pages"
-TODO="#106 step 2 (PR #121): garden learn check"
-like "$(g learn check --help)" "usage: garden learn check" "garden learn check reports dead or moved links, when asked"
+# Where it shows: the report's variety pages, the crop's lessons first, then the family's.
+full_report=$(report_text)
+if [ -z "$full_report" ]; then
+    for i in 1 2; do skip "the report needs Chromium (playwright) and pdftotext"; done
+else
+    like "$(printf '%s\n' "$full_report" | grep -c "^ *Learn:")" "^[1-9]" "a Learn block on the report's variety pages"
+    like "$(printf '%s\n' "$full_report" | grep -A2 "^ *Learn:" | grep -m1 -A1 "Sowing kale in winter" | tr -s ' ' | tr '\n' '|')" \
+         "Sowing kale in winter: .*\| ?Brassica pests: " "on kale's page, the crop's lesson first, then the family's"
+fi
 TODO="after #105 and #115: GET /learn and its serve page; the phone view is #104"
 is "$(g learn --help | grep -c serve)" 1 "a Learn section in garden serve"
+TODO=""
+
+# Link health: one request per link, when asked, honouring robots.txt (rule 7).
+if [ "${GARDEN_TEST_NETWORK:-}" != 1 ]; then
+    for i in 1 2 3; do skip "reaches the web: set GARDEN_TEST_NETWORK=1"; done
+else
+    add https://github.com/hesco/garden_plan/no-such-page --title "A page that is gone" --description "Should be reported as gone." --family Brassicaceae >/dev/null
+    checked=$(g learn check --sleep 1); status=$?
+    like "$checked" "^gone +A page that is gone" "learn check reports a dead link"
+    like "$checked" "link\(s\) checked, [1-9][0-9]* to look at" "and counts what to look at"
+    is "$status" 4 "exit 4: something to look at"
+fi

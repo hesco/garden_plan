@@ -18,9 +18,11 @@ def run(args, out):
             out.info("Would rename %r to %r." % (args.old_name, args.new_name))
             return OK
         changed = seed.rename_variety(connection, args.old_name, args.new_name)
-        model.refresh(connection)
+        skipped = model.refresh_unless_no_plan(connection)
     finally:
         connection.close()
+    if skipped:
+        out.info("Note: %s. The rename is saved." % skipped)
     out.info("Renamed %r to %r: %s." % (args.old_name, args.new_name,
                                          ", ".join("%s %d" % item for item in changed.items() if item[1])))
     return OK

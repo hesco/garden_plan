@@ -78,7 +78,7 @@ garden --help        garden <target> --help        garden <target> <subcommand> 
 | `--dry-run` | Show what would change; write nothing. Default for anything that deletes or rewrites. |
 | `--yes`, `-y` | Apply without prompting. Required in non-interactive runs. |
 | `--verbose`, `-v` / `--quiet`, `-q` | Output level. |
-| `--no-color` | Plain output. Output has no colour yet (backlog: red errors, yellow warnings, green passes). |
+| `--no-color` | Plain output. On a terminal, garden colours its status lines with the Okabe–Ito palette, which stays readable with red-green and blue-yellow colour blindness: ok lines sky blue, WARN lines orange, FAIL and ERROR lines and error messages bold vermillion. The words (ok, WARN, FAIL) carry the meaning too. 24-bit colour where the terminal says it has it (`COLORTERM=truecolor`), else the nearest of 256. Set your own with `GARDEN_COLOURS` (#134). Never into a pipe or a file, with `--no-color`, or with `NO_COLOR` set. |
 
 Rules: destructive commands default to a dry run and make a timestamped backup under `data/local/backup/`
 before applying. Exit code 0 = success, 1 = error, 2 = usage error, 3 = nothing to do, 4 = check found problems.
@@ -226,7 +226,7 @@ a generic row, derived, or with no recorded source are `estimated`.
 
 What the workbook's formulas work out is calculated in Python (`garden/model/`, one module per sheet): planting dates,
 cold-soil and winter-stall delays, harvest windows, quantities, yields and values, the pair check, Market Prices
-placeholders, Seed costs per 1000 seeds and per ounce, Weekly and Budget. `tests/test_model.py` checks every value
+placeholders, Seed costs per 1000 seeds and per ounce, Weekly and Budget. `tests/unit/test_model.py` checks every value
 against what LibreOffice calculated in the 2027 workbook.
 
 The results are kept, not recalculated on every read: in the database (tables `calculated_*`) and as text in
@@ -270,7 +270,7 @@ garden seed rename OLD NEW
 - `rename` renames a variety everywhere: varieties, seed costs, market prices, provenance, local data and plantings.
 - To correct the parser's reading, edit the record and `apply` it again with `--update`.
 - The parser (`garden/seedpage.py`) is checked against every fixture in `seed_ingest_example/`
-  (`tests/test_seedpage.py`): page excerpts holding only what it reads. `tests/live_seed_check.py` (opt-in, needs
+  (`tests/unit/test_seedpage.py`): page excerpts holding only what it reads. `tests/live_seed_check.py` (opt-in, needs
   internet) checks the live pages; report a vendor that fails as an issue, with the page saved.
 - Shared seed facts are in `data/seeds/`: `vendors.csv`, `costs.csv`, and `records/` (the records without the vendors'
   descriptions), which `garden init` copies into a new garden.
@@ -464,8 +464,6 @@ Step 2 (#106): `garden learn check` for dead links, a Learn section on the repor
 `garden beds` (in-ground beds: size, cold frames, units in plants or beds), `garden prices` (market price placeholders by region),
 `garden cal` (`.ics` export of planting dates), `garden plant rollover` (next year).
 
-Colour output: red for errors and failures, yellow for warnings, green for passes and ok lines (as `puppet agent`
-does), on a terminal only and never with `--no-color`. `--no-color` already exists so scripts can rely on it.
 
 ## 6. Life cycle with examples
 

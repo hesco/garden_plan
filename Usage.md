@@ -317,7 +317,15 @@ garden plant templates [CROP]
 garden plant status PLANTING --set planned|seeded|transplanted|direct-sown|harvesting|done [--date YYYY-MM-DD]
 garden plant gaps [--need-lb-per-week LB] [--target-lb-per-week LB] [--lean-below 0.5] [--all] [--date YYYY-MM-DD]
 garden plant bags PLANTING N [--number N] [--yes]                 # set the bags of a planting already in the plan
+garden plant rollover YEAR [DIR] [--all] [--include-perennials] [--make-default]
 ```
+
+`plant rollover YEAR` makes the garden for a later year from this one (#14): the same garden.toml answers with the
+new year, this garden's shared data with your corrections, and its enabled plantings with anchors moved by the years
+between (LSF27 -> LSF28, in planting_id too), status `planned` and no planted dates. Perennials already in their
+bags keep growing and are not planted again (`--include-perennials` carries them); `--all` carries the disabled
+recommendations too. DIR defaults to `garden_plan_YEAR` beside this garden, which is not changed. Run `garden data
+dump` first if the database has changes the text does not (rollover refuses otherwise). API: `garden/rollover.py`.
 
 Also `garden plant list --variety V` and `garden plant status ID --row-type "start indoors" --number N` to pick one row of a pair.
 
@@ -470,8 +478,7 @@ text in `data/` and of the database, whether the text dump matches the database,
 
 ### 5.10 Backlog targets *(backlog)*
 
-`garden beds` (in-ground beds: size, cold frames, units in plants or beds), `garden prices` (market price placeholders by region),
-`garden plant rollover` (next year).
+`garden beds` (in-ground beds: size, cold frames, units in plants or beds), `garden prices` (market price placeholders by region).
 
 
 ## 6. Life cycle with examples
@@ -567,11 +574,14 @@ garden config set zone 7b
 #  reports every planting whose date moves; apply with --yes
 ```
 
-### 6.9 End of season and next year *(backlog)*
+### 6.9 End of season and next year
 ```
-garden plant status --all-harvesting --set done
-garden plant rollover 2028 --dry-run
+garden data dump                       # the text up to date with the database
+garden plant rollover 2028 --dry-run   # where the new garden would go
+garden plant rollover 2028             # garden_plan_2028 beside this one; this one is unchanged
+cd ../garden_plan_2028 && garden plant list --dates && garden sheet build
 ```
+(`garden plant status --all-harvesting --set done` is still backlog.)
 
 ### 6.10 Reporting a vendor that does not parse
 Save the page, run `garden seed fetch --html page.html --name ...`, and open an issue with the vendor URL and the saved page

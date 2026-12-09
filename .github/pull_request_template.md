@@ -40,7 +40,7 @@ same try without setup.
 ```
 garden …
 #   expected output
-cd ../code && python3 -m unittest tests.test_…     # OK
+cd ../code && python3 -m unittest tests.unit.test_…     # OK
 ```
 
 **3. Clean up:**

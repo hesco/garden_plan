@@ -1,0 +1,20 @@
+Package: garden
+Version: @VERSION@
+Architecture: all
+Maintainer: hesco <hesco@users.noreply.github.com>
+Installed-Size: @INSTALLED_KB@
+Section: misc
+Priority: optional
+Depends: python3 (>= 3.11) | python3-tomli, python3 (>= 3.9)
+Recommends: git, libreoffice-calc, python3-uno, python3-pypdf, python3-matplotlib
+Homepage: https://github.com/hesco/garden_plan
+Description: grow-bag garden planner: planting dates, budget and report
+ garden plans a container (grow-bag) vegetable garden for your frost dates:
+ when to start, transplant and sow each planting, what it yields, the bags,
+ soil and budget it needs, and a PDF report. Your garden is a folder of plain
+ text you can keep in git.
+ .
+ The spreadsheet (garden sheet build) needs LibreOffice Calc and python3-uno.
+ The PDF report needs python3-pypdf, python3-matplotlib and Playwright's
+ Chromium, which Debian does not package: pip install playwright, then
+ playwright install chromium. `garden doctor` says what is missing.

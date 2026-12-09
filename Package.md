@@ -14,27 +14,47 @@ Notes towards installable packages (Linux first, then macOS and Windows; see #23
 | scripts | `scripts/` | `fetch_photos.py` (plant photos) and the `seed_ingest.py` wrapper; the legacy report pipeline was removed after 0.29.0 |
 | docs | README.md, Usage.md, LICENSE, `data/zones/SOURCES.md` | SOURCES.md carries the data attributions and must ship with the tables |
 
-**Blocker for any wheel-based package:** pyproject.toml packages only `garden/`. `paths.shipped_data()` is
-`code_root()/data` and `scripts/` sits beside `garden/`, so a non-editable `pip install .` has no reference data, no
-site tables and no report scripts. Options: move them under the package (`garden/_data/`, `garden/_scripts/`) and
-declare package data; or keep the layout and ship the whole tree (fpm `-s dir`, Flatpak, a frozen app). Decide this
-first; it shapes every format below.
+**Package layout (#44, done):** the checkout keeps `data/` at the top; a built package (wheel, sdist, `pip install .`)
+carries it inside as `garden/_data` (`[tool.setuptools.package-dir]` and `package-data` in pyproject.toml; never
+`data/local/`, never fetched vendor images). `paths.shipped_data()` uses the checkout's folder when it is there, else
+the package's. `scripts/` is not packaged: since the legacy report was removed (#56) it holds only tools run from a
+checkout (`fetch_photos.py`, `seed_ingest.py`, `garden-try`). The site tables ship
+when `data/zones/` was built before the package (`garden site build`). `garden doctor` treats a command a package
+manager put in `/usr/bin` (or Flatpak's `/app/bin`, `/snap/bin`) as installed: there is no link to offer.
+
+For the git-clone route, `install.sh` makes the virtualenv (`--system-site-packages`), installs garden (`--copy` for a
+non-editable install) and links the command (`garden doctor --fix-link`).
 
 ## Version
 
-From `git describe --tags` (garden/version.py; `pep440()` for Python metadata). A package build must run in a git
-checkout with tags, or write the version into the tree first (e.g. a generated `garden/_version.py`), since a
-tarball or a Flatpak build directory has no `.git`.
+From `git describe --tags` (garden/version.py; `pep440()` for Python metadata). The package build (setup.py's
+build_py and sdist hooks) writes it into `garden/_version.py` (not tracked), so an installed copy, a source tarball
+or a Flatpak build directory, none of which has `.git`, still knows its version. Build from a checkout with tags.
 
-## Release build steps (draft)
+## Release build steps (#38)
 
-1. Clean checkout of the tag; `python3 -m unittest discover -s tests` (with LibreOffice) and `tests/acceptance_report.sh`.
-2. `garden site build` (network; about 60 MB cached in the user cache folder). Review the printed sample ZIP codes
-   and check stations against planthardiness.ars.usda.gov and NOAA. Keep the build log with the release.
-3. Freeze the version into the tree.
-4. Build each package format from that tree (below). Every format includes `data/zones/` and its SOURCES.md.
-5. Smoke test each package in a clean VM or container: `garden doctor`, `garden init --non-interactive`,
-   `garden site lookup 30291`, `garden sheet build`, `garden report build`.
+`Jenkinsfile.build_garden_packages` does these; each step also runs by hand.
+
+1. Check out the tag (`TAG` parameter). Run the unit and acceptance tests (`ci/run_tests.sh unit acceptance`), in the
+   CI image (`ci/Dockerfile`, #45).
+2. Zone tables: the maintainer runs `garden site build` (network; about 60 MB cached in the user cache folder),
+   reviews the printed sample ZIP codes, checks stations against planthardiness.ars.usda.gov and NOAA, and puts the
+   reviewed `data/zones/` on the Jenkins agent (`ZONE_TABLES`, default `/var/lib/garden/zones`). The job copies
+   them in; without them the package ships with no lookup tables, and garden says so when asked.
+3. `packaging/build_deb.sh dist` builds **`garden_VERSION_all.deb`** and the wheel. garden is pure Python, so the
+   .deb installs it into `/usr/lib/python3/dist-packages` (any Python 3 of the distribution; no venv) with the
+   command as `/usr/bin/garden`. Depends: python3; Recommends: git, libreoffice-calc, python3-uno, python3-pypdf,
+   python3-matplotlib; Suggests: python3-pandas, python3-odf (legacy report). Playwright is not in Debian: the
+   description and `garden doctor` say how to add it. The source tarball is built too; it records the version.
+4. Smoke test: the .deb is installed with apt into a plain `debian:RELEASE` container (only what the package pulls
+   in) and `packaging/smoke_test.sh --full` runs as a new user: `garden --version`, `doctor` (the command is
+   package-managed: nothing to link), `init`, `site lookup 30291`, `plant templates` and `enable`, `save`, `sheet
+   build`, and `report build` when Playwright is installed.
+5. The packages, test results and apt log are archived on the build. Attaching them to a GitHub release and an apt
+   repository come later (signing: Open questions).
+
+Formats: the .deb, the wheel and the source tarball first (Linux, the alpha testers). Briefcase (Flatpak, .dmg,
+.msi) when there is a GUI (#25); it needs macOS and Windows agents.
 
 Site tables change rarely (NOAA normals: next in 2031; PHZM: roughly a decade; the Census gazetteer yearly, slightly).
 A release can reuse the previous build's `data/zones/` when no source changed; SOURCES.md records the build date.
@@ -57,7 +77,7 @@ odfpy path for sheets (built "both ways", see #10). This is the main cross-platf
 
 ## Formats
 
-### Debian/Ubuntu .deb (and .rpm) with fpm
+### Debian/Ubuntu .deb (built by packaging/build_deb.sh, #38; .rpm with fpm later)
 - fpm can package a directory tree (`-s dir`) or, I believe, a virtualenv (`-s virtualenv`) *(verify)*; it also builds
   .rpm from the same input. Alternative: dh-virtualenv, the Debian-native way to ship a venv *(verify current status)*.
 - Layout: the program in `/opt/garden` or `/usr/lib/garden` (Debian policy prefers the latter for packages;

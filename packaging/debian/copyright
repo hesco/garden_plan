@@ -1,0 +1,16 @@
+Format: https://www.debian.org/doc/packaging-manuals/copyright-format/1.0/
+Upstream-Name: garden
+Source: https://github.com/hesco/garden_plan
+
+Files: *
+Copyright: hesco and contributors
+License: GPL-3.0+
+ On Debian systems the full text is in /usr/share/common-licenses/GPL-3.
+
+Files: usr/lib/python3/dist-packages/garden/_data/zones/*
+Copyright: see zone_table_sources.md in this folder
+License: public-domain-and-attribution
+ Built by `garden site build` from public data: the PRISM/Oregon State
+ University hardiness zone grid (this is not the official USDA Plant Hardiness
+ Zone Map), NOAA climate normals, and U.S. Census Bureau ZCTA gazetteer files.
+ Attribution as given in zone_table_sources.md.

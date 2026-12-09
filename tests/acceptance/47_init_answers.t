@@ -22,9 +22,19 @@ cd "$tmp/g" || exit 1
 g -y -q data import-ods "$fixture" >/dev/null
 tomato="Tomato (indeterminate, variety TBD)"
 
-plan 12
+plan 14
 starred() { g plant templates | grep -o "\\*[A-Z0-9]*/$1" | wc -l; }      # starred METHOD: windows marked preferred
 
+# The point: garden init's own answers change what later commands offer.
+g init "$tmp/plain" --non-interactive --no-default --no-link --year 2027 >/dev/null
+g init "$tmp/mine" --non-interactive --no-default --no-link --year 2027 --perennials no --start-from seed >/dev/null
+starred_in() { (cd "$1" && g plant templates | grep -o "\\*[A-Z0-9]*/transplant" | wc -l); }
+is "$(cd "$tmp/plain" && g plant templates | grep -c Tree) $(cd "$tmp/mine" && g plant templates | grep -c Tree)" "2 0" \
+   "a garden made with init --perennials no offers no perennials; one with the defaults offers the tree kale and collards"
+like "$(( $(starred_in "$tmp/plain") - $(starred_in "$tmp/mine") ))" "^[1-9][0-9]*$" \
+     "and with --start-from seed, fewer transplant windows are marked preferred"
+
+# Each answer on its own: config set changes the setting init's question writes.
 is "$(g plant templates | grep -c Tree)" 2 "(with perennials on, the default, the tree kale and tree collards are listed)"
 g config set growing.perennials no >/dev/null
 is "$(g plant templates | grep -c Tree)" 0 "with perennials = no, perennial windows are hidden"

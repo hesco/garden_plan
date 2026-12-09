@@ -79,13 +79,23 @@ class UnitsInThePlanTest(unittest.TestCase):
         self.assertTrue(any("unit 'acre'" in error for error in errors), errors)
 
     def test_enable_with_a_unit(self):
-        code, out, err = run("--data-dir", self.data, "-y", "plant", "enable", "Arugula (variety TBD)",
+        """A variety not yet in the plan, so the rows are really added (the TBD arugula already is)."""
+        code, out, err = run("--data-dir", self.data, "-y", "plant", "enable", "Arugula 'Wild Rocket'",
                              "--amount", "8", "--unit", "sq_ft", "--successions", "1")
-        self.assertIn(code, (0, 3), out + err)                    # 3: already in the plan
+        self.assertEqual(code, 0, out + err)
+        self.assertIn("(8 sq ft each, status \"new\")", out)
         found = self.connection.execute("SELECT DISTINCT unit FROM plantings WHERE species_variety LIKE "
-                                        "'Arugula (variety TBD)%' AND status = 'new'").fetchall()
-        if code == 0:
-            self.assertEqual(found, [("sq_ft",)])
+                                        "'Arugula ''Wild Rocket''%'").fetchall()
+        self.assertEqual(found, [("sq_ft",)])
+
+        code, out, err = run("--data-dir", self.data, "plant", "list", "--variety", "Arugula 'Wild Rocket'")
+        self.assertEqual(code, 0, out + err)
+        header, first_row = out.splitlines()[:2]
+        self.assertTrue(header.startswith("species_variety,row_type,n,planting_id,bags,unit,"), header)
+        self.assertIn(",8.0,sq_ft,", first_row)
+
+        code, out, err = run("--data-dir", self.data, "plant", "list", "--variety", "Beets (variety TBD)")
+        self.assertIn(",bag,", out.splitlines()[1])                 # imported rows: a blank unit reads as bag
 
     def test_text_from_before_units_loads_as_bags(self):
         run("--data-dir", self.data, "data", "dump")

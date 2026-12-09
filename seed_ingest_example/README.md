@@ -1,7 +1,7 @@
 # seed_ingest_example
 
 Parser fixtures: excerpts of saved vendor product pages (`.html`) and the records they must give (`.json`).
-`tests/test_seedpage.py` checks that every page here still gives its record: keep at least one per supported vendor,
+`tests/unit/test_seedpage.py` checks that every page here still gives its record: keep at least one per supported vendor,
 and add one when a new vendor is supported or the parser changes (see #5 for the Amazon price bug).
 
 **Excerpts, not pages (#6).** A fixture holds only what the parser reads: the page's title, meta tags, JSON-LD, the

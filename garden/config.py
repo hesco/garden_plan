@@ -134,6 +134,8 @@ KEYS = {
     "save.git":              (_bool, True, "version this garden in its own git repository (garden init, garden save)"),
     "save.remote":           (_text, "origin", "the git remote `garden save` pushes to when save.push is on"),
     "save.push":             (_bool, False, "push after each `garden save` (never forced)"),
+    "calendar.events":       (_choice("weekly", "each"), "weekly", "garden cal: one event per week with tasks (weekly), "
+                                                               "or one per task (each)"),
     "paths.data":            (_text, "data", "the data folder, relative to this file or absolute"),
     "paths.code":            (_text, "", "the garden program that made this garden (for information)"),
 }

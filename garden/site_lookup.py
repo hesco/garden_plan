@@ -22,7 +22,7 @@ def run(a, out):
     if not r:
         raise GardenError("%s is not in the postal-code tables" % a.postal)
     for k in ("zip", "zone", "latitude", "longitude", "frost", "occ32", "last_spring_frost", "first_fall_frost", "probability",
-              "station", "station_name", "distance_km", "source"):
+              "station", "station_name", "distance_km", "station_elevation_m", "source"):
         print("%-18s %s" % (k, "" if r[k] is None else r[k]))
     out.info(site.PROBABILITY_NOTE % r["probability"])
     return OK

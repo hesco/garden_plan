@@ -72,7 +72,8 @@ def lookup(postal, probability=DEFAULT_PROBABILITY, root=None):
            "last_spring_frost": st["lsf%d" % probability] if has_dates else None,
            "first_fall_frost": st["fff%d" % probability] if has_dates else None,
            "station": st["station"] if st else None, "station_name": st.get("name") if st else None,
-           "distance_km": float(r["dist_km"]) if r.get("dist_km") else None, "probability": int(probability)}
+           "distance_km": float(r["dist_km"]) if r.get("dist_km") else None, "probability": int(probability),
+           "station_elevation_m": float(st["elev_m"]) if st and st.get("elev_m") else None}   # tables since #51
     parts = []
     if out["zone"]:
         parts.append("zone: USDA PHZM 2023 by ZIP (PRISM/OSU; not the official map)")
@@ -99,14 +100,22 @@ def describe(r, metric=False):
         bits.append("latitude %s" % r["latitude"])
     if r["last_spring_frost"]:
         dist = r["distance_km"] or 0
-        bits.append("last spring frost %s / first fall frost %s (%d %%), from station %s %s, %s away" % (
+        bits.append("last spring frost %s / first fall frost %s (%d %%), from station %s %s, %s away%s" % (
             r["last_spring_frost"], r["first_fall_frost"], r["probability"], r["station"], r["station_name"] or "",
-            ("%.0f km" % dist) if metric else ("%.0f mi" % (dist / 1.609344))))
+            ("%.0f km" % dist) if metric else ("%.0f mi" % (dist / 1.609344)),
+            station_height_text(r.get("station_elevation_m"), metric)))
     elif r.get("frost") in KIND_NOTE:
         bits.append("%s (station %s %s)" % (KIND_NOTE[r["frost"]], r["station"], r["station_name"] or ""))
     else:
         bits.append("no weather station within 150 km with frost data; set frost dates by hand")
     return ", ".join(bits)
+
+
+def station_height_text(elevation_m, metric):
+    """', at 312 m' (or ft): the frost station's elevation, so a gardener in hilly country can compare it with theirs."""
+    if elevation_m is None:
+        return ""
+    return ", at %.0f m" % elevation_m if metric else ", at %.0f ft" % (elevation_m / 0.3048)
 
 
 def config_values(r):

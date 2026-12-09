@@ -265,7 +265,7 @@ def read_normals(path, say=print):
         except (KeyError, ValueError):
             continue
         raw.append({"station": station, "name": r.get("NAME", "").strip(), "lat": lat, "lon": lon, "kind": kind,
-                    "occ32": "" if occ is None else "%g" % occ, **vals})
+                    "occ32": "" if occ is None else "%g" % occ, "elev_m": station_elevation(r), **vals})
     kinds = {k: sum(1 for x in raw if x["kind"] == k) for k in ("dates", "rare", "cold")}
     say("  %d station files: %d with frost dates, %d where freezes are rare, %d too cold to compute, %d unclear, "
         "%d without frost columns" % (n_files, kinds["dates"], kinds["rare"], kinds["cold"], unknown, no_cols))
@@ -293,6 +293,15 @@ def read_normals(path, say=print):
             for k in FROST:
                 x[k] = ""
     return raw, enc, share
+
+
+def station_elevation(record):
+    """The station's elevation above sea level in metres, as text ('' when missing), from the normals' ELEVATION
+    column (#51). NOAA writes a missing value as -999.9 or similar."""
+    elevation = _num(record.get("ELEVATION", ""))
+    if elevation is None or elevation < -500:
+        return ""
+    return "%g" % elevation
 
 
 # ------------------------------------------------------------------ nearest station
@@ -352,7 +361,8 @@ def write(out, rows, stations, meta):
         w.writerows(rows)
     used = {r["station"] for r in rows if r["station"]}
     with open(os.path.join(out, "us_frost_stations.csv"), "w", newline="", encoding="utf-8") as f:
-        w = csv.DictWriter(f, ["station", "name", "lat", "lon", "kind", "occ32"] + list(FROST), lineterminator="\n")
+        w = csv.DictWriter(f, ["station", "name", "lat", "lon", "elev_m", "kind", "occ32"] + list(FROST),
+                           lineterminator="\n")
         w.writeheader()
         for s in sorted(stations, key=lambda s: s["station"]):
             if s["station"] in used:
@@ -369,7 +379,7 @@ Built %(built)s by `garden site build`. Program data (not part of any user's gar
 | File | Rows |
 |---|---|
 | `us_zip.csv` (zip, lat, lon, zone, station, dist_km) | %(zips)d ZIP codes; %(with_zone)d with a zone, %(with_point)d with a location |
-| `us_frost_stations.csv` (station, name, lat, lon, last spring / first fall 32 F dates at 10, 30, 50 %%) | %(stations)d stations |
+| `us_frost_stations.csv` (station, name, lat, lon, elev_m, last spring / first fall 32 F dates at 10, 30, 50 %%) | %(stations)d stations |
 
 **Hardiness zone.** USDA Plant Hardiness Zone Map (2023), ZIP code listings prepared by the PRISM Climate Group, Oregon
 State University (%(prism)s). Reduced here to ZIP and zone. **This is not the official USDA Plant Hardiness Zone Map**;
@@ -386,7 +396,9 @@ all; `occ32`, %%) and NOAA's measurement flags. Dates in the source were written
 `kind`: `dates`; `rare` (freezes in under 50 %% of years, NOAA gives no dates, or the first fall freeze falls in the
 next calendar year: NOAA's dates there are conditional on a freeze happening, so they are not used); `cold` (flag V,
 frost risk all year). Each ZIP is matched to the nearest such station within 150 km (great-circle distance from the
-ZCTA point; `dist_km` says how far); farther than that, no frost data. Elevation is not considered.
+ZCTA point; `dist_km` says how far); farther than that, no frost data. The station's elevation (`elev_m`, metres, from
+the normals' ELEVATION) is recorded and shown by `garden site lookup`, but not used in matching: in hilly country,
+compare it with your own; frost dates can differ by weeks over a few hundred metres (#51).
 NOAA data disseminated through the NOAA Open Data Dissemination program are open to the public.
 Cite as: NOAA U.S. Climate Normals, accessed %(built)s from https://registry.opendata.aws/noaa-climate-normals.
 

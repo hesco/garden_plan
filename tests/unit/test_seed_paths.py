@@ -1,9 +1,10 @@
 """seed_ingest.py output location and `garden data sql` dot-commands. Stdlib only, offline (--html)."""
 import os, shutil, subprocess, sys, tempfile, unittest
 
-ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))   # tests/unit/ -> the repository
 sys.path.insert(0, ROOT)
-sys.path.insert(0, os.path.join(ROOT, "tests"))
+sys.path.insert(0, os.path.join(ROOT, "tests"))                   # helpers: model_expected, seed_fixture
+sys.path.insert(0, os.path.join(ROOT, "tests", "unit"))           # other unit tests: test_data
 from garden import cli                                   # noqa: E402
 from test_data import run, ODS                           # noqa: E402
 
@@ -19,7 +20,7 @@ class SeedPathsTest(unittest.TestCase):
         shutil.rmtree(self.tmp)
 
     # vendors with a parsed record but no saved page yet (seed_ingest_example/README.md says so)
-    PAGE_MISSING = {"victoryseeds-com-"}
+    PAGE_MISSING = set()                    # every vendor has a saved page (#59, #60)
 
     def test_every_vendor_has_a_sample(self):
         names = os.listdir(os.path.join(ROOT, "seed_ingest_example"))

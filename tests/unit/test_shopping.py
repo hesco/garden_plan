@@ -7,9 +7,10 @@ import sys
 import tempfile
 import unittest
 
-ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))   # tests/unit/ -> the repository
 sys.path.insert(0, ROOT)
-sys.path.insert(0, os.path.join(ROOT, "tests"))
+sys.path.insert(0, os.path.join(ROOT, "tests"))                   # helpers: model_expected, seed_fixture
+sys.path.insert(0, os.path.join(ROOT, "tests", "unit"))           # other unit tests: test_data
 from garden import config, db, model                       # noqa: E402
 from garden.model import inputs as plan_inputs             # noqa: E402
 from garden.model import shopping                          # noqa: E402
@@ -120,6 +121,29 @@ class ShoppingTest(unittest.TestCase):
         self.assertIn("Plants to buy", out)
         self.assertIn("Total with a researched price: $1,278.53", out)
         self.assertIn("Plus estimates: $26.24 for 5 TBD seed line(s)", out)
+
+    # ------------------------------------------------------- chronological order: what you act on first is on top
+    def assert_in_date_order(self, lines, date_of):
+        days = [date_of(line) for line in lines]
+        dated = [day for day in days if day is not None]
+        self.assertEqual(dated, sorted(dated))
+        self.assertEqual(days[:len(dated)], dated, "lines with no date come after every dated line")
+
+    def test_bags_by_first_needed(self):
+        self.assert_in_date_order(self.shop().bags, lambda line: line.first_needed)
+
+    def test_seed_by_first_sowing(self):
+        self.assert_in_date_order(self.shop().seeds, lambda line: line.first_sowing)
+
+    def test_plants_by_needed_by(self):
+        self.assert_in_date_order(self.shop().plants, lambda line: line.needed_by)
+
+    def test_same_day_then_by_name_and_no_date_last(self):
+        today = datetime.date(2027, 3, 6)
+        lines = [shopping.PlantLine("Zucchini", "starts", 1, today), shopping.PlantLine("Asparagus", "crowns", 1, None),
+                 shopping.PlantLine("Beets", "starts", 1, today)]
+        ordered = shopping.chronological(lines, lambda line: line.needed_by, lambda line: line.variety)
+        self.assertEqual([line.variety for line in ordered], ["Beets", "Zucchini", "Asparagus"])
 
 
 if __name__ == "__main__":

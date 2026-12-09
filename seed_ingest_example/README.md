@@ -1,7 +1,7 @@
 # seed_ingest_example
 
 Parser fixtures: excerpts of saved vendor product pages (`.html`) and the records they must give (`.json`).
-`tests/test_seedpage.py` checks that every page here still gives its record: keep at least one per supported vendor,
+`tests/unit/test_seedpage.py` checks that every page here still gives its record: keep at least one per supported vendor,
 and add one when a new vendor is supported or the parser changes (see #5 for the Amazon price bug).
 
 **Excerpts, not pages (#6).** A fixture holds only what the parser reads: the page's title, meta tags, JSON-LD, the
@@ -18,8 +18,8 @@ vendors' terms.
 |---|---|---|
 | Baker Creek Heirloom Seeds | rareseeds.com | 15 (`rareseeds-com-*`), `arugula_fixture.html` |
 | Johnny's Selected Seeds | johnnyseeds.com | 5 records, 4 pages (`johnnyseeds-com-*`), `johnny_fixture.html`, `hakurei-with-seeds-per-lb.json` |
-| Seed Savers Exchange | shop.seedsavers.org | 1 (`shop-seedsavers-org-*`): **parses to nothing**, #59 |
-| Victory Seed Company | victoryseeds.com | 1 record, **page not saved yet**; its price options have no sizes, #60 |
+| Seed Savers Exchange | shop.seedsavers.org | 1 (`shop-seedsavers-org-mizuna-organic-asian-green`), from a page saved in a browser (#59). SuiteCommerce: the vendor name comes from the title (`og:site_name` is a placeholder), offers from the size buttons, prices matched to them from the page's price range (marked ESTIMATED in the cost note, since the page shows no price per size until a script runs), the Latin name from the SKU block, days to maturity from "21 days baby greens, 40 days mature heads" |
+| Victory Seed Company | victoryseeds.com | 1 (`victoryseeds-com-texas-early-grano-502-prr-onion`), from a page saved in a browser (#60). Its structured price options all carry the product's name; the sizes (Packet, 1/4 ounce, 1 ounce, 4 ounces) listed on the page are paired with them in order. Lengths are written in words ("rows spaced twelve to sixteen inches apart"), the description opens with the days ("110 days - "), and the crop is the name's last word when the breadcrumb lists it ("Onions") |
 | Amazon (marketplace) | amazon.com | 3 (`amazon-com-*`); needs `--name`, and the page must be saved from a browser (Amazon refuses automated requests) |
 
 The parser is not vendor-specific: it tries the shop's product JSON (Shopify), then schema.org JSON-LD, then labelled

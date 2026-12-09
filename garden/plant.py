@@ -3,7 +3,7 @@
 A window is (anchor, start_method) within a crop's templates, e.g. FFF27 / direct. Its successions are numbered
 1..N and spaced by the interval: offset_n = offset_1 + (n - 1) * interval. A succession is one row (direct sow,
 lone transplant of bought starts, tubers, ...) or a start-indoors + transplant pair sharing one planting_id."""
-import json, os, re
+import datetime as dt, json, os, re
 from collections import OrderedDict
 from . import schema, textio
 from .db import GardenError
@@ -216,3 +216,90 @@ def apply_cleanup(con, remove):
             con.execute("INSERT INTO planting_templates (%s) VALUES (%s)" % (", ".join('"%s"' % c for c in tcols),
                         ", ".join("?" * len(tcols))), [t.get(c) for c in tcols])
         con.execute("DELETE FROM plantings WHERE %s" % " AND ".join('"%s" = ?' % k for k in schema.PLANTING_KEY), key)
+
+
+# ------------------------------------------------------------------------------------------------ the plant endpoints
+# The logic of `plant enable`, `disable` and `status` as functions (#52): they return the rows involved and change
+# the database only when told to; the command modules confirm and print.
+def enabled_rows(con, variety):
+    """(species_variety, row_type, planting_number, planting_id, bags) of a variety's rows with bags above 0."""
+    if not con.execute("SELECT COUNT(*) FROM plantings WHERE species_variety = ? OR species_variety LIKE ?",
+                       (variety, variety + " — %")).fetchone()[0]:
+        raise GardenError("No plantings for %r." % variety)
+    return con.execute("SELECT species_variety, row_type, planting_number, planting_id, bags_to_plant FROM plantings "
+                       "WHERE (species_variety = ? OR species_variety LIKE ?) AND COALESCE(bags_to_plant, 0) <> 0 "
+                       "ORDER BY ord", (variety, variety + " — %")).fetchall()
+
+
+def disable_variety(con, variety):
+    """Set every row of a variety to 0 bags. Returns the rows it changed (as enabled_rows gave them)."""
+    rows = enabled_rows(con, variety)
+    with con:
+        con.execute("UPDATE plantings SET bags_to_plant = 0 WHERE (species_variety = ? OR species_variety LIKE ?) "
+                    "AND COALESCE(bags_to_plant, 0) <> 0", (variety, variety + " — %"))
+    return rows
+
+
+def status_rows(con, planting_id, status, date=None, row_type=None, number=None):
+    """Check a status change and find its rows: (where clause, parameters, [(species_variety, row_type,
+    planting_number, status)]). status "none" clears it."""
+    if status in schema.LEGACY_STATUS:
+        raise GardenError("'%s' is no longer used: use direct-sown (sown in the bag) or transplanted" % status)
+    if status not in schema.VALID_STATUS and status != "none":
+        raise GardenError("status must be one of: %s, none" % ", ".join(schema.STATUS_ORDER))
+    if date:
+        try:
+            dt.date.fromisoformat(date)
+        except ValueError:
+            raise GardenError("--date must be YYYY-MM-DD")
+    conditions, parameters = ["planting_id = ?"], [planting_id]
+    for column, value in (("row_type", row_type), ("planting_number", number)):
+        if value is not None:
+            conditions.append("%s = ?" % column)
+            parameters.append(value)
+    where = " AND ".join(conditions)
+    rows = con.execute("SELECT species_variety, row_type, planting_number, status FROM plantings WHERE %s ORDER BY ord"
+                       % where, parameters).fetchall()
+    if not rows:
+        raise GardenError("No planting %r%s. `garden plant list` shows planting ids." % (
+            planting_id, " with those filters" if len(conditions) > 1 else ""))
+    return where, parameters, rows
+
+
+def set_status(con, planting_id, status, date=None, row_type=None, number=None):
+    """Record progress on a planting (both rows of a pair unless row_type/number pick one). Returns the rows as they
+    were."""
+    where, parameters, rows = status_rows(con, planting_id, status, date, row_type, number)
+    new_status = None if status == "none" else status
+    with con:
+        con.execute("UPDATE plantings SET status = ?%s WHERE %s" % (", planted_date_actual = ?" if date else "", where),
+                    [new_status] + ([date] if date else []) + parameters)
+    return rows
+
+
+def matching_windows(windows_by_key, window=None, start_method=None):
+    """The windows that fit the choices given (all of them when none is given). GardenError when a named window
+    does not exist."""
+    keys = list(windows_by_key)
+    if window:
+        keys = [key for key in keys if key[0] == window and (not start_method or key[1] == start_method)]
+        if not keys:
+            raise GardenError("No %s window%s. Windows: %s" % (
+                window, " with start method " + start_method if start_method else "",
+                "; ".join("%s/%s" % key for key in windows_by_key)))
+        return keys[:1]
+    if start_method:
+        keys = [key for key in keys if key[1] == start_method] or keys
+    return keys
+
+
+def enable_plan(con, variety, crop, window_key, window_rows, successions, interval, bags=0):
+    """The rows enabling a variety in one window would make: (all planned rows, the ones not yet in the plan)."""
+    if successions < 1:
+        raise GardenError("successions must be at least 1")
+    if successions > 1 and not interval:
+        raise GardenError("successions > 1 need an --interval")
+    planned = plan_rows(variety, crop, window_key, window_rows, successions, interval, bags or 0)
+    present = existing_keys(con)
+    new = [row for row in planned if (row["planting_id"], row["planting_number"], row["row_type"]) not in present]
+    return planned, new

@@ -12,7 +12,7 @@ pull      workbook -> database, by key, without LibreOffice. Refuses when the da
 import datetime as dt
 import hashlib, json, os, re, shutil, zipfile
 import xml.etree.ElementTree as ET
-from . import schema, textio, imp_ods
+from . import db, schema, textio, imp_ods
 from .db import GardenError
 from .odsread import read_ods
 
@@ -603,3 +603,66 @@ def apply_changes(con, changes, today=None):
             con.execute('UPDATE settings SET "%s" = ? WHERE line = ?' % c, (b, key))
         elif t == "sheet_inputs":
             con.execute("UPDATE sheet_inputs SET value = ? WHERE sheet = ? AND cell = ?", (b,) + tuple(key))
+
+
+# ------------------------------------------------------------------ the sheet endpoints (#52)
+# `garden sheet build`, `pull` and `status` as functions: they return what they found or did and raise GardenError;
+# the command modules print the changes and decide on --force.
+def edits_not_pulled(con, path):
+    """{"exists", "made_by_garden", "changes": [edits in the workbook that are not in the database]}."""
+    if not os.path.exists(path):
+        return {"exists": False, "made_by_garden": False, "changes": []}
+    made_by_garden = PROP_BUILD in user_props(path)
+    changes = [change for change in diff_sheet(con, path) if change[0] == "change"] if made_by_garden else []
+    return {"exists": True, "made_by_garden": made_by_garden, "changes": changes}
+
+
+def build_workbook(con, root, template, destination, office=None, build_options=None):
+    """Build the workbook at destination (backing up the one there). Returns {"path", "stamp", "report", "backup"}.
+    The caller checks edits_not_pulled first; office: an open uno_session.Office, or one is started;
+    build_options: extra keyword arguments for build()."""
+    if not os.path.exists(template):
+        raise GardenError("No template at %s. Make one: `garden sheet template WORKBOOK.ods`." % template)
+    backup = db.backup(destination, root, "before-build") if os.path.exists(destination) else None
+    report = []
+
+    from . import plantexts
+    options = dict(build_options or {})
+    options.setdefault("plan_texts", plantexts.filled_texts(con, root))    # this plan's year, zone and place (#32)
+
+    if office is None:
+        from .uno_session import Office
+        with Office() as office:
+            stamp = build(office, con, template, destination, report, **options)
+    else:
+        stamp = build(office, con, template, destination, report, **options)
+    return {"path": destination, "stamp": stamp, "report": report, "backup": backup}
+
+
+def pull_status(con, path):
+    """{"stamp", "changes", "database_moved"}: the workbook's edits and whether the database changed after the
+    build (then a pull would overwrite those database changes)."""
+    if not os.path.exists(path):
+        raise GardenError("No workbook at %s. Run `garden sheet build`." % path)
+    stamp = user_props(path).get(PROP_BUILD)
+    if stamp is None:
+        raise GardenError("%s was not made by `garden sheet build` (no build stamp); import it with "
+                          "`garden data import-ods` instead." % path)
+    now = db_hash(con)
+    synced = dict(con.execute("SELECT key, value FROM meta").fetchall()).get("sheet_synced:" + stamp)
+    return {"stamp": stamp, "changes": diff_sheet(con, path), "database_moved": now not in (stamp, synced)}
+
+
+def pull_edits(con, root, status, force=False):
+    """Apply the workbook's edits (pull_status) to the database. Returns {"pulled", "backup"}."""
+    pulled = sum(1 for change in status["changes"] if change[0] == "change")
+    if not pulled:
+        return {"pulled": 0, "backup": None}
+    if status["database_moved"] and not force:
+        raise GardenError("Refusing to pull: rebuild the sheet (`garden sheet build`) and redo the edits, or pull "
+                          "with --force (sheet values win for the cells listed above).")
+    backup = db.backup(db.db_path(root), root, "before-pull")
+    with con:
+        apply_changes(con, status["changes"])
+        con.execute("INSERT OR REPLACE INTO meta VALUES (?, ?)", ("sheet_synced:" + status["stamp"], db_hash(con)))
+    return {"pulled": pulled, "backup": backup}

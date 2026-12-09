@@ -63,6 +63,13 @@ class LearnTest(unittest.TestCase):
         self.assertEqual(self.titles(learning.lessons_about(self.connection, "fertiliser brewing",
                                                             paths.crop_reference(self.data))[1]), ["Compost tea"])
 
+    def test_a_family_with_nothing_filed_is_still_a_family(self):
+        """An empty answer should still say garden recognised the name, so a typo is told from an empty shelf."""
+        reference = paths.crop_reference(self.data)
+        self.assertEqual(learning.lessons_about(self.connection, "Amaranthaceae", reference), ("family", []))
+        self.assertEqual(learning.lessons_about(self.connection, "amaranthaceae", reference), ("family", []))
+        self.assertEqual(learning.lessons_about(self.connection, "Amaranthacea", reference), ("subject", []))
+
     def test_now_follows_the_plan_and_the_month(self):
         november, december = learning.lessons_now(self.data, datetime.date(2026, 11, 10))
         self.assertIn("Kale (variety TBD)", [variety for variety, _ in november.plan_actions])

@@ -2,7 +2,7 @@
 # Build garden's Debian package (#38):  packaging/build_deb.sh [OUTDIR]
 #
 # garden is pure Python, so the package installs it into /usr/lib/python3/dist-packages (any Python 3 the
-# distribution has), with the command as /usr/bin/garden. The reference data and the legacy report scripts ride
+# distribution has), with the command as /usr/bin/garden. The reference data rides
 # inside the package (garden/_data, #44). Run it in a git checkout with tags (the version comes
 # from `git describe --tags`); build the site tables first (`garden site build`) if they should ship.
 #

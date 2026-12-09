@@ -1,6 +1,9 @@
 {
-  "schema_version": 3,
+  "schema_version": 5,
   "tables": {
+    "crop_families": 55,
+    "learning_index": 0,
+    "learning_resources": 0,
     "market_prices": 57,
     "planting_templates": 239,
     "provenance": 1835,

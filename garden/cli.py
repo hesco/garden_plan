@@ -27,6 +27,8 @@ TARGETS = {
     "site":   ("postal code -> zone, latitude, frost dates (offline tables)", ["site_lookup", "site_build"]),
     "cal":    ("the plan's planting actions as a calendar file (.ics)", ["cal"]),
     "shop":   ("what to buy for the plan: bags, soil, seed, plants", ["shop"]),
+    "learn":  ("garden education: lessons for your plan, by crop, family or topic", ["learn_now", "learn_about",
+                                                                                      "learn_add"]),
     "report": ("the PDF report", ["report_build"]),
     "save":   ("dump the text, commit the shared data, version or archive your plan", ["save"]),
     "doctor": ("check this installation: Python environment, LibreOffice, report tools, database, data", ["doctor"]),

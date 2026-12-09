@@ -20,6 +20,14 @@ def add_arguments(p):
                    help="what the amount counts: bag (default), sq_ft, row_ft or plants (#7)")
 
 
+UNIT_WORDS = {"bag": "bag(s)", "sq_ft": "sq ft", "row_ft": "ft of row", "plants": "plant(s)"}
+
+
+def amount_text(amount, unit):
+    """'8 sq ft', '2 bag(s)', '0 bag(s)': an amount in its unit (#7), for messages."""
+    return "%g %s" % (amount, UNIT_WORDS.get(unit or "bag", unit))
+
+
 def run(a, out):
     from . import plant
     root = db.data_dir(a.data_dir)
@@ -68,12 +76,16 @@ def run(a, out):
     if not add:
         out.info("Nothing to add: these plantings are already in the plan (=).")
         return NOTHING
-    out.info("%s %d row(s) (bags %s, status \"new\")%s." % ("Would add" if a.dry_run else "Adding", len(add), a.bags or 0,
-             "; %d already present" % (len(new) - len(add)) if len(new) != len(add) else ""))
+    out.info("%s %d row(s) (%s each, status \"new\")%s." % ("Would add" if a.dry_run else "Adding", len(add),
+             amount_text(a.bags or 0, a.unit), "; %d already present" % (len(new) - len(add)) if len(new) != len(add) else ""))
     if a.dry_run:
         return OK
     out.detail("backup: %s" % db.backup(db.db_path(root), root, "before-enable"))
     with con:
         plant.insert_rows(con, a.variety, crop, add)
-    out.info("Next: `garden sheet build`, set bags_to_plant in the highlighted rows, `garden sheet pull`.")
+    if a.bags:
+        out.info("Next: `garden plant list --enabled`, `garden report build`.")
+    else:
+        out.info("Next: `garden plant bags PLANTING N` (or `garden sheet build`, set bags_to_plant in the highlighted "
+                 "rows, `garden sheet pull`).")
     return OK

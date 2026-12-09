@@ -6,6 +6,7 @@ import csv
 import sys
 
 from . import db, model, textio
+from .model import units
 from .cli import OK, NOTHING
 
 TARGET, NAME, HELP = "plant", "list", "list plantings (CSV)"
@@ -15,7 +16,8 @@ BASE_COLUMNS = [            # (heading, plantings column)
     ("row_type", "row_type"),
     ("n", "planting_number"),
     ("planting_id", "planting_id"),
-    ("bags", "bags_to_plant"),
+    ("bags", "bags_to_plant"),         # the amount, in `unit` (#7); renamed `amount` in #7 step 2
+    ("unit", "unit"),
     ("status", "status"),
     ("planted", "planted_date_actual"),
 ]
@@ -51,6 +53,8 @@ def list_plantings(connection, enabled=False, draft=False, status=None, variety=
     cursor = connection.execute("SELECT * FROM plantings %s ORDER BY ord" % where, parameters)
     names = [column[0] for column in cursor.description]
     plantings = [dict(zip(names, values)) for values in cursor]
+    for planting in plantings:
+        planting["unit"] = units.unit_of(planting)          # blank (a garden from before #7) reads as bag
 
     if dates:
         model.refresh(connection)

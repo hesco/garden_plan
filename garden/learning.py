@@ -129,7 +129,14 @@ def lessons_about(connection, subject, reference_path):
         lessons = lessons_for(resources, [(kind, subject)])
         if lessons:
             return kind, lessons
+    if is_known_family(connection, subject):
+        return "family", []                     # a family garden knows, with nothing filed under it yet
     return "subject", []
+
+
+def is_known_family(connection, name):
+    row = connection.execute("SELECT 1 FROM crop_families WHERE lower(family) = ?", (normalised(name),)).fetchone()
+    return row is not None
 
 
 def lessons_now(data_folder, today=None):

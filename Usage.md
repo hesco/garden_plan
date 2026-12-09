@@ -282,14 +282,25 @@ garden seed rename OLD NEW
 - `scripts/seed_ingest.py fetch` still works for a release or two (it calls `garden seed fetch`); its `apply`, `add`,
   `fill` and `rename` now say which `garden seed` command to use.
 
-### 5.5 `garden crops` — the varieties table *(planned)*
+### 5.5 `garden crops` — the varieties table *(built)*
 
 ```
 garden crops list [--enabled] [--missing FIELD]
-garden crops show CROP
-garden crops set CROP FIELD VALUE      # records provenance "user"
-garden crops alias CROP ALIAS
+garden crops show CROP [-v]                        # -v: each value's source
+garden crops set CROP FIELD VALUE [--source TEXT]  # records provenance "user"; VALUE "" clears it
+garden crops alias CROP ALIAS [--replace]
 ```
+
+Every Varieties value has a provenance: researched (with its source), estimated (inherited from a generic profile,
+unverified; orange italic in the workbook) or user. `list` counts them per variety; `list --missing FIELD` lists the
+varieties whose FIELD is blank or still estimated, which is your research to-do list. `set` changes one value and
+records "user" with `--source` (a packet, a catalogue page, your notes), the same provenance an edit pulled from the
+workbook gets (`sheet pull`). It needs the exact variety name; `show` also takes the start of a name. CROP may also be
+a generic crop of `crop_reference.json` (`turnip`, `kale` ...): the value and its source are then written there, for
+the varieties that inherit from it later (#41). `alias` writes the garden's `crop_reference.json`: a variety whose
+name contains ALIAS (say "Kale 'Lacinato'" for the alias `lacinato`) borrows CROP's planting templates and its values
+for blanks. The API is `garden/crops.py` (`list_varieties`, `show_variety`, `set_value`, `add_alias`). What depends
+on your site, and the provenance of the generic profiles: docs/site_dependence.md.
 
 ### 5.6 `garden plant` — decide what is in the plan (replaces: the manual Plantings tab edits) *(built)*
 

@@ -31,6 +31,9 @@ def col_letter(j):
     return s
 
 
+OPTIONAL_COLUMNS = {column for columns in schema.OPTIONAL_SHEET_COLUMNS.values() for column in columns}
+
+
 def _table(rows, key, cols, report, sheet):
     """List of dicts for the data rows below the header row whose first cell == key."""
     h = next((i for i, r in enumerate(rows) if r and r[0][0] == key), None)
@@ -42,7 +45,7 @@ def _table(rows, key, cols, report, sheet):
     for c in cols:
         if c in names:
             idx[c] = names.index(c)
-        else:
+        elif c not in OPTIONAL_COLUMNS:
             report.append("WARNING: sheet %s: column %r not found (left empty)" % (sheet, c))
     out, formula_in_input, skipped = [], {}, {}
     data = [r for r in rows[h + 1:] if r and r[0][0] not in (None, "")]
@@ -220,6 +223,7 @@ def read_workbook(path):
     out["plantings"] = _table(sheets["Plantings"], "species_variety", schema.PLANTING_COLS, report, "Plantings")
     out["local_data"] = _table(sheets["Local data"], "sheet", schema.LOCAL_COLS, report, "Local data")
     for d in out["plantings"]:
+        d["unit"] = d.get("unit") or schema.DEFAULT_UNIT          # a workbook from before #7 plans in bags
         st = d.get("status")
         if isinstance(st, str) and st.strip().lower() in schema.LEGACY_STATUS:
             d["status"] = schema.status_from_legacy(st.strip().lower(), d.get("row_type"))

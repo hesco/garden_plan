@@ -196,7 +196,8 @@ def make_template(office, src, dst, report):
                 raise GardenError("%s has no sheet %r" % (src, sname))
             sh = S.getByName(sname)
             h, names = _header(sh, key)
-            cols = schema.TABLES[t][1]
+            optional = schema.OPTIONAL_SHEET_COLUMNS.get(t, ())
+            cols = [c for c in schema.TABLES[t][1] if c in names or c not in optional]
             missing = [c for c in cols if c not in names]
             if missing:
                 raise GardenError("sheet %s lacks column(s) %s" % (sname, ", ".join(missing)))

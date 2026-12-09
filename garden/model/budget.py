@@ -6,6 +6,7 @@ spread each planting's expected yield evenly over its harvest window.
 """
 import datetime
 
+from . import units
 from .numbers import number_or_zero, round_half_away_from_zero
 from .plantings import START_INDOORS
 
@@ -55,7 +56,8 @@ def budget_week(week_start, plantings, calculated_rows, bag_size_gallons):
     for gallons in bag_size_gallons:
         bags = sum(number_or_zero(planting["bags_to_plant"])
                    for planting, calculated in zip(plantings, calculated_rows)
-                   if occupies_a_bag_on(calculated, week_start) and calculated["bag_size_preferred_gal"] == gallons)
+                   if units.is_in_bags(planting)                  # beds and rows are not bags (#7)
+                   and occupies_a_bag_on(calculated, week_start) and calculated["bag_size_preferred_gal"] == gallons)
         row["bags_in_use_%s_gal" % _gallons_label(gallons)] = bags
         bags_in_use_total += bags
     row["bags_in_use_total"] = bags_in_use_total

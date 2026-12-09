@@ -44,5 +44,11 @@ def run(a, out):
         stamp = sheet.build(lo, con, tpl, dst, report)
     for line in report:
         out.info("  " + line)
+    not_in_bags = con.execute("SELECT COUNT(*) FROM plantings WHERE COALESCE(bags_to_plant, 0) > 0 "
+                              "AND COALESCE(unit, 'bag') <> 'bag'").fetchone()[0]
+    if not_in_bags:
+        out.info("  NOTE: %d enabled planting(s) are measured in square feet, row feet or plants (#7); the workbook "
+                 "still counts every amount as bags, so its numbers differ for those rows. `garden report build` and "
+                 "`garden plant list` use the right units." % not_in_bags)
     out.info("Built %s (stamp %s)." % (dst, stamp))
     return OK

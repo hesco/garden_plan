@@ -14,7 +14,18 @@ def add_arguments(p):
     p.add_argument("--start-method", metavar="METHOD", help="direct, transplant, ... (when a window has several)")
     p.add_argument("--successions", type=int, metavar="N")
     p.add_argument("--interval", type=int, metavar="DAYS")
-    p.add_argument("--bags", type=float, metavar="N", help="pre-commit growing units (default 0)")
+    p.add_argument("--bags", "--amount", dest="bags", type=float, metavar="N",
+                   help="how much to plant, in --unit (default 0: added disabled, rule 3)")
+    p.add_argument("--unit", choices=schema.UNITS, default=schema.DEFAULT_UNIT,
+                   help="what the amount counts: bag (default), sq_ft, row_ft or plants (#7)")
+
+
+UNIT_WORDS = {"bag": "bag(s)", "sq_ft": "sq ft", "row_ft": "ft of row", "plants": "plant(s)"}
+
+
+def amount_text(amount, unit):
+    """'8 sq ft', '2 bag(s)', '0 bag(s)': an amount in its unit (#7), for messages."""
+    return "%g %s" % (amount, UNIT_WORDS.get(unit or "bag", unit))
 
 
 def run(a, out):
@@ -55,7 +66,7 @@ def run(a, out):
         raise GardenError("successions must be at least 1")
     if n > 1 and not iv:
         raise GardenError("successions > 1 need an --interval")
-    new = plant.plan_rows(a.variety, crop, key, wins[key], n, iv, a.bags or 0)
+    new = plant.plan_rows(a.variety, crop, key, wins[key], n, iv, a.bags or 0, a.unit)
     have = plant.existing_keys(con)
     add = [r for r in new if (r["planting_id"], r["planting_number"], r["row_type"]) not in have]
     for r in new:
@@ -65,12 +76,16 @@ def run(a, out):
     if not add:
         out.info("Nothing to add: these plantings are already in the plan (=).")
         return NOTHING
-    out.info("%s %d row(s) (bags %s, status \"new\")%s." % ("Would add" if a.dry_run else "Adding", len(add), a.bags or 0,
-             "; %d already present" % (len(new) - len(add)) if len(new) != len(add) else ""))
+    out.info("%s %d row(s) (%s each, status \"new\")%s." % ("Would add" if a.dry_run else "Adding", len(add),
+             amount_text(a.bags or 0, a.unit), "; %d already present" % (len(new) - len(add)) if len(new) != len(add) else ""))
     if a.dry_run:
         return OK
     out.detail("backup: %s" % db.backup(db.db_path(root), root, "before-enable"))
     with con:
         plant.insert_rows(con, a.variety, crop, add)
-    out.info("Next: `garden sheet build`, set bags_to_plant in the highlighted rows, `garden sheet pull`.")
+    if a.bags:
+        out.info("Next: `garden plant list --enabled`, `garden report build`.")
+    else:
+        out.info("Next: `garden plant bags PLANTING N` (or `garden sheet build`, set bags_to_plant in the highlighted "
+                 "rows, `garden sheet pull`).")
     return OK

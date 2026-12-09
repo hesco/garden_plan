@@ -282,7 +282,9 @@ class DataTest(unittest.TestCase):
         self.assertEqual(self.g("data", "migrate")[0], cli.NOTHING)
         # turn the database into a real v1 one: seed_costs and local_data without "ord"
         con = sqlite3.connect(db.db_path(self.dd))
-        for t, cols in (("seed_costs", schema.COST_COLS), ("local_data", schema.LOCAL_COLS)):
+        v3_planting_cols = [c for c in schema.PLANTING_COLS if c not in ("unit", "space")]    # before #7
+        for t, cols in (("seed_costs", schema.COST_COLS), ("local_data", schema.LOCAL_COLS),
+                        ("plantings", ["ord"] + v3_planting_cols)):
             q = ", ".join('"%s"' % c for c in cols)
             con.executescript('CREATE TABLE x AS SELECT %s FROM %s ORDER BY ord; DROP TABLE %s; ALTER TABLE x RENAME TO %s;'
                               % (q, t, t, t))

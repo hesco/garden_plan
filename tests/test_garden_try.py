@@ -26,6 +26,7 @@ class GardenTryTest(unittest.TestCase):
         self.assertEqual(result.returncode, 0)
         self.assertIn("garden-try PR [--empty]", result.stdout)
         self.assertNotIn("set -eu", result.stdout)
+        self.assertIn("the packages of the venv you", result.stdout)      # #132: Playwright for the report
 
     def test_no_pr_shows_usage_and_fails(self):
         result = garden_try()

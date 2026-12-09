@@ -1,13 +1,18 @@
 #!/bin/sh
-# garden-try PR [--empty]: a clean, throwaway environment for trying one pull request.
+# garden-try PR [--empty] [--new] [--no-shell]: a clean, throwaway environment for trying one pull request.
 #
-#   garden-try 82            # PR #82 in /tmp/garden-try-82-XXXX, the 2027 fixture garden loaded
+#   garden-try 82            # PR #82 in /tmp/garden-try-82-XXXX, the 2027 fixture garden loaded, then its shell
+#   garden-try 82            # again (after `exit`): back into the same try, no setup
 #   garden-try 82 --empty    # a new, empty garden from `garden init` instead of the 2027 fixture
+#   garden-try 82 --new      # a fresh try even though one for #82 exists
 #   garden-try --clean       # afterwards: removes every try folder, worktree and try-* branch
+#
+# The try shell's prompt starts with (try #82); `exit` returns you to your own shell, venv and all. Every try shell
+# shares one history, ~/.garden_try_history, saved after each command and kept by --clean.
 #
 # Nothing of yours is touched: the PR's code is a git worktree, garden is installed into its own venv, and HOME is a
 # fresh folder, so `garden init` cannot change your default garden and nothing reads your ~/.config/garden. Your git
-# identity and Playwright's browsers are still found.
+# identity, Playwright's browsers and your ~/.bashrc (aliases, prompt) are still found.
 #
 # The repository is the one this script lives in (scripts/garden-try, also through a symlink in ~/bin), or
 # GARDEN_REPO when set. Put it on your PATH once:  ln -s "$PWD/scripts/garden-try" ~/bin/garden-try
@@ -15,14 +20,45 @@ set -eu
 
 SCRIPT=$(realpath "$0")
 REPO=${GARDEN_REPO:-$(cd "$(dirname "$SCRIPT")/.." && pwd)}
+USAGE="usage: garden-try PR [--empty] [--new] [--no-shell] | garden-try --clean"
+HISTORY_FILE="$HOME/.garden_try_history"
+
+fail() {
+    echo "garden-try: $*" >&2
+    exit 2
+}
+
+newest_try() {
+    # The most recent try folder for PR $1, or nothing.
+    ls -dt /tmp/garden-try-"$1"-* 2>/dev/null | head -n 1 || true
+}
+
+open_shell() {
+    # Check the try's env file, then start its shell (when on a terminal). This runs in garden-try's own process, so
+    # whatever goes wrong here leaves the shell you typed the command in exactly as it was.
+    try_folder=$1
+    env_file="$try_folder/env"
+    if [ ! -f "$env_file" ] || [ ! -r "$env_file" ]; then
+        fail "$env_file is missing or unreadable: the try for #$PR was not finished. Make a fresh one: garden-try $PR --new"
+    fi
+    if ! bash -n "$env_file" 2>/dev/null; then
+        fail "$env_file does not parse. Make a fresh one: garden-try $PR --new"
+    fi
+
+    if [ "$OPEN_SHELL" = no ] || [ ! -t 0 ] || [ ! -t 1 ]; then
+        echo "Ready. Open its shell with:  garden-try $PR    (code: $try_folder/code)"
+        return 0
+    fi
+    echo "== the try shell for #$PR; \`exit\` returns you to your own shell. Code: $try_folder/code"
+    exec bash --rcfile "$env_file" -i
+}
 
 if [ "${1:-}" = "-h" ] || [ "${1:-}" = "--help" ] || [ -z "${1:-}" ]; then
-    sed -n '2,13p' "$SCRIPT" | sed 's/^# \{0,1\}//'
+    awk 'NR > 1 && !/^#/ { exit } NR > 1 { sub(/^# ?/, ""); print }' "$SCRIPT"     # the comment block above
     [ -n "${1:-}" ] && exit 0 || exit 2
 fi
 if ! git -C "$REPO" rev-parse --git-dir >/dev/null 2>&1; then
-    echo "garden-try: $REPO is not a git clone of garden_plan; set GARDEN_REPO" >&2
-    exit 2
+    fail "$REPO is not a git clone of garden_plan; set GARDEN_REPO"
 fi
 
 if [ "${1:-}" = "--clean" ]; then
@@ -34,12 +70,35 @@ if [ "${1:-}" = "--clean" ]; then
     for branch in $(git -C "$REPO" branch --list 'try-*' --format='%(refname:short)'); do
         git -C "$REPO" branch -D "$branch" >/dev/null
     done
-    echo "Removed every garden-try folder, worktree and try-* branch."
+    echo "Removed every garden-try folder, worktree and try-* branch. Your try history ($HISTORY_FILE) is kept."
     exit 0
 fi
 
-PR=${1:?usage: garden-try PR [--empty] | garden-try --clean}
-MODE=${2:-fixture}
+PR=$1
+shift
+case "$PR" in
+    ''|*[!0-9]*) fail "'$PR' is not a pull request number. $USAGE" ;;
+esac
+
+MODE=fixture
+FRESH=no
+OPEN_SHELL=yes
+for option in "$@"; do
+    case "$option" in
+        --empty) MODE=empty ;;
+        --new) FRESH=yes ;;
+        --no-shell) OPEN_SHELL=no ;;
+        *) fail "unknown option '$option'. $USAGE" ;;
+    esac
+done
+
+EXISTING=$(newest_try "$PR")
+if [ -n "$EXISTING" ] && [ "$FRESH" = no ]; then
+    echo "== the try for #$PR made earlier: $EXISTING (garden-try $PR --new for a fresh one)"
+    open_shell "$EXISTING"
+    exit 0
+fi
+
 REAL_HOME=$HOME
 TRY=$(mktemp -d "/tmp/garden-try-$PR-XXXX")
 
@@ -58,21 +117,32 @@ python3 -m venv --system-site-packages "$TRY/venv"        # --system-site-packag
 
 echo "== a fresh HOME"
 mkdir -p "$TRY/home"
-cat > "$TRY/env" <<EOF
+# Written to a temporary name and renamed at the end, so a setup that stops half-way leaves no env file to enter.
+cat > "$TRY/env.partial" <<EOF
+# garden-try's shell for PR #$PR. Bash reads it as the shell's rc file; garden-try sources it (sh) for the setup.
+if [ -n "\${BASH_VERSION:-}" ] && [ -f "$REAL_HOME/.bashrc" ]; then
+    . "$REAL_HOME/.bashrc"                                  # your aliases and prompt, before HOME changes
+fi
 export HOME="$TRY/home"
 export XDG_CONFIG_HOME="$TRY/home/.config"
 export XDG_CACHE_HOME="$TRY/home/.cache"
 export GIT_CONFIG_GLOBAL="$REAL_HOME/.gitconfig"
-export PLAYWRIGHT_BROWSERS_PATH="$REAL_HOME/.cache/ms-playwright"
+export PLAYWRIGHT_BROWSERS_PATH="\${PLAYWRIGHT_BROWSERS_PATH:-$REAL_HOME/.cache/ms-playwright}"
+export VIRTUAL_ENV="$TRY/venv"
 export PATH="$TRY/venv/bin:\$PATH"
 unset GARDEN_HOME
+if [ -n "\${BASH_VERSION:-}" ]; then
+    export HISTFILE="$REAL_HOME/.garden_try_history"        # one history for every try, kept by --clean
+    shopt -s histappend
+    PROMPT_COMMAND="history -a\${PROMPT_COMMAND:+; \$PROMPT_COMMAND}"   # saved after each command
+    PS1="(try #$PR) \$PS1"
+fi
 cd "$TRY/garden" 2>/dev/null || true
-PS1="(try #$PR) \$PS1"
 EOF
-. "$TRY/env"
+. "$TRY/env.partial"
 
 echo "== a garden"
-if [ "$MODE" = "--empty" ]; then
+if [ "$MODE" = empty ]; then
     garden init "$TRY/garden" --postal 30213 --non-interactive --no-default --no-link
 else
     garden init "$TRY/garden" --year 2027 --non-interactive --no-default --no-link >/dev/null
@@ -80,7 +150,7 @@ else
     echo "the 2027 fixture garden (your workbook's plan)"
 fi
 
+mv "$TRY/env.partial" "$TRY/env"
+export HOME="$REAL_HOME"                                    # open_shell's messages name your real paths
 echo
-echo "Ready. Start a shell in it with:"
-echo "    bash --rcfile $TRY/env"
-echo "Then run the PR's command from the review checklist on #81. Code: $TRY/code"
+open_shell "$TRY"

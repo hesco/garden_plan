@@ -73,6 +73,7 @@ git repository of its own (git needs your name and email: `git config --global u
 - Add a variety from a seed vendor's page: `garden seed add URL` (Usage.md 5.4).
 - The workbook titles and file names say 2027 whatever the plan year (#32).
 - Every command has `--help`; `Usage.md` describes them all.
+- Status lines are coloured on a terminal (ok, WARN, FAIL) in a colour-blind-safe palette; to choose your own, see `docs/colours.md`.
 
 ## Feedback
 

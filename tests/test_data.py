@@ -347,6 +347,13 @@ class DataTest(unittest.TestCase):
         G("init", "-q")
         G("config", "user.email", "t@example.org")
         G("config", "user.name", "t")
+        # --init-local makes a second repository (data/local); give git an identity that does not depend on the
+        # machine's ~/.gitconfig, so the test passes in CI's empty home too
+        test_identity = {"GIT_AUTHOR_NAME": "t", "GIT_AUTHOR_EMAIL": "t@example.org",
+                         "GIT_COMMITTER_NAME": "t", "GIT_COMMITTER_EMAIL": "t@example.org"}
+        identity = mock.patch.dict(os.environ, test_identity)
+        identity.start()
+        self.addCleanup(identity.stop)
         with open(os.path.join(self.tmp, ".gitignore"), "w") as f:
             f.write("data/local/\n")
         self.imported()
@@ -358,7 +365,8 @@ class DataTest(unittest.TestCase):
         self.assertFalse([t for t in tracked if t.startswith("data/local/")], "the plan is not committed here")
         self.assertTrue(os.listdir(os.path.join(self.dd, "local", "backup")), "plan archived")
         self.assertEqual(self.g("save", "--no-commit")[0], 0)                      # archives again, commits nothing
-        self.assertEqual(self.g("save", "--init-local")[0], 0)
+        code, out, err = self.g("save", "--init-local")
+        self.assertEqual(code, 0, out + err)
         local = subprocess.run(["git", "-C", os.path.join(self.dd, "local"), "ls-files"], capture_output=True, text=True).stdout
         self.assertIn("plan/plantings.csv", local)
         self.assertNotIn("garden.sqlite", local)
@@ -391,6 +399,27 @@ class DataTest(unittest.TestCase):
         findings = doctor.diagnose(self.dd, quick=True)
         schema_finding = next(finding for finding in findings if "database schema" in finding.text)
         self.assertEqual((schema_finding.level, schema_finding.how_to_fix), ("fail", "garden data migrate"))
+
+    def test_doctor_closes_its_database(self):
+        """garden serve calls doctor.diagnose on every visit to its health page: each connection must be closed."""
+        from unittest import mock
+        from garden import doctor
+        self.imported()
+        opened = []
+        real_connect = db.connect
+
+        def recording_connect(*args, **kwargs):
+            connection = real_connect(*args, **kwargs)
+            opened.append(connection)
+            return connection
+
+        with mock.patch.object(db, "connect", recording_connect):
+            doctor.diagnose(self.dd, quick=True)
+
+        self.assertTrue(opened)
+        for connection in opened:
+            with self.assertRaises(sqlite3.ProgrammingError):     # "Cannot operate on a closed database."
+                connection.execute("SELECT 1")
 
     def test_schema_and_usage(self):
         code, out, _ = run("data", "schema")

@@ -52,6 +52,36 @@ def _ints(v):
     return [int(x) for x in re.split(r"[,\s]+", str(v).strip()) if x]
 
 
+def _pounds(v):
+    """Pounds, 0 or more: "15" -> 15.0."""
+    pounds = float(v)
+    if pounds < 0:
+        raise ValueError("0 or more pounds")
+    return pounds
+
+
+def _owned(v):
+    """Bags owned per size: "5:12, 7:4" (12 five-gallon bags, 4 seven-gallon) -> ["5:12", "7:4"]."""
+    items = v if isinstance(v, list) else [part for part in re.split(r"[,\s]+", str(v).strip()) if part]
+    owned = []
+    for item in items:
+        gallons, separator, count = str(item).partition(":")
+        if not separator:
+            raise ValueError("size:count pairs, e.g. 5:12, 7:4")
+        owned.append("%g:%d" % (float(gallons), int(count)))
+    return owned
+
+
+def need_lb_per_week(settings):
+    """The household's weekly need in pounds (growing.need_lb_per_week), or None when not set (0)."""
+    return get(settings, "growing.need_lb_per_week") or None
+
+
+def bags_owned(settings):
+    """{gallons: count} from growing.bags_owned (empty when you have not counted them)."""
+    return {float(item.split(":")[0]): int(item.split(":")[1]) for item in get(settings, "growing.bags_owned") or []}
+
+
 def _year(v):
     y = int(v)
     if not 2000 <= y <= 2099:
@@ -93,6 +123,9 @@ KEYS = {
     "site.source":           (_text, "", "where zone, latitude and frost dates came from (written by the lookup)"),
     "growing.medium":        (_choice("containers", "ground", "both"), "containers", "where you grow"),
     "growing.bag_sizes":     (_ints, [5, 7, 10], "grow-bag sizes you own, gallons"),
+    "growing.bags_owned":    (_owned, [], "how many bags of each size you own, e.g. 5:12, 7:4 (garden shop)"),
+    "growing.need_lb_per_week": (_pounds, 0.0, "food your household needs each week, lb: any week below it is a "
+                                               "lean, hunger-gap week (garden plant gaps); 0 = not feeding anyone"),
     "growing.perennials":    (_bool, True, "include perennials"),
     "growing.start_from":    (_choice("seed", "starts", "both"), "both", "start from seed, bought starts, or both"),
     "units.system":          (_choice("imperial", "metric"), "imperial", "units"),

@@ -10,7 +10,7 @@ import os
 import sys
 import unittest
 
-ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))   # tests/unit/ -> the repository
 sys.path.insert(0, ROOT)
 from garden import seedpage                                 # noqa: E402
 

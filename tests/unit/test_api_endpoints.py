@@ -5,9 +5,10 @@ import sys
 import tempfile
 import unittest
 
-ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))   # tests/unit/ -> the repository
 sys.path.insert(0, ROOT)
-sys.path.insert(0, os.path.join(ROOT, "tests"))
+sys.path.insert(0, os.path.join(ROOT, "tests"))                   # helpers: model_expected, seed_fixture
+sys.path.insert(0, os.path.join(ROOT, "tests", "unit"))           # other unit tests: test_data
 from garden import dataops, db, paths, plant, schema      # noqa: E402
 from garden.db import GardenError                         # noqa: E402
 from test_data import ODS                                 # noqa: E402

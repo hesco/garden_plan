@@ -3,7 +3,7 @@
 One module per command, named after its path: `garden data dump` is garden/data_dump.py, `garden doctor` is
 garden/doctor.py. Each command module defines TARGET, NAME (None for a target without subcommands), HELP, optional
 DEFAULTS, add_arguments(p) and run(a, out). Exit codes: 0 ok, 1 error, 2 usage, 3 nothing to do, 4 problems found."""
-import argparse, importlib, os, sys
+import argparse, importlib, os, re, sys
 from . import schema, db
 from .db import GardenError
 
@@ -17,13 +17,15 @@ TARGETS = {
     "sheet":  ("the workbook you plan in",
                ["sheet_template", "sheet_build", "sheet_pull", "sheet_status", "sheet_open"]),
     "plant":  ("decide what is in the plan",
-               ["plant_enable", "plant_disable", "plant_cleanup", "plant_list", "plant_templates", "plant_status"]),
+               ["plant_enable", "plant_disable", "plant_cleanup", "plant_list", "plant_templates", "plant_status",
+                "plant_gaps", "plant_bags"]),
     "init":   ("create a garden: settings, reference data, database (no plantings)", ["init"]),
     "config": ("this garden's settings (garden.toml) and where things live", ["config_show", "config_get", "config_set",
                                                                              "config_zone", "config_paths"]),
     "seed":   ("seeds: vendor pages into varieties, vendors and dated prices",
                ["seed_fetch", "seed_apply", "seed_add", "seed_fill", "seed_rename"]),
     "site":   ("postal code -> zone, latitude, frost dates (offline tables)", ["site_lookup", "site_build"]),
+    "shop":   ("what to buy for the plan: bags, soil, seed, plants", ["shop"]),
     "report": ("the PDF report", ["report_build"]),
     "save":   ("dump the text, commit the shared data, version or archive your plan", ["save"]),
     "doctor": ("check this installation: Python environment, LibreOffice, report tools, database, data", ["doctor"]),
@@ -31,24 +33,96 @@ TARGETS = {
 PLANNED = ["crops", "images"]
 
 
+# The Okabe-Ito palette (Okabe & Ito, "Color Universal Design", 2002), the colour-blind-safe set colour-vision
+# research recommends: its colours stay apart for red-blind, green-blind and blue-blind eyes and differ in brightness
+# too. Blue for success and orange for warnings follow the accessibility advice to avoid the red-green axis; failures
+# are vermillion, bold. Colour is never the only cue: the lines also say ok, WARN, FAIL (the maintainer, 2026-12-08).
+# 24-bit where the terminal says it can (COLORTERM=truecolor, as Konsole does), else the nearest of the 256 colours.
+OKABE_ITO = {                    # style: (R, G, B, nearest 256-colour index, bold)
+    "ok": (86, 180, 233, 74, False),         # sky blue
+    "warn": (230, 159, 0, 214, False),       # orange
+    "fail": (213, 94, 0, 166, True),         # vermillion
+}
+
+
+def default_styles(environment):
+    truecolour = environment.get("COLORTERM", "").lower() in ("truecolor", "24bit")
+    codes = {}
+    for name, (red, green, blue, index, bold) in OKABE_ITO.items():
+        colour = "38;2;%d;%d;%d" % (red, green, blue) if truecolour else "38;5;%d" % index
+        codes[name] = ("1;" if bold else "") + colour
+    return codes
+
+
+RESET = "\033[0m"
+LINE_STYLES = (                  # (how a line starts, after its indent; style), first match wins
+    (re.compile(r"(FAIL|ERROR|not ok\b|Refusing|Import refused)"), "fail"),
+    (re.compile(r"(WARN|WARNING|NOTE\b|!\s)"), "warn"),
+    (re.compile(r"(ok\b|OK\b|PASS)"), "ok"),
+)
+SGR_CODES = re.compile(r"^\d{1,3}(;\d{1,3})*$")
+
+
+def styles(environment=None):
+    """{style: escape sequence}: the defaults, with any valid GARDEN_COLOURS entries in their place, e.g.
+    GARDEN_COLOURS="fail=1;7:ok=38;2;0;114;178" (SGR codes, as in GREP_COLORS: 1 bold, 7 reverse, 38;2;R;G;B a colour). A malformed
+    entry is ignored rather than refused, so a typo never stops a command (rule 9)."""
+    environment = os.environ if environment is None else environment
+    codes = default_styles(environment)
+    for entry in environment.get("GARDEN_COLOURS", "").split(":"):
+        name, _, value = entry.partition("=")
+        if name.strip() in codes and SGR_CODES.match(value.strip()):
+            codes[name.strip()] = value.strip()
+    return {name: "\033[%sm" % code for name, code in codes.items()}
+
+
+def wants_colour(stream, no_color=False, environment=None):
+    """Colour only on a terminal, and never with --no-color or NO_COLOR set (https://no-color.org)."""
+    environment = os.environ if environment is None else environment
+    if no_color or environment.get("NO_COLOR") or environment.get("TERM") == "dumb":
+        return False
+    return hasattr(stream, "isatty") and stream.isatty()
+
+
+def line_style(text):
+    """The style a line of output gets from how it starts: FAIL/ERROR fail, WARN warn, ok ok; else None."""
+    stripped = text.lstrip()
+    for pattern, style in LINE_STYLES:
+        if pattern.match(stripped):
+            return style
+    return None
+
+
+def paint(text, style, environment=None):
+    return styles(environment)[style] + text + RESET if style else text
+
+
 class Out:
-    """Plain output. --no-color is accepted for when output gets colour (backlog: red errors, yellow warnings,
-    green passes, like `puppet agent`)."""
+    """Command output. On a terminal, lines starting FAIL or ERROR, and everything written with err(), get the fail
+    style (bold vermillion), WARN the warn style (orange), ok the ok style (sky blue), from the Okabe-Ito palette;
+    never with --no-color or NO_COLOR, nor into a pipe or file. GARDEN_COLOURS changes the styles."""
 
     def __init__(self, a):
         self.level = 0 if a.quiet else (2 if a.verbose else 1)
-        self.color = False
+        no_color = getattr(a, "no_color", False)
+        self.color = wants_colour(sys.stdout, no_color)
+        self.error_color = wants_colour(sys.stderr, no_color)
+
+    def coloured(self, parts):
+        text = " ".join(str(part) for part in parts)
+        return paint(text, line_style(text)) if self.color else text
 
     def info(self, *m):
         if self.level >= 1:
-            print(*m)
+            print(self.coloured(m))
 
     def detail(self, *m):
         if self.level >= 2:
-            print(*m)
+            print(self.coloured(m))
 
     def err(self, *m):
-        print(*m, file=sys.stderr)
+        text = " ".join(str(part) for part in m)
+        print(paint(text, "fail") if self.error_color else text, file=sys.stderr)
 
 
 # ---------------------------------------------------------------- helpers shared by command modules
@@ -75,6 +149,43 @@ def ask(a, prompt, default, conv=str):
             return conv(ans)
         except ValueError:
             print("  not understood: %r" % ans)
+
+
+def check_link(a, out, fix=None, info=None):
+    """Report the `garden` command (#36) and repair its link: the terminal side of launcher.survey/findings/repair,
+    shared by `garden init` and `garden doctor --fix-link`.
+
+    fix=True repairs without asking, fix=False only reports, fix=None asks when someone is at the terminal.
+    Returns the survey after any repair."""
+    from . import launcher
+    info = info or launcher.survey()
+    for level, text, how_to_fix in launcher.findings(info):
+        out.info("  command       %s%s" % ("" if level == "ok" else "WARN ", text))
+        if how_to_fix and not (fix and how_to_fix.startswith("garden doctor --fix-link")):
+            out.info("                -> " + how_to_fix)
+
+    if not launcher.needs_repair(info) or fix is False:
+        return info
+    if fix is None:
+        someone_is_there = not (getattr(a, "non_interactive", False) or a.yes) and sys.stdin.isatty()
+        if not someone_is_there:
+            return info
+        answer = ask(a, "  Point %s at %s? (yes/no)" % (info["link"], info["command"]), "yes")
+        if answer.strip().lower() not in ("y", "yes"):
+            return info
+
+    result = launcher.repair(info, dry_run=getattr(a, "dry_run", False))
+    if result["action"] == "would link":
+        out.info("                would link %s -> %s" % (result["link"], result["command"]))
+    elif result["action"] == "failed":
+        out.info("                " + result["error"])
+    elif result["action"] == "linked":
+        out.info("                linked %s -> %s" % (result["link"], result["command"]))
+        if not result["link_folder_on_path"]:
+            out.info("                %s is not on your PATH; add it (e.g. in ~/.profile) or open a new login shell"
+                     % os.path.dirname(result["link"]))
+        out.info("                if this shell still runs an old path: hash -r")
+    return result["survey"]
 
 
 def counts_table(counts, out, before=None):

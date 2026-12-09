@@ -12,6 +12,11 @@
   "crop_guess": "Cilantro",
   "cultivar_guess": "Slo-Bolt"
  },
+ "images": [
+  "https://www.rareseeds.com/cdn/shop/files/cilantro_slo-bolt.jpg?v=1782395849&width=800",
+  "https://www.rareseeds.com/cdn/shop/files/cilantro-copy.jpg?v=1782395854&width=800",
+  "https://www.rareseeds.com/cdn/shop/files/herb-cilantro-slobolt-jamie-jackson-lss-dsc_9007.jpg?v=1782395861&width=800"
+ ],
  "offers": [
   {
    "sku": "HB143",

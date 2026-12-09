@@ -171,12 +171,8 @@ def create(target, answers, source=None, set_default=True, start=None, today=Non
     if os.path.exists(db.db_path(data)):
         db_note = "kept the existing database %s" % db.db_path(data)
     else:
-        from .data_load import read_text
-
-        class _Quiet:
-            def info(self, *m): pass
-            detail = err = info
-        texts = read_text(data, _Quiet())
+        from .dataops import read_text
+        texts, _ = read_text(data)
         con, tmp = db.new_db_file(data)
         for name, (cols, rows) in texts.items():
             if name in ("settings", "sheet_inputs", "plantings", "local_data"):

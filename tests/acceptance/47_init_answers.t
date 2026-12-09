@@ -22,18 +22,27 @@ cd "$tmp/g" || exit 1
 g -y -q data import-ods "$fixture" >/dev/null
 tomato="Tomato (indeterminate, variety TBD)"
 
-plan 8
+plan 12
+starred() { g plant templates | grep -o "\\*[A-Z0-9]*/$1" | wc -l; }      # starred METHOD: windows marked preferred
 
+is "$(g plant templates | grep -c Tree)" 2 "(with perennials on, the default, the tree kale and tree collards are listed)"
 g config set growing.perennials no >/dev/null
-is "$(g plant templates | grep -c Asparagus)" 0 "with perennials = no, perennial windows are hidden"
-like "$(g plant templates --all | grep -A1 '^Asparagus')" "left out: perennial \(garden.toml: perennials = no\)" \
-     "and listed as left out, with that reason"
+is "$(g plant templates | grep -c Tree)" 0 "with perennials = no, perennial windows are hidden"
+is "$(g plant templates --all | grep -c Tree)" 2 "and listed by --all"
+like "$(g plant templates --all | grep -A1 '^Tree collards')" "left out: perennial \(garden.toml: perennials = no\)" \
+     "as left out, with that reason"
 
+transplant_with_both=$(starred transplant)
+direct_with_both=$(starred direct)
 g config set growing.start_from seed >/dev/null
-like "$(g plant templates | grep '^Bok choy')" "\*NOW26/direct, LSF27/transplant, \*FFF27/direct" \
-     "with start_from = seed, direct-sow windows come first (marked *)"
+is "$(starred transplant)" "$((transplant_with_both - 2))" \
+   "with start_from = seed, direct-sow windows come first: 2 transplant windows lose their * (where direct sowing is offered)"
+like "$(g plant templates | grep '^Bok choy')" "\*NOW26/direct, LSF27/transplant, \*FFF27/direct" "(Bok choy's LSF27 transplant among them)"
+g config set growing.start_from starts >/dev/null
+is "$(starred direct)" "$((direct_with_both - 3))" "with start_from = starts, the other way round: 3 direct windows lose theirs"
+g config set growing.start_from seed >/dev/null
 like "$(g plant templates "Sweet potato (slips, variety TBD)")" "! grown from slips, not seed: you will need to buy or root them" \
-     "and a slip crop warns that you'll need to buy plants"
+     "a slip crop warns that you'll need to buy plants"
 
 g config set growing.bag_sizes "5, 7" >/dev/null
 tomato_templates=$(g plant templates "$tomato")

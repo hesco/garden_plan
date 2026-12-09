@@ -226,7 +226,7 @@ a generic row, derived, or with no recorded source are `estimated`.
 
 What the workbook's formulas work out is calculated in Python (`garden/model/`, one module per sheet): planting dates,
 cold-soil and winter-stall delays, harvest windows, quantities, yields and values, the pair check, Market Prices
-placeholders, Seed costs per 1000 seeds and per ounce, Weekly and Budget. `tests/test_model.py` checks every value
+placeholders, Seed costs per 1000 seeds and per ounce, Weekly and Budget. `tests/unit/test_model.py` checks every value
 against what LibreOffice calculated in the 2027 workbook.
 
 The results are kept, not recalculated on every read: in the database (tables `calculated_*`) and as text in
@@ -270,7 +270,7 @@ garden seed rename OLD NEW
 - `rename` renames a variety everywhere: varieties, seed costs, market prices, provenance, local data and plantings.
 - To correct the parser's reading, edit the record and `apply` it again with `--update`.
 - The parser (`garden/seedpage.py`) is checked against every fixture in `seed_ingest_example/`
-  (`tests/test_seedpage.py`): page excerpts holding only what it reads. `tests/live_seed_check.py` (opt-in, needs
+  (`tests/unit/test_seedpage.py`): page excerpts holding only what it reads. `tests/live_seed_check.py` (opt-in, needs
   internet) checks the live pages; report a vendor that fails as an issue, with the page saved.
 - Shared seed facts are in `data/seeds/`: `vendors.csv`, `costs.csv`, and `records/` (the records without the vendors'
   descriptions), which `garden init` copies into a new garden.

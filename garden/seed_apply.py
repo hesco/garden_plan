@@ -36,12 +36,14 @@ def apply(args, out, record_paths):
             return OK
         report = seed.apply_records(connection, records, paths.crop_reference(data_folder), name=args.name,
                                     base=args.base, update=args.update, data_folder=data_folder)
-        model.refresh(connection)
+        skipped = model.refresh_unless_no_plan(connection)
     finally:
         connection.close()
 
     for line in report.lines():
         out.info(line)
+    if skipped:
+        out.info("Note: %s. The seed data above is saved." % skipped)
     out.info("Next: `garden seed fill --variety \"%s\"` for remaining blanks, `garden plant enable \"%s\"`, "
              "`garden data dump`." % (report.variety, report.variety))
     return OK

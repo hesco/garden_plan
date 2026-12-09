@@ -10,9 +10,10 @@ import tempfile
 import unittest
 from unittest import mock
 
-ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))   # tests/unit/ -> the repository
 sys.path.insert(0, ROOT)
-sys.path.insert(0, os.path.join(ROOT, "tests"))
+sys.path.insert(0, os.path.join(ROOT, "tests"))                   # helpers: model_expected, seed_fixture
+sys.path.insert(0, os.path.join(ROOT, "tests", "unit"))           # other unit tests: test_data
 from garden import cli, db, paths, seed, webfetch  # noqa: E402
 from test_data import run, ODS                              # noqa: E402
 
@@ -57,6 +58,17 @@ class GardenSeedTest(unittest.TestCase):
         record = os.path.join(self.data, "local", "seed_ingest", "rareseeds-com-kale-dwarf-siberian.json")
         self.assertTrue(os.path.exists(record), out)
         return record
+
+    def test_a_page_with_no_product_writes_no_record(self):
+        """#59: a challenge or placeholder page (Seed Savers sent one) gives a note, not an empty record."""
+        empty_page = os.path.join(self.folder, "challenge.html")
+        with open(empty_page, "w") as page_file:
+            page_file.write("<html><head><title></title></head><body><div id='challenge'></div></body></html>")
+        code, out, error = self.garden("seed", "fetch", "--html", empty_page, "--url", "https://shop.example/mizuna")
+        self.assertIn("no product found", out + error)
+        self.assertIn("garden seed fetch --html saved.html --url https://shop.example/mizuna", out + error)
+        records = os.path.join(self.data, "local", "seed_ingest")
+        self.assertFalse(os.path.isdir(records) and [name for name in os.listdir(records) if name.endswith(".json")])
 
     # ------------------------------------------------------------------------------------------ apply
     def test_new_variety_takes_page_values_then_the_crops_profile(self):

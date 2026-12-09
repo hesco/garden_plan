@@ -411,15 +411,23 @@ equals the Budget's total cost. The API is `garden/model/shopping.py` (`shopping
 ### 5.8.2 `garden cal` — the plan in your calendar *(built, #14)*
 
 ```
-garden cal [-o FILE] [--no-harvest] [--from YYYY-MM-DD]
+garden cal [-o FILE] [--with-harvest | --harvest-only] [--each] [--from YYYY-MM-DD]
 ```
 
 Writes the enabled plantings as an iCalendar file (default `data/local/out/garden_plan_YEAR.ics`) for any calendar
-app: an all-day event on each action date (start seed indoors, transplant, sow in the bag, plant slips, crowns,
-tubers or cuttings), with bags, quantity and the expected first harvest, and one on the day each harvest should
-begin (`--no-harvest` leaves those out). Plantings marked `done` are left out. Each event's UID comes from the
-planting's key, so importing a newer file updates the events instead of duplicating them. The API is
-`garden/calendar_ics.py` (`calendar_events`, `ics_text`).
+app. **By default, one all-day event a week**, on the Monday of each week with something to do, with a reminder at 8
+in the morning. Its title says what to do that week ("Garden this week: start indoors Basil · sow French sorrel,
+Mustard greens · transplant Collards, Kale"). Its description lists every task under its action, each with its own
+date, bags and quantity. `--each` gives one event per task instead, on its own date; to make that your default, run
+`garden config set calendar.events each`.
+
+**Harvests are left out**: walking the garden shows when a crop is ready. `--with-harvest` adds the day each harvest
+should begin; `--harvest-only` gives only those, for whoever in the household preserves the food.
+
+Plantings marked `done` are left out. Every event keeps a stable UID (the week and calendar, or the planting's key),
+so importing a newer file updates the events instead of duplicating them. The API is `garden/calendar_ics.py`
+(`calendar_events`, `weekly_events`, `ics_text`). Later kinds of task, such as feeding (#100) or measuring each
+space's sun at the equinoxes (#124), will join the same weekly events.
 
 ### 5.9 `garden save`, `garden doctor` *(built)*
 

@@ -302,6 +302,20 @@ name contains ALIAS (say "Kale 'Lacinato'" for the alias `lacinato`) borrows CRO
 for blanks. The API is `garden/crops.py` (`list_varieties`, `show_variety`, `set_value`, `add_alias`). What depends
 on your site, and the provenance of the generic profiles: docs/site_dependence.md.
 
+### 5.5.1 `garden prices` — what crops sell for *(built, #14)*
+
+```
+garden prices list [--missing wholesale|retail|farmers-market] [--sources]
+garden prices set VARIETY CHANNEL PRICE [--per-lb N] [--source TEXT]   # provenance "user"; PRICE "" clears it
+```
+
+US$ per pound per crop at each kind of market: wholesale (Atlanta terminal market), retail (USDA retail ads) and
+farmers market. A farmers-market price marked `*` is a PLACEHOLDER, the average farmers-market/wholesale ratio x
+wholesale: an estimate (rule 8). `--missing CHANNEL` lists the crops with no researched price for that market, the
+research to-do list. `set` records a price for so many pounds (`--per-lb 3 20` is a 3 lb bag at $20) with its source;
+a cleared farmers-market price falls back to the placeholder. The Budget's and the report's harvest values follow.
+The API is `garden/prices.py` (`price_table`, `set_price`).
+
 ### 5.6 `garden plant` — decide what is in the plan (replaces: the manual Plantings tab edits) *(built)*
 
 ```
@@ -467,7 +481,7 @@ text in `data/` and of the database, whether the text dump matches the database,
 
 ### 5.10 Backlog targets *(backlog)*
 
-`garden beds` (in-ground beds: size, cold frames, units in plants or beds), `garden prices` (market price placeholders by region),
+`garden beds` (in-ground beds: size, cold frames, units in plants or beds), `garden prices --region` (placeholders by market region; `garden prices` itself is 5.5.1),
 `garden plant rollover` (next year).
 
 
@@ -587,7 +601,7 @@ exists now (0.13.0); *planned* means the legacy way is still the way.
 | Settings | Plan dates (NOW/LSF/FFF anchors), winter stalls, bag sizes and prices, soil, month table | `settings` table (`data/local/plan/settings.csv`); edit in the sheet, `sheet pull` | built; `garden config` planned |
 | Local data (+ hidden Local baseline) | Your own values that a rebuild must not overwrite, with their source | `local_data` table and per-value `provenance` (researched / estimated / user); the database is the record, so nothing is overwritten | built; legacy capture/apply still runs inside the report build |
 | Varieties | One row per crop or variety: the facts (depths, spacing, days, yields) | `varieties` table (`data/crops/varieties.csv`, committed) + provenance; edit in the sheet and `sheet pull` | built; `garden crops` planned |
-| Market Prices | Wholesale / retail / farmers-market prices per crop; placeholders are formulas | `market_prices` table (`data/crops/market_prices.csv`) | built; `garden prices` backlog |
+| Market Prices | Wholesale / retail / farmers-market prices per crop; placeholders are formulas | `market_prices` table (`data/crops/market_prices.csv`) | built; `garden prices` (5.5.1) |
 | Seed vendors, Seed costs | Where seed comes from and dated price observations | `seed_vendors`, `seed_costs` (`data/seeds/`) | tables built; `garden seed` planned (use `seed_ingest.py`) |
 | Plantings | Every planting: when, how (seed / starts / pair), how many bags, status | `plantings` (your plan, `data/local/plan/`) from `planting_templates` (`data/templates/`); `plant enable / cleanup / status`, `sheet pull` | built |
 | Weekly, Budget | Computed views: work per week, costs, yield, value, charts | Formulas in the template; `sheet build` recalculates them; the start dates in Weekly A5 / Budget A32 are in `sheet_inputs` | built |

@@ -21,6 +21,8 @@ TARGETS = {
                 "plant_gaps", "plant_bags"]),
     "crops":  ("the varieties table: values and where they come from",
                ["crops_list", "crops_show", "crops_set", "crops_alias"]),
+    "prices": ("what crops sell for at each kind of market, and where the price came from",
+               ["prices_list", "prices_set"]),
     "init":   ("create a garden: settings, reference data, database (no plantings)", ["init"]),
     "config": ("this garden's settings (garden.toml) and where things live", ["config_show", "config_get", "config_set",
                                                                              "config_zone", "config_paths"]),

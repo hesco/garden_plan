@@ -41,6 +41,10 @@
    "text": "Planting Depth\n¼ in",
    "num": 0.25
   },
+  "row_spacing_in": {
+   "text": "rows spaced 6 inches apart",
+   "num": 6.0
+  },
   "annual_perennial": {
    "text": "Life Cycle\nAnnual",
    "value": "annual"
@@ -60,6 +64,7 @@
   "days_to_maturity",
   "days_to_germination",
   "planting_depth_in",
+  "row_spacing_in",
   "annual_perennial",
   "sun",
   "frost_hardy",
@@ -68,7 +73,6 @@
  "missing": [
   "thin_to_in",
   "spacing_in",
-  "row_spacing_in",
   "sowing_season",
   "height",
   "seeds_per_lb"

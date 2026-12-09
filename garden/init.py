@@ -43,6 +43,8 @@ QUESTIONS = [
     Question("growing.medium", "--medium", "Growing in (containers/ground/both)"),
     Question("growing.bag_sizes", "--bag-sizes", "Bag sizes you own, gallons"),
     Question("growing.bags_owned", "--bags-owned", "How many of each you own, gallons:count (e.g. 5:12, 7:4)"),
+    Question("growing.need_lb_per_week", "--need-lb-per-week",
+             "Food your household needs each week, lb (0 if you are not feeding anyone from it)"),
     Question("growing.perennials", "--perennials", "Include perennials (yes/no)"),
     Question("growing.start_from", "--start-from", "Start from (seed/starts/both)"),
     Question("units.system", "--units", "Units (imperial/metric)"),
@@ -51,10 +53,16 @@ QUESTIONS = [
 ]
 
 
+def argparse_safe(label):
+    """The question's label as argparse help text. argparse formats help with %, so a plain % in a label (the
+    frost-probability question's) must be doubled, or `garden init --help` crashes."""
+    return label.replace("%", "%%")
+
+
 def add_arguments(p):
     p.add_argument("dir", metavar="DIR", nargs="?", help="where to create the garden (default: see garden config paths)")
     for question in QUESTIONS:
-        p.add_argument(question.flag, dest=flag_dest(question.key), metavar="VALUE", help=question.label)
+        p.add_argument(question.flag, dest=flag_dest(question.key), metavar="VALUE", help=argparse_safe(question.label))
     p.add_argument("--start-date", metavar="YYYY-MM-DD", help="plan start (NOW anchor); default today, within the season")
     p.add_argument("--non-interactive", action="store_true", help="take defaults and flags; ask nothing (also --yes)")
     p.add_argument("--no-default", action="store_true", help="do not make this your default garden")

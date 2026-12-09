@@ -131,6 +131,8 @@ KEYS = {
     "units.system":          (_choice("imperial", "metric"), "imperial", "units"),
     "units.currency":        (_text, "USD", "currency"),
     "market.region":         (_text, "Atlanta, GA", "market region for farmers-market prices"),
+    "calendar.events":       (_choice("weekly", "each"), "weekly", "garden cal: one event per week with tasks (weekly), "
+                                                               "or one per task (each)"),
     "paths.data":            (_text, "data", "the data folder, relative to this file or absolute"),
     "paths.code":            (_text, "", "the garden program that made this garden (for information)"),
 }

@@ -176,13 +176,15 @@ def stale_text(root):
 
 def dump_text(root):
     """Bring the calculated results up to date, then write every text file that differs from the database.
-    Returns {"calculated": [paths], "written": [paths]}."""
+    A garden with no plan yet (#113) still dumps its shared data; "skipped" then says why nothing was calculated.
+    Returns {"calculated": [paths], "written": [paths], "skipped": why, or None}."""
     from . import model
     connection = db.connect(root)
     try:
-        calculated = model.update(connection, root)["written"]
+        outcome = model.update(connection, root, skip_if_no_plan=True)
     finally:
         connection.close()
+    calculated = outcome["written"]
 
     connection = db.connect(root, readonly=True)
     try:
@@ -194,7 +196,7 @@ def dump_text(root):
     for relative in stale:
         textio.write_if_changed(os.path.join(root, relative), texts[relative])
         written.append(os.path.join(root, relative))
-    return {"calculated": calculated, "written": written}
+    return {"calculated": calculated, "written": written, "skipped": outcome["skipped"]}
 
 
 # ----------------------------------------------------------------------------------------------- migrate

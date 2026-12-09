@@ -625,12 +625,17 @@ def build_workbook(con, root, template, destination, office=None, build_options=
         raise GardenError("No template at %s. Make one: `garden sheet template WORKBOOK.ods`." % template)
     backup = db.backup(destination, root, "before-build") if os.path.exists(destination) else None
     report = []
+
+    from . import plantexts
+    options = dict(build_options or {})
+    options.setdefault("plan_texts", plantexts.filled_texts(con, root))    # this plan's year, zone and place (#32)
+
     if office is None:
         from .uno_session import Office
         with Office() as office:
-            stamp = build(office, con, template, destination, report, **(build_options or {}))
+            stamp = build(office, con, template, destination, report, **options)
     else:
-        stamp = build(office, con, template, destination, report, **(build_options or {}))
+        stamp = build(office, con, template, destination, report, **options)
     return {"path": destination, "stamp": stamp, "report": report, "backup": backup}
 
 

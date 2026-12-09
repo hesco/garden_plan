@@ -37,5 +37,19 @@ like "$bad" "'abc' is not a pull request number\. usage: garden-try" "a bad entr
 like "$bad" "exit 2" "(with a non-zero exit)"
 like "$("$try" --help)" "~/\.garden_try_history, saved after each command and kept by --clean" \
      "one history file for every try shell, kept by --clean"
+# The history kept by --clean can't be checked here (see the NOTE above), so every run says how to check it by hand.
+# To standard error, so prove shows it even without -v.
+by_hand() { diag "$@" >&2; }
+by_hand "BY HAND: the try history across tries and --clean is not checked by this script (--clean deletes every try)."
+by_hand "From YOUR OWN shell, never inside a try shell:"
+by_hand "  1. history | tail -2                      # note your last command"
+by_hand "  2. scripts/garden-try 148                 # any open PR; in the try shell:  echo try-history-check ; exit"
+by_hand "  3. history | tail -2                      # your own history as in 1, plus the garden-try line"
+by_hand "  4. grep -c try-history-check ~/.garden_try_history          # 1 or more: the try shell saved it"
+by_hand "  5. scripts/garden-try --clean             # says: Your try history (/home/you/.garden_try_history) is kept"
+by_hand "  6. grep -c try-history-check ~/.garden_try_history          # still 1 or more"
+by_hand "  7. scripts/garden-try 148, press up-arrow # finds: echo try-history-check ; exit, then --clean again"
+by_hand "Lost it? The history is one file, ~/.garden_try_history: back it up before step 5 (cp it somewhere) to recover."
+
 like "$(cd "$code" && "$python" -m unittest tests.unit.test_garden_try 2>&1 | tail -1)" "^OK" \
      "python3 -m unittest tests.unit.test_garden_try (history saved after each command; your own history intact after exit)"

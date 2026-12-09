@@ -370,7 +370,9 @@ def _pair_check(sh, lay, last, range_last=None):
             '"seed row")&" to "&%s%d)))' % (J, top, J, end, J, r, B, r, oth, B, r, oth, oth, E, r, E, r, B, r))
 
 
-def build(office, con, template, out, report):
+def build(office, con, template, out, report, plan_texts=()):
+    """Build the workbook `out` from the database. plan_texts: [(sheet, cell, template text, text for this plan)]
+    (plantexts.filled_texts): cells that still hold the template text get this plan's (#32)."""
     props = user_props(template)
     if PROP_TEMPLATE not in props:
         raise GardenError("%s is not a garden template (run `garden sheet template WORKBOOK.ods`)" % template)
@@ -459,6 +461,7 @@ def build(office, con, template, out, report):
                 _set(cell, v, date=j > 0)
         for sname, ref, v in con.execute("SELECT sheet, cell, value FROM sheet_inputs ORDER BY sheet, cell"):
             _set(S.getByName(sname).getCellRangeByName(ref), v, date=True)
+        write_plan_texts(S, plan_texts, report)
         _set_prop(doc, PROP_BUILD, stamp)
         doc.calculateAll()
         # LibreOffice does not re-measure auto row heights when values are set through the API; measure after the
@@ -470,6 +473,23 @@ def build(office, con, template, out, report):
         doc.close(True)
     os.replace(tmp, out)
     return stamp
+
+
+def write_plan_texts(sheets, plan_texts, report):
+    """Put this plan's year, zone, dates and weeks into the texts that describe it (#32). A cell whose text is no
+    longer the template's is left as it is and reported."""
+    for sheet_name, ref, template_text, plan_text in plan_texts:
+        if not sheets.hasByName(sheet_name):
+            continue
+        cell = sheets.getByName(sheet_name).getCellRangeByName(ref)
+        current = cell.getString()
+        if current == plan_text:
+            continue
+        if current != template_text:
+            report.append("WARNING: %s %s does not hold the template's text; not changed to %r"
+                          % (sheet_name, ref, plan_text[:60]))
+            continue
+        cell.setString(plan_text)
 
 
 # ------------------------------------------------------------------ pull (no UNO)

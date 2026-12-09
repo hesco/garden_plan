@@ -13,7 +13,7 @@ workbook's column names, one module per sheet:
     budget.py      bags and soil to buy, harvest value, week-by-week view   (Budget)
     seeds.py       seed prices per 1000 / per ounce, counts                 (Seed costs, Seed vendors, Varieties)
 
-tests/test_model.py checks every result against the values LibreOffice calculated in tests/fixtures/garden_plan_2027.ods.
+tests/unit/test_model.py checks every result against the values LibreOffice calculated in tests/fixtures/garden_plan_2027.ods.
 """
 import dataclasses
 

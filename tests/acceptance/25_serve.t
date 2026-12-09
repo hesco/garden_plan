@@ -74,6 +74,5 @@ fi
 
 like "$(cd "$code" && "$python" -m unittest tests.unit.test_serve 2>&1 | tail -1)" "^OK" "tests.unit.test_serve"
 
-TODO="#101, #102 (PRs #105, #115): the edit pages"
-is "$(curl -s -o /dev/null -w '%{http_code}' "$base/api/v1/plantings")" 200 \
-   "next: changes through the JSON API, seen by garden plant list"
+like "$plan_page" "Add to the plan" \
+     "an edit page that enables a variety and sets a status (102_forms.t checks plant list sees it)"

@@ -460,8 +460,16 @@ text in `data/` and of the database, whether the text dump matches the database,
 garden serve [--port 8765]          # http://127.0.0.1:8765/ ; Ctrl-C stops it
 ```
 
-**Pages** (read-only): **Plan** (enabled steps with their dates), **Shopping list** (as `garden shop`) and **Health**
-(as `garden doctor --quick`).
+**Pages:**
+- **Plan:** the enabled steps with their dates.
+  - **Add to the plan:** pick a variety and one of its windows, set bags and successions, then Preview and Add.
+  - **Record progress:** each row's status (seeded, transplanted, direct-sown, harvesting, done, or none), with a date that defaults to today.
+  - **Disable a variety:** sets its rows to 0 bags.
+- **Shopping list:** as `garden shop`.
+- **Add seeds:** a vendor's product address, or a page saved from your browser with its address. Read the page, check the record, then Preview and Apply (as `garden seed add`). Sites that refuse automated requests are not worked around: save the page instead.
+- **Health:** as `garden doctor --quick`.
+
+Every form sends its change through the API below, which is how any other client would do it (#102).
 
 **JSON API** under `/api/v1/` for any client (described at `/api/v1/openapi.json`):
 
@@ -473,6 +481,8 @@ garden serve [--port 8765]          # http://127.0.0.1:8765/ ; Ctrl-C stops it
 | `POST /plantings/enable` `{"variety", "window"?, "successions"?, "bags"?, "confirm": true}` | `garden plant enable` |
 | `POST /plantings/disable` `{"variety", "confirm": true}` | `garden plant disable` |
 | `PATCH /plantings/{planting_id}` `{"status", "date"?}` | `garden plant status` |
+| `POST /seeds/read` `{"url", "html"?}` | `garden seed fetch` (a saved page with its address: `--html PAGE --url URL`); returns the record |
+| `POST /seeds/apply` `{"record_file", "name"?, "update"?, "confirm": true}` | `garden seed apply`, for a record `/seeds/read` wrote |
 
 A change without `"confirm": true` only says what it would do. Errors are `{"error": message}` with status 400
 (cannot be done), 404 or 405. The server answers on 127.0.0.1 only, and accepts changes only as JSON from its own

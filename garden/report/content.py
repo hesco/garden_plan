@@ -159,7 +159,7 @@ def report_content(connection, data_folder, photo_folder=None, vendor_photos=Non
     year = plan_year(inputs.settings)
     title = "%d Grow-Bag Garden Plan" % year
     template_workbook = template_workbook or default_template_workbook(data_folder)
-    texts = workbook_texts(template_workbook)
+    texts = workbook_texts(template_workbook, plan_text_replacements(connection, data_folder))
 
     return Report(
         title=title,
@@ -557,21 +557,37 @@ def is_header_row(label, value, meaning):
 
 
 # ----------------------------------------------------------------------------------------------- Read me, Columns
-def workbook_texts(template_workbook):
+def plan_text_replacements(connection, data_folder):
+    """{sheet: {template text: this plan's text}} for the cells that name the plan year, place and dates (#32, #73):
+    the same table `garden sheet build` fills in, so a 2028 garden's report says 2028 throughout."""
+    from .. import plantexts
+    replacements = {}
+    for sheet_name, _cell, template_text, filled_text in plantexts.filled_texts(connection, data_folder):
+        replacements.setdefault(sheet_name, {})[template_text] = filled_text
+    return replacements
+
+
+def workbook_texts(template_workbook, replacements=None):
     """{"Read me": [TextBlock], "Columns": [TextBlock]}: the workbook's own documentation, read from the template
-    (no LibreOffice). Upper-case lines are headings."""
+    (no LibreOffice), with this plan's texts in place of the template's (`replacements`). Upper-case lines are
+    headings."""
     from .. import odsread
     if not os.path.exists(template_workbook):
         return {}
+    replacements = replacements or {}
     sheets = odsread.read_ods(template_workbook, sheets=["Read me", "Columns"])
-    return {"Read me": read_me_blocks(sheet_lines(sheets.get("Read me", []))),
-            "Columns": column_guide_blocks(sheet_lines(sheets.get("Columns", [])))}
+    return {"Read me": read_me_blocks(sheet_lines(sheets.get("Read me", []), replacements.get("Read me"))),
+            "Columns": column_guide_blocks(sheet_lines(sheets.get("Columns", []), replacements.get("Columns")))}
 
 
-def sheet_lines(rows):
+def sheet_lines(rows, replacements=None):
+    """Non-empty rows as lists of cell texts. A cell whose text is exactly a template text in `replacements` reads as
+    the plan's text instead; a cell someone rewrote is left as it is."""
+    replacements = replacements or {}
     lines = []
     for row in rows:
         cells = [str(value).strip() if value is not None else "" for value, _ in row]
+        cells = [replacements.get(cell, cell) for cell in cells]
         while cells and not cells[-1]:
             cells.pop()
         if any(cells):

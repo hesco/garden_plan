@@ -68,6 +68,21 @@ class PlanTextsTest(unittest.TestCase):
             self.assertNotIn("Fairburn", text, (sheet, cell))
 
     @unittest.skipUnless(HAVE_LO, "needs LibreOffice and python3-uno")
+    def test_the_new_report_says_2028(self):
+        """#73: the report's Appendices B and C (Read me, Columns) carry the plan's texts, not the template's."""
+        from garden.report import content
+        data = self.garden("--year", "2028", "--postal", "99999")
+        connection = db.connect(data, readonly=True)
+        try:
+            report = content.report_content(connection, data)
+        finally:
+            connection.close()
+
+        appendix_text = repr(report.read_me) + repr(report.columns)
+        self.assertIn("2028 Grow-Bag Garden Plan", appendix_text)
+        self.assertNotIn("2027 Grow-Bag", appendix_text)
+        self.assertNotIn("Fairburn", appendix_text)
+
     def test_sheet_build_writes_them(self):
         from garden import odsread
         data = self.garden("--year", "2028")

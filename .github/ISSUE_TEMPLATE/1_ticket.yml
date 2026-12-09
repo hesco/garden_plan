@@ -31,7 +31,7 @@ body:
     id: anticipated_acceptance_tests
     attributes:
       label: Anticipated acceptance tests
-      description: What a test (unit, bash-TAP in tests/acceptance, or a by-hand check) will do and expect when this is done.
+      description: What a test will do and expect when this is done, one checkbox each. Each becomes a line in tests/acceptance/NN_topic.t (bash, TAP) when it's built; say if one can only be checked by hand.
       placeholder: |
         - garden plant templates in a zone 4b garden does not list FFF/direct windows that end after the first frost
         - the zone 8b fixture lists the same windows as before (no regression)

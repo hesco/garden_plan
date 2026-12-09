@@ -74,7 +74,7 @@ garden --help        garden <target> --help        garden <target> <subcommand> 
 | `--dry-run` | Show what would change; write nothing. Default for anything that deletes or rewrites. |
 | `--yes`, `-y` | Apply without prompting. Required in non-interactive runs. |
 | `--verbose`, `-v` / `--quiet`, `-q` | Output level. |
-| `--no-color` | Plain output. On a terminal, lines starting FAIL or ERROR are red, WARN yellow and ok green, and error messages red; never into a pipe or a file, with `--no-color`, or with `NO_COLOR` set. |
+| `--no-color` | Plain output. On a terminal, lines starting FAIL or ERROR, and error messages, are bold white on a red block; WARN lines bold bright yellow; ok lines bold bright green. They differ in brightness and shape as well as colour, for colour-deficient eyes. Set your own with `GARDEN_COLOURS="fail=1;97;41:warn=1;93:ok=1;92"` (terminal SGR codes, as `GREP_COLORS`; a malformed entry is ignored). Never into a pipe or a file, with `--no-color`, or with `NO_COLOR` set. |
 
 Rules: destructive commands default to a dry run and make a timestamped backup under `data/local/backup/`
 before applying. Exit code 0 = success, 1 = error, 2 = usage error, 3 = nothing to do, 4 = check found problems.

@@ -31,13 +31,30 @@ TARGETS = {
 PLANNED = ["crops", "images"]
 
 
-COLOURS = {"red": "\033[31m", "yellow": "\033[33m", "green": "\033[32m"}
+# Styles, not just hues, so they read for a colour-deficient eye too (the maintainer, 2026-12-08): each differs in
+# brightness and shape as well as colour. fail is bold white on a red block, warn bold bright yellow (the brightest
+# terminal colour), ok bold bright green. The words already differ: FAIL, WARN, ok. GARDEN_COLOURS overrides them,
+# like GREP_COLORS: GARDEN_COLOURS="fail=1;97;41:warn=1;93:ok=1;92" (SGR codes; https://en.wikipedia.org/wiki/ANSI_escape_code#SGR).
+DEFAULT_STYLES = {"fail": "1;97;41", "warn": "1;93", "ok": "1;92"}
 RESET = "\033[0m"
-LINE_COLOURS = (                 # (how a line starts, after its indent; colour), first match wins
-    (re.compile(r"(FAIL|ERROR|not ok\b|Refusing|Import refused)"), "red"),
-    (re.compile(r"(WARN|WARNING|NOTE\b|!\s)"), "yellow"),
-    (re.compile(r"(ok\b|OK\b|PASS)"), "green"),
+LINE_STYLES = (                  # (how a line starts, after its indent; style), first match wins
+    (re.compile(r"(FAIL|ERROR|not ok\b|Refusing|Import refused)"), "fail"),
+    (re.compile(r"(WARN|WARNING|NOTE\b|!\s)"), "warn"),
+    (re.compile(r"(ok\b|OK\b|PASS)"), "ok"),
 )
+SGR_CODES = re.compile(r"^\d{1,3}(;\d{1,3})*$")
+
+
+def styles(environment=None):
+    """{style: escape sequence}: the defaults, with any valid GARDEN_COLOURS entries in their place. A malformed
+    entry is ignored rather than refused, so a typo never stops a command (rule 9)."""
+    environment = os.environ if environment is None else environment
+    codes = dict(DEFAULT_STYLES)
+    for entry in environment.get("GARDEN_COLOURS", "").split(":"):
+        name, _, value = entry.partition("=")
+        if name.strip() in codes and SGR_CODES.match(value.strip()):
+            codes[name.strip()] = value.strip()
+    return {name: "\033[%sm" % code for name, code in codes.items()}
 
 
 def wants_colour(stream, no_color=False, environment=None):
@@ -48,22 +65,23 @@ def wants_colour(stream, no_color=False, environment=None):
     return hasattr(stream, "isatty") and stream.isatty()
 
 
-def line_colour(text):
-    """The colour a line of output gets from how it starts: FAIL/ERROR red, WARN yellow, ok green; else None."""
+def line_style(text):
+    """The style a line of output gets from how it starts: FAIL/ERROR fail, WARN warn, ok ok; else None."""
     stripped = text.lstrip()
-    for pattern, colour in LINE_COLOURS:
+    for pattern, style in LINE_STYLES:
         if pattern.match(stripped):
-            return colour
+            return style
     return None
 
 
-def paint(text, colour):
-    return COLOURS[colour] + text + RESET if colour else text
+def paint(text, style, environment=None):
+    return styles(environment)[style] + text + RESET if style else text
 
 
 class Out:
-    """Command output. On a terminal, lines starting FAIL or ERROR are red, WARN yellow, ok green, and everything
-    written with err() red (like `puppet agent`); never with --no-color or NO_COLOR, nor into a pipe or file."""
+    """Command output. On a terminal, lines starting FAIL or ERROR, and everything written with err(), get the fail
+    style (bold white on red), WARN the warn style (bold bright yellow), ok the ok style (bold bright green); never
+    with --no-color or NO_COLOR, nor into a pipe or file. GARDEN_COLOURS changes the styles."""
 
     def __init__(self, a):
         self.level = 0 if a.quiet else (2 if a.verbose else 1)
@@ -73,7 +91,7 @@ class Out:
 
     def coloured(self, parts):
         text = " ".join(str(part) for part in parts)
-        return paint(text, line_colour(text)) if self.color else text
+        return paint(text, line_style(text)) if self.color else text
 
     def info(self, *m):
         if self.level >= 1:
@@ -85,7 +103,7 @@ class Out:
 
     def err(self, *m):
         text = " ".join(str(part) for part in m)
-        print(paint(text, "red") if self.error_color else text, file=sys.stderr)
+        print(paint(text, "fail") if self.error_color else text, file=sys.stderr)
 
 
 # ---------------------------------------------------------------- helpers shared by command modules

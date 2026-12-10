@@ -61,8 +61,9 @@ is "$(reminders "$tmp/warm")" 0 "calendar.soil_temperature = no leaves it out fo
 g init "$tmp/summer" --non-interactive --no-default --no-link --year 2027 >/dev/null
 (cd "$tmp/summer" && g plant enable "Basil (variety TBD)" --window LSF27 --bags 1 -y >/dev/null && g cal >/dev/null)
 last=$(starts "$tmp/summer/data/local/out/garden_plan_2027.ics" | sort | tail -1)
-[ -n "$last" ] && [ "$last" -le 20270501 ]
+first=$(starts "$tmp/summer/data/local/out/garden_plan_2027.ics" | sort | head -1)
+[ -n "$last" ] && [ "$last" -le 20270501 ] && [ "$first" -ge 20270222 ]
 ok $? \
-   "basil set out at the last frost gets the reminder only while the soil warms, ending by six weeks after it (last: $last)"
+   "basil set out in early April gets the reminder only while the soil warms for it: from six weeks before it goes in to six weeks after the last frost ($first to $last)"
 (cd "$tmp/summer" && g config set calendar.soil_temperature_margin_weeks 0 >/dev/null && g cal >/dev/null)
 is "$(reminders "$tmp/summer")" 0 "with neither growing.winter nor a planting in the cold months (and no margin), no reminder"

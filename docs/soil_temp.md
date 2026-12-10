@@ -26,9 +26,9 @@ garden config set growing.winter yes      # or no
 ```
 
 With `yes`, `garden cal` adds a reminder every week of the cold season: "measure soil temperature in bags and beds".
-With `no`, the reminder still appears in the cold seasons when one of your enabled plantings is in the ground then (a
-fall planting, or one meant to stand through winter), and names it. A garden that only grows in the warm months gets
-no reminder. To leave the reminder out of the calendar anyway: `garden cal --no-soil-temperature` for one run, or
+With `no`, the reminder still appears in the weeks of that window when one of your enabled plantings is in the ground,
+or goes in within six weeks (the soil it will go into, warming), and names it: a fall planting, one meant to stand
+through winter, or an early spring transplant. A garden that only grows in the warm months gets no reminder. To leave the reminder out of the calendar anyway: `garden cal --no-soil-temperature` for one run, or
 `garden config set calendar.soil_temperature no` for good.
 
 ## What you need

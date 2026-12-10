@@ -150,17 +150,19 @@ def planting_events(planting, calculated, bags, include_harvest):
 def soil_temperature_events(inputs, results, winter, margin_weeks=DEFAULT_MARGIN_WEEKS):
     """A "measure soil temperature" task each Monday of each cold season (#180), widened by margin_weeks on either
     side so the readings watch the soil cool and warm again (#189): every season when the grower keeps gardening in
-    the cold (growing.winter), else the seasons when an enabled planting is in the ground, naming it."""
+    the cold (growing.winter), else the weeks when an enabled planting is in the ground or goes in within the margin,
+    naming it."""
     span = plan_span(results)
     if span is None:
         return []
+    margin = datetime.timedelta(weeks=margin_weeks)
     events = []
     for season_start, season_end in cold_seasons(inputs.settings.anchor_dates, *span, margin_weeks=margin_weeks):
-        standing = plantings_in_ground(inputs, results, season_start, season_end)
-        if not winter and not standing:
-            continue
         for monday in mondays(season_start, season_end):
-            events.append(soil_temperature_event(monday, standing))
+            # in the ground this week, or going in within the margin (the soil it will go into, warming)
+            standing = plantings_in_ground(inputs, results, monday, monday + datetime.timedelta(days=6) + margin)
+            if winter or standing:
+                events.append(soil_temperature_event(monday, standing))
     return events
 
 

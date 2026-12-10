@@ -42,4 +42,4 @@ git repository of its own (git needs your name and email: `git config --global u
   and asks first. `garden config zone` does the same from your postal code.
 - Add a variety from a seed vendor's page: `garden seed add URL` ([Usage.md](../Usage.md) 5.4).
 - Every command has `--help`; [Usage.md](../Usage.md) describes them all.
-- Status lines are coloured on a terminal (ok, WARN, FAIL) in a colour-blind-safe palette; to choose your own, see [docs/colours.md](colours.md).
+- Status lines are colored on a terminal (ok, WARN, FAIL) in a color-blind-safe palette; to disable or choose your own, see [docs/colors.md](colors.md).

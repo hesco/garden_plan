@@ -24,7 +24,7 @@ Ideas the whole tool is built on:
 - **Nothing you entered is overwritten.** Research, local observations and in-ground plantings are protected.
 - **Dates hang on anchors**, not fixed calendar dates: `NOW`, `LSF` (last spring frost), `FFF` (first fall frost),
   each qualified by year (`LSF27`). Changing your zone or frost dates moves every planting.
-- **Estimates are labelled.** Every value carries a provenance: `researched`, `estimated` or `user`.
+- **Estimates are labeled.** Every value carries a provenance: `researched`, `estimated` or `user`.
   Estimated values are shown orange italic in the sheet and report.
 - **New plantings start disabled** (0 growing units) and highlighted until you accept them.
 
@@ -71,7 +71,7 @@ garden --help        garden <target> --help        garden <target> <subcommand> 
 | `--dry-run` | Show what would change; write nothing. Default for anything that deletes or rewrites. |
 | `--yes`, `-y` | Apply without prompting. Required in non-interactive runs. |
 | `--verbose`, `-v` / `--quiet`, `-q` | Output level. |
-| `--no-color` | Plain output. On a terminal, garden colours its status lines with the Okabe–Ito palette, which stays readable with red-green and blue-yellow colour blindness: ok lines sky blue, WARN lines orange, FAIL and ERROR lines and error messages bold vermillion. The words (ok, WARN, FAIL) carry the meaning too. 24-bit colour where the terminal says it has it (`COLORTERM=truecolor`), else the nearest of 256. Set your own with `GARDEN_COLOURS`: see [docs/colours.md](docs/colours.md). Never into a pipe or a file, with `--no-color`, or with `NO_COLOR` set. |
+| `--no-color` | Plain output. On a terminal, garden colors its status lines with the Okabe–Ito palette, which stays readable with red-green and blue-yellow color blindness: ok lines sky blue, WARN lines orange, FAIL and ERROR lines and error messages bold vermillion. The words (ok, WARN, FAIL) carry the meaning too. 24-bit color where the terminal says it has it (`COLORTERM=truecolor`), else the nearest of 256. Set your own with `GARDEN_COLORS`: see [docs/colors.md](docs/colors.md). Never into a pipe or a file, with `--no-color`, or with `NO_COLOR` set. |
 
 Rules: destructive commands default to a dry run and make a timestamped backup under `data/local/backup/`
 before applying. Exit code 0 = success, 1 = error, 2 = usage error, 3 = nothing to do, 4 = check found problems.
@@ -124,7 +124,7 @@ garden config zone [--postal CODE] [--probability 10|30|50]   # zone, latitude, 
 
 `config zone` (US only, offline) shows what it would change in `garden.toml` and asks first (`--yes`, `--dry-run`).
 Zone: USDA Plant Hardiness Zone Map 2023 by ZIP code (PRISM, Oregon State; not the official map). Latitude: the
-Census ZIP-code area's centre. Frost dates: NOAA 1991-2020 climate normals for the nearest weather station (the
+Census ZIP-code area's center. Frost dates: NOAA 1991-2020 climate normals for the nearest weather station (the
 output says which, and how far), at the probability in `site.frost_probability`:
 
 | `site.frost_probability` | meaning |
@@ -142,13 +142,13 @@ garden site lookup ZIP [--probability 10|30|50]   # what the tables say for a ZI
 garden site build [--cache DIR] [--out DIR] [--prism-dir DIR] [--gazetteer FILE] [--normals FILE]   # maintainers
 ```
 
-`site build` downloads the three sources (about 60 MB) into your cache folder (`garden config paths`), honouring each
+`site build` downloads the three sources (about 60 MB) into your cache folder (`garden config paths`), honoring each
 site's robots.txt, reuses what is already there, writes `data/zones/` in the program folder (generated, gitignored; shipped in the package, see Package.md) and prints sample ZIP codes
 to check against planthardiness.ars.usda.gov before a release ships them.
 
 Each ZIP code gets the nearest NOAA station with frost data within 150 km, by distance alone. `site lookup` (and
 `init --postal`, `config zone`) also give that station's elevation (`station_elevation_m`, "… at 984 ft"). In hilly
-country, compare it with your own: a few hundred metres can move frost dates by weeks (#51). Tables built before this
+country, compare it with your own: a few hundred meters can move frost dates by weeks (#51). Tables built before this
 have no elevation; run `garden site build` again to add it.
 
 Settings (`config show --all` lists them): `plan.year`; `site.postal_code`, `country`, `zone`, `latitude`,
@@ -258,11 +258,11 @@ garden seed rename OLD NEW
 ```
 
 - `fetch` reads each page into a record (`data/local/seed_ingest/<site-product>.json`, the page saved beside it) and
-  prints what it found and what it did not. It identifies itself honestly, honours `robots.txt`, pauses between pages
+  prints what it found and what it did not. It identifies itself honestly, honors `robots.txt`, pauses between pages
   and never works around a site that refuses automated requests: save such a page in your browser and use `--html`.
   `--render` loads pages built by JavaScript in headless Chromium (needs Playwright).
 - All offers on a page are captured (sizes, counts, prices, SKUs). Weight-only offers get an estimated seed count,
-  labelled as an estimate in the cost's notes. Marketplaces (Amazon etc.) need `--name`.
+  labeled as an estimate in the cost's notes. Marketplaces (Amazon etc.) need `--name`.
 - `apply` writes to the database, not the workbook (`garden sheet build` makes the workbook from it):
   - `seed_vendors`: one row per vendor, matched by domain;
   - `seed_costs`: one dated row per price option; the same record applied again the same day corrects its rows
@@ -338,7 +338,7 @@ blanks were filled from (recorded in `date_confidence` by seed ingest); the alia
 a generic crop with the same first word.
 
 `templates` and `enable` use your `garden init` answers in `garden.toml` [growing] (#47); `plant.template_choices()`
-gives the same judgement as data. `perennials = no` hides perennial crops from `templates` (`--all` lists them with the
+gives the same judgment as data. `perennials = no` hides perennial crops from `templates` (`--all` lists them with the
 reason; `enable` still adds one you name, with a note). `start_from = starts` marks transplant windows with `*` and
 `enable` offers them first; `start_from = seed` prefers direct sowing and flags slips, cuttings, crowns and tubers.
 `bag_sizes` never shrinks a planting: each crop is planned in the bag that suits it best, and a size you do not own yet
@@ -405,7 +405,7 @@ pypdf and matplotlib, and it takes seconds. It stops if the workbook `garden she
 edits not yet pulled (`garden sheet pull`, or `--force` to report the database as it is). The Read me and Columns
 texts come from the workbook template (`--template`).
 
-`images fetch` uses open-licence Wikimedia Commons photos with credits; your own photos override them.
+`images fetch` uses open-license Wikimedia Commons photos with credits; your own photos override them.
 
 ### 5.8.1 `garden shop` — what to buy for the plan *(built, #72)*
 

@@ -7,7 +7,7 @@ Three scripts remain:
 Plant photos (seedling with first true leaves, mature plant, edible part) -- until `garden images` (#77)
   python3 scripts/fetch_photos.py garden_plan_2027.ods [--sleep 5]   # needs internet and pandas; fills ./photos/<crop>/{seedling,plant,edible}.jpg
   garden report build --photos photos/                                # or put them in WORKSPACE/photos or DATA/local/photos
-  Source is Wikimedia Commons (open licences only); credits go to photos/credits.json and are printed small on each
+  Source is Wikimedia Commons (open licenses only); credits go to photos/credits.json and are printed small on each
   appendix page. Automatic search can pick a wrong image: look through photos/ and replace any file with your own photo
   of the same name. Missing photos are simply skipped.
 

@@ -6,7 +6,7 @@ should give you, week by week. You plan in a spreadsheet; the `garden` command k
 and builds a PDF report to keep.
 
 It's a planning tool: it helps, it never blocks. Try an idea months ahead with details still undecided, and the plan
-gets more precise as you fill in the blanks. Your data is plain text you own, and every estimate is labelled as one.
+gets more precise as you fill in the blanks. Your data is plain text you own, and every estimate is labeled as one.
 
 **Status: alpha.** Built in zone 8b (Fairburn, GA). The planting templates and crop estimates are tuned for zone 8b and
 not yet checked elsewhere: telling us what's wrong for your area is exactly the feedback wanted.

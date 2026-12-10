@@ -112,5 +112,5 @@ odfpy path for sheets (built "both ways", see #10). This is the main cross-platf
 4. Where packaged builds put the command (`/usr/bin`) and how `garden doctor --fix-link` treats a package-managed link.
 5. Release automation: our Jenkins (`Jenkinsfile.build_garden_packages`, #38). A job that runs `garden site build`
    needs network and about 60 MB; or the maintainer builds the tables locally and the job reuses them.
-6. Data licences in the package: PRISM's statement ("not the official USDA Plant Hardiness Zone Map"), NOAA and
+6. Data licenses in the package: PRISM's statement ("not the official USDA Plant Hardiness Zone Map"), NOAA and
    Census attribution, all in `data/zones/SOURCES.md`; mention them in the package's copyright file.

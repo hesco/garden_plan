@@ -11,7 +11,7 @@ expectations every change is reviewed against.
    **Anticipated acceptance tests** (all required). A decision only the maintainer can make goes in its **Questions on
    Design** section, one checkbox per question; the maintainer answers there.
 2. **A branch and a pull request** for the ticket. The PR adds or extends `tests/acceptance/NN_<topic>.t`, one test line
-   per acceptance checkbox (behaviour not built yet is marked `TODO`, so it doesn't fail the run).
+   per acceptance checkbox (behavior not built yet is marked `TODO`, so it doesn't fail the run).
 3. **A test recipe in the PR**, between the `how-to-test` markers of the PR template: how to reproduce the problem on
    master, how to set up a try (`scripts/garden-try N`), each check as a command with the output to expect, and how to
    clean up. PRs opened through the API fill it in with `scripts/pr-test-recipe`.
@@ -108,7 +108,7 @@ How to read the output:
 | Line | Meaning |
 |---|---|
 | `ok 5 - init a 2027 garden ...` | passed |
-| `not ok 9 - ... # TODO #40: ...` | behaviour issue #40 has not built yet: expected, does not fail the run |
+| `not ok 9 - ... # TODO #40: ...` | behavior issue #40 has not built yet: expected, does not fail the run |
 | `ok 1 # SKIP no site tables ...` | not run, and why (here: run `garden site build`) |
 | `not ok 12 - ...` (no TODO) | a real failure: the `#` lines under it show what was expected and what came out |
 

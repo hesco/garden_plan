@@ -64,10 +64,16 @@ class ColourTest(unittest.TestCase):
         self.assertEqual(exact["fail"], "\033[1;38;2;213;94;0m")
 
     def test_garden_colours_overrides_and_a_typo_is_ignored(self):
-        chosen = cli.styles(environment={"GARDEN_COLOURS": "ok=38;2;0;114;178:warn=banana:fail=7"})
+        chosen = cli.styles(environment={"GARDEN_COLORS": "ok=38;2;0;114;178:warn=banana:fail=7"})
         self.assertEqual(chosen["ok"], "\033[38;2;0;114;178m")
         self.assertEqual(chosen["warn"], WARN_STYLE, "a malformed entry keeps the default (rule 9)")
         self.assertEqual(chosen["fail"], "\033[7m")
+
+    def test_the_earlier_spelling_still_works(self):
+        older = cli.styles(environment={"GARDEN_COLOURS": "fail=7"})
+        self.assertEqual(older["fail"], "\033[7m")
+        both = cli.styles(environment={"GARDEN_COLORS": "fail=1", "GARDEN_COLOURS": "fail=7"})
+        self.assertEqual(both["fail"], "\033[1m", "GARDEN_COLORS wins when both are set")
 
     def test_out_is_plain_with_no_color_and_in_pipes(self):
         for stream, no_color in ((Terminal(), True), (io.StringIO(), False)):

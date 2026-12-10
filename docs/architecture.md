@@ -42,7 +42,7 @@ data/                   committed shared data: crops, planting templates, seeds,
 tests/                  unit/ (Python), acceptance/ (bash TAP, one file per ticket), fixtures/
 scripts/                garden-try and pr-test-recipe (for reviewing PRs); fetch_photos.py (until garden images, #77)
 seed_ingest_example/    parser fixtures: excerpts of saved vendor pages and the records they must give
-docs/                   these pages, and notes on design (growing spaces, units, colours)
+docs/                   these pages, and notes on design (growing spaces, units, colors)
 ci/, Jenkinsfile        continuous integration (see CONTRIBUTING.md)
 Package.md              notes towards installable packages
 ```

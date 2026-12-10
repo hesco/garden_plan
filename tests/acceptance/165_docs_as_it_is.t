@@ -11,7 +11,7 @@ code=$(cd "$here/../.." && pwd)
 history="$code/docs/development_history.md"
 user_docs="$code/README.md $code/docs/install.md $code/docs/getting_started.md $code/docs/principles.md"
 
-plan 9
+plan 12
 
 ok "$([ -f "$history" ] && echo 0 || echo 1)" "docs/development_history.md exists"
 is "$(grep -c '(development_history.md)' "$code/docs/architecture.md")" 1 "and docs/architecture.md links it"
@@ -30,4 +30,11 @@ doctor=$(cd "$work" && HOME="$work" PYTHONPATH="$code" "$work/venv/bin/python" -
 like "$doctor" "WARN  the virtualenv cannot see system packages" "garden doctor warns, not fails, on a virtualenv without system packages"
 like "$(tr '\n' ' ' < "$code/CONTRIBUTING.md")" "needs LibreOffice and python3-uno.*legacy_report_values_2027.json. \(needs Chromium and pdftotext\)" \
      "CONTRIBUTING.md: acceptance_report.sh's sheet half needs LibreOffice, its report half Chromium and pdftotext"
+is "$(cd "$code" && git grep -l -i -E '\b(colours?|coloured|behaviours?|labelled|labelling|honou?red|honours?|centre|metres?|licences?|judgement|catalogues?|grey)\b' \
+        -- '*.md' '*.txt' '*.t' '.github/*' ':!HANDOFF.md' ':!docs/issues' ':!tests/acceptance/165_docs_as_it_is.t' | tr '\n' ' ')" "" \
+   "the docs and tests use US spellings (history files apart: HANDOFF.md, docs/issues/)"
+ok "$([ -f "$code/docs/colors.md" ] && [ ! -e "$code/docs/colours.md" ] && echo 0 || echo 1)" "the colors page is docs/colors.md"
+like "$(cat "$code/docs/getting_started.md")" "to disable or choose your own, see \[docs/colors.md\]" \
+     "getting_started.md: to disable or choose your own colors, see docs/colors.md"
+# GARDEN_COLORS, and the earlier GARDEN_COLOURS still read: 50_colour.t.
 # fetch_photos.py is removed (not wrapped) by #77; 29_images.t checks that there.

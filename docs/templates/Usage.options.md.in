@@ -1,6 +1,5 @@
 # Options every command takes
 
-{{version}}
 {{nav}}
 > **Where this page's narrative and the built-in `--help` disagree, trust the `--help`:** it is printed by the code that runs the command, and the narrative is more likely to be out of date.
 

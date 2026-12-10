@@ -133,6 +133,12 @@ KEYS = {
     "market.region":         (_text, "Atlanta, GA", "market region for farmers-market prices"),
     "calendar.events":       (_choice("weekly", "each"), "weekly", "garden cal: one event per week with tasks (weekly), "
                                                                "or one per task (each)"),
+    "upgrade.check_frequency": (_choice("manually", "never", "daily", "weekly", "monthly"), "daily",
+                                "how often garden doctor checks for a newer version (#151); garden upgrade check "
+                                "always checks"),
+    "upgrade.channel":       (_choice("stable", "rc", "beta", "alpha", "all"), "stable",
+                              "which versions count as newer: releases only (stable), or also release candidates, "
+                              "betas, alphas, or every version tag (all)"),
     "paths.data":            (_text, "data", "the data folder, relative to this file or absolute"),
     "paths.code":            (_text, "", "the garden program that made this garden (for information)"),
 }

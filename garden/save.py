@@ -9,6 +9,7 @@
 --dry-run shows what would be written and committed."""
 import datetime as dt
 import os, subprocess, tarfile
+import sys
 from . import cli, db, identity, textio
 from .db import GardenError
 from .cli import OK, NOTHING
@@ -31,25 +32,44 @@ def git(cwd, *args, check=True):
 
 
 def ensure_identity(a, out, repository):
-    """Give git the name and email it needs before committing in this repository, asking once if it has none.
+    """Give git the name and email it needs before committing in this repository, asking once if it has none (#167).
 
-    Kept in the repository's own config, so the user's global git settings are untouched. Without a terminal
-    (--yes, a script) the defaults are used and the user is told how to change them: a reminder, not a refusal."""
+    Asks whether to set them globally (the default) or for this garden only. Without a terminal (--yes, a script)
+    nobody agreed to change their global settings, so the suggestions go into this garden's repository only, and
+    the user is told how to change them: a reminder, not a refusal."""
     gaps = identity.missing(repository)
     if not gaps:
         return
 
-    if "name" in gaps and "email" in gaps:
-        out.info("git needs your name and email to commit in %s." % repository)
-        out.info("garden keeps them in that repository only, not in your global git settings.")
-    name = cli.ask(a, "Your name", identity.default_name()) if "name" in gaps else None
-    email = cli.ask(a, "Your email", identity.default_email()) if "email" in gaps else None
-    identity.save_to_repository(repository, name, email)
+    out.info("git needs a name and email to credit changes to this garden's plan (%s)." % repository)
+    someone_is_there = not a.yes and sys.stdin.isatty()
+    name = email = None
+    if "name" in gaps:
+        name = cli.ask(a, "Name of gardener credited for changes to garden plan", identity.default_name())
+    if "email" in gaps:
+        email = cli.ask(a, "Email of gardener credited for changes to garden plan", identity.default_email())
+    scope = "garden"
+    if someone_is_there:
+        scope = cli.ask(a, "Shall these settings be configured only for this one garden, or globally for all git "
+                           "repos on this machine (garden/global)", "global", conv=identity_scope)
+    identity.save(repository, name, email, scope)
 
     name, email = identity.configured(repository)
-    out.info("Commits here are by %s <%s>. To change that:" % (name, email))
-    out.info('  git -C %s config user.name "Your Name"' % repository)
-    out.info("  git -C %s config user.email you@example.org" % repository)
+    where = "every git repository on this machine (~/.gitconfig)" if scope == "global" else "this garden only"
+    out.info("Commits here are by %s <%s>, set for %s. To change that:" % (name, email, where))
+    flag = "--global" if scope == "global" else "-C %s" % repository
+    out.info('  git %s config user.name "Your Name"' % flag)
+    out.info("  git %s config user.email you@example.org" % flag)
+
+
+def identity_scope(answer):
+    """"global" or "garden" from what the user typed (g, global, this, garden, …); ValueError asks again."""
+    answer = answer.strip().lower()
+    if answer in ("global", "gl", "all", "everywhere"):
+        return "global"
+    if answer in ("garden", "this", "local", "only", "this one", "ga"):
+        return "garden"
+    raise ValueError(answer)
 
 
 def repo_root(path):

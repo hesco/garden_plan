@@ -1,10 +1,11 @@
 """Who the commits in your garden's git history are by: a name and an email, as git needs them.
 
-git refuses to commit without a name and an email ("Author identity unknown"). Someone new to git won't have set them,
-so `garden save --init-local` asks for them once and keeps them in that repository's own config: the plan's history
-gets them, and the user's global git settings (~/.gitconfig) are left alone. Without a terminal to ask at (--yes, a
-script, the GUI before it has its own form), garden uses the defaults below and says how to change them: rule 9, a
-reminder rather than a refusal.
+git refuses to commit without a name and an email ("Author identity unknown"). Most people who keep their plan in git
+have set them globally already (~/.gitconfig); for someone who hasn't, `garden save --init-local` asks for them once,
+suggesting $USER and $EMAIL, and asks whether to set them globally (the default) or for this garden only (#167 Q1).
+garden keeps nothing of its own: the answer goes straight into git's config. Without a terminal to ask at (--yes, a
+script, the GUI before it has its own form), garden uses the suggestions for this garden only, since nobody agreed
+to a change to their global settings, and says how to change them: rule 9, a reminder rather than a refusal.
 
 Plain functions, no prompting: the caller asks (cli.ask), so a GUI can ask in its own way (#25).
 """
@@ -46,8 +47,11 @@ def missing(repository):
     return gaps
 
 
+SCOPES = ("global", "garden")                                # git config --global, or this repository's own
+
+
 def default_name():
-    """The account's full name where the system keeps one (Unix GECOS), else the login name."""
+    """The account's full name where the system keeps one (Unix GECOS), else the login name ($USER)."""
     login = getpass.getuser()
     try:
         import pwd                                            # Unix only; Windows falls back to the login name
@@ -58,13 +62,15 @@ def default_name():
 
 
 def default_email():
-    """login@hostname: a placeholder git accepts, shown to the user so they can give a real one."""
-    return "%s@%s" % (getpass.getuser(), socket.gethostname() or "localhost")
+    """$EMAIL when the system sets it, else login@hostname: a placeholder git accepts, shown so the user can give a
+    real one."""
+    return os.environ.get("EMAIL") or "%s@%s" % (getpass.getuser(), socket.gethostname() or "localhost")
 
 
-def save_to_repository(repository, name, email):
-    """Write the name and email into this repository's own config (.git/config), not the global one."""
-    if name:
-        subprocess.run(["git", "-C", repository, "config", "user.name", name], check=True)
-    if email:
-        subprocess.run(["git", "-C", repository, "config", "user.email", email], check=True)
+def save(repository, name, email, scope="garden"):
+    """Write the name and email into git's config: scope "global" (~/.gitconfig, every repository on this machine)
+    or "garden" (this repository's own .git/config)."""
+    where = ["--global"] if scope == "global" else []
+    for key, value in (("user.name", name), ("user.email", email)):
+        if value:
+            subprocess.run(["git", "-C", repository, "config"] + where + [key, value], check=True)

@@ -41,11 +41,25 @@ class IdentityTest(unittest.TestCase):
         self.assertEqual(identity.missing(self.repository), ["email"])
 
     def test_saved_to_the_repository_not_globally(self):
-        identity.save_to_repository(self.repository, "Ada Lovelace", "ada@example.org")
+        identity.save(self.repository, "Ada Lovelace", "ada@example.org", "garden")
 
         self.assertEqual(identity.configured(self.repository), ("Ada Lovelace", "ada@example.org"))
         self.assertEqual(identity.missing(self.repository), [])
         self.assertFalse(os.path.exists(os.path.join(self.home, ".gitconfig")))
+
+    def test_saved_globally_when_asked(self):
+        identity.save(self.repository, "Ada Lovelace", "ada@example.org", "global")
+
+        self.assertEqual(identity.missing(self.repository), [])
+        global_email = subprocess.run(["git", "config", "--global", "user.email"], capture_output=True, text=True)
+        self.assertEqual(global_email.stdout.strip(), "ada@example.org")
+        local_email = subprocess.run(["git", "-C", self.repository, "config", "--local", "user.email"],
+                                     capture_output=True, text=True)
+        self.assertEqual(local_email.stdout.strip(), "")
+
+    def test_email_suggested_from_the_environment(self):
+        with mock.patch.dict(os.environ, {"EMAIL": "gardener@example.org"}):
+            self.assertEqual(identity.default_email(), "gardener@example.org")
 
     def test_defaults_are_never_empty(self):
         self.assertTrue(identity.default_name())

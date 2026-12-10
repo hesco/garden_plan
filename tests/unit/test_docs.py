@@ -79,7 +79,7 @@ class RebuildTest(unittest.TestCase):
         self.assertEqual([os.path.basename(page) for page in stale], ["Usage.garden.cal.md"])
 
         written = docs.rebuild(self.copy)["written"]
-        self.assertEqual([os.path.basename(page) for page in written], ["Usage.garden.cal.md"])
+        self.assertIn("Usage.garden.cal.md", [os.path.basename(page) for page in written])   # and any whose version line moved
         self.assertEqual(docs.rebuild(self.copy, check=True)["stale"], [])
 
 

@@ -207,6 +207,8 @@ garden data check                   # integrity: duplicate planting keys, unmatc
 garden data calculate [--force]     # dates, yields, Weekly and Budget in Python; keeps the results (5.3.1)
 garden data import-ods FILE         # migrate an existing workbook into the database (see 6.1)
 garden data schema                  # print the schema
+garden data export-shared [-o FILE] # your corrections to the shared data, as a patch for the project (#71)
+garden data import-shared PATCH [--yes]   # maintainer, in a checkout: apply such a patch to data/
 garden data sql "SELECT ..."        # read-only query, for people who speak SQL
 ```
 
@@ -239,6 +241,18 @@ The results are kept, not recalculated on every read: in the database (tables `c
 `market_prices.csv`, `seed_costs.csv`, `seed_vendors.csv`, `varieties.csv`, `summary.csv`). They are calculated again
 when an input changed: by `garden data calculate`, `garden data dump`, `garden save` and `garden plant list --dates`.
 The workbook still calculates its own copies with formulas while it is the planning tool.
+
+#### 5.3.2 Sending corrections back (`export-shared`, `import-shared`)
+
+Your garden keeps its own copy of the shared data (crops, seeds, templates, `crop_reference.json`). A correction you
+make there (`garden crops set`, a seed price, an alias) can be offered back to the project: `garden data
+export-shared` compares your garden's database with the data the program shipped and writes a JSON patch of the rows
+added, changed (only the changed columns, old and new) and removed, and the crops and aliases of
+`crop_reference.json`; added rows still holding estimated values are flagged. Attach the file to an issue. The
+maintainer runs `garden --data-dir data data import-shared FILE` in a code checkout (a dry run; `--yes` writes): a row
+whose current values are not the ones the patch started from is a conflict, listed and left alone; the rest is written
+in the same order `garden data dump` uses, so `git diff data/` shows exactly the corrections. A patch, not a git
+merge, because the garden's repository and the program's have unrelated histories.
 
 ### 5.4 `garden seed` — seeds, crowns, cuttings and their prices (replaces: `seed_ingest.py`) *(built, #46)*
 
@@ -299,7 +313,7 @@ garden plant enable VARIETY [--window ANCHOR] [--start-method direct|transplant]
 garden plant disable VARIETY [--yes]
 garden plant cleanup [--yes]          # remove un-enabled rows (dry run by default; see 5.6.1)
 garden plant list [--enabled|--draft|--status S] [--dates]   # --dates: action, in-bag and harvest dates
-garden plant templates [CROP]
+garden plant templates [CROP] [--all]
 garden plant status PLANTING --set planned|seeded|transplanted|direct-sown|harvesting|done [--date YYYY-MM-DD]
 garden plant gaps [--need-lb-per-week LB] [--target-lb-per-week LB] [--lean-below 0.5] [--all] [--date YYYY-MM-DD]
 garden plant bags PLANTING N [--number N] [--yes]                 # set the bags of a planting already in the plan
@@ -331,6 +345,13 @@ them with the generic crop's rows; the rows go right after the variety's (or its
 defaults without prompting. The template crop is found from, in order: the variety's own templates; the generic row its
 blanks were filled from (recorded in `date_confidence` by seed ingest); the alias list in `data/crops/crop_reference.json`;
 a generic crop with the same first word.
+
+`templates` and `enable` use your `garden init` answers in `garden.toml` [growing] (#47); `plant.template_choices()`
+gives the same judgement as data. `perennials = no` hides perennial crops from `templates` (`--all` lists them with the
+reason; `enable` still adds one you name, with a note). `start_from = starts` marks transplant windows with `*` and
+`enable` offers them first; `start_from = seed` prefers direct sowing and flags slips, cuttings, crowns and tubers.
+`bag_sizes` never shrinks a planting: each crop is planned in the bag that suits it best, and a size you do not own yet
+is flagged as something to buy (the Budget counts it; a full shopping list is #72); `medium = ground` drops that bag advice, since in-ground beds wait on #7.
 Unless flags are given it prompts for the window, the number of successions and the interval, showing defaults
 (e.g. `successions [3]:`). Existing rows are never duplicated (matched on planting id, planting number and row type).
 A variety with no templates uses its generic crop's templates via the alias resolver and says so.

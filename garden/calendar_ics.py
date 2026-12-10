@@ -30,6 +30,7 @@ LINE_LIMIT = 75                             # octets per line before folding (RF
 
 HARVEST = "Harvest begins"
 SOIL_TEMPERATURE = "Measure soil temperature"
+DEFAULT_MARGIN_WEEKS = 6           # weeks before the first fall frost and after the last spring frost (#189)
 SOIL_TEMPERATURE_HOW = ("Early in the morning (the day's low), with a soil thermometer: at seed depth (about 2 in) and "
                         "in the root zone (4 to 6 in), in each size of bag and each bed growing through the cold. "
                         "Write down the date, time, where, depth and temperature: see docs/soil_temp.md. garden will "
@@ -49,10 +50,12 @@ class CalendarEvent:
     reminder: bool = False                  # a VALARM at REMINDER_HOUR on the day
 
 
-def calendar_events(connection, harvest="no", since=None, winter=False, soil_temperature=True):
+def calendar_events(connection, harvest="no", since=None, winter=False, soil_temperature=True,
+                    margin_weeks=DEFAULT_MARGIN_WEEKS):
     """[CalendarEvent], one per task, for the enabled plantings, by date. harvest: "no" (default), "with" or "only".
     since: leave out events before this date. winter: the grower keeps gardening in the cold (growing.winter).
-    soil_temperature: False leaves out the weekly soil-temperature reminder (#180)."""
+    soil_temperature: False leaves out the weekly soil-temperature reminder (#180); margin_weeks widens it on either
+    side of the frosts (#189)."""
     inputs = plan_inputs.read_inputs(connection)
     results = model.calculate_from_inputs(inputs)
     events = []
@@ -62,7 +65,7 @@ def calendar_events(connection, harvest="no", since=None, winter=False, soil_tem
             continue
         events.extend(planting_events(planting, calculated, bags, harvest != "no"))
     if harvest != "only" and soil_temperature:
-        events.extend(soil_temperature_events(inputs, results, winter))
+        events.extend(soil_temperature_events(inputs, results, winter, margin_weeks))
     if harvest == "only":
         events = [event for event in events if event.action == HARVEST]
     if since:
@@ -144,14 +147,15 @@ def planting_events(planting, calculated, bags, include_harvest):
 
 
 # ----------------------------------------------------------------------------------------------- soil temperature
-def soil_temperature_events(inputs, results, winter):
-    """A "measure soil temperature" task each Monday of each cold season (#180): every one when the grower keeps
-    gardening in the cold (growing.winter), else in the seasons when an enabled planting is in the ground, naming it."""
+def soil_temperature_events(inputs, results, winter, margin_weeks=DEFAULT_MARGIN_WEEKS):
+    """A "measure soil temperature" task each Monday of each cold season (#180), widened by margin_weeks on either
+    side so the readings watch the soil cool and warm again (#189): every season when the grower keeps gardening in
+    the cold (growing.winter), else the seasons when an enabled planting is in the ground, naming it."""
     span = plan_span(results)
     if span is None:
         return []
     events = []
-    for season_start, season_end in cold_seasons(inputs.settings.anchor_dates, *span):
+    for season_start, season_end in cold_seasons(inputs.settings.anchor_dates, *span, margin_weeks=margin_weeks):
         standing = plantings_in_ground(inputs, results, season_start, season_end)
         if not winter and not standing:
             continue
@@ -168,19 +172,26 @@ def plan_span(results):
     return min(week_starts), max(week_starts) + datetime.timedelta(days=6)
 
 
-def cold_seasons(anchor_dates, first_day, last_day):
-    """[(start, end)]: from each first fall frost to the next last spring frost, within the plan's span. The frost
+def cold_seasons(anchor_dates, first_day, last_day, margin_weeks=0):
+    """[(start, end)]: from margin_weeks before each first fall frost to margin_weeks after the next last spring
+    frost, within the plan's span. The soil cools before the first frost and is still cold after the last one, so
+    the margin covers both (#189); until garden records readings (#181), it is in weeks, not degrees. The frost
     dates come from the plan's anchors (FFF.., LSF..), so they follow the garden's own site."""
     fall = next((day for name, day in sorted(anchor_dates.items()) if name.upper().startswith("FFF") and day), None)
     spring = next((day for name, day in sorted(anchor_dates.items()) if name.upper().startswith("LSF") and day), None)
     if not fall or not spring:
         return []
+    margin = datetime.timedelta(weeks=margin_weeks)
     seasons = []
     for year in range(first_day.year - 1, last_day.year + 1):
-        start = same_day_in(fall, year)
-        end = same_day_in(spring, year + 1)
+        start = same_day_in(fall, year) - margin
+        end = same_day_in(spring, year + 1) + margin
         start, end = max(start, first_day), min(end, last_day)
-        if start <= end:
+        if start > end:
+            continue
+        if seasons and start <= seasons[-1][1]:            # a wide margin can join two seasons into one
+            seasons[-1] = (seasons[-1][0], max(end, seasons[-1][1]))
+        else:
             seasons.append((start, end))
     return seasons
 

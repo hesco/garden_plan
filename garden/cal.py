@@ -46,9 +46,11 @@ def run(a, out):
     connection = db.connect(root, readonly=True)
     try:
         harvest = "with" if a.with_harvest else ("only" if a.harvest_only else "no")
-        soil_temperature = not a.no_soil_temperature and soil_temperature_setting(root)
-        events = calendar_ics.calendar_events(connection, harvest=harvest, since=since, winter=winter_setting(root),
-                                              soil_temperature=soil_temperature)
+        soil_temperature = not a.no_soil_temperature and garden_setting(root, "calendar.soil_temperature")
+        winter = garden_setting(root, "growing.winter")
+        margin_weeks = garden_setting(root, "calendar.soil_temperature_margin_weeks")
+        events = calendar_ics.calendar_events(connection, harvest=harvest, since=since, winter=winter,
+                                              soil_temperature=soil_temperature, margin_weeks=margin_weeks)
         workbook = sheet.default_out(root, connection)
     finally:
         connection.close()
@@ -77,18 +79,14 @@ def run(a, out):
     return OK
 
 
-def winter_setting(data_folder):
-    """growing.winter from the garden's garden.toml: does the grower keep gardening through the cold months (#180)?"""
+def garden_setting(data_folder, key):
+    """A setting from the garden's garden.toml, or its default (config.KEYS) when the file doesn't set it: a garden
+    made before the key existed, or a data folder with no garden.toml (--data-dir)."""
     workspace = paths._ws_of(data_folder)
     settings = config.read(os.path.join(workspace, paths.CONFIG_NAME)) if workspace else {}
-    return bool(config.get(settings, "growing.winter"))
-
-
-def soil_temperature_setting(data_folder):
-    """calendar.soil_temperature from the garden's garden.toml: True (the default) keeps the weekly reminder (#180)."""
-    workspace = paths._ws_of(data_folder)
-    settings = config.read(os.path.join(workspace, paths.CONFIG_NAME)) if workspace else {}
-    return bool(config.get(settings, "calendar.soil_temperature"))
+    value = config.get(settings, key)
+    convert, default, _ = config.KEYS[key]
+    return default if value is None else convert(value)
 
 
 def events_setting(data_folder):

@@ -52,6 +52,14 @@ def _ints(v):
     return [int(x) for x in re.split(r"[,\s]+", str(v).strip()) if x]
 
 
+def _weeks(v):
+    """Whole weeks, 0 to 26: "6" -> 6."""
+    weeks = int(str(v).strip())
+    if not 0 <= weeks <= 26:
+        raise ValueError("0 to 26 weeks")
+    return weeks
+
+
 def _pounds(v):
     """Pounds, 0 or more: "15" -> 15.0."""
     pounds = float(v)
@@ -137,6 +145,9 @@ KEYS = {
                                                                "or one per task (each)"),
     "calendar.soil_temperature": (_bool, True, "garden cal: the weekly soil-temperature reminder through the cold "
                                                "months, when it applies (no turns it off; #180)"),
+    "calendar.soil_temperature_margin_weeks": (_weeks, 6, "garden cal: the soil-temperature reminder starts this many weeks "
+                                                          "before the first fall frost and runs this many after the "
+                                                          "last spring frost, while the soil cools and warms (#189)"),
     "paths.data":            (_text, "data", "the data folder, relative to this file or absolute"),
     "paths.code":            (_text, "", "the garden program that made this garden (for information)"),
 }

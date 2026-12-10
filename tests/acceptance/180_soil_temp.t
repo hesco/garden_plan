@@ -21,7 +21,7 @@ reminders() {     # how many weeks carry the soil-temperature task in the garden
     echo "${count:-0}"
 }
 
-plan 11
+plan 14
 
 like "$(tr '\n' ' ' < "$page")" "soil thermometer.*early in the morning.*about 2 inches.*4 to 6 inches.*date,time,where,depth_in,temperature,unit,note" \
      "docs/soil_temp.md: a soil thermometer, early morning, 2 in and 4-6 in, each bag size and bed, weekly, and a CSV layout for #181"
@@ -33,15 +33,22 @@ is "$(cd "$tmp/cold" && g config get growing.winter)$(cd "$tmp/warm" && g config
 like "$(cd "$tmp/warm" && g config show --all)" "growing.winter.*soil-temperature reminder" "config show --all explains it"
 
 (cd "$tmp/cold" && g cal >/dev/null)
-like "$(reminders "$tmp/cold")" "^3[0-9]$" "with growing.winter yes, garden cal reminds every week of each cold season"
+like "$(reminders "$tmp/cold")" "^5[0-9]$" \
+     "with growing.winter yes, garden cal reminds every week of each cold season, six weeks either side of the frosts (#189)"
+ics="$tmp/cold/data/local/out/garden_plan_2027.ics"
+starts() { tr -d '\r' < "$1" | grep -B2 'SUMMARY:.*measure soil temperature' | grep -o 'DTSTART;VALUE=DATE:[0-9]*' | cut -d: -f2; }
+is "$(starts "$ics" | awk '$1 >= 20270801' | sort | head -1)" 20271004 \
+   "in the fall it starts six weeks before the first frost, while the soil cools (Oct 4, for a frost on Nov 15)"
+(cd "$tmp/cold" && g config set calendar.soil_temperature_margin_weeks 0 >/dev/null && g cal >/dev/null)
+like "$(reminders "$tmp/cold")" "^3[0-9]$" "calendar.soil_temperature_margin_weeks 0 keeps it to first fall frost through last spring frost"
 like "$(tr -d '\r' < "$tmp/cold/data/local/out/garden_plan_2027.ics" | tr -d '\n ')" "Earlyinthemorning.*docs/soil_temp.md" \
      "(saying how, and pointing to docs/soil_temp.md)"
 
 out=$(cd "$tmp/warm" && g plant enable "Kale (variety TBD)" --window FFF27 --bags 1 -y >/dev/null && g cal)
-like "$(reminders "$tmp/warm")" "^1[0-9]$" "with it no, but a planting in the ground in the cold season, the reminder is there for that season"
+like "$(reminders "$tmp/warm")" "^[23][0-9]$" "with it no, but a planting in the ground in the cold season, the reminder is there for that season"
 like "$(tr -d '\r' < "$tmp/warm/data/local/out/garden_plan_2027.ics" | tr -d '\n ')" 'forKale\(varietyTBD\)\\,intheground' \
      "and names the planting"
-like "$out" "Includes 1[0-9] weekly soil-temperature reminder\(s\) .*--no-soil-temperature leaves them out" \
+like "$out" "Includes [23][0-9] weekly soil-temperature reminder\(s\) .*--no-soil-temperature leaves them out" \
      "garden cal says how many reminders it added, and how to leave them out"
 
 rm -f "$tmp/warm/data/local/out/garden_plan_2027.ics"
@@ -53,4 +60,9 @@ is "$(reminders "$tmp/warm")" 0 "calendar.soil_temperature = no leaves it out fo
 
 g init "$tmp/summer" --non-interactive --no-default --no-link --year 2027 >/dev/null
 (cd "$tmp/summer" && g plant enable "Basil (variety TBD)" --window LSF27 --bags 1 -y >/dev/null && g cal >/dev/null)
-is "$(reminders "$tmp/summer")" 0 "with neither, no soil-temperature reminder"
+last=$(starts "$tmp/summer/data/local/out/garden_plan_2027.ics" | sort | tail -1)
+[ -n "$last" ] && [ "$last" -le 20270501 ]
+ok $? \
+   "basil set out at the last frost gets the reminder only while the soil warms, ending by six weeks after it (last: $last)"
+(cd "$tmp/summer" && g config set calendar.soil_temperature_margin_weeks 0 >/dev/null && g cal >/dev/null)
+is "$(reminders "$tmp/summer")" 0 "with neither growing.winter nor a planting in the cold months (and no margin), no reminder"

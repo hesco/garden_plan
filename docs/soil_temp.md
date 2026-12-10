@@ -9,7 +9,16 @@ are the best way to see how your garden actually behaves, and they are what a be
 
 ## Who should measure
 
-Anyone growing through the cold months: from the first fall frost to the last spring frost. garden asks when you
+Anyone growing through the cold months. The readings start six weeks before the first fall frost, while the soil
+cools, and run until six weeks after the last spring frost, while it warms again: soil that never frosts can still be
+too cold for seed to germinate, and cold enough to vernalize the crops that need it. The margin is a setting:
+
+```
+garden config set calendar.soil_temperature_margin_weeks 8     # 0 to 26; 6 by default
+```
+
+Later, once garden records your readings (#181), the reminder may end when the soil warms back to 50–60 °F instead of
+on a date; #189 researches when, how often and how deep readings help most. garden asks when you
 create a garden (`garden init`: "Keep gardening through the cold months?"), and you can change the answer at any time:
 
 ```

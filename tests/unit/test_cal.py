@@ -100,7 +100,8 @@ class CalendarTest(unittest.TestCase):
 
     def test_each_and_the_harvest_options(self):
         each = os.path.join(self.folder, "each.ics")
-        code, out, error = run("--data-dir", self.data, "cal", "--each", "-o", each)
+        # --no-soil-temperature: this counts #14's planting tasks; the reminder (#180) is counted in test_soil_temperature
+        code, out, error = run("--data-dir", self.data, "cal", "--no-soil-temperature", "--each", "-o", each)
         self.assertEqual(code, 0, out + error)
         with open(each, encoding="utf-8", newline="") as calendar_file:
             self.assertEqual(calendar_file.read().count("BEGIN:VEVENT"), len(self.actions_only))

@@ -33,10 +33,10 @@ like "$out" "garden images add \"VARIETY\" seedling\|plant\|edible https://commo
 
 if [ "${GARDEN_TEST_NETWORK:-}" = 1 ]; then
     found=$(g images search "Kale (variety TBD)" plant)
-    like "$found" "https://commons.wikimedia.org/wiki/File:" "search lists open-licence Commons candidates (network)"
+    like "$found" "https://commons.wikimedia.org/wiki/File:" "search lists open-license Commons candidates (network)"
     page=$(printf '%s\n' "$found" | grep -o 'https://commons.wikimedia.org/wiki/File:[^ ]*' | head -1)
     g images add "Kale (variety TBD)" plant "$page" >/dev/null
-    like "$(cat "$photos/credits.json" 2>/dev/null)" '"licen[cs]e"' "add downloads it and records the licence in credits.json (network)"
+    like "$(cat "$photos/credits.json" 2>/dev/null)" '"licen[cs]e"' "add downloads it and records the license in credits.json (network)"
 else
     skip "search needs Wikimedia Commons: GARDEN_TEST_NETWORK=1 to run"
     skip "add needs Wikimedia Commons: GARDEN_TEST_NETWORK=1 to run"

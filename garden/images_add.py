@@ -1,9 +1,9 @@
 """`garden images add VARIETY KIND URL [--html PAGE]`: use the image on a Commons file page you picked.
 
 KIND is seedling, plant or edible. URL is a Wikimedia Commons file page (https://commons.wikimedia.org/wiki/File:...).
-garden reads the licence and author from the page, accepts open licences only (public domain, CC0, CC BY, CC BY-SA),
+garden reads the license and author from the page, accepts open licenses only (public domain, CC0, CC BY, CC BY-SA),
 downloads the image to DATA/local/photos and records the credit for the report. --html: the page as saved from your
-browser, instead of fetching it. Every request honours the site's robots.txt (rule 7)."""
+browser, instead of fetching it. Every request honors the site's robots.txt (rule 7)."""
 from . import db, images
 from .cli import OK
 

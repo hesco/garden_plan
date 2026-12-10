@@ -1,11 +1,11 @@
-"""`garden images search VARIETY [KIND] [--query TEXT]`: open-licence photos on Wikimedia Commons to choose from.
+"""`garden images search VARIETY [KIND] [--query TEXT]`: open-license photos on Wikimedia Commons to choose from.
 
 One search, made for you when you run it (not unattended, so not a crawler: see garden/images.py). Prints candidates
-with their licence, author and file page; pick one with `garden images add VARIETY KIND URL`. Needs internet."""
+with their license, author and file page; pick one with `garden images add VARIETY KIND URL`. Needs internet."""
 from . import images
 from .cli import NOTHING, OK
 
-TARGET, NAME, HELP = "images", "search", "open-licence Commons photos to choose from (then garden images add)"
+TARGET, NAME, HELP = "images", "search", "open-license Commons photos to choose from (then garden images add)"
 
 
 def add_arguments(parser):
@@ -21,12 +21,12 @@ def run(a, out):
         return OK
     candidates = images.search_commons(query, say=out.detail)
     if not candidates:
-        out.info("No open-licence photos for %r. Try --query with other words." % query)
+        out.info("No open-license photos for %r. Try --query with other words." % query)
         return NOTHING
-    out.info("Open-licence photos on Wikimedia Commons for %r (look before you pick: a search can find the wrong "
+    out.info("Open-license photos on Wikimedia Commons for %r (look before you pick: a search can find the wrong "
              "species):" % query)
     for number, candidate in enumerate(candidates, 1):
-        out.info("%2d. %s  (%s, %s)" % (number, candidate["title"], candidate["licence"], candidate["author"][:40]))
+        out.info("%2d. %s  (%s, %s)" % (number, candidate["title"], candidate["license"], candidate["author"][:40]))
         out.info("    %s" % candidate["page"])
     out.info('Pick one: garden images add "%s" %s URL' % (a.variety, a.kind))
     return OK

@@ -11,13 +11,13 @@ robots.txt is for automatic clients (RFC 9309), and an unattended search of ever
 types is not: it is one request made for them, as their browser would (Google's user-triggered fetchers work the same
 way), through Wikimedia's API, which is there for programs acting for people:
 
-    garden images search "Kale (variety TBD)" plant          # candidates, with licence and author
+    garden images search "Kale (variety TBD)" plant          # candidates, with license and author
     garden images add "Kale (variety TBD)" plant https://commons.wikimedia.org/wiki/File:Some_kale.jpg
 
-garden reads that one Commons file page (an ordinary /wiki/ page), takes the licence and author from its
-machine-readable markup (licensetpl_short, licensetpl_link, licensetpl_attr, fileinfotpl_aut), accepts open licences
+garden reads that one Commons file page (an ordinary /wiki/ page), takes the license and author from its
+machine-readable markup (licensetpl_short, licensetpl_link, licensetpl_attr, fileinfotpl_aut), accepts open licenses
 only (public domain, CC0, CC BY, CC BY-SA), and downloads the image; a page saved from your browser works too
-(--html). `images fetch` runs unattended, so it honours robots.txt: it downloads again any photo credits.json records
+(--html). `images fetch` runs unattended, so it honors robots.txt: it downloads again any photo credits.json records
 that is missing (a fresh clone, say), and lists what has none yet.
 
 Charts: one weekly harvest chart per variety, from the database and garden.model (the report's own charts),
@@ -35,7 +35,7 @@ from . import version, webfetch
 from .db import GardenError
 
 COMMONS_FILE_PAGE = re.compile(r"^https://commons\.wikimedia\.org/wiki/File:.+")
-OPEN_LICENCE = re.compile(r"^(CC0|Public domain|PD|CC[ -]BY(-SA)?([ -]\d(\.\d)?)?)\b", re.I)
+OPEN_LICENSE = re.compile(r"^(CC0|Public domain|PD|CC[ -]BY(-SA)?([ -]\d(\.\d)?)?)\b", re.I)
 PHOTO_EXTENSIONS = (".jpg", ".jpeg", ".png")
 KINDS = ("seedling", "plant", "edible")
 CREDITS_FILE = "credits.json"
@@ -90,7 +90,7 @@ def write_credits(folder, credits):
 # ----------------------------------------------------------------------------------------------- fetching
 class PoliteClient:
     """One request at a time, at least `pause_seconds` apart, with an honest User-Agent that names the project
-    (Wikimedia's User-Agent policy). Every request goes through webfetch, which honours robots.txt."""
+    (Wikimedia's User-Agent policy). Every request goes through webfetch, which honors robots.txt."""
 
     def __init__(self, pause_seconds=2.0, sleep=time.sleep, clock=time.time):
         self.pause_seconds = pause_seconds
@@ -120,9 +120,9 @@ def search_term(variety):
 
 
 def search_commons(query, client=None, say=print, limit=12):
-    """Open-licence photos on Wikimedia Commons for a search a person typed: one request to the Commons API, made
+    """Open-license photos on Wikimedia Commons for a search a person typed: one request to the Commons API, made
     for that person (webfetch for_a_person), as Wikimedia's API is meant to be used by programs acting for people.
-    Returns [{"title", "page", "licence", "author", "thumb"}] for the person to choose from (`images add`)."""
+    Returns [{"title", "page", "license", "author", "thumb"}] for the person to choose from (`images add`)."""
     client = client or PoliteClient()
     parameters = {"action": "query", "format": "json", "generator": "search", "gsrsearch": query + " filetype:bitmap",
                   "gsrnamespace": 6, "gsrlimit": limit * 2, "prop": "imageinfo", "iiprop": "url|extmetadata|mime",
@@ -135,11 +135,11 @@ def search_commons(query, client=None, say=print, limit=12):
     for page in pages:
         info = (page.get("imageinfo") or [{}])[0]
         metadata = info.get("extmetadata", {})
-        licence = metadata.get("LicenseShortName", {}).get("value", "")
-        if info.get("mime") != "image/jpeg" or not OPEN_LICENCE.match(licence):
+        license = metadata.get("LicenseShortName", {}).get("value", "")
+        if info.get("mime") != "image/jpeg" or not OPEN_LICENSE.match(license):
             continue
         author = " ".join(re.sub("<.*?>", " ", metadata.get("Artist", {}).get("value", "") or "").split())
-        candidates.append({"title": page["title"], "page": info.get("descriptionurl"), "licence": licence,
+        candidates.append({"title": page["title"], "page": info.get("descriptionurl"), "license": license,
                            "author": author or "unknown", "thumb": info.get("thumburl")})
         if len(candidates) == limit:
             break
@@ -147,18 +147,18 @@ def search_commons(query, client=None, say=print, limit=12):
 
 
 class PhotoPage(dict):
-    """What a Commons file page says about its image: image_url, licence, licence_link, author, title, page."""
+    """What a Commons file page says about its image: image_url, license, license_link, author, title, page."""
 
 
 def parse_commons_file_page(page_html, page_url):
     """The image and its credit from a Commons file page's machine-readable markup. GardenError when the page has
-    no machine-readable licence, or the licence is not an open one."""
-    licence = first_text(page_html, r'class="[^"]*\blicensetpl_short\b[^"]*"[^>]*>(.*?)</')
-    if not licence:
-        raise GardenError("%s: no machine-readable licence on the page (not a Commons file page?)" % page_url)
-    if not OPEN_LICENCE.match(licence):
-        raise GardenError("%s: licence %r is not an open one (public domain, CC0, CC BY, CC BY-SA)" % (page_url,
-                                                                                                    licence))
+    no machine-readable license, or the license is not an open one."""
+    license = first_text(page_html, r'class="[^"]*\blicensetpl_short\b[^"]*"[^>]*>(.*?)</')
+    if not license:
+        raise GardenError("%s: no machine-readable license on the page (not a Commons file page?)" % page_url)
+    if not OPEN_LICENSE.match(license):
+        raise GardenError("%s: license %r is not an open one (public domain, CC0, CC BY, CC BY-SA)" % (page_url,
+                                                                                                    license))
 
     author = (first_text(page_html, r'class="[^"]*\blicensetpl_attr\b[^"]*"[^>]*>(.*?)</span>')
               or first_text(page_html, r'id="fileinfotpl_aut"[^>]*>.*?</td>\s*<td[^>]*>(.*?)</td>'))
@@ -169,8 +169,8 @@ def parse_commons_file_page(page_html, page_url):
     if image_url.startswith("//"):
         image_url = "https:" + image_url
 
-    return PhotoPage(image_url=image_url, licence=licence, author=author or "unknown",
-                     licence_link=first_text(page_html, r'class="[^"]*\blicensetpl_link\b[^"]*"[^>]*>(.*?)</'),
+    return PhotoPage(image_url=image_url, license=license, author=author or "unknown",
+                     license_link=first_text(page_html, r'class="[^"]*\blicensetpl_link\b[^"]*"[^>]*>(.*?)</'),
                      title=urllib.parse.unquote(page_url.rsplit("/wiki/", 1)[-1]).replace("_", " "), page=page_url)
 
 
@@ -212,12 +212,12 @@ def add_photo(data_folder, variety, kind, page_url, saved_page=None, client=None
     with open(os.path.join(variety_folder, kind + ".jpg"), "wb") as photo_file:
         photo_file.write(image)
 
-    credit = {"title": photo["title"], "license": photo["licence"], "license_link": photo["licence_link"],
+    credit = {"title": photo["title"], "license": photo["license"], "license_link": photo["license_link"],
               "author": photo["author"], "page": page_url, "image_url": photo["image_url"]}
     credits = read_credits(folder)
     credits["%s/%s" % (slug(variety), kind)] = credit
     write_credits(folder, credits)
-    say("ok    %s %s - %s (%s, %s)" % (variety, kind, photo["title"], photo["licence"], photo["author"]))
+    say("ok    %s %s - %s (%s, %s)" % (variety, kind, photo["title"], photo["license"], photo["author"]))
     return credit
 
 

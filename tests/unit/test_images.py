@@ -18,7 +18,7 @@ STRAWBERRY = "Alpine strawberry 'Regina'"
 
 
 COMMONS_PAGE = "https://commons.wikimedia.org/wiki/File:Fragaria_vesca_fruit.jpg"
-# A Commons file page cut to the machine-readable markup garden reads (Commons:Machine-readable data): the licence
+# A Commons file page cut to the machine-readable markup garden reads (Commons:Machine-readable data): the license
 # template's licensetpl_* spans, the {{Information}} author row (fileinfotpl_aut) and the image link.
 FILE_PAGE = """<html><head>
 <meta property="og:image" content="https://upload.wikimedia.org/wikipedia/commons/thumb/a/ab/Fragaria_vesca_fruit.jpg/1200px-Fragaria_vesca_fruit.jpg">
@@ -67,15 +67,15 @@ class ImagesTest(unittest.TestCase):
         photo = images.parse_commons_file_page(FILE_PAGE, COMMONS_PAGE)
         self.assertEqual(photo["image_url"], "https://upload.wikimedia.org/wikipedia/commons/thumb/a/ab/"
                                              "Fragaria_vesca_fruit.jpg/1200px-Fragaria_vesca_fruit.jpg")
-        self.assertEqual((photo["licence"], photo["author"]), ("CC BY-SA 4.0", "Ann Gardener"))
+        self.assertEqual((photo["license"], photo["author"]), ("CC BY-SA 4.0", "Ann Gardener"))
         self.assertEqual(photo["title"], "File:Fragaria vesca fruit.jpg")
 
-    def test_only_open_licences_and_only_commons_file_pages(self):
+    def test_only_open_licenses_and_only_commons_file_pages(self):
         closed = FILE_PAGE.replace("CC BY-SA 4.0", "All rights reserved")
         with self.assertRaises(images.GardenError):
             images.parse_commons_file_page(closed, COMMONS_PAGE)
         with self.assertRaises(images.GardenError):
-            images.parse_commons_file_page("<html>no licence here</html>", COMMONS_PAGE)
+            images.parse_commons_file_page("<html>no license here</html>", COMMONS_PAGE)
         with self.assertRaises(images.GardenError):
             images.add_photo(self.data, STRAWBERRY, "plant", "https://example.com/some.jpg", client=FakeClient())
         self.assertTrue(images.parse_commons_file_page(FILE_PAGE.replace("CC BY-SA 4.0", "Public domain"),
@@ -97,7 +97,7 @@ class ImagesTest(unittest.TestCase):
                                      client=again)
         self.assertEqual(result["fetched"], [images.slug(STRAWBERRY) + "/edible"])
         self.assertEqual(again.requests, [(credit["image_url"], False)],
-                         "only the recorded image, and unattended: robots.txt is honoured")
+                         "only the recorded image, and unattended: robots.txt is honored")
         self.assertEqual(sorted(result["without_source"]), [images.slug(STRAWBERRY) + "/plant",
                                                             images.slug(STRAWBERRY) + "/seedling"])
 
@@ -123,7 +123,7 @@ class ImagesTest(unittest.TestCase):
                 self.assertEqual(webfetch.get_bytes(url, for_a_person=True)[0], b"{}")
             self.assertEqual(request.call_count, 1)
 
-    def test_search_lists_open_licence_candidates_for_the_person(self):
+    def test_search_lists_open_license_candidates_for_the_person(self):
         answer = {"query": {"pages": {
             "1": {"index": 1, "title": "File:Kale plant.jpg", "imageinfo": [{
                 "mime": "image/jpeg", "descriptionurl": "https://commons.wikimedia.org/wiki/File:Kale_plant.jpg",

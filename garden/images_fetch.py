@@ -2,7 +2,7 @@
 
 Photos are picked one at a time with `garden images add` (garden does not search image sites, rule 7; see #77). This
 downloads any photo that credits.json records but that is missing from DATA/local/photos (a fresh clone, say), and
-lists the enabled varieties' photos that have no source yet. Needs internet; honours each site's robots.txt."""
+lists the enabled varieties' photos that have no source yet. Needs internet; honors each site's robots.txt."""
 import os
 
 from . import db, images
@@ -35,7 +35,7 @@ def run(a, out):
     out.info("%d of %d photos present in %s (%d downloaded again)." % (result["present"], result["wanted"], folder,
                                                                       len(result["fetched"])))
     if result["without_source"]:
-        out.info("%d have no photo yet. Pick one on commons.wikimedia.org (open licence) and add it:"
+        out.info("%d have no photo yet. Pick one on commons.wikimedia.org (open license) and add it:"
                  % len(result["without_source"]))
         out.info('  garden images add "VARIETY" seedling|plant|edible https://commons.wikimedia.org/wiki/File:...')
         for key in result["without_source"]:

@@ -53,7 +53,7 @@ def parse_page(page_html, url, shop_json=None, today=None):
 
     record["offers"] = structured_offers(shop, products, name)
     if not record["offers"] or all(offer["price_usd"] is None for offer in record["offers"]):
-        record["offers"] = first_price_in_text(text, name)
+        record["offers"] = buy_box_offers(page_html or "", text, name) or first_price_in_text(text, name)
     use_richer_offer_lists(record, page_html, text, url)
     label_offers_by_listed_sizes(record, text, name)
     offers_from_size_tiles(record, page_html or "")
@@ -253,11 +253,40 @@ def listed_sizes(text, count):
     return None
 
 
-def first_price_in_text(text, name):
-    """The first $ amount on the page, with any SKU and packet size found near the top: the last resort."""
-    price = re.search(r"\$\s*(\d+(?:\.\d{2})?)", text)
+# Amazon's buy box keeps the price the page shows in embedded JSON: {"desktop_buybox_group_1":[{..."priceAmount":12.99
+BUY_BOX_PRICE = re.compile(r'"desktop_buybox_group_1"\s*:\s*\[\s*\{[^\]]*?"priceAmount"\s*:\s*(\d+(?:\.\d+)?)')
+
+# Dollar amounts that are menus and promotions, not the product's price: "Under $10", "Save $5", "$60 off",
+# "a $60 Amazon Gift Card", "Pay $0.00 upon approval" (#147).
+NOT_A_PRICE_BEFORE = re.compile(r"\b(under|over|below|above|up to|save|spend|orders?|pay)\s*$", re.I)
+NOT_A_PRICE_AFTER = re.compile(r"^\s*(off\b|\w*\s*gift card|credit|upon approval|statement credit)", re.I)
+
+
+def buy_box_offers(page_html, text, name):
+    """The buy box's own price, from the JSON the page embeds for it (Amazon), with the packet size near the top."""
+    price = BUY_BOX_PRICE.search(page_html)
     if not price:
         return []
+
+    seed_count, weight_g = packet_size(text[:3000])
+    return [offer("", name, float(price.group(1)), seed_count, weight_g, None)]
+
+
+def first_price_in_text(text, name):
+    """The first $ amount on the page that is a price, with any SKU and packet size found near the top: the last
+    resort. Menu and promotion amounts ("Under $10", "$5 off") are passed over; with none left, no price (#5)."""
+    price = None
+    for candidate in re.finditer(r"\$\s*(\d+(?:\.\d{2})?)", text):
+        words_before = text[max(0, candidate.start() - 20):candidate.start()]
+        words_after = text[candidate.end():candidate.end() + 25]
+        is_menu_or_promotion = NOT_A_PRICE_BEFORE.search(words_before) or NOT_A_PRICE_AFTER.search(words_after)
+        if is_menu_or_promotion or float(candidate.group(1)) == 0:
+            continue
+        price = candidate
+        break
+    if not price:
+        return []
+
     sku = re.search(r"\bSKU\s*[:#]?\s*([A-Z0-9\-]+)", text, re.I)
     seed_count, weight_g = packet_size(text[:3000])
     return [offer(sku.group(1) if sku else "", name, float(price.group(1)), seed_count, weight_g, None)]

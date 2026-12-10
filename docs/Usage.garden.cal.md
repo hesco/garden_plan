@@ -69,8 +69,8 @@ space's sun at the equinoxes (#124), will join the same weekly events.
 ## Through the cold months
 
 When the garden keeps growing through the cold months (`garden config set growing.winter yes`, or the question
-`garden init` asks), or an enabled planting is in the ground then, each week of the cold season (first fall frost to
-last spring frost) gets a task: "measure soil temperature in bags and beds", saying how. Why the readings matter and
+`garden init` asks), or an enabled planting is in the ground then, each week of the cold season gets a task, from six weeks before the
+first fall frost to six weeks after the last spring frost (`calendar.soil_temperature_margin_weeks`, 0 to 26; #189): "measure soil temperature in bags and beds", saying how. Why the readings matter and
 how to keep them: [Measuring soil temperature](soil_temp.md) and [Growing through winter](winter.md).
 `garden cal` says how many it added; `--no-soil-temperature` leaves them out for one run, and
 `garden config set calendar.soil_temperature no` for good.

@@ -259,11 +259,20 @@ def packet_text(line):
 
 def settings_html(report):
     parts = [section_head(report.title, "Settings")]
+    parts.append(daylight_html(report.daylight))
     for block in report.settings:
         if block.heading:
             parts.append("<h3>%s</h3>" % escape(block.heading))
         parts.append(table_html(block.table, "data compact wrap"))
     return "".join(parts)
+
+
+def daylight_html(chart):
+    """Day length at the garden's latitude (#169), first on the Settings page: the season the settings describe."""
+    if chart is None or not chart.days:
+        return ""
+    return ("<h3>Day length at your garden</h3><div class='chart'>%s</div><p class='note'>%s</p>"
+            % (charts.daylight_svg(chart), escape(chart.note)))
 
 
 def text_blocks_html(report, kicker, title, blocks):

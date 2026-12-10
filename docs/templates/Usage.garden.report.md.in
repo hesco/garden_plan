@@ -16,7 +16,7 @@ garden images charts
 
 `report build` makes the PDF from the database and the Python model (`garden/report`, #56) into
 `data/local/out/report/` (`-o DIR`; `-v` lists the sections and their pages): cover, contents, Budget with its
-charts, Settings, the variety appendix, Read me, Columns, Plantings and Weekly. It needs Playwright's Chromium,
+charts, Settings (with a chart of day length at your latitude, #169), the variety appendix, Read me, Columns, Plantings and Weekly. It needs Playwright's Chromium,
 pypdf and matplotlib, and it takes seconds. It stops if the workbook `garden sheet build` made has
 edits not yet pulled (`garden sheet pull`, or `--force` to report the database as it is). The Read me and Columns
 texts come from the workbook template (`--template`).

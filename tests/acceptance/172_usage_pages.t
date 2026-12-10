@@ -22,7 +22,7 @@ mkdir -p "$copy"
     garden docs $(cd "$code" && ls *.md)) | (cd "$copy" && tar xf -)
 g() { (cd "$tmp" && PYTHONPATH="$copy" "$python" -m garden "$@" 2>&1); }
 targets=$(g --help | sed -n '/^positional arguments:/,/^options:/p' | grep -oE '^    [a-z]+' | tr -d ' ' \
-          | grep -vxE 'crops|images')
+          | grep -vxE 'crops')
 
 plan 15
 

@@ -19,6 +19,18 @@ FROST_LINE = "#3c5a8a"
 
 def chart_svg(chart, width_in=7.2, height_in=2.4, totals_text=""):
     """One weekly bar chart (series stacked in order) as an SVG string; a short note when there is nothing to draw."""
+    buffer = io.StringIO()
+    draw_chart(chart, width_in, height_in, totals_text, lambda figure: figure.savefig(buffer, format="svg"))
+    return strip_xml_prologue(buffer.getvalue())
+
+
+def save_chart(chart, path, width_in=7.2, height_in=2.6, totals_text=""):
+    """The same chart as a file: .svg or .png (by the extension)."""
+    draw_chart(chart, width_in, height_in, totals_text, lambda figure: figure.savefig(path, dpi=150))
+    return path
+
+
+def draw_chart(chart, width_in, height_in, totals_text, save):
     import matplotlib
     matplotlib.use("Agg")
     import matplotlib.dates as mdates
@@ -38,11 +50,9 @@ def chart_svg(chart, width_in=7.2, height_in=2.4, totals_text=""):
                           color=MUTED)
         figure.suptitle(chart.title, x=0.01, ha="left", fontsize=9.5, fontweight="bold", color=DARK_GREEN)
         figure.tight_layout(rect=(0, 0, 1, 0.92))
-        buffer = io.StringIO()
-        figure.savefig(buffer, format="svg")
+        save(figure)
     finally:
         plt.close(figure)
-    return strip_xml_prologue(buffer.getvalue())
 
 
 def daylight_svg(chart, width_in=7.2, height_in=2.3):

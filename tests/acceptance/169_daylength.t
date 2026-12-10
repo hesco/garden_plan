@@ -33,7 +33,7 @@ atlanta=$(report_text atlanta --zone 8a --latitude 33.75 --last-spring-frost 03-
 [ "$atlanta" = SKIP ] && { echo "1..0 # SKIP the report needs Playwright's Chromium: python3 -m playwright install chromium"; exit 0; }
 north=$(report_text north --zone 4b --latitude 45 --last-spring-frost 05-10 --first-fall-frost 09-30)
 
-plan 14
+plan 15
 
 # Atlanta, 33.75° N: published 9 h 54 m on Dec 21 and 4 h 29 m more at the summer solstice (14 h 23 m).
 like "$atlanta" "Shortest: 9 h 5[1-7] m \(Dec 2[0-3], 2026\); longest: 14 h 2[0-6] m \(Jun 2[0-3], 2027\)" \
@@ -52,6 +52,10 @@ like "$atlanta" "last spring frost, Mar 25" "and the frost dates marked (the gar
 like "$north" "USDA ZONE 4B" "the cover names the garden's own zone"
 like "$(printf '%s' "$north" | tr '\n' ' ')" "estimates made for zone 8b \(not yet checked for zone 4b\)" \
      "and the footnote says the estimates were made for zone 8b, not for this zone"
+
+moved=$(mkdir -p "$tmp/empty-home" && cd "$tmp/north" && env -u PLAYWRIGHT_BROWSERS_PATH HOME="$tmp/empty-home" "$GARDEN" report build 2>&1)
+like "$moved" "found none in $tmp/empty-home/.cache/ms-playwright \(Playwright's default, under HOME=$tmp/empty-home\)" \
+     "without Chromium where it looks (a throwaway HOME), the report says where it looked and how to point to it"
 
 TODO="#169 phase 2 (Q1): the winter slow-down from the garden's latitude"
 like "$(cd "$tmp/north" && g data sql "SELECT b FROM settings WHERE a = 'winter1_stall_start'" | tail -1)" "^2026-(10-[0-3][0-9]|11-[01][0-9])$" \

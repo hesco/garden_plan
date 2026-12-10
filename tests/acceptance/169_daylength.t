@@ -33,13 +33,20 @@ atlanta=$(report_text atlanta --zone 8a --latitude 33.75 --last-spring-frost 03-
 [ "$atlanta" = SKIP ] && { echo "1..0 # SKIP the report needs Playwright's Chromium: python3 -m playwright install chromium"; exit 0; }
 north=$(report_text north --zone 4b --latitude 45 --last-spring-frost 05-10 --first-fall-frost 09-30)
 
-plan 9
+plan 14
 
 # Atlanta, 33.75° N: published 9 h 54 m on Dec 21 and 4 h 29 m more at the summer solstice (14 h 23 m).
 like "$atlanta" "Shortest: 9 h 5[1-7] m \(Dec 2[0-3], 2026\); longest: 14 h 2[0-6] m \(Jun 2[0-3], 2027\)" \
      "day length at 33.75° N is within 3 minutes of published values (9 h 54 m, 14 h 23 m)"
 like "$north" "at 45\.0° N\. Shortest: 8 h 4[0-9] m" "and follows the garden's latitude (45° N: about 8 h 45 m at midwinter)"
-like "$atlanta" "DAY LENGTH AT YOUR GARDEN" "the report has a chart of day length across the plan's year"
+like "$atlanta" "Day Length at Your Garden" "the report has a chart of day length across the plan's year, titled 'Day Length at Your Garden'"
+like "$atlanta" "for latitude: 33\.8 degrees North\." "labeled with the garden's latitude ('for latitude: 33.8 degrees North.')"
+like "$atlanta" "Wrong latitude\? .garden config zone --postal" "with a note on how to correct the latitude"
+like "$atlanta" "10-hour days" "a line at 10-hour days"
+like "$(printf '%s' "$atlanta" | tr '\n' ' ')" "Days under 10 hours \(the dotted line\): Dec [0-9]+ to Jan [0-9]+ each winter\. With so little light" \
+     "explained: when days are under 10 hours, and what that does to growth"
+like "$(printf '%s' "$(report_text south --zone 10a --latitude 26 --last-spring-frost 01-20 --first-fall-frost 12-20)" | tr '\n' ' ')" \
+     "Your days never drop below 10 hours" "where days never fall under 10 hours (26° N), the report says so"
 like "$atlanta" "winter slow-down" "with the winter slow-down marked"
 like "$atlanta" "last spring frost, Mar 25" "and the frost dates marked (the garden's own: Mar 25)"
 like "$north" "USDA ZONE 4B" "the cover names the garden's own zone"

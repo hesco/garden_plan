@@ -71,6 +71,9 @@ class DaylightChart:
     frosts: list                # [(label, date)]: the frost anchors in the span
     stalls: list                # [(first day, last day)]: the winter slow-down windows on Settings
     note: str
+    subtitle: str = ""          # "for latitude: 33.5 degrees North."
+    short_days: str = ""        # what days under SHORT_DAY_HOURS mean for this garden
+    correction: str = ""        # how to fix the latitude if it is wrong
 
 
 @dataclasses.dataclass
@@ -358,8 +361,51 @@ def daylight_chart(plan, settings):
             "winter slow-down on Settings, when the model grows plants at a fraction of their normal pace."
             % (latitude_text(latitude), daylight.hours_and_minutes(shortest[1]), long_date(shortest[0]),
                daylight.hours_and_minutes(longest[1]), long_date(longest[0])))
-    return DaylightChart("Day length across the plan", latitude, [day for day, _ in lengths],
-                         [hours for _, hours in lengths], frosts, stalls, note)
+    return DaylightChart("Day Length at Your Garden", latitude, [day for day, _ in lengths],
+                         [hours for _, hours in lengths], frosts, stalls, note,
+                         subtitle="for latitude: %.1f degrees %s." % (abs(latitude), "North" if latitude >= 0 else "South"),
+                         short_days=short_days_text(latitude, first_day.year),
+                         correction=("Wrong latitude? `garden config zone --postal YOUR-POSTAL-CODE` looks it up "
+                                     "(US), or `garden config set site.latitude 34.1` sets it; then "
+                                     "`garden report build` again."))
+
+
+def short_days_text(latitude, year):
+    """What the days under SHORT_DAY_HOURS mean here: when they fall, and why they matter to a grower. Day length
+    repeats each year (to within a minute), so one whole winter stands for every winter: July to June in the north,
+    January to December in the south (where winter is June and July)."""
+    if latitude >= 0:
+        one_winter = daylight.day_lengths(latitude, datetime.date(year, 7, 1), datetime.date(year + 1, 6, 30))
+    else:
+        one_winter = daylight.day_lengths(latitude, datetime.date(year, 1, 1), datetime.date(year, 12, 31))
+    runs = short_day_runs(one_winter)
+    if not runs:
+        return ("Your days never drop below %d hours, so short days alone don't stop growth here; cold does."
+                % daylight.SHORT_DAY_HOURS)
+    first, last = runs[0]
+    spans = "%s to %s each winter" % (month_day(first), month_day(last))
+    return ("Days under %d hours (the dotted line): %s. With so little light most vegetables all but stop growing, "
+            "whatever the temperature, and pick up again as the days lengthen (growers call it the Persephone "
+            "period). Fall crops should be near full size before then: through these weeks a garden holds its "
+            "harvest more than it grows it." % (daylight.SHORT_DAY_HOURS, spans))
+
+
+def month_day(day):
+    """Dec 10, Jan 4: no year, no leading zero."""
+    return "%s %d" % (day.strftime("%b"), day.day)
+
+
+def short_day_runs(lengths):
+    """[(first day, last day)] of each unbroken run of days under SHORT_DAY_HOURS."""
+    runs = []
+    for day, hours in lengths:
+        if hours >= daylight.SHORT_DAY_HOURS:
+            continue
+        if runs and (day - runs[-1][1]).days == 1:
+            runs[-1] = (runs[-1][0], day)
+        else:
+            runs.append((day, day))
+    return runs
 
 
 def plan_span(plan):

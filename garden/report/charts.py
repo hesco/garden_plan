@@ -4,6 +4,8 @@ The report embeds the SVG in its HTML, so the charts stay sharp in the PDF and t
 """
 import io
 
+from ..model.daylight import SHORT_DAY_HOURS
+
 GREEN = "#2f6b3f"
 DARK_GREEN = "#1d4d2b"
 MUTED = "#44544a"
@@ -70,6 +72,7 @@ def draw_daylight(axes, chart, mdates):
                      label="winter slow-down" if index == 0 else None)
 
     axes.plot(mdates.date2num(chart.days), chart.hours, color=DARK_GREEN, linewidth=1.4, label="hours of daylight")
+    axes.axhline(SHORT_DAY_HOURS, color=MUTED, linewidth=0.9, linestyle=":", label="10-hour days")
 
     lowest = min(chart.hours)
     highest = max(chart.hours)
@@ -87,9 +90,9 @@ def draw_daylight(axes, chart, mdates):
     axes.spines[["top", "right"]].set_visible(False)
     axes.grid(axis="y", color=GRID, linewidth=0.5)
     axes.set_axisbelow(True)
-    axes.set_ylim(max(0, lowest - 1), min(24, highest + 1.3))
+    axes.set_ylim(max(0, min(lowest, SHORT_DAY_HOURS) - 1), min(24, highest + 1.3))
     axes.set_xlim(mdates.date2num(chart.days[0]), mdates.date2num(chart.days[-1]))
-    axes.legend(fontsize=6.5, frameon=False, loc="upper center", bbox_to_anchor=(0.5, -0.14), ncol=2)
+    axes.legend(fontsize=6.5, frameon=False, loc="upper center", bbox_to_anchor=(0.5, -0.14), ncol=3)
 
 
 def draw_empty(axes):

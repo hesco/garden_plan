@@ -77,6 +77,8 @@ table.toc .page-number { text-align: right; font-size: 14px; font-weight: 600; }
 .boxes { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .box { border: 1px solid #cfd8d1; border-radius: 4px; padding: 5px 7px; }
 .box h3 { margin: 0 0 3px; }
+h3.chart-title { text-transform: none; letter-spacing: 0; font-size: 12px; margin-bottom: 1px; }
+.chart-subtitle { font-size: 9.5px; color: #44544a; margin-bottom: 2px; }
 .box table { width: 100%; border-collapse: collapse; }
 .box th { text-align: left; font-weight: 600; width: 48%; padding: 1.5px 4px 1.5px 0; color: #44544a; vertical-align: top; }
 .box td { padding: 1.5px 0; }

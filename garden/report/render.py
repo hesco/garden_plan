@@ -271,8 +271,10 @@ def daylight_html(chart):
     """Day length at the garden's latitude (#169), first on the Settings page: the season the settings describe."""
     if chart is None or not chart.days:
         return ""
-    return ("<h3>Day length at your garden</h3><div class='chart'>%s</div><p class='note'>%s</p>"
-            % (charts.daylight_svg(chart), escape(chart.note)))
+    return ("<h3 class='chart-title'>%s</h3><div class='chart-subtitle'>%s</div><div class='chart'>%s</div>"
+            "<p class='note'>%s</p><p class='note'>%s</p><p class='note'>%s</p>"
+            % (escape(chart.title), escape(chart.subtitle), charts.daylight_svg(chart), escape(chart.short_days),
+               escape(chart.note), escape(chart.correction)))
 
 
 def text_blocks_html(report, kicker, title, blocks):

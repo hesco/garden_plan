@@ -67,6 +67,17 @@ class ReportWordingTest(unittest.TestCase):
         self.assertEqual(content.frost_label("FFF27"), "first fall frost")
         self.assertEqual(content.frost_label("NOW26"), "")
 
+    def test_short_days_each_winter(self):
+        self.assertIn("Dec 10 to Jan 4 each winter", content.short_days_text(33.5, 2026))
+        self.assertIn("Nov 6 to Feb 6 each winter", content.short_days_text(45, 2026))
+        self.assertIn("Jun 8 to Jul 6 each winter", content.short_days_text(-33.5, 2026))
+        self.assertIn("never drop below 10 hours", content.short_days_text(26, 2026))
+
+    def test_short_day_runs_join_consecutive_days(self):
+        days = [(datetime.date(2026, 12, day), hours) for day, hours in ((1, 10.2), (2, 9.9), (3, 9.8), (4, 10.1), (5, 9.9))]
+        self.assertEqual(content.short_day_runs(days), [(datetime.date(2026, 12, 2), datetime.date(2026, 12, 3)),
+                                                        (datetime.date(2026, 12, 5), datetime.date(2026, 12, 5))])
+
     def test_latitude_text(self):
         self.assertEqual(content.latitude_text(33.5), "33.5° N")
         self.assertEqual(content.latitude_text(-33.5), "33.5° S")

@@ -13,6 +13,7 @@ import datetime
 import math
 
 SUNRISE_ANGLE_DEGREES = 0.8333      # the top of the sun's disc at the horizon, plus atmospheric refraction
+SHORT_DAY_HOURS = 10                # below this most vegetables all but stop growing (Coleman's "Persephone period")
 
 
 def day_length_hours(latitude, day):

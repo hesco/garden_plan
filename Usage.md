@@ -475,6 +475,26 @@ It also checks: the Python version, that garden is installed in this environment
 python3-uno, the report modules and Playwright's Chromium (`--quick` skips the slow ones), the schema version of the
 text in `data/` and of the database, whether the text dump matches the database, and `garden data check`.
 
+### 5.9.1 `garden upgrade` — a newer version of garden *(check and backup built; download and install planned, #151)*
+
+```
+garden upgrade check [--all-versions] [--source URL_OR_PATH] [--timeout SECONDS]
+garden upgrade backup                          # before upgrading: the database and this garden's text
+garden upgrade download [--version V]          # planned (#151): default the latest
+garden upgrade install  [--version V]          # planned (#151): backs up, installs, migrates, runs doctor
+```
+
+`check` says which version you run and, for a git checkout, looks for newer version tags at its `origin` (or
+`--source`, or `$GARDEN_UPGRADE_SOURCE`). It prints the latest newer one, or every newer one, oldest first, with
+`--all-versions`. Exit 3 when you have the latest. With no answer within the timeout (3 s), it says it couldn't check and
+exits 0: a check never fails for want of a network (rule 9). A copy installed from a release or a package isn't checked
+yet; `check` says so and points to the releases page.
+
+`backup` copies the database to `data/local/backup/garden.sqlite.YYYYmmdd-HHMMSS.before-upgrade` and archives the
+garden's text (`data/`, without earlier backups, built outputs and caches) to
+`data/local/backup/text.YYYYmmdd-HHMMSS.before-upgrade.tar.gz`. If the text is behind the database it says so: the
+database copy has those changes. To restore, copy the database back, or unpack the text and run `garden data load`.
+
 ### 5.10 Backlog targets *(backlog)*
 
 `garden beds` (in-ground beds: size, cold frames, units in plants or beds), `garden prices` (market price placeholders by region),

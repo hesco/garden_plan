@@ -30,6 +30,7 @@ TARGETS = {
     "report": ("the PDF report", ["report_build"]),
     "save":   ("dump the text, commit the shared data, version or archive your plan", ["save"]),
     "doctor": ("check this installation: Python environment, LibreOffice, report tools, database, data", ["doctor"]),
+    "upgrade": ("a newer version of garden: check for one, back up before taking it", ["upgrade_check", "upgrade_backup"]),
 }
 PLANNED = ["crops", "images"]
 

@@ -318,3 +318,9 @@ It removes rows with 0 growing units **except** rows whose pair partner is enabl
 from its planting template, or it has no template), rows with any
 status (`planned`, `new`, `seeded`, `transplanted`, `direct-sown`, `harvesting`, `done`) or a `planted_date_actual`. Removed rows'
 inputs are kept in the planting templates, so nothing is lost and `enable` can restore them.
+
+## Plantings that grow through winter
+
+A planting in the ground through late fall and winter grows more slowly than its packet's days to maturity: its
+harvest dates are stretched by the winter slow-down and, for seed, by slower germination in cold soil (both on
+Settings). What sets the pace in winter, and how garden models it: [Growing through winter](winter.md).

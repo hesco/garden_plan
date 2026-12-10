@@ -5,7 +5,10 @@ calculates it in Python and builds a PDF report; a LibreOffice workbook (`garden
 See `HANDOFF.md` for current status and the pending feature spec. User docs: `README.md` is a short purpose and a
 table of contents (#159) linking `docs/install.md`, `docs/principles.md`, `docs/getting_started.md`, `Usage.md`,
 `docs/architecture.md`, `CONTRIBUTING.md`, `docs/feedback.md` and `docs/funding.md`; put new user docs there, not in the
-README. `scripts/README.txt` covers the remaining scripts.
+README. `scripts/README.txt` covers the remaining scripts. **Usage pages are generated** (#172): `Usage.md`,
+`docs/Usage.options.md` and `docs/Usage.garden.<target>.md` begin with garden's own `--help`; their narrative lives in
+`docs/templates/*.md.in`. Edit the template (or the command's HELP, docstring, add_arguments), then `garden docs
+rebuild`; never edit a page by hand. A new target gets a template too.
 
 ## Layout
 - `garden_plan_*.ods`, `garden_plan_*_report.pdf` at the repo root — the user's working copies; gitignored, not tracked

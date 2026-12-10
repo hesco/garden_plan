@@ -1,0 +1,69 @@
+# `garden plant` — decide what is in the plan
+
+{{nav}}
+> **Where this page's narrative and the built-in `--help` disagree, trust the `--help`:** it is printed by the code that runs the command, and the narrative is more likely to be out of date.
+
+{{help: garden plant}}
+{{subcommands: garden plant}}
+## About `garden plant`
+
+```
+garden plant enable VARIETY [--window ANCHOR] [--start-method direct|transplant]
+                            [--successions N] [--interval DAYS] [--bags N] [--yes]
+garden plant disable VARIETY [--yes]
+garden plant cleanup [--yes]          # remove un-enabled rows (dry run by default; see below)
+garden plant list [--enabled|--draft|--status S] [--dates]   # --dates: action, in-bag and harvest dates
+garden plant templates [CROP] [--all]
+garden plant status PLANTING --set planned|seeded|transplanted|direct-sown|harvesting|done [--date YYYY-MM-DD]
+garden plant gaps [--need-lb-per-week LB] [--target-lb-per-week LB] [--lean-below 0.5] [--all] [--date YYYY-MM-DD]
+garden plant bags PLANTING N [--number N] [--yes]                 # set the bags of a planting already in the plan
+```
+
+Also `garden plant list --variety V` and `garden plant status ID --row-type "start indoors" --number N` to pick one row of a pair.
+
+`plant gaps` lists the **hungry gaps**: runs of weeks in which no enabled food crop is in harvest (the Budget's GAP
+weeks); and the **lean weeks**: runs with a harvest below the lean line. If you said what your household needs each
+week (`garden init --need-lb-per-week 15`, or `garden config set growing.need_lb_per_week 15`), the line is that
+need: a 14 lb week is lean. Otherwise it is `--lean-below` (default 0.5) of the plan's average week, averaged over the
+weeks that harvest anything (a hobby garden may not be feeding anyone). It opens with **Act soon**: the candidates
+whose sowing or planting date is in the next 8 weeks, soonest first, because preventing a shortfall means sowing two
+to four months before it. For each run it shows (the best five; `--all` for every one) the disabled plantings in your plan that would harvest during it: one bag's estimated
+pounds in the gap and per week; with `--target-lb-per-week`, the bags each one needs for that much food a week; its
+sowing or planting date ("next year" when that has passed); and the `plant bags` command that enables it. Then it
+lists the weeks nothing in your plan can fill. "Gap weeks covered" uses the Budget's rule (a week counts as in harvest
+when the window includes its Monday), so enabling a candidate lowers the Budget's count by exactly that. The report's
+Budget page has the same panel under the harvest charts. `plant bags` sets both rows of a start-indoors + transplant
+pair; 0 disables a planting again.
+
+A *window* is an anchor plus a start method in a crop's templates (e.g. `FFF27`, direct). Successions in a window are
+spaced by the interval: offset of succession n = offset of the first + (n - 1) x interval; asking for more successions
+than the template has repeats the last one further out. A succession is one row or a start-indoors + transplant pair.
+
+`enable` adds the variety's planting rows from the planting templates and marks them `new` (highlighted in the sheet).
+Rows for a named variety get their own planting id (`arugulawildrocket|FFF27|-50|direct`) so `pair_check` does not mix
+them with the generic crop's rows; the rows go right after the variety's (or its crop's) existing rows. `--yes` takes the
+defaults without prompting. The template crop is found from, in order: the variety's own templates; the generic row its
+blanks were filled from (recorded in `date_confidence` by seed ingest); the alias list in `data/crops/crop_reference.json`;
+a generic crop with the same first word.
+
+`templates` and `enable` use your `garden init` answers in `garden.toml` [growing] (#47); `plant.template_choices()`
+gives the same judgment as data. `perennials = no` hides perennial crops from `templates` (`--all` lists them with the
+reason; `enable` still adds one you name, with a note). `start_from = starts` marks transplant windows with `*` and
+`enable` offers them first; `start_from = seed` prefers direct sowing and flags slips, cuttings, crowns and tubers.
+`bag_sizes` never shrinks a planting: each crop is planned in the bag that suits it best, and a size you do not own yet
+is flagged as something to buy (the Budget counts it; a full shopping list is #72); `medium = ground` drops that bag advice, since in-ground beds wait on #7.
+Unless flags are given it prompts for the window, the number of successions and the interval, showing defaults
+(e.g. `successions [3]:`). Existing rows are never duplicated (matched on planting id, planting number and row type).
+A variety with no templates uses its generic crop's templates via the alias resolver and says so.
+`--bags` pre-commits units; otherwise rows stay at 0 for you to set in the sheet.
+
+`cleanup` and `disable` are dry runs unless `--yes` (`-v` lists every row and the reason it is kept).
+In the sheet, `garden sheet build` adds the conditional format `GP_Draft` (light amber) as the first rule on Plantings:
+it shows while `status` is `new` and `bags_to_plant` is 0, and goes away when you set bags or change the status.
+`build` also drops Plantings rows the database no longer has, so after `cleanup` the tab shows only real rows.
+
+## What `cleanup` keeps
+It removes rows with 0 growing units **except** rows whose pair partner is enabled, rows you have changed (any input differs
+from its planting template, or it has no template), rows with any
+status (`planned`, `new`, `seeded`, `transplanted`, `direct-sown`, `harvesting`, `done`) or a `planted_date_actual`. Removed rows'
+inputs are kept in the planting templates, so nothing is lost and `enable` can restore them.

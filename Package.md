@@ -11,7 +11,7 @@ Notes towards installable packages (Linux first, then macOS and Windows; see #23
 | the `garden` command | `[project.scripts]` in pyproject.toml | a link on PATH: `garden/launcher.py` (#36) |
 | shipped reference data | `data/crops`, `data/seeds`, `data/templates`, `data/manifest.json` | tracked; `garden init` copies it into a new garden |
 | site tables | `data/zones/` | **generated, gitignored**: `garden site build` at release time (below); never copied into a garden |
-| scripts | `scripts/` | `fetch_photos.py` (plant photos, until `garden images`, #77) and the `seed_ingest.py` wrapper for `garden seed`; the legacy report pipeline was removed after 0.29.0 |
+| scripts | `scripts/` | `fetch_photos.py` (plant photos, until `garden images`, #77) |
 | docs | README.md, Usage.md, CONTRIBUTING.md, `docs/`, LICENSE, `data/zones/SOURCES.md` | SOURCES.md carries the data attributions and must ship with the tables |
 
 **Blocker for any wheel-based package:** pyproject.toml packages only `garden/`. `paths.shipped_data()` is

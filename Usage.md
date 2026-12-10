@@ -1,9 +1,7 @@
 # garden — usage and design
 
-> **Status: design document.** This describes the *intended* interface of the `garden`
-> command, most of it now built. The old scripts under `scripts/` are retired (section 7.2): `seed_ingest.py` is a
-> wrapper for `garden seed`, and `fetch_photos.py` remains until `garden images` replaces it (#77).
-> Where a command is not built yet it is marked *(planned)*; items in the backlog are marked *(backlog)*.
+> The `garden` command, target by target. Where a command is not built yet it is marked *(planned)*; items in the
+> backlog are marked *(backlog)*. How the project got here: [docs/development_history.md](docs/development_history.md).
 
 ## 1. What garden is
 
@@ -32,13 +30,8 @@ Ideas the whole tool is built on:
 
 ## 2. Install
 
-```
-sudo apt install libreoffice-calc python3-uno python3-pypdf python3-matplotlib python3-venv
-git clone https://github.com/hesco/garden_plan && cd garden_plan
-python3 -m venv --system-site-packages .venv && . .venv/bin/activate
-pip install -e .            # installs the `garden` command (planned)
-garden doctor               # verifies dependencies (planned)
-```
+See [docs/install.md](docs/install.md). In short: Python 3.9 or newer, git, a virtualenv, `pip install -e .`, then
+`garden doctor` says what's installed and what's missing. No office suite is needed.
 
 ## 3. Layout
 
@@ -85,7 +78,7 @@ before applying. Exit code 0 = success, 1 = error, 2 = usage error, 3 = nothing 
 
 ## 5. Targets
 
-### 5.1 `garden init` — create a garden (replaces: manual workbook setup) *(built)*
+### 5.1 `garden init` — create a garden *(built)*
 
 ```
 garden init [DIR] [--year 2027] [--postal 30213] [--frost-probability 10|30|50] [--zone 8b] [--latitude 33.5]
@@ -234,7 +227,7 @@ a generic row, derived, or with no recorded source are `estimated`.
 What the workbook's formulas work out is calculated in Python (`garden/model/`, one module per sheet): planting dates,
 cold-soil and winter-stall delays, harvest windows, quantities, yields and values, the pair check, Market Prices
 placeholders, Seed costs per 1000 seeds and per ounce, Weekly and Budget. `tests/unit/test_model.py` checks every value
-against what LibreOffice calculated in the 2027 workbook.
+against the values of the 2027 workbook (`tests/fixtures/`).
 
 The results are kept, not recalculated on every read: in the database (tables `calculated_*`) and as text in
 `data/local/calculated/` (`plantings.csv`, `weekly.csv`, `budget_weeks.csv`, `budget_bag_sizes.csv`,
@@ -254,7 +247,7 @@ whose current values are not the ones the patch started from is a conflict, list
 in the same order `garden data dump` uses, so `git diff data/` shows exactly the corrections. A patch, not a git
 merge, because the garden's repository and the program's have unrelated histories.
 
-### 5.4 `garden seed` — seeds, crowns, cuttings and their prices (replaces: `seed_ingest.py`) *(built, #46)*
+### 5.4 `garden seed` — seeds, crowns, cuttings and their prices *(built, #46)*
 
 ```
 garden seed fetch URL [URL ...] [--html PAGE --url URL] [--out DIR] [--sleep SECONDS] [--render]
@@ -293,8 +286,6 @@ garden seed rename OLD NEW
   internet) checks the live pages; report a vendor that fails as an issue, with the page saved.
 - Shared seed facts are in `data/seeds/`: `vendors.csv`, `costs.csv`, and `records/` (the records without the vendors'
   descriptions), which `garden init` copies into a new garden.
-- `scripts/seed_ingest.py fetch` still works for a release or two (it calls `garden seed fetch`); its `apply`, `add`,
-  `fill` and `rename` now say which `garden seed` command to use.
 
 ### 5.5 `garden crops` — the varieties table *(planned)*
 
@@ -305,7 +296,7 @@ garden crops set CROP FIELD VALUE      # records provenance "user"
 garden crops alias CROP ALIAS
 ```
 
-### 5.6 `garden plant` — decide what is in the plan (replaces: the manual Plantings tab edits) *(built)*
+### 5.6 `garden plant` — decide what is in the plan *(built)*
 
 ```
 garden plant enable VARIETY [--window ANCHOR] [--start-method direct|transplant]
@@ -378,7 +369,10 @@ garden sheet status [FILE]                     # edits in the file not yet pulle
 garden sheet open [FILE]
 ```
 
-`build` and `template` need LibreOffice and python3-uno; `pull` and `status` do not.
+The workbook is an optional view of your plan: everything else works without it, and without any office suite. You
+can open it in any spreadsheet program that reads OpenDocument (`.ods`): LibreOffice Calc, or Excel (an `.xlsx` export
+is #164). Today `build` and `template` use LibreOffice (with python3-uno) to write the file; #97 removes that, so only
+opening it needs a spreadsheet program. `pull` and `status` never need one.
 
 - **template** copies a workbook and clears every input cell. Formulas, charts, layout, conditional formats and the pair
   macro stay; photos are dropped (the report build adds them). The committed `data/templates/workbook.ods` holds no data.
@@ -393,7 +387,8 @@ garden sheet open [FILE]
   changed after the build, `pull` refuses unless `--force`.
 - After `build`, use `pull` to bring your workbook edits into the database.
 
-Pair auto-balance runs when the file is opened in LibreOffice with macros enabled (not on hidden/headless loads).
+In LibreOffice, a macro balances each start-indoors and transplant pair when the file opens with macros enabled;
+in other programs, `garden sheet pull` keeps the pairs balanced.
 
 ### 5.8 `garden report` *(built)* and `garden images` *(planned)*
 
@@ -406,12 +401,11 @@ garden images charts
 `report build` makes the PDF from the database and the Python model (`garden/report`, #56) into
 `data/local/out/report/` (`-o DIR`; `-v` lists the sections and their pages): cover, contents, Budget with its
 charts, Settings, the variety appendix, Read me, Columns, Plantings and Weekly. It needs Playwright's Chromium,
-pypdf and matplotlib; not LibreOffice, and it takes seconds. It stops if the workbook `garden sheet build` made has
+pypdf and matplotlib, and it takes seconds. It stops if the workbook `garden sheet build` made has
 edits not yet pulled (`garden sheet pull`, or `--force` to report the database as it is). The Read me and Columns
 texts come from the workbook template (`--template`).
 
-The old LibreOffice pipeline (`--legacy`, `--sheet FILE`, `scripts/build_report.py`) was deprecated in 0.29.0 and
-removed after it (#56 phase 6); asking for it says so. `images fetch` uses open-licence Wikimedia Commons photos with credits; your own photos override them.
+`images fetch` uses open-licence Wikimedia Commons photos with credits; your own photos override them.
 
 ### 5.8.1 `garden shop` — what to buy for the plan *(built, #72)*
 
@@ -459,7 +453,7 @@ space's sun at the equinoxes (#124), will join the same weekly events.
 
 ```
 garden save [-m MESSAGE] [--init-local] [--no-commit]
-garden doctor [--quick] [--fix-link]   # the garden command, Python environment, LibreOffice, report tools, schema versions, data checks
+garden doctor [--quick] [--fix-link]   # the garden command, Python environment, report tools, the optional workbook tools, schema versions, data checks
 ```
 
 `save` runs `garden data dump`, then commits the changed shared files under `data/` in this repository (only those
@@ -469,11 +463,12 @@ database, backups and output; push it to a private remote), otherwise archived t
 `data/local/backup/plan-YYYYmmdd-HHMMSS.tar.gz`. `--no-commit` dumps and archives only. Exit 3 when there is nothing to save.
 
 `doctor` prints one line per check: `ok`, `WARN` (something will not work; it says what and how to fix it) or `FAIL`
-(fix first; exit 4). It fails when garden is not run from a virtualenv, or when the virtualenv was made without
-`--system-site-packages` (LibreOffice's `uno` comes from the system Python, python3-uno, and cannot be pip-installed).
-It also checks: the Python version, that garden is installed in this environment, the git version tag, LibreOffice and
-python3-uno, the report modules and Playwright's Chromium (`--quick` skips the slow ones), the schema version of the
-text in `data/` and of the database, whether the text dump matches the database, and `garden data check`.
+(fix first; exit 4). It fails when garden is not run from a virtualenv, and warns when the virtualenv can't see the
+system's packages (made without `--system-site-packages`: Debian's pypdf and matplotlib, and python3-uno, live there).
+It also checks: the Python version, that garden is installed in this environment, the git version tag, the report
+modules and Playwright's Chromium (`--quick` skips the slow ones), the optional workbook tools (LibreOffice and
+python3-uno, until #97), the schema version of the text in `data/` and of the database, whether the text dump matches
+the database, `garden data check`, and whether a newer version of garden is waiting.
 
 ### 5.10 Backlog targets *(backlog)*
 
@@ -584,43 +579,7 @@ garden plant rollover 2028 --dry-run
 Save the page, run `garden seed fetch --html page.html --name ...`, and open an issue with the vendor URL and the saved page
 (or its JSON). The fix lands as a parser plus a fixture test.
 
-## 7. Mapping from today's workbook and scripts
-
-What each piece of the current setup is for, and which `garden` command takes it over. *Built* means the command
-exists now (0.13.0); *planned* means the legacy way is still the way.
-
-### 7.1 Workbook tabs
-
-| Tab | What it is for | Where it lives with `garden` | Status |
-|---|---|---|---|
-| Read me, Columns | Help text: how to use the workbook, one line per column | Kept in the workbook template (`data/templates/workbook.ods`); `sheet build` updates the status line | built |
-| Settings | Plan dates (NOW/LSF/FFF anchors), winter stalls, bag sizes and prices, soil, month table | `settings` table (`data/local/plan/settings.csv`); edit in the sheet, `sheet pull` | built; `garden config` planned |
-| Local data (+ hidden Local baseline) | Your own values that a rebuild must not overwrite, with their source | `local_data` table and per-value `provenance` (researched / estimated / user); the database is the record, so nothing is overwritten | built; legacy capture/apply still runs inside the report build |
-| Varieties | One row per crop or variety: the facts (depths, spacing, days, yields) | `varieties` table (`data/crops/varieties.csv`, committed) + provenance; edit in the sheet and `sheet pull` | built; `garden crops` planned |
-| Market Prices | Wholesale / retail / farmers-market prices per crop; placeholders are formulas | `market_prices` table (`data/crops/market_prices.csv`) | built; `garden prices` backlog |
-| Seed vendors, Seed costs | Where seed comes from and dated price observations | `seed_vendors`, `seed_costs` (`data/seeds/`) | built: `garden seed` (#46) |
-| Plantings | Every planting: when, how (seed / starts / pair), how many bags, status | `plantings` (your plan, `data/local/plan/`) from `planting_templates` (`data/templates/`); `plant enable / cleanup / status`, `sheet pull` | built |
-| Weekly, Budget | Computed views: work per week, costs, yield, value, charts | Formulas in the template; `sheet build` recalculates them; the start dates in Weekly A5 / Budget A32 are in `sheet_inputs` | built |
-| Plant images | Per-variety harvest charts and photos for the report | Made by the report build | planned: `garden images` |
-
-### 7.2 Legacy scripts
-
-| Script | What it does | `garden` command | Status |
-|---|---|---|---|
-| `build_report.py` | Ran the whole pipeline: workbook stages, images, PDF | `garden report build` | **removed** after 0.29.0 (#56) |
-| `print_setup.py`, `build_front.py`, `build_appendix.py`, `stamp_pages.py` | Print areas and workbook PDF; cover and contents; per-variety appendix; page numbers | `garden/report/` | **removed** after 0.29.0 |
-| `make_images.py`, `insert_images.py` | Harvest charts; placed them in the workbook | `garden/report/` charts | **removed** after 0.29.0 |
-| `fetch_photos.py` | Wikimedia photos for the report | `garden images fetch` | **not yet ported**: #77 ports it and leaves the script as a wrapper |
-| `seed_ingest.py fetch / apply / add / fill / rename` | Vendor product pages to Varieties, Seed vendors and Seed costs rows | `garden seed fetch / apply / add / fill / rename` | **ported** (#46): the script is a wrapper; `fetch` runs `garden seed fetch`, the others say which command to use |
-| `local_data.py setup / capture / apply` | Protected your edits across rebuilds; status columns; pair macro | `garden data` + `garden sheet pull`; the macro ships in the template | **removed** after 0.29.0 |
-| `add_market_prices.py`, `add_fm_placeholder.py` | Steps that shaped the workbook (prices, placeholder prices) | the imported data, the template and `garden/model/prices.py` | **removed** after 0.29.0 |
-| `gp_common.py` | Shared UNO and layout helpers for the scripts | `garden/uno_session.py`, `garden/sheet.py` | **removed** after 0.29.0 |
-| Manual edits on the Plantings tab | Adding and removing planting rows by hand | `garden plant enable / disable / cleanup` | built |
-
-`seed_ingest.py` is already a thin wrapper that calls `garden seed`; `fetch_photos.py` becomes one with `garden images`
-(#77). The report scripts were removed outright (#56).
-
-## 8. Open questions
+## 7. Open questions
 - Status values: `seeded` = sown indoors (start-indoors row), `transplanted` and `direct-sown` = in the bag or bed.
   The old `in ground` is read as one of those three by row type (import, pull) and refused by `plant status --set`.
 - Growing units: `bags_to_plant` becomes `units` with a unit type (bag, bed, row). A bag holds a number of plants that
@@ -629,7 +588,3 @@ exists now (0.13.0); *planned* means the legacy way is still the way.
   (`spacing_in`, `thin_to_in`), so a 4 x 8 ft bed holds far fewer cabbages than tatsoi.
 - How in-ground beds, cold frames and season extension modify the dates (backlog).
 - Which crop values are zone-dependent and how zone profiles override them (backlog).
-- Spreadsheet generator: decided to offer both. Either way the result is the same .ods workbook you plan in and
-  `garden sheet pull` reads back; odfpy writes the file without running LibreOffice. LibreOffice/UNO stays (it
-  recalculates while building, so the file opens with current numbers, and it runs the report build); odfpy is the
-  option for machines without LibreOffice (the file recalculates when opened). The PDF report still needs LibreOffice.

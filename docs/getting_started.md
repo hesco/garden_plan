@@ -25,11 +25,11 @@ garden plant enable "Kale (variety TBD)" --window LSF27 --bags 2 --yes
 garden plant list --enabled --dates                      # what you added, with sowing and harvest dates
 ```
 
-**3. The workbook and the report:**
+**3. The report, and the workbook (optional):**
 
 ```
 garden sheet build              # data/local/out/garden_plan_2027.ods (about 10 s)
-garden sheet open               # opens it in LibreOffice: plan there, adjust bags, save
+garden sheet open               # opens it in your spreadsheet program: plan there, adjust bags, save
 garden sheet pull               # reads your edits back
 garden report build             # data/local/out/report/garden_plan_2027_report.pdf (1-3 minutes)
 ```

@@ -34,7 +34,7 @@ README. `scripts/README.txt` covers the remaining scripts.
   fixture is kept as values in `tests/fixtures/legacy_report_values_2027.json` for the acceptance test.
 - Save: `garden save` (dump; commit shared `data/`; plan committed in `data/local` git repo or archived).
 - Seeds: `garden seed fetch|apply|add|fill|rename` (#46): pages -> records -> database (seed_vendors, seed_costs,
-  varieties, provenance); `garden/seedpage.py` parses, `garden/seed.py` applies. `scripts/seed_ingest.py` is a wrapper.
+  varieties, provenance); `garden/seedpage.py` parses, `garden/seed.py` applies.
 - Local data: the database is the record; `garden sheet pull` brings workbook edits back (the pair macro ships in
   the workbook template).
 - Dependencies: Debian + open source only (libreoffice-calc, python3-uno, pypdf, matplotlib, playwright; pandas only for

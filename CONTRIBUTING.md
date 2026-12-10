@@ -28,7 +28,7 @@ broke. They use the copy of the workbook in `tests/fixtures/`; they never touch 
 **One-time setup** (in a terminal, from the top folder of this repository, the one with `README.md` in it):
 
 ```
-sudo apt install python3-venv libreoffice-calc python3-uno     # Debian/Ubuntu; LibreOffice is optional, see below
+sudo apt install python3-venv                                  # Debian/Ubuntu; LibreOffice (libreoffice-calc python3-uno) is optional, see below
 python3 -m venv --system-site-packages .venv                   # a private Python environment in .venv/
 . .venv/bin/activate                                           # the prompt now starts with (.venv)
 pip install -e .                                               # offline: pip install --no-build-isolation -e .
@@ -74,8 +74,9 @@ python3 -m tap discover -s tests
 It runs the same tests and prints `ok N - ...` / `not ok N - ...` lines instead of dots; tap.py is only needed for
 this, not by garden.
 
-`tests/acceptance_report.sh` builds the report from the fixture workbook the old way and the new way and compares them
-page by page; it needs LibreOffice and the report tools from `scripts/README.txt`. Its last lines say what differences
+`tests/acceptance_report.sh` checks two things on the fixture workbook. It builds the workbook and compares every cell
+with the original as LibreOffice recalculates it (needs LibreOffice and python3-uno), and it builds the report and checks
+every value against `tests/fixtures/legacy_report_values_2027.json` (needs Chromium and pdftotext). Its last lines say what differences
 are expected.
 
 ### Acceptance tests (`tests/acceptance/`)

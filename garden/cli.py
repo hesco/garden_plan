@@ -27,12 +27,13 @@ TARGETS = {
     "site":   ("postal code -> zone, latitude, frost dates (offline tables)", ["site_lookup", "site_build"]),
     "cal":    ("the plan's planting actions as a calendar file (.ics)", ["cal"]),
     "shop":   ("what to buy for the plan: bags, soil, seed, plants", ["shop"]),
+    "images": ("photos and charts of the varieties you grow", ["images_search", "images_add", "images_fetch", "images_charts"]),
     "report": ("the PDF report", ["report_build"]),
     "save":   ("dump the text, commit the shared data, version or archive your plan", ["save"]),
     "doctor": ("check this installation: Python environment, LibreOffice, report tools, database, data", ["doctor"]),
     "docs":   ("the Usage pages: rebuilt from this --help and their templates", ["docs_rebuild"]),
 }
-PLANNED = ["crops", "images"]
+PLANNED = ["crops"]          # built in #76 (garden crops)
 
 
 # The Okabe-Ito palette (Okabe & Ito, "Color Universal Design", 2002), the colour-blind-safe set colour-vision

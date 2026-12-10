@@ -22,7 +22,7 @@ def add_arguments(p):
     p.add_argument("-o", "--output", metavar="DIR", help="default DATA/local/out/report")
     p.add_argument("--no-vendor-photos", action="store_true",
                    help="leave out the vendors' product photos (for a report you will share: they are the vendors')")
-    p.add_argument("--photos", metavar="DIR", help="plant photos (scripts/fetch_photos.py); default: the first of "
+    p.add_argument("--photos", metavar="DIR", help="plant photos (garden images add / fetch); default: the first of "
                    "WORKSPACE/photos, DATA/local/photos, DATA/local/out/photos, ./photos that has any")
     p.add_argument("--template", metavar="FILE", help="workbook template for the Read me and Columns texts "
                    "(default DATA/templates/workbook.ods)")

@@ -18,7 +18,7 @@ REPORT_NAME = "garden_plan_%d_report.pdf"
 
 
 def default_photo_folder(data_folder):
-    """Plant photos from scripts/fetch_photos.py: the first of these folders that has any."""
+    """Plant photos from `garden images add` / `fetch`: the first of these folders that has any."""
     workspace = os.path.dirname(os.path.abspath(data_folder))
     for folder in (os.path.join(workspace, "photos"), os.path.join(data_folder, "local", "photos"),
                    os.path.join(data_folder, "local", "out", "photos"), os.path.abspath("photos")):

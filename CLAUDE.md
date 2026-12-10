@@ -2,8 +2,10 @@
 
 Zone 8b (Fairburn, GA / metro Atlanta) grow-bag garden plan. The `garden` command keeps the plan in a database,
 calculates it in Python and builds a PDF report; a LibreOffice workbook (`garden_plan_2027.ods`) is an optional view.
-See `HANDOFF.md` for current status and the pending feature spec; `README.md` and
-`scripts/README.txt` for user docs.
+See `HANDOFF.md` for current status and the pending feature spec. User docs: `README.md` is a short purpose and a
+table of contents (#159) linking `docs/install.md`, `docs/principles.md`, `docs/getting_started.md`, `Usage.md`,
+`docs/architecture.md`, `CONTRIBUTING.md`, `docs/feedback.md` and `docs/funding.md`; put new user docs there, not in the
+README. `scripts/README.txt` covers the remaining scripts.
 
 ## Layout
 - `garden_plan_*.ods`, `garden_plan_*_report.pdf` at the repo root — the user's working copies; gitignored, not tracked

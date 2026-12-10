@@ -152,5 +152,11 @@ It uses its own home folder (`.ci-home/`) and virtualenvs (`.venv-ci*/`), so it 
 
 ## Good to know
 
+- **The Usage pages are generated** (#172). `Usage.md`, `docs/Usage.options.md` and `docs/Usage.garden.<target>.md`
+  begin with garden's own `--help`, written in by `garden docs rebuild`; the narrative comes from a template per page
+  in `docs/templates/`. To change a page, edit its template, or the command's help in its module (`HELP`, the
+  docstring, `add_arguments`), then run `garden docs rebuild`. `garden docs rebuild --check` (in
+  `tests/acceptance/172_usage_pages.t`) fails when a page is out of date.
+
 - The workbook is a binary `.ods`: git cannot show readable diffs of it, and the Local data tab holds hand-entered research, so keep backups.
 - Scripts expect to sit together in one folder; run them from `scripts/` with the workbook path `../garden_plan_2027.ods`.

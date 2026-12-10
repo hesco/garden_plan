@@ -2,7 +2,7 @@
 
 Give one or several records for the SAME variety (from different vendors, say). The variety is named "Crop 'Cultivar'"
 from the first page unless --name says otherwise (required for Amazon and other marketplaces). Values the pages do not
-give come from the crop's generic profile (--base VARIETY to choose it) and are labelled estimated. An existing variety
+give come from the crop's generic profile (--base VARIETY to choose it) and are labeled estimated. An existing variety
 is left alone unless --update. The workbook is not touched: `garden sheet build` makes it from the database."""
 import os
 

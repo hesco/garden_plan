@@ -40,6 +40,6 @@ git repository of its own (git needs your name and email: `git config --global u
 **Good to know:**
 - Changing a frost date moves the plan: `garden config set site.last_spring_frost 04-01` lists the plantings that move
   and asks first. `garden config zone` does the same from your postal code.
-- Add a variety from a seed vendor's page: `garden seed add URL` ([Usage.md](../Usage.md) 5.4).
+- Add a variety from a seed vendor's page: `garden seed add URL` ([`garden seed`](Usage.garden.seed.md)).
 - Every command has `--help`; [Usage.md](../Usage.md) describes them all.
 - Status lines are colored on a terminal (ok, WARN, FAIL) in a color-blind-safe palette; to disable or choose your own, see [docs/colors.md](colors.md).

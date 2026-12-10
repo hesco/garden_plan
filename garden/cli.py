@@ -30,6 +30,7 @@ TARGETS = {
     "report": ("the PDF report", ["report_build"]),
     "save":   ("dump the text, commit the shared data, version or archive your plan", ["save"]),
     "doctor": ("check this installation: Python environment, LibreOffice, report tools, database, data", ["doctor"]),
+    "docs":   ("the Usage pages: rebuilt from this --help and their templates", ["docs_rebuild"]),
 }
 PLANNED = ["crops", "images"]
 
@@ -241,7 +242,7 @@ def _command(sub, common, mod):
 def build_parser():
     common = argparse.ArgumentParser(add_help=False)
     _global_opts(common, top=False)
-    p = argparse.ArgumentParser(prog="garden", description="Plan a grow-bag or in-ground garden. See Usage.md.")
+    p = argparse.ArgumentParser(prog="garden", description="Plan a container garden of grow bags. See Usage.md, and docs/Usage.garden.TARGET.md for each target.")
     from .version import describe
     p.add_argument("--version", action="version", version="garden " + describe())
     _global_opts(p, top=True)

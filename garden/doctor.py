@@ -45,7 +45,28 @@ def diagnose(data_dir=None, quick=False):
     _report_tools(findings, quick)
     _places(findings, data_dir)
     _data(findings, data_dir)
+    _usage_pages(findings, quick)
     return findings
+
+
+def _usage_pages(r, quick):
+    """The Usage pages (#172): present and up to date with --help and their templates. A warning, never a failure:
+    the pages are documentation, and `garden docs rebuild` writes them. --quick skips it (about a second)."""
+    from . import docs, paths
+    root = paths.code_root()
+    if quick or not os.path.isdir(os.path.join(root, "docs", "templates")):
+        return
+
+    result = docs.rebuild(root, check=True)
+    missing = [page for page in result["stale"] if not os.path.exists(page)]
+    if not result["stale"]:
+        r.ok("Usage pages up to date (%d)" % len(result["unchanged"]))
+    elif result["other_python"] and not missing:
+        r.ok("Usage pages built with Python %s (this is %s; argparse's layout differs)"
+             % (result["other_python"], docs.python_version()))
+    else:
+        r.warn("%d Usage page(s) missing or out of date with --help and their templates" % len(result["stale"]),
+               "garden docs rebuild")
 
 
 def in_virtualenv():

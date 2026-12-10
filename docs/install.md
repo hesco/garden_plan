@@ -29,7 +29,7 @@ garden site lookup 30291        # zone 8a, latitude 33.6, last spring frost 03-2
 Without them, `garden init` asks for zone and frost dates instead (defaults: Fairburn, GA).
 
 **Upgrading later:** `garden upgrade check` says whether a newer version is out, and `garden upgrade backup` saves your
-garden first (Usage.md 5.9.1).
+garden first (#151).
 
 **Packages** (Debian, Flatpak and others) are planned; their notes are in [Package.md](../Package.md).
 

@@ -1,6 +1,6 @@
 Garden plan scripts
 ===================
-The report is `garden report build` (Usage.md 5.8). History: docs/development_history.md.
+The report is `garden report build` (docs/Usage.garden.report.md). History: docs/development_history.md.
 
 Three scripts remain:
 

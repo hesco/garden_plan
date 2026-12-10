@@ -21,13 +21,13 @@ positional arguments:
     site          postal code -> zone, latitude, frost dates (offline tables)
     cal           the plan's planting actions as a calendar file (.ics)
     shop          what to buy for the plan: bags, soil, seed, plants
+    images        photos and charts of the varieties you grow
     report        the PDF report
     save          dump the text, commit the shared data, version or archive your plan
     doctor        check this installation: Python environment, LibreOffice, report tools,
                   database, data
     docs          the Usage pages: rebuilt from this --help and their templates
     crops         (planned)
-    images        (planned)
 
 options:
   -h, --help      show this help message and exit
@@ -55,6 +55,7 @@ One page per target, each beginning with its `--help`:
 - [`garden site`](docs/Usage.garden.site.md): postal code -> zone, latitude, frost dates (offline tables)
 - [`garden cal`](docs/Usage.garden.cal.md): the plan's planting actions as a calendar file (.ics)
 - [`garden shop`](docs/Usage.garden.shop.md): what to buy for the plan: bags, soil, seed, plants
+- [`garden images`](docs/Usage.garden.images.md): photos and charts of the varieties you grow
 - [`garden report`](docs/Usage.garden.report.md): the PDF report
 - [`garden save`](docs/Usage.garden.save.md): dump the text, commit the shared data, version or archive your plan
 - [`garden doctor`](docs/Usage.garden.doctor.md): check this installation: Python environment, LibreOffice, report tools, database, data

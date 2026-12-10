@@ -9,7 +9,7 @@
 --dry-run shows what would be written and committed."""
 import datetime as dt
 import os, subprocess, tarfile
-from . import db, textio
+from . import cli, db, identity, textio
 from .db import GardenError
 from .cli import OK, NOTHING
 
@@ -28,6 +28,28 @@ def git(cwd, *args, check=True):
     if check and r.returncode != 0:
         raise GardenError("git %s failed in %s: %s" % (" ".join(args), cwd, (r.stderr or r.stdout).strip()))
     return r
+
+
+def ensure_identity(a, out, repository):
+    """Give git the name and email it needs before committing in this repository, asking once if it has none.
+
+    Kept in the repository's own config, so the user's global git settings are untouched. Without a terminal
+    (--yes, a script) the defaults are used and the user is told how to change them: a reminder, not a refusal."""
+    gaps = identity.missing(repository)
+    if not gaps:
+        return
+
+    if "name" in gaps and "email" in gaps:
+        out.info("git needs your name and email to commit in %s." % repository)
+        out.info("garden keeps them in that repository only, not in your global git settings.")
+    name = cli.ask(a, "Your name", identity.default_name()) if "name" in gaps else None
+    email = cli.ask(a, "Your email", identity.default_email()) if "email" in gaps else None
+    identity.save_to_repository(repository, name, email)
+
+    name, email = identity.configured(repository)
+    out.info("Commits here are by %s <%s>. To change that:" % (name, email))
+    out.info('  git -C %s config user.name "Your Name"' % repository)
+    out.info("  git -C %s config user.email you@example.org" % repository)
 
 
 def repo_root(path):
@@ -85,6 +107,7 @@ def run(a, out):
         elif a.dry_run:
             out.info("Would commit in %s: %s" % (top, ", ".join(changed)))
         else:
+            ensure_identity(a, out, top)
             git(top, "add", "-A", "--", rel)
             git(top, "commit", "-q", "-m", msg, "--", rel)
             out.info("Committed shared data in %s: %s" % (top, git(top, "log", "-1", "--format=%h %s").stdout.strip()))
@@ -100,6 +123,7 @@ def run(a, out):
             with open(os.path.join(local, ".gitignore"), "w") as f:
                 f.write(LOCAL_IGNORE)
             out.info("Made %s a git repository for your plan (push it to a private remote to back it up)." % local)
+            ensure_identity(a, out, local)
     plan_dir = os.path.join(local, "plan")
     if not os.path.isdir(plan_dir):
         out.info("No plan to save yet (%s)." % plan_dir)
@@ -110,6 +134,7 @@ def run(a, out):
         elif not st:
             out.info("Plan: nothing to commit.")
         else:
+            ensure_identity(a, out, local)
             git(local, "add", "-A")
             git(local, "commit", "-q", "-m", msg)
             out.info("Committed your plan in %s: %s" % (local, git(local, "log", "-1", "--format=%h %s").stdout.strip()))

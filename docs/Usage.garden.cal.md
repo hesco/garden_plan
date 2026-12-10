@@ -8,33 +8,40 @@ Pages: [Usage](../Usage.md) · [options](Usage.options.md) · [data](Usage.garde
 ```text
 $ garden cal --help
 usage: garden cal [-h] [--data-dir DIR] [--dry-run] [-y] [-v] [-q] [--no-color] [-o FILE]
-                  [--with-harvest | --harvest-only] [--each] [--from YYYY-MM-DD]
+                  [--with-harvest | --harvest-only] [--each] [--no-soil-temperature]
+                  [--from YYYY-MM-DD]
 
-`garden cal [-o FILE] [--with-harvest | --harvest-only] [--each] [--from YYYY-MM-DD]`: the plan as
-a calendar (.ics). Import the file into any calendar app (GNOME Calendar, Thunderbird, Google
-Calendar, Apple Calendar, Outlook). By default, one event a week, on its Monday, for the weeks
-with something to plant: what to start indoors, transplant or sow that week, each with its own
-date, and a reminder at 8 in the morning. --each gives one event per task instead (or `garden
-config set calendar.events each`). Harvests are left out unless asked for: --with-harvest adds
-when each harvest begins, --harvest-only gives only those (for whoever preserves the food). Re-
-importing a newer file updates the events instead of duplicating them. Default file:
+`garden cal [-o FILE] [--with-harvest | --harvest-only] [--each] [--no-soil-temperature] [--from
+YYYY-MM-DD]`: the plan as a calendar (.ics). Import the file into any calendar app (GNOME
+Calendar, Thunderbird, Google Calendar, Apple Calendar, Outlook). By default, one event a week, on
+its Monday, for the weeks with something to plant: what to start indoors, transplant or sow that
+week, each with its own date, and a reminder at 8 in the morning. --each gives one event per task
+instead (or `garden config set calendar.events each`). Harvests are left out unless asked for:
+--with-harvest adds when each harvest begins, --harvest-only gives only those (for whoever
+preserves the food). Through the cold months it reminds you weekly to measure soil temperature,
+when you keep gardening in the cold (growing.winter) or a planting stands through them
+(docs/soil_temp.md); --no-soil-temperature (or calendar.soil_temperature = false) leaves that out.
+Re-importing a newer file updates the events instead of duplicating them. Default file:
 DATA/local/out/garden_plan_YEAR.ics.
 
 options:
-  -h, --help         show this help message and exit
-  --data-dir DIR     data folder (default: $GARDEN_HOME, the nearest garden.toml, or your default
-                     garden)
-  --dry-run          show what would change; write nothing
-  -y, --yes          apply without prompting
+  -h, --help            show this help message and exit
+  --data-dir DIR        data folder (default: $GARDEN_HOME, the nearest garden.toml, or your
+                        default garden)
+  --dry-run             show what would change; write nothing
+  -y, --yes             apply without prompting
   -v, --verbose
   -q, --quiet
-  --no-color         plain output, no color (as NO_COLOR does)
-  -o, --output FILE  default DATA/local/out/garden_plan_YEAR.ics
-  --with-harvest     also when each harvest begins
-  --harvest-only     only when each harvest begins
-  --each             one event per task instead of one per week (garden.toml: calendar.events =
-                     "each")
-  --from YYYY-MM-DD  leave out events before this date
+  --no-color            plain output, no color (as NO_COLOR does)
+  -o, --output FILE     default DATA/local/out/garden_plan_YEAR.ics
+  --with-harvest        also when each harvest begins
+  --harvest-only        only when each harvest begins
+  --each                one event per task instead of one per week (garden.toml: calendar.events =
+                        "each")
+  --no-soil-temperature
+                        leave out the weekly soil-temperature reminder through the cold months
+                        (garden.toml: calendar.soil_temperature = false)
+  --from YYYY-MM-DD     leave out events before this date
 ```
 
 
@@ -58,3 +65,12 @@ Plantings marked `done` are left out. Every event keeps a stable UID (the week a
 so importing a newer file updates the events instead of duplicating them. The API is `garden/calendar_ics.py`
 (`calendar_events`, `weekly_events`, `ics_text`). Later kinds of task, such as feeding (#100) or measuring each
 space's sun at the equinoxes (#124), will join the same weekly events.
+
+## Through the cold months
+
+When the garden keeps growing through the cold months (`garden config set growing.winter yes`, or the question
+`garden init` asks), or an enabled planting is in the ground then, each week of the cold season (first fall frost to
+last spring frost) gets a task: "measure soil temperature in bags and beds", saying how. Why the readings matter and
+how to keep them: [Measuring soil temperature](soil_temp.md) and [Growing through winter](winter.md).
+`garden cal` says how many it added; `--no-soil-temperature` leaves them out for one run, and
+`garden config set calendar.soil_temperature no` for good.

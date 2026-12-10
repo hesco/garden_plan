@@ -11,9 +11,9 @@ usage: garden init [-h] [--data-dir DIR] [--dry-run] [-y] [-v] [-q] [--no-color]
                    [--postal VALUE] [--frost-probability VALUE] [--zone VALUE] [--latitude VALUE]
                    [--last-spring-frost VALUE] [--first-fall-frost VALUE] [--medium VALUE]
                    [--bag-sizes VALUE] [--bags-owned VALUE] [--need-lb-per-week VALUE]
-                   [--perennials VALUE] [--start-from VALUE] [--units VALUE] [--currency VALUE]
-                   [--market-region VALUE] [--start-date YYYY-MM-DD] [--non-interactive]
-                   [--no-default] [--from-ods FILE] [--link | --no-link]
+                   [--perennials VALUE] [--winter VALUE] [--start-from VALUE] [--units VALUE]
+                   [--currency VALUE] [--market-region VALUE] [--start-date YYYY-MM-DD]
+                   [--non-interactive] [--no-default] [--from-ods FILE] [--link | --no-link]
                    [DIR]
 
 `garden init [DIR]`: create a garden. Asks for the plan year, your site (postal code, zone,
@@ -55,6 +55,7 @@ options:
                         Food your household needs each week, lb (0 if you are not feeding anyone
                         from it)
   --perennials VALUE    Include perennials (yes/no)
+  --winter VALUE        Keep gardening through the cold months (yes/no)
   --start-from VALUE    Start from (seed/starts/both)
   --units VALUE         Units (imperial/metric)
   --currency VALUE      Currency
@@ -103,3 +104,7 @@ Plan years: the shipped templates and Settings (`data/templates/settings.csv`) a
 year the anchors are renamed and their dates moved (a 2028 plan has NOW27, LSF28, FFF28, LSF29; the frost dates come
 from your answers, the plan start is today when that is in season, and the winter-stall dates and week starts move
 with it). `garden plant enable` and `plant templates` translate the templates' anchors the same way.
+
+**Gardening through the cold months?** `--winter yes` (or answering yes) adds a weekly soil-temperature reminder to
+`garden cal` through each cold season; change it later with `garden config set growing.winter yes|no`. See
+[Measuring soil temperature](soil_temp.md).

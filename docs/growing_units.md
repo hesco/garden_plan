@@ -40,7 +40,7 @@ bed can hold several plantings, and a planting can say how much room it takes wi
 Where a planting goes, and what that space is like, is its own epic, **#98**. It covers sun, moisture, soil depth,
 container material, root barriers, trellises, and filled versus empty bags, with two tables:
 
-- `growing_space_types`: a catalogue garden ships (cloth bags by size, half barrels, galvanized raised beds, a
+- `growing_space_types`: a catalog garden ships (cloth bags by size, half barrels, galvanized raised beds, a
   double-dug bed …) with defaults and provenance;
 - `growing_spaces`: this garden's spaces, each made from a type and adapted. Bags you own become a space with a count,
   replacing `growing.bags_owned` in garden.toml.
@@ -68,7 +68,7 @@ This note deliberately doesn't propose numbers.
    identical before and after the migration (rule 2), as #54 checked for the formula port.
 
 ## Build order (#7)
-1. Schema v4: `amount` and `unit` (and an empty `space`), with bag behaviour unchanged. This is the before/after
+1. Schema v4: `amount` and `unit` (and an empty `space`), with bag behavior unchanged. This is the before/after
    identity test.
 2. `sq_ft`, `row_ft` and `plants` in the model, `sq_ft` on a square grid until #99.
    `plant enable VARIETY --amount 8 --unit sq_ft`. Budget shows area in use by week next to bags.

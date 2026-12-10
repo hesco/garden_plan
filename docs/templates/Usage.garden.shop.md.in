@@ -1,0 +1,28 @@
+# `garden shop` — what to buy for the plan (#72)
+
+{{version}}
+{{nav}}
+> **Where this page's narrative and the built-in `--help` disagree, trust the `--help`:** it is printed by the code that runs the command, and the narrative is more likely to be out of date.
+
+{{help: garden shop}}
+{{subcommands: garden shop}}
+## About `garden shop`
+
+```
+garden shop [--seeds-only] [-v]
+garden config set growing.bags_owned "5:12, 7:4"    # count your bags once
+```
+
+What the enabled plantings need for their best harvest, and what is left to buy. Every planting is planned in the bag
+size it grows best in (`bag_size_preferred_gal`), never a smaller one to fit the bags you own. **Bags:** per size,
+the most in use at once (the Budget's peak), less the ones you own (`growing.bags_owned`), with Settings prices.
+**Soil:** cubic feet for the new bags, and the yearly top-up of all bags in use (`soil_topup_fraction`). **Seed:**
+seeds to sow per variety (the quantity on Plantings, with the overage on Settings) and the cheapest whole packets
+among the seed costs you recorded (`garden seed`; the latest price of each vendor's packet). **Plants to buy:**
+transplants with no indoor seed row (bought starts), slips, crowns, tubers, cloves and cuttings, with the date each is
+first needed. **Estimates:** a "(variety TBD)" row with no packet of its own is priced from a named variety of the
+same crop (Kale (variety TBD) from Kale 'Dwarf Siberian'), marked `~ estimate, as …` and totalled separately ("Plus
+estimates"), never in the researched total (rule 8): research a packet for it with `garden seed add URL` and the
+estimate gives way to the real price. Anything else without a price is counted and listed (`-v`). With nothing owned, bags plus soil
+equals the Budget's total cost. The API is `garden/model/shopping.py` (`shopping_list(inputs, results, owned)`) and
+`garden/shop.py` (`shopping_for_garden(data_folder)`).

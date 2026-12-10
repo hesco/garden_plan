@@ -1,7 +1,7 @@
 """`garden seed fill`: fill BLANK values of varieties made from vendor pages, from their crop's generic profile.
 
 Never overwrites a value. The profile is the crop's '(variety TBD)' row, else crop_reference.json; filled values are
-labelled estimated (rule 8). Rows: --variety NAME; else every row made from a vendor listing; --all-rows for all."""
+labeled estimated (rule 8). Rows: --variety NAME; else every row made from a vendor listing; --all-rows for all."""
 from . import db, model, paths, seed
 from .cli import OK, NOTHING
 

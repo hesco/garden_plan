@@ -1,8 +1,17 @@
 """A private headless LibreOffice for one garden command (same approach as scripts/build_report.py).
 
-Only `garden sheet build|template` need this; everything else in garden works without LibreOffice."""
+Only `garden sheet template` needs this (and `sheet build --writer uno`); everything else in garden works without LibreOffice."""
 import os, shutil, socket, subprocess, tempfile, time
 from .db import GardenError
+
+
+def available():
+    """True when LibreOffice and its Python bridge are both installed (`garden sheet build` can use either writer)."""
+    try:
+        _require()
+    except GardenError:
+        return False
+    return True
 
 
 def _require():

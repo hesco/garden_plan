@@ -6,3 +6,11 @@ Columns!C81      # every build writes the current status help (new/planned/seede
 Local data!D     # the database records each value's source more fully than the source workbook's Local data tab
 Seed costs!M35   # the source's row 35 lacks the latest_for_vendor formula; a build copies it to every row
 Seed costs!N35   # (same row)
+Plantings!AH22   # LibreOffice 24.2's recalculation rounds 45 x 0.7 (31.4999...) down to 31; the fixture as LibreOffice
+Plantings!AJ22   # saved it, and garden's model (15 significant digits, then half up), say 32: the odf writer (#13)
+Plantings!AK22   # stores the model's results, so the dates that follow are a day later than the recalculation's,
+Plantings!AS22   # and the bag-weeks 13.4, as the fixture has them
+Plantings!AE244:AE247   # four leftover formula rows below the table, with no data ("yes", 0, 1899-12-30):
+Plantings!AF244:AF247   # the odf writer (#13) removes them; LibreOffice's build slid them up under the data
+Plantings!AH244:AH247
+Plantings!AJ244:AJ247

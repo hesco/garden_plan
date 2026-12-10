@@ -1,0 +1,65 @@
+# `garden data` — the database and its text form
+
+{{version}}
+{{nav}}
+> **Where this page's narrative and the built-in `--help` disagree, trust the `--help`:** it is printed by the code that runs the command, and the narrative is more likely to be out of date.
+
+{{help: garden data}}
+{{subcommands: garden data}}
+## About `garden data`
+
+```
+garden data dump [--check]          # write sorted CSV/JSON text; --check fails if the dump is stale
+garden data load [--replace|--merge]  # rebuild garden.sqlite from the text
+garden data migrate                 # apply schema migrations (PRAGMA user_version); backs up first
+garden data check                   # integrity: duplicate planting keys, unmatched pairs, missing varieties,
+                                    #   orphan costs, placeholder values, impossible dates
+garden data calculate [--force]     # dates, yields, Weekly and Budget in Python; keeps the results (below)
+garden data import-ods FILE         # migrate an existing workbook into the database (see [the life cycle](../Usage.md))
+garden data schema                  # print the schema
+garden data export-shared [-o FILE] # your corrections to the shared data, as a patch for the project (#71)
+garden data import-shared PATCH [--yes]   # maintainer, in a checkout: apply such a patch to data/
+garden data sql "SELECT ..."        # read-only query, for people who speak SQL
+```
+
+Dumps are deterministic (sorted by key, stable column order) so git diffs show real changes only.
+`dump -> load -> dump` is byte-identical. Text files:
+
+| Table | File | Key |
+|---|---|---|
+| varieties, market_prices | `data/crops/varieties.csv`, `market_prices.csv` | variety (`ord` keeps sheet order) |
+| provenance | `data/crops/provenance.csv` | table, key, column: `researched` / `estimated` / `user` per crop value |
+| seed_vendors, seed_costs | `data/seeds/vendors.csv`, `costs.csv` | vendor; costs by whole row |
+| planting_templates | `data/templates/planting_templates.csv` | planting key |
+| plantings, settings, local_data | `data/local/plan/*.csv` | planting key; Settings line number; whole row |
+| sheet_inputs | `data/local/plan/sheet_inputs.csv` | sheet, cell (hand-entered week-start dates on Weekly and Budget) |
+| variety_photos | `data/local/plan/variety_photos.csv` | variety, file (the vendor's product photos, #27; schema v3) |
+
+`load` refuses to replace a database that holds changes not yet dumped unless you pass `--yes` (a backup is made first).
+Import marks a variety value `researched` only when Local data records a vendor page as its source; values inherited from
+a generic row, derived, or with no recorded source are `estimated`.
+
+## Calculated values (#54)
+
+What the workbook's formulas work out is calculated in Python (`garden/model/`, one module per sheet): planting dates,
+cold-soil and winter-stall delays, harvest windows, quantities, yields and values, the pair check, Market Prices
+placeholders, Seed costs per 1000 seeds and per ounce, Weekly and Budget. `tests/unit/test_model.py` checks every value
+against the values of the 2027 workbook (`tests/fixtures/`).
+
+The results are kept, not recalculated on every read: in the database (tables `calculated_*`) and as text in
+`data/local/calculated/` (`plantings.csv`, `weekly.csv`, `budget_weeks.csv`, `budget_bag_sizes.csv`,
+`market_prices.csv`, `seed_costs.csv`, `seed_vendors.csv`, `varieties.csv`, `summary.csv`). They are calculated again
+when an input changed: by `garden data calculate`, `garden data dump`, `garden save` and `garden plant list --dates`.
+The workbook still calculates its own copies with formulas while it is the planning tool.
+
+## Sending corrections back (`export-shared`, `import-shared`)
+
+Your garden keeps its own copy of the shared data (crops, seeds, templates, `crop_reference.json`). A correction you
+make there (`garden crops set`, a seed price, an alias) can be offered back to the project: `garden data
+export-shared` compares your garden's database with the data the program shipped and writes a JSON patch of the rows
+added, changed (only the changed columns, old and new) and removed, and the crops and aliases of
+`crop_reference.json`; added rows still holding estimated values are flagged. Attach the file to an issue. The
+maintainer runs `garden --data-dir data data import-shared FILE` in a code checkout (a dry run; `--yes` writes): a row
+whose current values are not the ones the patch started from is a conflict, listed and left alone; the rest is written
+in the same order `garden data dump` uses, so `git diff data/` shows exactly the corrections. A patch, not a git
+merge, because the garden's repository and the program's have unrelated histories.

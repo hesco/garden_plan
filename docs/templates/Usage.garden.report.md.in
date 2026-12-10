@@ -1,4 +1,4 @@
-# `garden report` and `garden images` *(planned)*
+# `garden report` — the PDF report
 
 {{nav}}
 > **Where this page's narrative and the built-in `--help` disagree, trust the `--help`:** it is printed by the code that runs the command, and the narrative is more likely to be out of date.
@@ -9,8 +9,6 @@
 
 ```
 garden report build [-o DIR] [--photos DIR] [--no-vendor-photos] [--force]
-garden images fetch [--only TEXT] [--sleep SECONDS]
-garden images charts
 ```
 
 `report build` makes the PDF from the database and the Python model (`garden/report`, #56) into
@@ -24,4 +22,4 @@ The Settings page charts day length at the garden's latitude, and lists the wint
 germination multipliers that stretch the dates of plantings growing through winter. Why plants slow down in winter,
 the research behind it, and how garden's model is meant to improve: [Growing through winter](winter.md).
 
-`images fetch` uses open-license Wikimedia Commons photos with credits; your own photos override them.
+Plant photos are the ones you pick with [`garden images`](Usage.garden.images.md) (open-license Wikimedia Commons photos, credited); your own photos override them.

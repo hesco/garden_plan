@@ -1,4 +1,5 @@
-"""Polite web requests for garden (seed-vendor pages): one cookie session, robots.txt honoured, retries with backoff.
+"""Polite web requests for garden (seed-vendor pages, photos): one cookie session, robots.txt honoured on every
+request (get_bytes refuses a disallowed URL with Disallowed), retries with backoff.
 
 Rule 7: garden identifies itself honestly and does not disguise itself as a browser or work around bot protection.
 Sites that refuse automated requests (Amazon and other large retailers answer 403/503) are not worked around: the
@@ -11,6 +12,8 @@ import urllib.error
 import urllib.parse
 import urllib.request
 import urllib.robotparser
+
+from .db import GardenError
 
 USER_AGENT = "Mozilla/5.0 (compatible; garden-plan seed-ingest; personal use)"
 HEADERS = {
@@ -25,6 +28,10 @@ REFUSING_STATUSES = (403, 429, 503)          # a site refusing automated request
 
 _session = urllib.request.build_opener(urllib.request.HTTPCookieProcessor(http.cookiejar.CookieJar()))
 _robots_by_host = {}
+
+
+class Disallowed(GardenError):
+    """The site's robots.txt does not let garden fetch this URL. Rule 7: not worked around."""
 
 
 def allowed(url):
@@ -49,12 +56,22 @@ def get(url, timeout=30, tries=4, say=print):
     return body.decode(charset or "utf-8", "replace")
 
 
-def get_bytes(url, timeout=30, tries=4, say=print):
-    """(body bytes, charset or None, content type) for any URL, an image say; same retries as get()."""
+def get_bytes(url, timeout=30, tries=4, say=print, headers=None, for_a_person=False):
+    """(body bytes, charset or None, content type) for any URL, an image say; same retries as get(). headers: extra
+    or replacement headers (an API's own User-Agent policy, say).
+
+    for_a_person: this one request was asked for by a person (a search they typed, a page they named), made once, as
+    their browser would. robots.txt is for automatic clients, crawlers (RFC 9309), so it is not consulted then; every
+    other rule still holds: an honest User-Agent, no retrying around a refusal. Batch and unattended requests always
+    honour robots.txt."""
+    if not for_a_person and not allowed(url):
+        raise Disallowed("%s: the site's robots.txt does not allow automated requests there, so garden does not "
+                         "fetch it (save the page from your browser and pass it with --html instead)" % url)
     last_error = None
+    request_headers = dict(HEADERS, **(headers or {}))
     for attempt in range(tries):
         try:
-            with _session.open(urllib.request.Request(url, headers=HEADERS), timeout=timeout) as response:
+            with _session.open(urllib.request.Request(url, headers=request_headers), timeout=timeout) as response:
                 return response.read(), response.headers.get_content_charset(), response.headers.get_content_type()
 
         except urllib.error.HTTPError as error:
@@ -70,7 +87,10 @@ def get_bytes(url, timeout=30, tries=4, say=print):
             last_error = error
             if attempt == tries - 1:
                 break
-            time.sleep(3 * 2 ** attempt)
+            wait = 3 * 2 ** attempt
+            say("   cannot reach %s (%s); trying again in %ds (try %d/%d)"       # never silent while a person waits
+                % (urllib.parse.urlparse(url).netloc, getattr(error, "reason", error), wait, attempt + 1, tries - 1))
+            time.sleep(wait)
     raise last_error
 
 

@@ -40,8 +40,7 @@ rebuild`; never edit a page by hand. A new target gets a template too.
   varieties, provenance); `garden/seedpage.py` parses, `garden/seed.py` applies.
 - Local data: the database is the record; `garden sheet pull` brings workbook edits back (the pair macro ships in
   the workbook template).
-- Dependencies: Debian + open source only (libreoffice-calc, python3-uno, pypdf, matplotlib, playwright; pandas only for
-  `scripts/fetch_photos.py`).
+- Dependencies: Debian + open source only (libreoffice-calc, python3-uno, pypdf, matplotlib, playwright).
   Headless soffice (for `garden sheet`) uses a private profile and `GARDEN_UNO_PORT`.
 
 ## Code style (the user's code review)

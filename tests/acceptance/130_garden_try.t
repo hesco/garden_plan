@@ -41,15 +41,19 @@ like "$("$try" --help)" "~/\.garden_try_history, saved after each command and ke
 # To standard error, so prove shows it even without -v.
 by_hand() { diag "$@" >&2; }
 by_hand "BY HAND: the try history across tries and --clean is not checked by this script (--clean deletes every try)."
-by_hand "From YOUR OWN shell, never inside a try shell:"
-by_hand "  1. history | tail -2                      # note your last command"
-by_hand "  2. scripts/garden-try 148                 # any open PR; in the try shell:  echo try-history-check ; exit"
-by_hand "  3. history | tail -2                      # your own history as in 1, plus the garden-try line"
-by_hand "  4. grep -c try-history-check ~/.garden_try_history          # 1 or more: the try shell saved it"
-by_hand "  5. scripts/garden-try --clean             # says: Your try history (/home/you/.garden_try_history) is kept"
-by_hand "  6. grep -c try-history-check ~/.garden_try_history          # still 1 or more"
-by_hand "  7. scripts/garden-try 148, press up-arrow # finds: echo try-history-check ; exit, then --clean again"
-by_hand "Lost it? The history is one file, ~/.garden_try_history: back it up before step 5 (cp it somewhere) to recover."
+by_hand "Inside a try shell, ~ is the try's own home; your shared history is \$HISTFILE (your real ~/.garden_try_history)."
+by_hand "  [your shell] 1. history | tail -2                    # note your last command"
+by_hand "  [your shell] 2. scripts/garden-try 148               # any open PR: opens a try shell"
+by_hand "  [try shell]  3. echo try-history-check            # one command line ..."
+by_hand "  [try shell]  4. grep -c try-history-check \"\$HISTFILE\"   # ... then this one: 1 or more (saved at each prompt)"
+by_hand "  [try shell]  5. exit"
+by_hand "  [your shell] 6. history | tail -2                    # as in 1, plus the garden-try line: yours is intact"
+by_hand "  [your shell] 7. grep -c try-history-check ~/.garden_try_history     # 1 or more"
+by_hand "  [your shell] 8. cp ~/.garden_try_history /tmp/try-history.bak; scripts/garden-try --clean"
+by_hand "                                                        # says: Your try history (/home/you/.garden_try_history) is kept"
+by_hand "  [your shell] 9. grep -c try-history-check ~/.garden_try_history     # still 1 or more"
+by_hand "  [your shell] 10. scripts/garden-try 148, then up-arrow in the try  # finds echo try-history-check"
+by_hand "Lost it? Restore the copy from step 8: cp /tmp/try-history.bak ~/.garden_try_history"
 
 like "$(cd "$code" && "$python" -m unittest tests.unit.test_garden_try 2>&1 | tail -1)" "^OK" \
      "python3 -m unittest tests.unit.test_garden_try (history saved after each command; your own history intact after exit)"

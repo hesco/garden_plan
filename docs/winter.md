@@ -106,7 +106,7 @@ garden's planting dates account for winter in two ways, both shown on the report
 
 The default dates, November 22 to February 1, and the multipliers were set for a garden at about 34° N in zone 8b.
 They reflect cold as well as short days there, which is why that window is wider than the days under 10 hours. For a
-garden elsewhere they are estimates, and labelled as such. Moving the window with the garden's own latitude is planned
+garden elsewhere they are estimates, and labeled as such. Moving the window with the garden's own latitude is planned
 (#169).
 
 These are deliberately simple approximations. They capture the size of the effect in one climate; they don't respond to

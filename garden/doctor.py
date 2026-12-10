@@ -45,7 +45,28 @@ def diagnose(data_dir=None, quick=False):
     _report_tools(findings, quick)
     _places(findings, data_dir)
     _data(findings, data_dir)
+    _usage_pages(findings, quick)
     return findings
+
+
+def _usage_pages(r, quick):
+    """The Usage pages (#172): present and up to date with --help and their templates. A warning, never a failure:
+    the pages are documentation, and `garden docs rebuild` writes them. --quick skips it (about a second)."""
+    from . import docs, paths
+    root = paths.code_root()
+    if quick or not os.path.isdir(os.path.join(root, "docs", "templates")):
+        return
+
+    result = docs.rebuild(root, check=True)
+    missing = [page for page in result["stale"] if not os.path.exists(page)]
+    if not result["stale"]:
+        r.ok("Usage pages up to date (%d)" % len(result["unchanged"]))
+    elif result["other_python"] and not missing:
+        r.ok("Usage pages built with Python %s (this is %s; argparse's layout differs)"
+             % (result["other_python"], docs.python_version()))
+    else:
+        r.warn("%d Usage page(s) missing or out of date with --help and their templates" % len(result["stale"]),
+               "garden docs rebuild")
 
 
 def in_virtualenv():
@@ -74,10 +95,11 @@ def _python(r):
         r.ok("running inside a virtualenv (%s)" % sys.prefix)
         ssp = venv_system_site_packages()
         if ssp is False:
-            r.fail("the virtualenv cannot see system packages, so python3-uno (LibreOffice) is out of reach",
+            r.warn("the virtualenv cannot see system packages: Debian's python3-pypdf and python3-matplotlib, and the "
+                   "optional workbook build's python3-uno, are out of reach",
                    "recreate it: python3 -m venv --system-site-packages .venv && . .venv/bin/activate && pip install -e .")
         elif ssp:
-            r.ok("virtualenv includes system site-packages (needed for python3-uno)")
+            r.ok("virtualenv includes system site-packages (Debian's pypdf, matplotlib, python3-uno)")
     else:
         r.fail("not running inside a virtualenv (sys.prefix is %s)" % sys.prefix,
                "python3 -m venv --system-site-packages .venv && . .venv/bin/activate && pip install -e .")
@@ -188,7 +210,7 @@ def _data(r, data_dir):
         n = len(os.listdir(old)) if os.path.isdir(old) else 0
         if n:
             r.warn("%d file(s) in the old seed cache %s; your fetches now live in data/local/seed_ingest/" % (n, old),
-                   "the next `seed_ingest.py fetch` moves them, or: mv %s/* %s/" % (old, os.path.join(root, "local", "seed_ingest")))
+                   "move them: mv -n %s/* %s/" % (old, os.path.join(root, "local", "seed_ingest")))
     tpl = os.path.join(root, "templates", "workbook.ods")
     (r.ok if os.path.exists(tpl) else r.warn)("workbook template %s" % ("present" if os.path.exists(tpl) else "missing"),
                                               None if os.path.exists(tpl) else "garden sheet template WORKBOOK.ods")

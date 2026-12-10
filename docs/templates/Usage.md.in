@@ -1,0 +1,201 @@
+# garden: usage
+
+{{version}}
+> **Where this page's narrative and the built-in `--help` disagree, trust the `--help`:** it is printed by the code that runs the command, and the narrative is more likely to be out of date.
+
+{{help: garden}}
+## Pages
+
+One page per target, each beginning with its `--help`:
+
+{{pages}}
+> The `garden` command, target by target. Where a command is not built yet it is marked *(planned)*; items in the
+> backlog are marked *(backlog)*. How the project got here: [docs/development_history.md](docs/development_history.md).
+
+## 1. What garden is
+
+`garden` helps you plan a container (grow-bag) or in-ground garden for your climate: which
+varieties to grow, when to start and plant them, how many bags or beds to commit, what it costs,
+and when you will harvest. It produces a spreadsheet to make decisions in and a PDF report to keep.
+
+Ideas the whole tool is built on:
+
+- **A planning tool: it helps, it never blocks.** You can test a hypothesis ("could two dozen okra plants, four
+  plantings two weeks apart, feed us in August?") before deciding the details, and see the harvest in the
+  projections at once. Anything not decided yet (where it grows, how much sun that spot gets, whether the bags are
+  filled) becomes a warning or a reminder, never a refusal. Numbers get more precise as you fill in the blanks.
+- **Text is the record, everything else is generated.** Your data is stored as sorted CSV/JSON text
+  that diffs cleanly in git. The SQLite database, the `.ods` workbook and the PDF are generated from
+  it and are gitignored.
+- **SQLite is the working store.** `garden data dump` writes it out as text; `garden data load` rebuilds it.
+- **The spreadsheet is a view plus a small data-entry surface.** You edit only a few columns
+  (`bags_to_plant`, `status`, `planted_date_actual`, notes, overrides); `garden sheet pull` brings them back.
+- **Nothing you entered is overwritten.** Research, local observations and in-ground plantings are protected.
+- **Dates hang on anchors**, not fixed calendar dates: `NOW`, `LSF` (last spring frost), `FFF` (first fall frost),
+  each qualified by year (`LSF27`). Changing your zone or frost dates moves every planting.
+- **Estimates are labeled.** Every value carries a provenance: `researched`, `estimated` or `user`.
+  Estimated values are shown orange italic in the sheet and report.
+- **New plantings start disabled** (0 growing units) and highlighted until you accept them.
+
+## 2. Install
+
+See [docs/install.md](docs/install.md). In short: Python 3.9 or newer, git, a virtualenv, `pip install -e .`, then
+`garden doctor` says what's installed and what's missing. No office suite is needed.
+
+## 3. Layout
+
+A garden is a folder (default `~/Documents/garden_plan/`, see `garden config paths`) holding `garden.toml` and a data
+folder. This repository's own `data/` has the same layout, so a checkout works as a garden too.
+
+```
+garden.toml                your garden's settings (garden config); absent in a plain checkout
+data/                      committed: shared facts
+  crops/                   varieties, market prices, provenance, crop_reference.json (aliases, generic profiles)
+  templates/               planting templates: windows, succession, offsets per crop
+  zones/                   postal code -> zone, latitude, frost dates (program data, generated and gitignored: built by
+                           `garden site build`, shipped in the package; never copied into a garden; SOURCES.md)
+  seeds/                   vendors.csv, costs.csv (dated observations), varieties.csv
+data/local/                gitignored: your garden
+  garden.toml              location, zone, frost dates, units, currency, plan year
+  garden.sqlite            working store (generated)
+  plan/                    your choices as text: plantings.csv, settings.csv, observations.csv
+  seed_ingest/             fetched pages and JSON (cache; `garden seed fetch` writes here; older ./seed_ingest
+                           folders are moved here on the next fetch). Tracked samples: seed_ingest_example/
+  out/                     garden_plan_<year>.ods, report PDF
+```
+
+`data/local/plan/` is text and is what you version if you keep your own garden in git
+(`garden save`, [`garden save`](docs/Usage.garden.save.md)). `data/` itself holds only facts and dates, never saved vendor pages.
+
+## 4. Planned targets
+
+### `garden crops` — the varieties table *(planned)*
+
+```
+garden crops list [--enabled] [--missing FIELD]
+garden crops show CROP
+garden crops set CROP FIELD VALUE      # records provenance "user"
+garden crops alias CROP ALIAS
+```
+
+
+### Backlog targets *(backlog)*
+
+`garden beds` (in-ground beds: size, cold frames, units in plants or beds), `garden prices` (market price placeholders by region),
+`garden plant rollover` (next year).
+
+
+
+## 5. Life cycle with examples
+
+### 5.1 Coming from the existing workbook
+```
+garden init --from-ods ~/garden/garden_plan_2027.ods     # runs init, then:
+garden data import-ods ~/garden/garden_plan_2027.ods --dry-run
+garden data import-ods ~/garden/garden_plan_2027.ods
+garden data check
+garden data dump && garden save -m "import 2027 plan"
+```
+Import moves Varieties, Plantings inputs, Settings, Seed vendors/costs and Local data into the database; the workbook is
+then only a view. Use `--dry-run` first: it reports row counts per table and anything it could not map.
+
+### 5.2 Day one: a new gardener
+```
+garden init
+#  Creating a garden in /home/you/Documents/garden_plan
+#    Plan year [2027]:
+#    Postal code []: 30213
+#    Frost dates use the 30 % probability date (site.frost_probability): 50 = the median date; 30 = the threshold
+#    the Old Farmer's Almanac uses (default); 10 = the most cautious. Change it: garden config set ...
+#    Frost-date probability, % (50/30/10) [30]:
+#    Postal code 30213: zone 8a, latitude 33.6, last spring frost MM-DD / first fall frost MM-DD (30 %), from station ...
+#    Hardiness zone [8a]:
+#    ...
+cd ~/Documents/garden_plan
+garden doctor
+```
+
+### 5.3 Add what you bought
+```
+garden seed add https://www.rareseeds.com/products/arugula-wild-rocket
+garden seed add https://www.johnnyseeds.com/vegetables/carrots/early-carrots/napoli-organic-f1-carrot-seed-209G.11.html
+garden seed fetch https://www.amazon.com/dp/B07CRSDH11 --name "Good King Henry 'Gaea's Blessing'"
+#  blocked by the vendor? save the page in your browser, then:
+garden seed fetch --html ~/Downloads/page.html --name "Hakurei F1 turnip"
+garden seed fill --dry-run          # which blanks would the generic profile fill?
+garden seed fill --yes
+garden seed costs list --variety arugula
+```
+
+### 5.4 Put varieties in the plan
+```
+garden plant enable "Arugula 'Wild Rocket'"
+#  Window  1) LSF27 (spring)  2) FFF27 (fall)  [1]: 
+#  Successions [3]: 
+#  Interval days [14]: 10
+#  Adding 3 rows (disabled, status "new")
+garden plant enable "Turnip 'Hakurei'" --window FFF27 --successions 2 --interval 14 --yes
+garden plant list --draft
+```
+
+### 5.5 Make the decisions in the spreadsheet
+```
+garden sheet build
+garden sheet open
+```
+In the Plantings tab the highlighted (`new`) rows are yours to review. Set `bags_to_plant` and adjust notes or overrides.
+The highlight clears when you change the row. Then:
+```
+garden sheet pull --dry-run         # shows each change, keyed by planting
+garden sheet pull
+garden data check                   # catches half-enabled pairs
+```
+
+### 5.4b Tidy up
+```
+garden plant cleanup                # dry run: lists rows that would be removed and why others are kept
+garden plant cleanup --yes
+```
+
+### 5.6 Produce the report
+```
+garden report build -o out/
+```
+
+### 5.7 During the season
+```
+garden plant status "arugula|LSF27|-14|direct" --set seeded --date 2027-03-14
+garden plant status "tomato|LSF27|-42|transplant" --set transplanted --row-type transplant
+garden seed add https://example.com/new-seed-page      # new purchases
+garden sheet build && garden sheet pull                # round trip after edits
+garden save -m "mid-March updates"
+```
+Rows with a status or actual date are protected from cleanup and from template refreshes, and their dates come from your actuals.
+
+### 5.8 Change of climate assumptions
+```
+garden config set last_spring_frost 04-05
+garden config set zone 7b
+#  reports every planting whose date moves; apply with --yes
+```
+
+### 5.9 End of season and next year *(backlog)*
+```
+garden plant status --all-harvesting --set done
+garden plant rollover 2028 --dry-run
+```
+
+### 5.10 Reporting a vendor that does not parse
+Save the page, run `garden seed fetch --html page.html --name ...`, and open an issue with the vendor URL and the saved page
+(or its JSON). The fix lands as a parser plus a fixture test.
+
+
+## 6. Open questions
+- Status values: `seeded` = sown indoors (start-indoors row), `transplanted` and `direct-sown` = in the bag or bed.
+  The old `in ground` is read as one of those three by row type (import, pull) and refused by `plant status --set`.
+- Growing units: `bags_to_plant` becomes `units` with a unit type (bag, bed, row). A bag holds a number of plants that
+  depends on the crop and the bag size (today's `plants_per_bag`). Beds and rows have dimensions (bed: length x width;
+  row: length, with a row spacing), not a plant capacity: how many plants fit comes from each crop's spacing
+  (`spacing_in`, `thin_to_in`), so a 4 x 8 ft bed holds far fewer cabbages than tatsoi.
+- How in-ground beds, cold frames and season extension modify the dates (backlog).
+- Which crop values are zone-dependent and how zone profiles override them (backlog).

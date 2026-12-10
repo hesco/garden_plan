@@ -11,7 +11,7 @@ expectations every change is reviewed against.
    **Anticipated acceptance tests** (all required). A decision only the maintainer can make goes in its **Questions on
    Design** section, one checkbox per question; the maintainer answers there.
 2. **A branch and a pull request** for the ticket. The PR adds or extends `tests/acceptance/NN_<topic>.t`, one test line
-   per acceptance checkbox (behaviour not built yet is marked `TODO`, so it doesn't fail the run).
+   per acceptance checkbox (behavior not built yet is marked `TODO`, so it doesn't fail the run).
 3. **A test recipe in the PR**, between the `how-to-test` markers of the PR template: how to reproduce the problem on
    master, how to set up a try (`scripts/garden-try N`), each check as a command with the output to expect, and how to
    clean up. PRs opened through the API fill it in with `scripts/pr-test-recipe`.
@@ -28,7 +28,7 @@ broke. They use the copy of the workbook in `tests/fixtures/`; they never touch 
 **One-time setup** (in a terminal, from the top folder of this repository, the one with `README.md` in it):
 
 ```
-sudo apt install python3-venv libreoffice-calc python3-uno     # Debian/Ubuntu; LibreOffice is optional, see below
+sudo apt install python3-venv                                  # Debian/Ubuntu; LibreOffice (libreoffice-calc python3-uno) is optional, see below
 python3 -m venv --system-site-packages .venv                   # a private Python environment in .venv/
 . .venv/bin/activate                                           # the prompt now starts with (.venv)
 pip install -e .                                               # offline: pip install --no-build-isolation -e .
@@ -74,8 +74,9 @@ python3 -m tap discover -s tests
 It runs the same tests and prints `ok N - ...` / `not ok N - ...` lines instead of dots; tap.py is only needed for
 this, not by garden.
 
-`tests/acceptance_report.sh` builds the report from the fixture workbook the old way and the new way and compares them
-page by page; it needs LibreOffice and the report tools from `scripts/README.txt`. Its last lines say what differences
+`tests/acceptance_report.sh` checks two things on the fixture workbook. It builds the workbook and compares every cell
+with the original as LibreOffice recalculates it (needs LibreOffice and python3-uno), and it builds the report and checks
+every value against `tests/fixtures/legacy_report_values_2027.json` (needs Chromium and pdftotext). Its last lines say what differences
 are expected.
 
 ### Acceptance tests (`tests/acceptance/`)
@@ -107,7 +108,7 @@ How to read the output:
 | Line | Meaning |
 |---|---|
 | `ok 5 - init a 2027 garden ...` | passed |
-| `not ok 9 - ... # TODO #40: ...` | behaviour issue #40 has not built yet: expected, does not fail the run |
+| `not ok 9 - ... # TODO #40: ...` | behavior issue #40 has not built yet: expected, does not fail the run |
 | `ok 1 # SKIP no site tables ...` | not run, and why (here: run `garden site build`) |
 | `not ok 12 - ...` (no TODO) | a real failure: the `#` lines under it show what was expected and what came out |
 
@@ -150,6 +151,12 @@ It uses its own home folder (`.ci-home/`) and virtualenvs (`.venv-ci*/`), so it 
 
 
 ## Good to know
+
+- **The Usage pages are generated** (#172). `Usage.md`, `docs/Usage.options.md` and `docs/Usage.garden.<target>.md`
+  begin with garden's own `--help`, written in by `garden docs rebuild`; the narrative comes from a template per page
+  in `docs/templates/`. To change a page, edit its template, or the command's help in its module (`HELP`, the
+  docstring, `add_arguments`), then run `garden docs rebuild`. `garden docs rebuild --check` (in
+  `tests/acceptance/172_usage_pages.t`) fails when a page is out of date.
 
 - The workbook is a binary `.ods`: git cannot show readable diffs of it, and the Local data tab holds hand-entered research, so keep backups.
 - Scripts expect to sit together in one folder; run them from `scripts/` with the workbook path `../garden_plan_2027.ods`.

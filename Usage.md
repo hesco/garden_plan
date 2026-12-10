@@ -1,8 +1,8 @@
 # garden — usage and design
 
 > **Status: design document.** This describes the *intended* interface of the `garden`
-> command, most of it now built. The old scripts under `scripts/` are retired (section 7.2); `fetch_photos.py` and
-> the `seed_ingest.py` wrapper remain.
+> command, most of it now built. The old scripts under `scripts/` are retired (section 7.2): `seed_ingest.py` is a
+> wrapper for `garden seed`, and `fetch_photos.py` remains until `garden images` replaces it (#77).
 > Where a command is not built yet it is marked *(planned)*; items in the backlog are marked *(backlog)*.
 
 ## 1. What garden is
@@ -57,7 +57,7 @@ data/local/                gitignored: your garden
   garden.toml              location, zone, frost dates, units, currency, plan year
   garden.sqlite            working store (generated)
   plan/                    your choices as text: plantings.csv, settings.csv, observations.csv
-  seed_ingest/             fetched pages and JSON (cache; `seed_ingest.py fetch` writes here; older ./seed_ingest
+  seed_ingest/             fetched pages and JSON (cache; `garden seed fetch` writes here; older ./seed_ingest
                            folders are moved here on the next fetch). Tracked samples: seed_ingest_example/
   out/                     garden_plan_<year>.ods, report PDF
 ```
@@ -598,7 +598,7 @@ exists now (0.13.0); *planned* means the legacy way is still the way.
 | Local data (+ hidden Local baseline) | Your own values that a rebuild must not overwrite, with their source | `local_data` table and per-value `provenance` (researched / estimated / user); the database is the record, so nothing is overwritten | built; legacy capture/apply still runs inside the report build |
 | Varieties | One row per crop or variety: the facts (depths, spacing, days, yields) | `varieties` table (`data/crops/varieties.csv`, committed) + provenance; edit in the sheet and `sheet pull` | built; `garden crops` planned |
 | Market Prices | Wholesale / retail / farmers-market prices per crop; placeholders are formulas | `market_prices` table (`data/crops/market_prices.csv`) | built; `garden prices` backlog |
-| Seed vendors, Seed costs | Where seed comes from and dated price observations | `seed_vendors`, `seed_costs` (`data/seeds/`) | tables built; `garden seed` planned (use `seed_ingest.py`) |
+| Seed vendors, Seed costs | Where seed comes from and dated price observations | `seed_vendors`, `seed_costs` (`data/seeds/`) | built: `garden seed` (#46) |
 | Plantings | Every planting: when, how (seed / starts / pair), how many bags, status | `plantings` (your plan, `data/local/plan/`) from `planting_templates` (`data/templates/`); `plant enable / cleanup / status`, `sheet pull` | built |
 | Weekly, Budget | Computed views: work per week, costs, yield, value, charts | Formulas in the template; `sheet build` recalculates them; the start dates in Weekly A5 / Budget A32 are in `sheet_inputs` | built |
 | Plant images | Per-variety harvest charts and photos for the report | Made by the report build | planned: `garden images` |
@@ -610,15 +610,15 @@ exists now (0.13.0); *planned* means the legacy way is still the way.
 | `build_report.py` | Ran the whole pipeline: workbook stages, images, PDF | `garden report build` | **removed** after 0.29.0 (#56) |
 | `print_setup.py`, `build_front.py`, `build_appendix.py`, `stamp_pages.py` | Print areas and workbook PDF; cover and contents; per-variety appendix; page numbers | `garden/report/` | **removed** after 0.29.0 |
 | `make_images.py`, `insert_images.py` | Harvest charts; placed them in the workbook | `garden/report/` charts | **removed** after 0.29.0 |
-| `fetch_photos.py` | Wikimedia photos for the report | `garden images fetch` | kept until `garden images` (#77) |
-| `seed_ingest.py fetch / apply / add / fill / rename` | Vendor product pages to Varieties, Seed vendors and Seed costs rows | `garden seed ...` | planned (issue #6) |
+| `fetch_photos.py` | Wikimedia photos for the report | `garden images fetch` | **not yet ported**: #77 ports it and leaves the script as a wrapper |
+| `seed_ingest.py fetch / apply / add / fill / rename` | Vendor product pages to Varieties, Seed vendors and Seed costs rows | `garden seed fetch / apply / add / fill / rename` | **ported** (#46): the script is a wrapper; `fetch` runs `garden seed fetch`, the others say which command to use |
 | `local_data.py setup / capture / apply` | Protected your edits across rebuilds; status columns; pair macro | `garden data` + `garden sheet pull`; the macro ships in the template | **removed** after 0.29.0 |
 | `add_market_prices.py`, `add_fm_placeholder.py` | Steps that shaped the workbook (prices, placeholder prices) | the imported data, the template and `garden/model/prices.py` | **removed** after 0.29.0 |
 | `gp_common.py` | Shared UNO and layout helpers for the scripts | `garden/uno_session.py`, `garden/sheet.py` | **removed** after 0.29.0 |
 | Manual edits on the Plantings tab | Adding and removing planting rows by hand | `garden plant enable / disable / cleanup` | built |
 
-The scripts stay where they are. Thin wrappers (old script names that call `garden`) come once `garden seed`,
-`garden report` and `garden images` exist (issue #2).
+`seed_ingest.py` is already a thin wrapper that calls `garden seed`; `fetch_photos.py` becomes one with `garden images`
+(#77). The report scripts were removed outright (#56).
 
 ## 8. Open questions
 - Status values: `seeded` = sown indoors (start-indoors row), `transplanted` and `direct-sown` = in the bag or bed.

@@ -3,6 +3,9 @@
 # code folder garden runs from; runs nothing else and writes nothing.
 #   prove tests/acceptance/159_readme.t      or   bash tests/acceptance/159_readme.t
 # By hand: read README.md on GitHub as a first-time visitor, and follow each link.
+# By hand, once, in PR #160's recipe: "nothing the old README said is lost", every line of
+# refs/tags/0.52.0:README.md found in the new pages. Not kept here: later edits to those pages would fail it for the
+# wrong reason.
 here=$(cd "$(dirname "$0")" && pwd)
 . "$here/tap.sh"
 code=$(cd "$here/../.." && pwd)

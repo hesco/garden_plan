@@ -6,7 +6,7 @@ Also a few sqlite3 shell dot-commands, so you need no sqlite3 program:
   .indexes [TABLE]   indexes
   .help              this list
 Anything that writes is refused (the database is opened read-only)."""
-import csv, sqlite3, sys
+import csv, sys
 from . import textio, db
 from .db import GardenError
 from .cli import OK
@@ -46,21 +46,21 @@ def dot(con, command):
 
 
 def run(a, out):
+    from . import dataops
     root = db.data_dir(a.data_dir)
-    con = db.connect(root, readonly=True)
-    con.execute("PRAGMA query_only = ON")
-    q = a.query.strip()
-    if q.startswith("."):
-        for line in dot(con, q):
-            print(line)
-        return OK
+    connection = db.connect(root, readonly=True)
     try:
-        cur = con.execute(q)
-    except sqlite3.Error as e:
-        raise GardenError("SQL error: %s" % e)
-    w = csv.writer(sys.stdout, lineterminator="\n")
-    if cur.description:
-        w.writerow([d[0] for d in cur.description])
-        for r in cur:
-            w.writerow([textio.fmt(v) for v in r])
+        sql = a.query.strip()
+        if sql.startswith("."):
+            for line in dot(connection, sql):
+                print(line)
+            return OK
+        columns, rows = dataops.query(connection, sql)
+    finally:
+        connection.close()
+    writer = csv.writer(sys.stdout, lineterminator="\n")
+    if columns:
+        writer.writerow(columns)
+        for row in rows:
+            writer.writerow([textio.fmt(value) for value in row])
     return OK

@@ -10,6 +10,8 @@ gets more precise as you fill in the blanks. Your data is plain text you own, an
 
 **Status: alpha.** Built in zone 8b (Fairburn, GA). The planting templates and crop estimates are tuned for zone 8b and
 not yet checked elsewhere: telling us what's wrong for your area is exactly the feedback wanted.
+This tool is most useful for container gardeners, though we are planning changes to better accommodate those who
+grow in garden beds or in rows and other growing spaces (#7).
 
 ## Entering data
 

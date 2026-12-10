@@ -11,7 +11,7 @@ code=$(cd "$here/../.." && pwd)
 history="$code/docs/development_history.md"
 user_docs="$code/README.md $code/docs/install.md $code/docs/getting_started.md $code/docs/principles.md"
 
-plan 13
+plan 14
 
 ok "$([ -f "$history" ] && echo 0 || echo 1)" "docs/development_history.md exists"
 is "$(grep -c '(development_history.md)' "$code/docs/architecture.md")" 1 "and docs/architecture.md links it"
@@ -39,5 +39,8 @@ like "$(cat "$code/docs/getting_started.md")" "to disable or choose your own, se
 like "$(sed -n '/^## Entering data/,/^## Contents/p' "$code/README.md" | tr '\n' ' ')" \
      "garden plant enable VARIETY .*garden sheet build .*garden sheet pull .*garden report build .*bags_to_plant" \
      "README.md's 'Entering data': plant enable, sheet build, sheet pull, report build, and bags_to_plant"
+like "$(sed -n '/Status: alpha/,/^$/p' "$code/README.md" | tr '\n' ' ')" \
+     "most useful for container gardeners, though we are planning changes to better accommodate those who grow in garden beds" \
+     "README's status: most useful for container gardeners; beds, rows and other spaces are planned (#7)"
 # GARDEN_COLORS, and the earlier GARDEN_COLOURS still read: 50_colour.t.
 # fetch_photos.py is removed (not wrapped) by #77; 29_images.t checks that there.

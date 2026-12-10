@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Acceptance for #5 (Amazon prices). Closed, but its bug is still there: #147.
+# Acceptance for #5 (Amazon prices). Closed; its bug, still there in 0.47.0, was fixed by #147.
 # Runs the real `garden` command (GARDEN=/path/to/garden to choose one) on the 2027 fixture, in a throwaway HOME; never your own garden.
 #   prove tests/acceptance/5_amazon_price.t      or   bash tests/acceptance/5_amazon_price.t
 # The price is in each page's buy box ("priceAmount"); "Under $10" is Amazon's department menu.
@@ -27,9 +27,7 @@ fetch() { g seed fetch --html "$examples/amazon-com-$1.html" --url "https://www.
 
 plan 4
 
-TODO="#147: Amazon prices come from the Under \$10 menu"
-like "$(fetch b07crsdh11)" "price option\(s\): \[\('.*', 12\.99\)\]" "B07CRSDH11 is \$12.99, from the page, not \$10.00"
-like "$(fetch b08l4ndsh3)" "price option\(s\): \[\('.*', 4\.99\)\]" "B08L4NDSH3 is \$4.99"
-like "$(fetch b08xpqxfjf)" "price option\(s\): \[\('.*', 4\.44\)\]" "B08XPQXFJF is \$4.44"
-TODO=""
+like "$(fetch b07crsdh11)" "price option\(s\): \[.*, 12\.99\)\]$" "B07CRSDH11 is \$12.99, from the page, not \$10.00"
+like "$(fetch b08l4ndsh3)" "price option\(s\): \[.*, 4\.99\)\]$" "B08L4NDSH3 is \$4.99"
+like "$(fetch b08xpqxfjf)" "price option\(s\): \[.*, 4\.44\)\]$" "B08XPQXFJF is \$4.44"
 like "$(fetch b07crsdh11)" "vendor: .*\(amazon\.com\)" "a marketplace page still gives its product (name it with --name)"

@@ -99,6 +99,23 @@ class SeedPageTest(unittest.TestCase):
         self.assertEqual(seedpage.record_file_name("https://www.rareseeds.com/products/arugula-wild-rocket"),
                          "rareseeds-com-arugula-wild-rocket")
 
+    def test_the_buy_box_price_wins_over_the_menu(self):
+        """#147: Amazon's "Under $10" menu came first in the text, and every Amazon page parsed to $10.00."""
+        page = ('<p>Shop Under $10</p><p>{"desktop_buybox_group_1":[{"displayPrice":"$12.99",'
+                '"priceAmount":12.99,"currencySymbol":"$"}]}</p><p>Price: $12.99</p>')
+        offers = seedpage.parse_page(page, "https://www.amazon.com/dp/B0")["offers"]
+        self.assertEqual([offer["price_usd"] for offer in offers], [12.99])
+
+    def test_menu_and_promotion_amounts_are_not_prices(self):
+        promotions = "Shop Under $10\nGet $60 off\nPay $0.00 upon approval\nGet a $60 Amazon Gift Card\n"
+        self.assertEqual(seedpage.first_price_in_text(promotions + "Price: $3.95", "x")[0]["price_usd"], 3.95)
+
+    def test_no_price_when_only_promotions_are_left(self):
+        """#5: never emit a price when none was parsed; the record says "price" is missing."""
+        self.assertEqual(seedpage.first_price_in_text("Shop Under $10\nSave $5 today", "x"), [])
+        record = seedpage.parse_page("<p>Mizuna seeds</p><p>Shop Under $10</p>", "https://shop.example/mizuna")
+        self.assertIn("price", record["missing"])
+
 
 if __name__ == "__main__":
     unittest.main()

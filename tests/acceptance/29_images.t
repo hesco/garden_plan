@@ -58,9 +58,9 @@ like "$(g images charts)" "Wrote 35 chart\(s\) into $tmp/g/data/local/out/images
 is "$(ls "$tmp/g/data/local/out/images" | wc -l)" 35 "35 chart files"
 
 if git -C "$code" rev-parse --git-dir >/dev/null 2>&1; then
-    is "$(cd "$code" && git ls-files scripts/fetch_photos.py; git grep -l 'scripts/fetch_photos.py' -- ':!docs/issues' ':!HANDOFF.md' \
-         ':!docs/development_history.md' ':!tests/acceptance/29_images.t' ':!tests/acceptance/165_docs_as_it_is.t' | tr '\n' ' ')" "" \
-       "scripts/fetch_photos.py is gone (no wrapper), and nothing but the history points to it"
+    is "$(cd "$code" && git ls-files scripts/fetch_photos.py; git grep -h 'scripts/fetch_photos.py' -- ':!docs/issues' ':!HANDOFF.md' \
+         ':!docs/development_history.md' ':!tests/acceptance/29_images.t' ':!tests/acceptance/165_docs_as_it_is.t' | grep -v 'replaced')" "" \
+       "scripts/fetch_photos.py is gone (no wrapper), and no doc tells you to run it (only that garden images replaced it)"
 else
     skip "not a git checkout (an installed package)"
 fi

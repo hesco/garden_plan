@@ -42,6 +42,7 @@ Each page in this folder, or to read on GitHub:
 | Try garden out for the first time | [docs/getting_started.md](docs/getting_started.md) | [read on GitHub](https://github.com/hesco/garden_plan/blob/master/docs/getting_started.md) |
 | Command line usage | [Usage.md](Usage.md) | [read on GitHub](https://github.com/hesco/garden_plan/blob/master/Usage.md) |
 | Architecture and file layout | [docs/architecture.md](docs/architecture.md) | [read on GitHub](https://github.com/hesco/garden_plan/blob/master/docs/architecture.md) |
+| Growing through winter: why plants slow down, and how garden models it | [docs/winter.md](docs/winter.md) | [read on GitHub](https://github.com/hesco/garden_plan/blob/master/docs/winter.md) |
 | Contributing to development and testing | [CONTRIBUTING.md](CONTRIBUTING.md) | [read on GitHub](https://github.com/hesco/garden_plan/blob/master/CONTRIBUTING.md) |
 | Offering feedback | [docs/feedback.md](docs/feedback.md) | [read on GitHub](https://github.com/hesco/garden_plan/blob/master/docs/feedback.md) |
 | Contributing financially | [docs/funding.md](docs/funding.md) | [read on GitHub](https://github.com/hesco/garden_plan/blob/master/docs/funding.md) |

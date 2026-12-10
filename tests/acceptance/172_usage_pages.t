@@ -54,10 +54,9 @@ PY
 is "$broken" "" "links between the pages, and from the other docs into them, resolve"
 
 # ------------------------------------------------------------------- rebuilding, in the copy
-g docs rebuild >/dev/null          # for this Python and this copy's version
-version=$(g --version)
-is "$(grep -L "^\*Documentation for \`garden --version\`: $version\*$" "$copy"/Usage.md "$copy"/docs/Usage.*.md | tr '\n' ' ')" "" \
-   "every page says which garden it documents: what garden --version prints ($version)"
+g docs rebuild >/dev/null          # for this Python
+is "$(grep -l "Documentation for \`garden --version\`" "$copy"/Usage.md "$copy"/docs/Usage.*.md; grep -l "{{version}}" "$copy"/docs/templates/*.md.in)" "" \
+   "no page carries a garden version line, and no template asks for one (#187: it conflicted on every merge)"
 is "$(g docs rebuild | tail -1)" "0 page(s) written, $(($(echo "$targets" | wc -l) + 2)) unchanged." "rebuilding again changes nothing"
 printf '\nA line added to the template.\n' >> "$copy/docs/templates/Usage.garden.cal.md.in"
 stale=$(g docs rebuild --check; echo "exit $?")

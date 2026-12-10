@@ -24,5 +24,5 @@ is "$(for topic in 'Install garden' 'Development principles' 'Try garden out for
           'Architecture and file layout' 'Contributing to development and testing' 'Offering feedback' 'Contributing financially'; do
           grep -c "^| $topic |" "$readme"; done | tr -d '\n')" 11111111 \
    "the eight topics: install, principles, first try, usage, architecture, contributing, feedback, funding"
-TODO="#159 Q1: how to contribute financially"
+TODO="#163: a way to support garden financially"
 like "$(cat "$code/docs/funding.md")" "Sponsor|Liberapay|Open Collective|Ko-fi" "the funding page says how to give"

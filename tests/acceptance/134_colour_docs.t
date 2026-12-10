@@ -32,7 +32,9 @@ quoted_garden=$(printf '%q' "$GARDEN")
 plan 9
 
 like "$(cat "$page" 2>/dev/null | head -1)" "GARDEN_COLOURS" "a page in docs/ on choosing your own colours"
-like "$(grep -l 'docs/colours.md' "$code/README.md" "$code/Usage.md" | wc -l)" "^2$" "linked from README.md and from Usage.md's --no-color line"
+# Since #159 the README is a table of contents; the first-run page carries the link it had.
+like "$(grep -l 'colours.md' "$code/docs/getting_started.md" "$code/Usage.md" | wc -l)" "^2$" \
+     "linked from the first-run page (README.md before #159) and from Usage.md's --no-color line"
 like "$(cat "$page")" "Okabe" "why these defaults: the Okabe-Ito palette"
 like "$(cat "$page")" "38;2;R;G;B" "the codes, in plain words"
 like "$(cat "$page")" "NO_COLOR=1" "ready-made choices, down to no colour at all"

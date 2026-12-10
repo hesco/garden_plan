@@ -31,15 +31,31 @@ FILE_PAGE = """<html><head>
 </body></html>"""
 
 
-class FakeClient:
-    """Answers the file page and the image; counts what was asked."""
+IMAGE_URL = "https://upload.wikimedia.org/wikipedia/commons/thumb/a/ab/Fragaria_vesca_fruit.jpg/1200px-Fragaria_vesca_fruit.jpg"
 
-    def __init__(self, page=FILE_PAGE):
+
+def api_answer(license="CC BY-SA 4.0", missing=False):
+    """The Commons API's imageinfo for File:Fragaria vesca fruit.jpg, as `images add` asks for it."""
+    if missing:
+        return {"query": {"pages": {"-1": {"ns": 6, "title": "File:Fragaria vesca fruit.jpg", "missing": ""}}}}
+    return {"query": {"pages": {"42": {"title": "File:Fragaria vesca fruit.jpg", "imageinfo": [{
+        "mime": "image/jpeg", "thumburl": IMAGE_URL, "descriptionurl": COMMONS_PAGE,
+        "extmetadata": {"LicenseShortName": {"value": license}, "Artist": {"value": "<a href='x'>Ann Gardener</a>"},
+                        "LicenseUrl": {"value": "https://creativecommons.org/licenses/by-sa/4.0"}}}]}}}}
+
+
+class FakeClient:
+    """Answers the Commons API, the file page and the image; counts what was asked."""
+
+    def __init__(self, page=FILE_PAGE, answer=None):
         self.page = page
+        self.answer = answer or api_answer()
         self.requests = []
 
     def get_bytes(self, url, say, for_a_person=False):
         self.requests.append((url, for_a_person))
+        if "/w/api.php" in url:
+            return json.dumps(self.answer).encode()
         return self.page.encode("utf-8") if "/wiki/File:" in url else b"\xff\xd8 not really a jpeg"
 
 
@@ -86,8 +102,9 @@ class ImagesTest(unittest.TestCase):
             client = FakeClient()
             credit = images.add_photo(self.data, STRAWBERRY, "edible", COMMONS_PAGE, client=client,
                                       say=lambda line: None)
-        self.assertEqual(client.requests[0], (COMMONS_PAGE, True), "a page the person named, fetched for them")
-        self.assertEqual(credit["license"], "CC BY-SA 4.0")
+        self.assertIn("titles=File%3AFragaria+vesca+fruit.jpg", client.requests[0][0], "the Commons API, for that file")
+        self.assertTrue(client.requests[0][1], "asked for the person who named it")
+        self.assertEqual((credit["license"], credit["author"], credit["page"]), ("CC BY-SA 4.0", "Ann Gardener", COMMONS_PAGE))
         photo = os.path.join(self.photos, images.slug(STRAWBERRY), "edible.jpg")
         self.assertTrue(os.path.exists(photo))
 
@@ -100,6 +117,35 @@ class ImagesTest(unittest.TestCase):
                          "only the recorded image, and unattended: robots.txt is honored")
         self.assertEqual(sorted(result["without_source"]), [images.slug(STRAWBERRY) + "/plant",
                                                             images.slug(STRAWBERRY) + "/seedling"])
+
+    def test_any_commons_address_for_the_file_names_it(self):
+        name = "Quiabo.jpg"
+        for url in ("https://commons.wikimedia.org/wiki/File:Quiabo.jpg",
+                    "https://commons.m.wikimedia.org/wiki/File:Quiabo.jpg#Licensing",
+                    "https://upload.wikimedia.org/wikipedia/commons/5/54/Quiabo.jpg",
+                    "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/54/Quiabo.jpg/960px-Quiabo.jpg"
+                    "?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+                    "https://upload.wikimedia.org/wikipedia/commons/thumb/5/54/Quiabo.jpg/960px-Quiabo.jpg"):
+            self.assertEqual(images.commons_file_name(url), name, url)
+        self.assertEqual(images.commons_file_name("https://commons.wikimedia.org/wiki/File:Okra_pods%2C_fresh.jpg"),
+                         "Okra pods, fresh.jpg")
+        self.assertIsNone(images.commons_file_name("https://example.com/Quiabo.jpg"))
+
+    def test_a_thumbnail_address_works_like_the_file_page(self):
+        thumbnail = "https://upload.wikimedia.org/wikipedia/commons/thumb/a/ab/Fragaria_vesca_fruit.jpg/960px-x.jpg?a=1&b=2"
+        with unittest.mock.patch.object(images, "photo_folder", return_value=self.photos):
+            credit = images.add_photo(self.data, STRAWBERRY, "plant", thumbnail, client=FakeClient(), say=lambda line: None)
+        self.assertEqual((credit["page"], credit["image_url"]), (COMMONS_PAGE, IMAGE_URL))
+
+    def test_a_missing_file_or_a_closed_license_is_named(self):
+        with unittest.mock.patch.object(images, "photo_folder", return_value=self.photos):
+            with self.assertRaisesRegex(images.GardenError, "no file named 'Fragaria vesca fruit.jpg' on Wikimedia Commons"):
+                images.add_photo(self.data, STRAWBERRY, "plant", COMMONS_PAGE,
+                                 client=FakeClient(answer=api_answer(missing=True)), say=lambda line: None)
+            with self.assertRaisesRegex(images.GardenError, "'All rights reserved' is not an open one"):
+                images.add_photo(self.data, STRAWBERRY, "plant", COMMONS_PAGE,
+                                 client=FakeClient(answer=api_answer("All rights reserved")), say=lambda line: None)
+        self.assertFalse(os.path.exists(os.path.join(self.photos, images.slug(STRAWBERRY), "plant.jpg")))
 
     def test_a_saved_page_needs_no_request_for_the_page(self):
         saved = os.path.join(self.photos, "page.html")

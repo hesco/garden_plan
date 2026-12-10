@@ -12,12 +12,12 @@ types is not: it is one request made for them, as their browser would (Google's 
 way), through Wikimedia's API, which is there for programs acting for people:
 
     garden images search "Kale (variety TBD)" plant          # candidates, with license and author
-    garden images add "Kale (variety TBD)" plant https://commons.wikimedia.org/wiki/File:Some_kale.jpg
+    garden images add "Kale (variety TBD)" plant 'https://commons.wikimedia.org/wiki/File:Some_kale.jpg'
 
-garden reads that one Commons file page (an ordinary /wiki/ page), takes the license and author from its
-machine-readable markup (licensetpl_short, licensetpl_link, licensetpl_attr, fileinfotpl_aut), accepts open licenses
-only (public domain, CC0, CC BY, CC BY-SA), and downloads the image; a page saved from your browser works too
-(--html). `images fetch` runs unattended, so it honors robots.txt: it downloads again any photo credits.json records
+`add` takes any Commons address for the file (its file page, the image, or a thumbnail as copied from a browser),
+asks the Commons API for that one file's license and author (the machine-readable metadata its page shows), accepts
+open licenses only (public domain, CC0, CC BY, CC BY-SA), and downloads the image; a file page saved from your
+browser works too (--html, read from its licensetpl_* and fileinfotpl_aut markup). `images fetch` runs unattended, so it honors robots.txt: it downloads again any photo credits.json records
 that is missing (a fresh clone, say), and lists what has none yet.
 
 Charts: one weekly harvest chart per variety, from the database and garden.model (the report's own charts),
@@ -34,7 +34,11 @@ import urllib.parse
 from . import version, webfetch
 from .db import GardenError
 
-COMMONS_FILE_PAGE = re.compile(r"^https://commons\.wikimedia\.org/wiki/File:.+")
+# The file's name in any address Commons gives for it: its file page, the image itself, or a thumbnail of it.
+COMMONS_FILE_NAME = (re.compile(r"^https?://commons\.(?:m\.)?wikimedia\.org/wiki/(?:File|Image):([^?#]+)"),
+                     re.compile(r"^https?://commons\.(?:m\.)?wikimedia\.org/w/index\.php\?(?:.*&)?title=File:([^&#]+)"),
+                     re.compile(r"^https?://(?:upload|thumb)\.wikimedia\.org/wikipedia/commons/thumb/\w/\w\w/([^/?#]+)/"),
+                     re.compile(r"^https?://(?:upload|thumb)\.wikimedia\.org/wikipedia/commons/\w/\w\w/([^/?#]+)"))
 OPEN_LICENSE = re.compile(r"^(CC0|Public domain|PD|CC[ -]BY(-SA)?([ -]\d(\.\d)?)?)\b", re.I)
 PHOTO_EXTENSIONS = (".jpg", ".jpeg", ".png")
 KINDS = ("seedling", "plant", "edible")
@@ -146,6 +150,46 @@ def search_commons(query, client=None, say=print, limit=12):
     return candidates
 
 
+def commons_file_name(url):
+    """'Quiabo.jpg' from any Commons address for the file: its file page (/wiki/File:Quiabo.jpg), the image
+    (upload.wikimedia.org/wikipedia/commons/5/54/Quiabo.jpg) or a thumbnail (…/thumb/5/54/Quiabo.jpg/960px-…),
+    with or without a query string. None when the address is not one of these."""
+    for pattern in COMMONS_FILE_NAME:
+        found = pattern.match(url.strip())
+        if found:
+            return urllib.parse.unquote(found.group(1)).replace("_", " ")
+    return None
+
+
+def commons_file_page(file_name):
+    return "https://commons.wikimedia.org/wiki/File:" + urllib.parse.quote(file_name.replace(" ", "_"))
+
+
+def commons_file_info(file_name, client, say):
+    """The image and its credit from the Commons API (the same machine-readable metadata the file page shows),
+    for a file the person named. GardenError when there is no such file, or its license is not an open one."""
+    parameters = {"action": "query", "format": "json", "titles": "File:" + file_name, "prop": "imageinfo",
+                  "iiprop": "url|extmetadata|mime", "iiurlwidth": 1200, "maxlag": 5}
+    answer = json.loads(client.get_bytes(COMMONS_API + "?" + urllib.parse.urlencode(parameters), say,
+                                         for_a_person=True))
+    page = next(iter(answer.get("query", {}).get("pages", {}).values()), {})
+    page_url = commons_file_page(file_name)
+    if "missing" in page or not page.get("imageinfo"):
+        raise GardenError("no file named %r on Wikimedia Commons (%s)" % (file_name, page_url))
+
+    info = page["imageinfo"][0]
+    metadata = info.get("extmetadata", {})
+    license = metadata.get("LicenseShortName", {}).get("value", "")
+    if not OPEN_LICENSE.match(license):
+        raise GardenError("%s: license %r is not an open one (public domain, CC0, CC BY, CC BY-SA)"
+                          % (page_url, license or "none given"))
+
+    author = " ".join(re.sub("<.*?>", " ", metadata.get("Artist", {}).get("value", "") or "").split())
+    return PhotoPage(image_url=info.get("thumburl") or info.get("url"), license=license, author=author or "unknown",
+                     license_link=metadata.get("LicenseUrl", {}).get("value", ""),
+                     title=page.get("title", "File:" + file_name), page=info.get("descriptionurl") or page_url)
+
+
 class PhotoPage(dict):
     """What a Commons file page says about its image: image_url, license, license_link, author, title, page."""
 
@@ -189,21 +233,25 @@ def first_attribute(page_html, pattern):
     return html.unescape(found.group(1)) if found else ""
 
 
-def add_photo(data_folder, variety, kind, page_url, saved_page=None, client=None, say=print):
-    """Use the image on a Commons file page that the gardener picked as `kind` for `variety`. saved_page: the page
-    as saved from a browser (no request for it). Returns the credit recorded."""
+def add_photo(data_folder, variety, kind, url, saved_page=None, client=None, say=print):
+    """Use a Commons image the gardener picked as `kind` for `variety`. url: any Commons address for it (file page,
+    image or thumbnail); its license and author come from the Commons API. saved_page: the file page as saved from
+    a browser, read instead (no request for it). Returns the credit recorded."""
     if kind not in KINDS:
         raise GardenError("kind must be one of %s" % ", ".join(KINDS))
-    if not COMMONS_FILE_PAGE.match(page_url):
-        raise GardenError("give a Wikimedia Commons file page: https://commons.wikimedia.org/wiki/File:...")
+    file_name = commons_file_name(url)
+    if not file_name:
+        raise GardenError("give a Wikimedia Commons address for the image: its file page "
+                          "(https://commons.wikimedia.org/wiki/File:...) or the image itself (upload.wikimedia.org/...)")
 
     client = client or PoliteClient()
+    page_url = commons_file_page(file_name)
     if saved_page:
         with open(saved_page, encoding="utf-8", errors="replace") as page_file:
-            page_html = page_file.read()
+            photo = parse_commons_file_page(page_file.read(), page_url)
     else:
-        page_html = client.get_bytes(page_url, say, for_a_person=True).decode("utf-8", "replace")
-    photo = parse_commons_file_page(page_html, page_url)
+        photo = commons_file_info(file_name, client, say)
+        page_url = photo["page"]
     image = client.get_bytes(photo["image_url"], say, for_a_person=True)
 
     folder = photo_folder(data_folder)

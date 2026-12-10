@@ -75,10 +75,16 @@ def help_text(words):
     return output.getvalue().rstrip() + "\n"
 
 
+_VERSION_LINE = {}               # one version for every page of a rebuild
+
+
 def version_line():
-    """*Documentation for `garden --version`: garden 0.53.0*: so a reader knows which garden a page describes."""
-    from .version import describe
-    return "*Documentation for `garden --version`: garden %s*\n" % describe()
+    """*Documentation for `garden --version`: garden 0.53.0*: so a reader knows which garden a page describes. Worked
+    out once per rebuild, so the pages of one rebuild can't disagree."""
+    if "line" not in _VERSION_LINE:
+        from .version import describe
+        _VERSION_LINE["line"] = "*Documentation for `garden --version`: garden %s*\n" % describe()
+    return _VERSION_LINE["line"]
 
 
 def help_block(words):
@@ -180,6 +186,7 @@ def rebuild(code_root, check=False):
     "other_python"}: lists of page paths, except other_python, the Python that built a stale page when it isn't
     this one (argparse's layout differs by version, so the difference may be layout alone)."""
     result = {"written": [], "unchanged": [], "stale": [], "no_template": [], "other_python": None}
+    _VERSION_LINE.clear()                                    # the version as it is now, before any page is written
     for name, template, page in page_list(code_root):
         if os.path.exists(template):
             with open(template, encoding="utf-8") as template_file:

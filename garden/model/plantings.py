@@ -13,6 +13,7 @@ import datetime
 from .numbers import (as_text, is_blank, iso_week_label, number_or_zero, round_half_away_from_zero, round_up)
 
 START_INDOORS = "start indoors"
+SPREADSHEET_DAY_ZERO = datetime.date(1899, 12, 30)     # day numbers count from here
 DIRECT_SOW = "direct sow"
 TRANSPLANT = "transplant"
 DIRECT = "direct"
@@ -84,7 +85,20 @@ def calculate_planting(planting, inputs, prices_by_variety):
 
     calculated["bag_size_min_pref_gal"] = "%s / %s" % (as_text(calculated["bag_size_min_gal"]),
                                                        as_text(calculated["bag_size_preferred_gal"]))
+    calculated.update(harvest_serials(starts_indoors, calculated))
     return calculated
+
+
+def harvest_serials(starts_indoors, calculated):
+    """The harvest window as spreadsheet day numbers, for the per-variety charts: 0 on start-indoors rows, which
+    harvest nothing themselves; blank when there is no harvest date."""
+    def serial(date):
+        if starts_indoors:
+            return 0
+        return None if date is None else (date - SPREADSHEET_DAY_ZERO).days
+
+    return {"calc_first_serial": serial(calculated["first_harvest_date"]),
+            "calc_end_serial": serial(calculated["harvest_window_end"])}
 
 
 # ------------------------------------------------------------------------------------------------ the action date

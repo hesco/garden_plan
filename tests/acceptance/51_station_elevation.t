@@ -39,6 +39,6 @@ fi
 # ---------------------------------------------------------------- #51, still open
 TODO="#51: the ZIP code's own elevation, from a source with suitable terms"
 like "$lookup" '^elevation_m +[0-9]' "site lookup prints the postal code's own elevation"
-TODO="#51: prefer stations within 150 m of the garden's elevation, or an estimate labelled as such (rule 8)"
+TODO="#51: prefer stations within 150 m of the garden's elevation, or an estimate labeled as such (rule 8)"
 like "$lookup" 'elevation (matched|estimated)' "frost dates come from a station at a similar elevation, or say they are estimated"
 TODO=

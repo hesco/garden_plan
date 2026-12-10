@@ -1,24 +1,9 @@
 Garden plan scripts
 ===================
-The report is `garden report build` (garden/report/, no LibreOffice; Usage.md 5.8). The old LibreOffice pipeline that
-lived here (build_report.py and its stages: local_data, add_market_prices, add_fm_placeholder, make_images,
-insert_images, print_setup, build_appendix, build_front, stamp_pages, gp_common) was deprecated in 0.29.0 and removed
-after it (#56 phase 6). Its last report of the 2027 fixture is kept as values in
-tests/fixtures/legacy_report_values_2027.json, which tests/acceptance_report.sh checks the new report against.
+The report is `garden report build` (docs/Usage.garden.report.md). History: docs/development_history.md.
 
-Three scripts remain:
-
-Plant photos -- a wrapper for `garden images fetch` (#29, #77; Usage.md 5.8)
-  python3 scripts/fetch_photos.py [--only TEXT] [--sleep 5]    # same as: garden images fetch; kept for a release or two
-  You pick each photo: `garden images search VARIETY` lists open-licence Wikimedia Commons candidates, `garden images
-  add VARIETY seedling|plant|edible URL` downloads the one you chose with its credit. `images fetch` only downloads
-  again the photos credits.json records (a fresh clone, say), honouring robots.txt. Your own photo, saved as
-  seedling / plant / edible .jpg/.jpeg/.png in the variety's folder under data/local/photos/, always wins.
-
-Seed ingest -- a wrapper for `garden seed` (#46; Usage.md 5.4)
-  python3 scripts/seed_ingest.py fetch URL [URL...]            same as: garden seed fetch URL ...
-  python3 scripts/seed_ingest.py fetch --html saved.html --url URL
-  apply / add / fill / rename write the database through `garden seed`, not a workbook.
+Two scripts remain, for reviewing pull requests (#176 moves them into `garden dev`). Plant photos are
+`garden images` (docs/Usage.garden.images.md; it replaced scripts/fetch_photos.py, #77).
 
 Trying a pull request -- garden-try
   scripts/garden-try 123          # PR #123's code in /tmp/garden-try-123-XXXX: its own git worktree, venv and HOME,

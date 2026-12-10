@@ -150,7 +150,7 @@ class Report:
 # ----------------------------------------------------------------------------------------------- the report
 def report_content(connection, data_folder, photo_folder=None, vendor_photos=None, template_workbook=None, now=None):
     """The whole report as data. vendor_photos: {variety: [{"file", "vendor", "credit"}]} or None (left out);
-    photo_folder: plant photos made by scripts/fetch_photos.py (<slug>/seedling.jpg, credits.json), or None;
+    photo_folder: plant photos from `garden images add` / `fetch` (<slug>/seedling.jpg, credits.json), or None;
     template_workbook: where the Read me and Columns texts come from (default DATA/templates/workbook.ods)."""
     inputs = plan_inputs.read_inputs(connection)
     results = model.calculate_from_inputs(inputs)
@@ -873,7 +873,7 @@ def photo_credits(photo_folder):
 
 
 def variety_photo_list(variety, photo_folder, credits, vendor_photos):
-    """The vendor's photo of the variety as sold (#27) first, then the plant photos fetch_photos.py found."""
+    """The vendor's photo of the variety as sold (#27) first, then the plant photos picked with `garden images add`."""
     photos = []
     vendor_photo = (vendor_photos.get(variety) or [None])[0]
     if vendor_photo:

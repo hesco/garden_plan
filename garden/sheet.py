@@ -69,7 +69,16 @@ def default_out(root, con):
 
 
 def default_template(root):
+    """Where the garden's own workbook template lives (and where `garden sheet template` writes one)."""
     return os.path.join(root, "templates", "workbook.ods")
+
+
+def template_to_build_from(root):
+    """The garden's own template, else the one shipped with the program (a data folder made by `garden data
+    import-ods` alone has no templates/). Only for reading: `sheet template` writes to default_template."""
+    from . import paths
+    own = default_template(root)
+    return own if os.path.exists(own) else os.path.join(paths.shipped_data(), "templates", "workbook.ods")
 
 
 def range_limits(path):
@@ -617,10 +626,11 @@ def edits_not_pulled(con, path):
     return {"exists": True, "made_by_garden": made_by_garden, "changes": changes}
 
 
-def build_workbook(con, root, template, destination, office=None, build_options=None):
-    """Build the workbook at destination (backing up the one there). Returns {"path", "stamp", "report", "backup"}.
-    The caller checks edits_not_pulled first; office: an open uno_session.Office, or one is started;
-    build_options: extra keyword arguments for build()."""
+def build_workbook(con, root, template, destination, office=None, build_options=None, writer="odf"):
+    """Build the workbook at destination (backing up the one there). Returns {"path", "stamp", "report", "backup",
+    "writer"}. The caller checks edits_not_pulled first. writer: "odf" (default) writes the file directly, without
+    LibreOffice (#13); "uno" builds it through LibreOffice, for one more release: office is then an open
+    uno_session.Office, or one is started. build_options: extra keyword arguments for the build."""
     if not os.path.exists(template):
         raise GardenError("No template at %s. Make one: `garden sheet template WORKBOOK.ods`." % template)
     backup = db.backup(destination, root, "before-build") if os.path.exists(destination) else None
@@ -630,13 +640,16 @@ def build_workbook(con, root, template, destination, office=None, build_options=
     options = dict(build_options or {})
     options.setdefault("plan_texts", plantexts.filled_texts(con, root))    # this plan's year, zone and place (#32)
 
-    if office is None:
+    if writer == "odf":
+        from . import odswrite
+        stamp = odswrite.build_workbook_odf(con, template, destination, report, **options)
+    elif office is None:
         from .uno_session import Office
         with Office() as office:
             stamp = build(office, con, template, destination, report, **options)
     else:
         stamp = build(office, con, template, destination, report, **options)
-    return {"path": destination, "stamp": stamp, "report": report, "backup": backup}
+    return {"path": destination, "stamp": stamp, "report": report, "backup": backup, "writer": writer}
 
 
 def pull_status(con, path):

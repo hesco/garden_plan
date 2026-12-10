@@ -72,7 +72,7 @@ well as bags.)
 | `notes` | | |
 
 Every default has a provenance row: `researched` with a source (a manufacturer's page, an extension service), or
-`estimated` with why. **No numbers ship as researched until they are looked up (rule 5).** The first catalogue covers
+`estimated` with why. **No numbers ship as researched until they are looked up (rule 5).** The first catalog covers
 the bag sizes on your Settings (3–25 gal cloth bags), poly bags, half barrels, stiff plastic tubs, and galvanized
 raised beds. A double-dug bed and a no-dig bed on hardpan come with beds.
 
@@ -99,7 +99,7 @@ raised beds. A double-dug bed and a no-dig bed on hardpan come with beds.
 | `purpose` | `kitchen` | the default purpose of what grows here (section 1a); blank = `kitchen` |
 | `notes` | | |
 
-A space overrides only what differs from its type. A blank means "as the type says", so a corrected catalogue value
+A space overrides only what differs from its type. A blank means "as the type says", so a corrected catalog value
 reaches every space that didn't override it.
 
 ### 1a. What a space is for: its purpose (maintainer, 2026-12-08)
@@ -170,7 +170,7 @@ database next to your plan. So "one table to query" is simply one table in your 
 - **Your rows** (`origin = custom`) are written by `garden space type add|set|remove`, in the same short transaction
   as anything else, so they are in the table the moment the command returns. Their source of truth is your garden:
   `data dump` writes them to your own plan's text (`local/plan/space_types.csv`), versioned with your plan (`garden
-  save`), never to the shared catalogue. A type you'd like everyone to have can be proposed for the catalogue with
+  save`), never to the shared catalog. A type you'd like everyone to have can be proposed for the catalog with
   `export-shared` (#71).
 - **One key across both:** `type_id` is the table's primary key, so the database itself refuses a duplicate. Your
   types are prefixed `custom:` (`custom:fabric-bed-3x6`), so a later stock type can never take an id you've used.
@@ -179,7 +179,7 @@ database next to your plan. So "one table to query" is simply one table in your 
 - A custom type can start as a copy of a stock one: `garden space type add "custom:cloth-bag-12" --like
   cloth-bag-10 --volume 12`.
 
-If someday there is a separate program database (a hosted garden, #103, or a shared catalogue service), the same rule
+If someday there is a separate program database (a hosted garden, #103, or a shared catalog service), the same rule
 holds: your garden is the source of truth for its own types, and they are copied to the shared table whenever they
 change.
 
@@ -233,7 +233,7 @@ frame over some bags). The frost-date shift applies to plantings in a sheltered 
 how much protection it provides, even if it does offer very little shelter." The word promises no more than a cover
 delivers. A shelter type's frost-date shift and coldest-night figure stay estimates until researched (rule 5). A
 custom shelter type can carry what you observed under your own cover (a min/max thermometer under the tunnel beats
-a catalogue figure), with provenance `user`.
+a catalog figure), with provenance `user`.
 
 Supports stay a column (`support_id`) for now: a trellis tends to stay put. If you move supports by season too, they
 get the same pair of tables.
@@ -330,7 +330,7 @@ What the design takes from it:
 
 ### 3. What changes in the plan
 - **A planting's space.** `plantings.space` names a space. A blank means "any space of the planting's preferred bag
-  size", which is today's behaviour, so every number stays the same until you assign spaces (rule 2). `plant enable
+  size", which is today's behavior, so every number stays the same until you assign spaces (rule 2). `plant enable
   --space "east bags"` and `garden space assign` set it.
 - **Capacity.** The Budget's "bags in use by week" (already per size) is compared with the **filled** bags of that
   size. A week that needs more than you have filled is flagged in `plant list`, on the report's Budget page and in
@@ -369,12 +369,12 @@ API (#101): `GET /spaces`, `GET /spaces/types`, `POST /spaces`, `PATCH /spaces/{
 ## Migration
 One schema version, after v5 (#106); the number is whatever is next when this merges. It creates the tables of
 section 1 (or those of the build step being merged: step 1 needs only the space types and your spaces), loads the
-stock catalogues, and moves `growing.bags_owned` in, asking how many bags are filled (section 2). Plantings keep
+stock catalogs, and moves `growing.bags_owned` in, asking how many bags are filled (section 2). Plantings keep
 `space` blank, and a blank counts as today (decision 2). **Acceptance:** with every `space` blank, the model's tables (Plantings, Weekly, Budget,
 shopping) are identical before and after (rule 2).
 
 ## Build order
-1. **Catalogue and spaces.** Tables, the shipped types for the bag sizes on Settings (each value looked up, or marked
+1. **Catalog and spaces.** Tables, the shipped types for the bag sizes on Settings (each value looked up, or marked
    estimated), `garden space types|type|list|add|set|remove`, and `bags_owned` converted. Nothing else changes yet.
 2. **Filled bags in shopping.** `garden shop` buys soil for empty owned bags first.
 3. **Assignment and capacity.** `plantings.space`, the per-size capacity check against filled bags, and the flags.

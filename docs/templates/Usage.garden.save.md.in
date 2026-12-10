@@ -1,0 +1,20 @@
+# `garden save`: dump, commit, version or archive your plan
+
+{{version}}
+{{nav}}
+> **Where this page's narrative and the built-in `--help` disagree, trust the `--help`:** it is printed by the code that runs the command, and the narrative is more likely to be out of date.
+
+{{help: garden save}}
+{{subcommands: garden save}}
+## About `garden save`
+
+```
+garden save [-m MESSAGE] [--init-local] [--no-commit]
+```
+
+
+`save` runs `garden data dump`, then commits the changed shared files under `data/` in this repository (only those
+paths; anything else you staged is left alone). Your plan (`data/local/plan/`) is gitignored here, so it is versioned on
+its own: committed in `data/local/` if that is a git repository (`--init-local` creates it, with a `.gitignore` for the
+database, backups and output; push it to a private remote), otherwise archived to
+`data/local/backup/plan-YYYYmmdd-HHMMSS.tar.gz`. `--no-commit` dumps and archives only. Exit 3 when there is nothing to save.

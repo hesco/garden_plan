@@ -9,6 +9,7 @@ import datetime
 import html
 import io
 import os
+import sys
 
 from . import charts
 from ..model import gaps
@@ -259,11 +260,22 @@ def packet_text(line):
 
 def settings_html(report):
     parts = [section_head(report.title, "Settings")]
+    parts.append(daylight_html(report.daylight))
     for block in report.settings:
         if block.heading:
             parts.append("<h3>%s</h3>" % escape(block.heading))
         parts.append(table_html(block.table, "data compact wrap"))
     return "".join(parts)
+
+
+def daylight_html(chart):
+    """Day length at the garden's latitude (#169), first on the Settings page: the season the settings describe."""
+    if chart is None or not chart.days:
+        return ""
+    return ("<h3 class='chart-title'>%s</h3><div class='chart-subtitle'>%s</div><div class='chart'>%s</div>"
+            "<p class='note'>%s</p><p class='note'>%s</p><p class='note'>%s</p>"
+            % (escape(chart.title), escape(chart.subtitle), charts.daylight_svg(chart), escape(chart.short_days),
+               escape(chart.note), escape(chart.correction)))
 
 
 def text_blocks_html(report, kicker, title, blocks):
@@ -372,6 +384,30 @@ def html_document(body, script=""):
 
 
 # ----------------------------------------------------------------------------------------------- printing
+def chromium_search_folder(environment=None, platform=None):
+    """(folder, why): where Playwright looks for its Chromium. PLAYWRIGHT_BROWSERS_PATH when set, else its default
+    under the user's home, which moves with HOME: a throwaway HOME hides a Chromium that is installed."""
+    environment = os.environ if environment is None else environment
+    platform = platform or sys.platform
+    if environment.get("PLAYWRIGHT_BROWSERS_PATH"):
+        return environment["PLAYWRIGHT_BROWSERS_PATH"], "PLAYWRIGHT_BROWSERS_PATH"
+    home = environment.get("HOME") or os.path.expanduser("~")
+    if platform.startswith("win"):
+        local = environment.get("LOCALAPPDATA") or os.path.join(home, "AppData", "Local")
+        return os.path.join(local, "ms-playwright"), "Playwright's default, under %LOCALAPPDATA%"
+    if platform == "darwin":
+        return os.path.join(home, "Library", "Caches", "ms-playwright"), "Playwright's default, under HOME=%s" % home
+    return os.path.join(home, ".cache", "ms-playwright"), "Playwright's default, under HOME=%s" % home
+
+
+def chromium_missing_message(environment=None, platform=None):
+    """The report's message when Chromium can't be launched: where it looked, and both ways out."""
+    folder, why = chromium_search_folder(environment, platform)
+    return ("the report needs Playwright's Chromium, and found none in %s (%s). Install it there: python3 -m "
+            "playwright install chromium; or, if it is installed elsewhere (another HOME, say), point to it: "
+            "export PLAYWRIGHT_BROWSERS_PATH=/path/to/ms-playwright" % (folder, why))
+
+
 class Printer:
     """One Chromium for the whole report: prints HTML to PDF bytes."""
 
@@ -394,10 +430,7 @@ class Printer:
             self.playwright.stop()
             self.playwright = None
             from ..db import GardenError
-            where = os.environ.get("PLAYWRIGHT_BROWSERS_PATH")
-            raise GardenError("the report needs Playwright's Chromium, which is not installed%s: "
-                              "python3 -m playwright install chromium"
-                              % (" in PLAYWRIGHT_BROWSERS_PATH=%s" % where if where else "")) from error
+            raise GardenError(chromium_missing_message()) from error
         return self
 
     def __exit__(self, *exception):

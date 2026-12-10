@@ -13,9 +13,9 @@ readme="$code/README.md"
 
 plan 7
 
-like "$(wc -l < "$readme")" "^ *[1-3][0-9]$" "README.md is short (under 40 lines)"
-like "$(sed -n '1,12p' "$readme" | tr '\n' ' ')" "helps you plan a vegetable garden.*Status: alpha" "it says what garden is for, and its status"
-is "$(grep -c '^| [A-Z].* | \[' "$readme")" 8 "then a table of contents: one page per topic"
+like "$(wc -l < "$readme")" "^ *[1-4][0-9]$" "README.md is short (under 50 lines)"
+like "$(sed -n '1,12p' "$readme" | tr '\n' ' ')" "helps you plan a container garden of grow bags.*Status: alpha" "it says what garden is for, and its status"
+is "$(grep -c '^| [A-Z].* | \[' "$readme")" 9 "then a table of contents: one page per topic (nine since #179)"
 missing=""
 for link in $(grep -o '](\([^)#]*\))' "$readme" | sed 's/^](//; s/)$//' | grep -v '^https\?:'); do
     [ -f "$code/$link" ] || missing="$missing $link"
@@ -24,8 +24,9 @@ is "$missing" "" "every local link in README.md resolves to a file in the reposi
 is "$(grep '^| [A-Z]' "$readme" | grep -v 'Topic' | sed -E 's/^\| [^|]+ \| \[[^]]+\]\(([^)]+)\) \| \[read on GitHub\]\(https:\/\/github\.com\/hesco\/garden_plan\/blob\/master\/([^)]+)\) \|$/\1=\2/' | awk -F= '$1 != $2' | wc -l)" 0 \
    "and each topic has a 'read on GitHub' link to the same file"
 is "$(for topic in 'Install garden' 'Development principles' 'Try garden out for the first time' 'Command line usage' \
-          'Architecture and file layout' 'Contributing to development and testing' 'Offering feedback' 'Contributing financially'; do
-          grep -c "^| $topic |" "$readme"; done | tr -d '\n')" 11111111 \
-   "the eight topics: install, principles, first try, usage, architecture, contributing, feedback, funding"
+          'Architecture and file layout' 'Growing through winter: why plants slow down, and how garden models it' \
+          'Contributing to development and testing' 'Offering feedback' 'Contributing financially'; do
+          grep -c "^| $topic |" "$readme"; done | tr -d '\n')" 111111111 \
+   "the topics: install, principles, first try, usage, architecture, winter (#179), contributing, feedback, funding"
 TODO="#163: a way to support garden financially"
 like "$(cat "$code/docs/funding.md")" "Sponsor|Liberapay|Open Collective|Ko-fi" "the funding page says how to give"

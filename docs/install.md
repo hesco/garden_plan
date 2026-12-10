@@ -2,15 +2,15 @@
 
 [Back to the README](../README.md) · Next: [try garden out for the first time](getting_started.md)
 
-You need: Debian or Ubuntu (other Linux, or macOS, should work but are untested), Python 3.9 or newer, git, and for
-the workbook and report LibreOffice Calc. About 15 minutes.
+You need: Debian or Ubuntu (other Linux, or macOS, should work but are untested), Python 3.9 or newer and git. No
+office suite. About 15 minutes.
 
 **Install** (once):
 
 ```
-sudo apt install git python3-venv libreoffice-calc python3-uno python3-pypdf python3-matplotlib
+sudo apt install git python3-venv python3-pypdf python3-matplotlib
 git clone https://github.com/hesco/garden_plan.git && cd garden_plan
-python3 -m venv --system-site-packages .venv          # --system-site-packages: LibreOffice's python3-uno lives there
+python3 -m venv --system-site-packages .venv          # --system-site-packages: uses Debian's pypdf and matplotlib
 . .venv/bin/activate                                  # your prompt starts with (.venv)
 pip install -e .
 pip install playwright && playwright install chromium # the report prints its pages with Chromium
@@ -29,6 +29,10 @@ garden site lookup 30291        # zone 8a, latitude 33.6, last spring frost 03-2
 Without them, `garden init` asks for zone and frost dates instead (defaults: Fairburn, GA).
 
 **Upgrading later:** `garden upgrade check` says whether a newer version is out, and `garden upgrade backup` saves your
-garden first (Usage.md 5.9.1).
+garden first (#151).
 
 **Packages** (Debian, Flatpak and others) are planned; their notes are in [Package.md](../Package.md).
+
+**The workbook (optional).** If you'd like to plan in a spreadsheet too, `garden sheet build` makes one, with no
+office suite needed: open it in any program that reads `.ods`, such as LibreOffice Calc (`sudo apt install
+libreoffice-calc`). Excel gets its own export (#164).

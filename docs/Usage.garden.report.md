@@ -71,4 +71,8 @@ pypdf and matplotlib, and it takes seconds. It stops if the workbook `garden she
 edits not yet pulled (`garden sheet pull`, or `--force` to report the database as it is). The Read me and Columns
 texts come from the workbook template (`--template`).
 
+The Settings page charts day length at the garden's latitude, and lists the winter slow-down and the cold-soil
+germination multipliers that stretch the dates of plantings growing through winter. Why plants slow down in winter,
+the research behind it, and how garden's model is meant to improve: [Growing through winter](winter.md).
+
 Plant photos are the ones you pick with [`garden images`](Usage.garden.images.md) (open-license Wikimedia Commons photos, credited); your own photos override them.

@@ -42,8 +42,8 @@ else
     skip "add needs Wikimedia Commons: GARDEN_TEST_NETWORK=1 to run"
 fi
 
-like "$(g images add "Kale (variety TBD)" plant https://example.org/kale.jpg)" "give a Wikimedia Commons file page" \
-     "add refuses anything that isn't a Commons file page, saying what to give"
+like "$(g images add "Kale (variety TBD)" plant https://example.org/kale.jpg)" "give a Wikimedia Commons address for the image: its file page .* or the image itself" \
+     "add refuses anything that isn't a Commons address (file page, image or thumbnail), saying what to give"
 
 python=$(dirname "$(command -v "$GARDEN")")/python3                 # the Python that runs this garden
 [ -x "$python" ] || python=python3

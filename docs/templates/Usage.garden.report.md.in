@@ -1,4 +1,4 @@
-# `garden report` and `garden images` *(planned)*
+# `garden report` — the PDF report
 
 {{version}}
 {{nav}}
@@ -10,8 +10,6 @@
 
 ```
 garden report build [-o DIR] [--photos DIR] [--no-vendor-photos] [--force]
-garden images fetch [--only TEXT] [--sleep SECONDS]
-garden images charts
 ```
 
 `report build` makes the PDF from the database and the Python model (`garden/report`, #56) into

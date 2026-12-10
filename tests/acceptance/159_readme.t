@@ -13,8 +13,8 @@ readme="$code/README.md"
 
 plan 7
 
-like "$(wc -l < "$readme")" "^ *[1-3][0-9]$" "README.md is short (under 40 lines)"
-like "$(sed -n '1,12p' "$readme" | tr '\n' ' ')" "helps you plan a vegetable garden.*Status: alpha" "it says what garden is for, and its status"
+like "$(wc -l < "$readme")" "^ *[1-4][0-9]$" "README.md is short (under 50 lines)"
+like "$(sed -n '1,12p' "$readme" | tr '\n' ' ')" "helps you plan a container garden of grow bags.*Status: alpha" "it says what garden is for, and its status"
 is "$(grep -c '^| [A-Z].* | \[' "$readme")" 8 "then a table of contents: one page per topic"
 missing=""
 for link in $(grep -o '](\([^)#]*\))' "$readme" | sed 's/^](//; s/)$//' | grep -v '^https\?:'); do

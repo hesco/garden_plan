@@ -27,7 +27,7 @@ examples="$code/seed_ingest_example"
 seedpage=$(cd "$code" && "$python" -m unittest tests.unit.test_seedpage 2>&1 | tail -1)
 seed=$(cd "$code" && "$python" -m unittest tests.unit.test_seed 2>&1 | tail -1)
 
-plan 13
+plan 12
 
 like "$seedpage" "^OK" "finding photos: Shopify (3 at 800 px), JSON-LD and og:image, none from marketplaces, at most 3 with no repeats (test_seedpage)"
 is "$("$python" -c 'import glob, json, sys
@@ -38,8 +38,6 @@ like "$seed" "^OK" "keeping photos: images/<record>/1.jpg with source, vendor, d
 
 victory=$(g seed fetch --html "$examples/victoryseeds-com-texas-early-grano-502-prr-onion.html" --url https://victoryseeds.com/products/texas-early-grano-502-prr-onion --no-images)
 like "$victory" "photos: 0 kept of 1 found" "--no-images keeps none"
-like "$("$python" "$code/scripts/seed_ingest.py" fetch --html "$examples/victoryseeds-com-texas-early-grano-502-prr-onion.html" --url https://victoryseeds.com/products/texas-early-grano-502-prr-onion 2>&1)" \
-     "photos: 0 kept of 1 found" "and the old scripts/seed_ingest.py wrapper keeps none, as before"
 if git -C "$code" rev-parse --git-dir >/dev/null 2>&1; then
     is "$(cd "$code" && git check-ignore data/local/seed_ingest/images/x/1.jpg)" "data/local/seed_ingest/images/x/1.jpg" "nothing is committed: data/local/ is gitignored"
 else

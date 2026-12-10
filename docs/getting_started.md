@@ -25,11 +25,11 @@ garden plant enable "Kale (variety TBD)" --window LSF27 --bags 2 --yes
 garden plant list --enabled --dates                      # what you added, with sowing and harvest dates
 ```
 
-**3. The workbook and the report:**
+**3. The report, and the workbook (optional):**
 
 ```
 garden sheet build              # data/local/out/garden_plan_2027.ods (about 10 s)
-garden sheet open               # opens it in LibreOffice: plan there, adjust bags, save
+garden sheet open               # opens it in your spreadsheet program: plan there, adjust bags, save
 garden sheet pull               # reads your edits back
 garden report build             # data/local/out/report/garden_plan_2027_report.pdf (1-3 minutes)
 ```
@@ -40,6 +40,6 @@ git repository of its own (git needs your name and email: `git config --global u
 **Good to know:**
 - Changing a frost date moves the plan: `garden config set site.last_spring_frost 04-01` lists the plantings that move
   and asks first. `garden config zone` does the same from your postal code.
-- Add a variety from a seed vendor's page: `garden seed add URL` ([Usage.md](../Usage.md) 5.4).
+- Add a variety from a seed vendor's page: `garden seed add URL` ([`garden seed`](Usage.garden.seed.md)).
 - Every command has `--help`; [Usage.md](../Usage.md) describes them all.
-- Status lines are coloured on a terminal (ok, WARN, FAIL) in a colour-blind-safe palette; to choose your own, see [docs/colours.md](colours.md).
+- Status lines are colored on a terminal (ok, WARN, FAIL) in a color-blind-safe palette; to disable or choose your own, see [docs/colors.md](colors.md).

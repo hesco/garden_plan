@@ -1,0 +1,41 @@
+# `garden init` — create a garden
+
+{{version}}
+{{nav}}
+> **Where this page's narrative and the built-in `--help` disagree, trust the `--help`:** it is printed by the code that runs the command, and the narrative is more likely to be out of date.
+
+{{help: garden init}}
+{{subcommands: garden init}}
+## About `garden init`
+
+```
+garden init [DIR] [--year 2027] [--postal 30213] [--frost-probability 10|30|50] [--zone 8b] [--latitude 33.5]
+            [--last-spring-frost MM-DD] [--first-fall-frost MM-DD]
+            [--medium containers|ground|both] [--bag-sizes 5,7,10] [--perennials yes|no]
+            [--start-from seed|starts|both] [--units imperial|metric] [--currency USD] [--market-region TEXT]
+            [--start-date YYYY-MM-DD] [--non-interactive] [--no-default] [--from-ods FILE] [--link | --no-link]
+```
+
+`DIR` defaults to the folder recommended for this computer (`garden config paths`; `~/Documents/garden_plan` on
+Linux and macOS). Every question has a default and a flag; `--non-interactive` (or `--yes`) asks nothing. For a US
+postal code, zone, latitude and frost dates are looked up offline (see [`garden config zone`](Usage.garden.config.md)) and offered as the
+defaults; a flag or a typed answer wins, and `site.source` records where each value came from (and which you changed).
+Without a postal code, or outside the US, the defaults are Fairburn, GA, zone 8b.
+
+It copies the shipped reference data into `DIR/data/` (files already there are kept, never overwritten), builds the
+database with **Settings for your plan year** and **no plantings**, writes the text, writes `garden.toml` (last, so a
+failed init can simply be run again) and remembers the garden as your default (`--no-default` skips that), so
+`garden` finds it from any folder. `--from-ods` then imports a garden_plan workbook into the new garden.
+Last it checks the `garden` command (#36): a link to this program's `venv/bin/garden`. A link that already works is
+kept (the first on PATH); otherwise it goes in `/usr/local/bin` when you can write there, else `~/.local/bin`. Missing
+or broken: init offers to fix it (`--link` without asking, `--no-link` to leave it); a real file is never replaced. It
+also reports a broken or foreign `garden` elsewhere (e.g. a stale `/usr/local/bin/garden`, with the `sudo rm` line)
+and warns when the `garden` your PATH finds is not this program. `garden doctor` reports the same, and
+`garden doctor --fix-link` repairs the link at any time, with or without a garden. On Windows the program's `Scripts`
+folder goes on PATH instead. If your shell says `garden: No such file or directory` after a link moved, it remembers
+the old path: `hash -r`.
+
+Plan years: the shipped templates and Settings (`data/templates/settings.csv`) are written for 2027. For another
+year the anchors are renamed and their dates moved (a 2028 plan has NOW27, LSF28, FFF28, LSF29; the frost dates come
+from your answers, the plan start is today when that is in season, and the winter-stall dates and week starts move
+with it). `garden plant enable` and `plant templates` translate the templates' anchors the same way.

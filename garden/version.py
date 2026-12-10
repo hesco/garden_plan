@@ -15,6 +15,8 @@ _ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 def describe():
     if os.path.exists(os.path.join(_ROOT, ".git")):
         try:
+            # a fresh index first: right after a merge or checkout, stale file times would read as "-dirty"
+            subprocess.run(["git", "-C", _ROOT, "update-index", "-q", "--refresh"], capture_output=True, timeout=10)
             r = subprocess.run(["git", "-C", _ROOT, "describe", "--tags", "--dirty", "--always"],
                                capture_output=True, text=True, timeout=10)
             if r.returncode == 0 and r.stdout.strip():

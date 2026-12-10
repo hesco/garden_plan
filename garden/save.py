@@ -57,9 +57,9 @@ def ensure_identity(a, out, repository):
     name, email = identity.configured(repository)
     where = "every git repository on this machine (~/.gitconfig)" if scope == "global" else "this garden only"
     out.info("Commits here are by %s <%s>, set for %s. To change that:" % (name, email, where))
-    flag = "--global" if scope == "global" else "-C %s" % repository
-    out.info('  git %s config user.name "Your Name"' % flag)
-    out.info("  git %s config user.email you@example.org" % flag)
+    command = "git config --global" if scope == "global" else "git -C %s config" % repository
+    out.info('  %s user.name "Your Name"' % command)
+    out.info("  %s user.email you@example.org" % command)
 
 
 def identity_scope(answer):

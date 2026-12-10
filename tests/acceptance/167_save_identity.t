@@ -19,7 +19,7 @@ g() { "$GARDEN" "$@" 2>&1; }
 new_garden() { g init "$tmp/$1" --non-interactive --no-default --no-link --year 2027 >/dev/null; cd "$tmp/$1" || exit 1; }
 author() { git -C "$1" log -1 --format='%an <%ae>' 2>&1; }
 
-plan 16
+plan 17
 
 # At a terminal: garden asks, and the commit is by what was typed (#167 Q1: then asks where, default global).
 at_a_terminal() {   # the three answers, typed a moment apart
@@ -37,6 +37,7 @@ if command -v script >/dev/null; then
          "then it asks: this garden only, or globally for every repository (default global)"
     is "$(git config --global user.email; git -C data/local config --local user.email || echo none-local)" "ada@example.org
 none-local" "Enter (global) puts them in ~/.gitconfig, not the garden's repository"
+    like "$typed" "git config --global user.name \"Your Name\"" "and says how to change them, as a command that works"
     rm -f "$HOME/.gitconfig"
 
     new_garden typed_here
@@ -44,7 +45,7 @@ none-local" "Enter (global) puts them in ~/.gitconfig, not the garden's reposito
     is "$(git -C data/local config --local user.email; git config --global user.email || echo none-global)" "grace@example.org
 none-global" "'garden' puts them in data/local/.git/config only"
 else
-    for check in 1 2 3 4 5; do skip "no 'script' command to give garden a terminal"; done
+    for check in 1 2 3 4 5 6; do skip "no 'script' command to give garden a terminal"; done
 fi
 
 # Without a terminal: defaults, a reminder, and the commit goes through.

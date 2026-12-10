@@ -57,7 +57,7 @@ is "$(cat "$folder/plant.jpg")" "my own photo" "and is never replaced"
 like "$(g images charts)" "Wrote 35 chart\(s\) into $tmp/g/data/local/out/images\." "charts: one per enabled variety"
 is "$(ls "$tmp/g/data/local/out/images" | wc -l)" 35 "35 chart files"
 
-if [ -d "$code/.git" ]; then
+if git -C "$code" rev-parse --git-dir >/dev/null 2>&1; then
     is "$(cd "$code" && git ls-files scripts/fetch_photos.py; git grep -l 'scripts/fetch_photos.py' -- ':!docs/issues' ':!HANDOFF.md' \
          ':!docs/development_history.md' ':!tests/acceptance/29_images.t' ':!tests/acceptance/165_docs_as_it_is.t' | tr '\n' ' ')" "" \
        "scripts/fetch_photos.py is gone (no wrapper), and nothing but the history points to it"

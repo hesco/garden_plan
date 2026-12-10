@@ -11,7 +11,7 @@ code=$(cd "$here/../.." && pwd)
 history="$code/docs/development_history.md"
 user_docs="$code/README.md $code/docs/install.md $code/docs/getting_started.md $code/docs/principles.md"
 
-plan 12
+plan 13
 
 ok "$([ -f "$history" ] && echo 0 || echo 1)" "docs/development_history.md exists"
 is "$(grep -c '(development_history.md)' "$code/docs/architecture.md")" 1 "and docs/architecture.md links it"
@@ -20,7 +20,7 @@ like "$(tr '\n' ' ' < "$history")" "From the workbook and its scripts to the .ga
 is "$(cat $user_docs | grep -c '^ *sudo apt install.*libreoffice-calc')" 0 "the user docs' install commands don't install LibreOffice (only the optional workbook's paragraph names it)"
 like "$(tr '\n' ' ' < "$code/docs/install.md")" "[Oo]ptional" "and the workbook is described as optional"
 is "$(grep -c '(replaces:\|came to be\|^## .*Mapping' "$code/Usage.md")" 0 "Usage.md has no '(replaces: ...)' notes and no history section"
-is "$(ls "$code/scripts/seed_ingest.py" 2>/dev/null; grep -rln 'scripts/seed_ingest\.py\|seed_ingest\.py fetch' "$code"/*.md "$code"/docs/*.md \
+is "$(ls "$code/scripts/seed_ingest.py" 2>/dev/null; grep -rln --exclude-dir=__pycache__ 'scripts/seed_ingest\.py\|seed_ingest\.py fetch' "$code"/*.md "$code"/docs/*.md \
         "$code"/scripts "$code"/tests "$code"/garden 2>/dev/null | grep -v 'development_history\.md\|165_docs_as_it_is\.t')" "" \
    "scripts/seed_ingest.py is gone, and no doc, script, test or code points to it"
 
@@ -36,5 +36,8 @@ is "$(cd "$code" && git grep -l -i -E '\b(colours?|coloured|behaviours?|labelled
 ok "$([ -f "$code/docs/colors.md" ] && [ ! -e "$code/docs/colours.md" ] && echo 0 || echo 1)" "the colors page is docs/colors.md"
 like "$(cat "$code/docs/getting_started.md")" "to disable or choose your own, see \[docs/colors.md\]" \
      "getting_started.md: to disable or choose your own colors, see docs/colors.md"
+like "$(sed -n '/^## Entering data/,/^## Contents/p' "$code/README.md" | tr '\n' ' ')" \
+     "garden plant enable VARIETY .*garden sheet build .*garden sheet pull .*garden report build .*bags_to_plant" \
+     "README.md's 'Entering data': plant enable, sheet build, sheet pull, report build, and bags_to_plant"
 # GARDEN_COLORS, and the earlier GARDEN_COLOURS still read: 50_colour.t.
 # fetch_photos.py is removed (not wrapped) by #77; 29_images.t checks that there.

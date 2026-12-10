@@ -11,6 +11,24 @@ gets more precise as you fill in the blanks. Your data is plain text you own, an
 **Status: alpha.** Built in zone 8b (Fairburn, GA). The planting templates and crop estimates are tuned for zone 8b and
 not yet checked elsewhere: telling us what's wrong for your area is exactly the feedback wanted.
 
+## Entering data
+
+garden is meant to become a hosted service, perhaps with apps for phones and desktops. Today it is a maturing
+command-line tool, `garden`, whose subcommands do a growing list of useful jobs. As you plan how to feed your family,
+you may find its spreadsheet workflow the least tedious:
+
+```
+garden plant enable VARIETY     # add plantings of a variety to your plan
+garden sheet build              # your garden's data, as a spreadsheet
+garden sheet pull               # your changes, back into the database
+garden report build             # a PDF report of the garden you intend
+```
+
+In between, edit the Settings, and on Plantings above all `bags_to_plant`, which allocates soil to seed (or crowns,
+tubers, cuttings and the like); `sheet pull` also brings back your Varieties and Market Prices, and each planting's
+status, dates and notes. The report offers a wide range of insight to inform your planning. (`sheet build` needs
+LibreOffice for now: see Install.)
+
 ## Contents
 
 Each page in this folder, or to read on GitHub:

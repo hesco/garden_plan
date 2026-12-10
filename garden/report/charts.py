@@ -4,6 +4,8 @@ The report embeds the SVG in its HTML, so the charts stay sharp in the PDF and t
 """
 import io
 
+from ..model.daylight import SHORT_DAY_HOURS
+
 GREEN = "#2f6b3f"
 DARK_GREEN = "#1d4d2b"
 MUTED = "#44544a"
@@ -11,6 +13,8 @@ GRID = "#e1e7e2"
 STACK_COLOURS = ["#2f6b3f", "#5e9a6b", "#8fbf98", "#c4ddc8", "#d9a441", "#b5651d", "#7a847d", "#3c5a8a"]
 DISABLED_FILL = "#bcd6c2"
 DISABLED_EDGE = "#8fb59a"
+STALL_FILL = "#dde6ee"              # the winter slow-down: a cool, pale band behind the line
+FROST_LINE = "#3c5a8a"
 
 
 def chart_svg(chart, width_in=7.2, height_in=2.4, totals_text=""):
@@ -39,6 +43,56 @@ def chart_svg(chart, width_in=7.2, height_in=2.4, totals_text=""):
     finally:
         plt.close(figure)
     return strip_xml_prologue(buffer.getvalue())
+
+
+def daylight_svg(chart, width_in=7.2, height_in=2.3):
+    """Day length across the plan (#169) as an SVG string: a line, the winter slow-down shaded, the frosts marked."""
+    import matplotlib
+    matplotlib.use("Agg")
+    import matplotlib.dates as mdates
+    import matplotlib.pyplot as plt
+
+    matplotlib.rcParams["svg.fonttype"] = "none"
+    matplotlib.rcParams["font.family"] = "DejaVu Sans"
+
+    figure, axes = plt.subplots(figsize=(width_in, height_in))
+    try:
+        draw_daylight(axes, chart, mdates)
+        figure.tight_layout()
+        buffer = io.StringIO()
+        figure.savefig(buffer, format="svg")
+    finally:
+        plt.close(figure)
+    return strip_xml_prologue(buffer.getvalue())
+
+
+def draw_daylight(axes, chart, mdates):
+    for index, (start, end) in enumerate(chart.stalls):
+        axes.axvspan(mdates.date2num(start), mdates.date2num(end), color=STALL_FILL, linewidth=0,
+                     label="winter slow-down" if index == 0 else None)
+
+    axes.plot(mdates.date2num(chart.days), chart.hours, color=DARK_GREEN, linewidth=1.4, label="hours of daylight")
+    axes.axhline(SHORT_DAY_HOURS, color=MUTED, linewidth=0.9, linestyle=":", label="10-hour days")
+
+    lowest = min(chart.hours)
+    highest = max(chart.hours)
+    for label, day in chart.frosts:
+        position = mdates.date2num(day)
+        axes.axvline(position, color=FROST_LINE, linewidth=0.8, linestyle="--")
+        axes.text(position, highest + 0.45, " %s, %s" % (label, day.strftime("%b %d")), ha="left", va="bottom",
+                  fontsize=6, color=MUTED)
+
+    axes.xaxis_date()
+    axes.xaxis.set_major_locator(mdates.MonthLocator(interval=2 if len(chart.days) > 400 else 1))
+    axes.xaxis.set_major_formatter(mdates.DateFormatter("%b '%y"))
+    axes.set_ylabel("hours", fontsize=8)
+    axes.tick_params(labelsize=7)
+    axes.spines[["top", "right"]].set_visible(False)
+    axes.grid(axis="y", color=GRID, linewidth=0.5)
+    axes.set_axisbelow(True)
+    axes.set_ylim(max(0, min(lowest, SHORT_DAY_HOURS) - 1), min(24, highest + 1.3))
+    axes.set_xlim(mdates.date2num(chart.days[0]), mdates.date2num(chart.days[-1]))
+    axes.legend(fontsize=6.5, frameon=False, loc="upper center", bbox_to_anchor=(0.5, -0.14), ncol=3)
 
 
 def draw_empty(axes):

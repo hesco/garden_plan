@@ -1,0 +1,23 @@
+# Options every command takes
+
+{{nav}}
+> **Where this page's narrative and the built-in `--help` disagree, trust the `--help`:** it is printed by the code that runs the command, and the narrative is more likely to be out of date.
+
+{{options}}
+## What they mean
+
+```
+garden [GLOBAL] <target> <subcommand> [OPTIONS]
+garden --help        garden <target> --help        garden <target> <subcommand> --help
+```
+
+| Switch | Meaning |
+|---|---|
+| `--data-dir DIR` | The data folder. Without it garden uses, in order: `$GARDEN_HOME`; the nearest `garden.toml` at or above the current folder (its `[paths] data`, default `data`); the default garden remembered by `garden init`. A bare `./data` is never used: in the program's own folder it is the program's data, not a garden (use `--data-dir data` to work on it deliberately). `garden config paths` shows which one is in use. |
+| `--dry-run` | Show what would change; write nothing. Default for anything that deletes or rewrites. |
+| `--yes`, `-y` | Apply without prompting. Required in non-interactive runs. |
+| `--verbose`, `-v` / `--quiet`, `-q` | Output level. |
+| `--no-color` | Plain output. On a terminal, garden colors its status lines with the Okabe–Ito palette, which stays readable with red-green and blue-yellow color blindness: ok lines sky blue, WARN lines orange, FAIL and ERROR lines and error messages bold vermillion. The words (ok, WARN, FAIL) carry the meaning too. 24-bit color where the terminal says it has it (`COLORTERM=truecolor`), else the nearest of 256. Set your own with `GARDEN_COLORS`: see [docs/colors.md](colors.md). Never into a pipe or a file, with `--no-color`, or with `NO_COLOR` set. |
+
+Rules: destructive commands default to a dry run and make a timestamped backup under `data/local/backup/`
+before applying. Exit code 0 = success, 1 = error, 2 = usage error, 3 = nothing to do, 4 = check found problems.

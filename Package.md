@@ -11,8 +11,8 @@ Notes towards installable packages (Linux first, then macOS and Windows; see #23
 | the `garden` command | `[project.scripts]` in pyproject.toml | a link on PATH: `garden/launcher.py` (#36) |
 | shipped reference data | `data/crops`, `data/seeds`, `data/templates`, `data/manifest.json` | tracked; `garden init` copies it into a new garden |
 | site tables | `data/zones/` | **generated, gitignored**: `garden site build` at release time (below); never copied into a garden |
-| scripts | `scripts/` | `fetch_photos.py` (plant photos) and the `seed_ingest.py` wrapper; the legacy report pipeline was removed after 0.29.0 |
-| docs | README.md, Usage.md, LICENSE, `data/zones/SOURCES.md` | SOURCES.md carries the data attributions and must ship with the tables |
+| scripts | `scripts/` | `garden-try`, `pr-test-recipe` (for reviewing PRs, until `garden dev`, #176) |
+| docs | README.md, Usage.md, CONTRIBUTING.md, `docs/`, LICENSE, `data/zones/SOURCES.md` | SOURCES.md carries the data attributions and must ship with the tables |
 
 **Blocker for any wheel-based package:** pyproject.toml packages only `garden/`. `paths.shipped_data()` is
 `code_root()/data` and `scripts/` sits beside `garden/`, so a non-editable `pip install .` has no reference data, no
@@ -45,7 +45,7 @@ A release can reuse the previous build's `data/zones/` when no source changed; S
 |---|---|---|---|
 | Python >= 3.9 | everything | python3 | tomli on 3.9/3.10 (python3-tomli) |
 | LibreOffice + its Python bridge | `sheet build/pull/open` | libreoffice-calc, python3-uno | optional: commands fail with a clear message without it |
-| pypdf, matplotlib | `report build` | python3-pypdf, python3-matplotlib | pandas only for `scripts/fetch_photos.py` |
+| pypdf, matplotlib | `report build` | python3-pypdf, python3-matplotlib | |
 | Playwright + Chromium | `report build` (prints the PDF), seed ingest of some vendor pages | not packaged in Debian | optional; large; pip-installed today |
 | git | `garden save`, version | git | optional at run time |
 
@@ -64,7 +64,7 @@ odfpy path for sheets (built "both ways", see #10). This is the main cross-platf
   `/usr/local` is for the local admin, not packages); the command as `/usr/bin/garden` (a link or a small wrapper).
   `garden/launcher.py` should learn the packaged location so `doctor` does not offer to link into /usr/local.
 - The venv must use the system Python with `--system-site-packages` (python3-uno). Depends: python3, python3-venv
-  (if the venv is created at install time); Recommends: libreoffice-calc, python3-uno, python3-pandas, ...
+  (if the venv is created at install time); Recommends: libreoffice-calc, python3-uno, python3-pypdf, ...
 - Building the venv at package-build time ties the package to one Python minor version (paths inside the venv):
   build per distribution release, or create the venv in postinst.
 
@@ -85,7 +85,7 @@ odfpy path for sheets (built "both ways", see #10). This is the main cross-platf
 - **PyPI + pipx**: the simplest cross-OS install for the command line (`pipx install garden`), once the wheel
   carries its data. Leaves LibreOffice to the user; `garden doctor` already explains what is missing.
 - **conda / conda-forge**: Linux, macOS and Windows from one recipe; packages Python and many scientific
-  dependencies (pandas, matplotlib). LibreOffice is not on conda-forge as far as I know *(verify)*.
+  dependencies (matplotlib, pypdf). LibreOffice is not on conda-forge as far as I know *(verify)*.
 - **Nix**: Linux and macOS; reproducible; packages LibreOffice. Small audience among non-technical users.
 - **Homebrew**: macOS (and Linux); a formula for the CLI, a cask for a GUI app.
 - **Briefcase (BeeWare)**: the likely route. It turns a Python project into native installers: Linux system
@@ -112,5 +112,5 @@ odfpy path for sheets (built "both ways", see #10). This is the main cross-platf
 4. Where packaged builds put the command (`/usr/bin`) and how `garden doctor --fix-link` treats a package-managed link.
 5. Release automation: our Jenkins (`Jenkinsfile.build_garden_packages`, #38). A job that runs `garden site build`
    needs network and about 60 MB; or the maintainer builds the tables locally and the job reuses them.
-6. Data licences in the package: PRISM's statement ("not the official USDA Plant Hardiness Zone Map"), NOAA and
+6. Data licenses in the package: PRISM's statement ("not the official USDA Plant Hardiness Zone Map"), NOAA and
    Census attribution, all in `data/zones/SOURCES.md`; mention them in the package's copyright file.

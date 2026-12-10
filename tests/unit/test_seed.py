@@ -4,7 +4,6 @@ import json
 import os
 import shutil
 import sqlite3
-import subprocess
 import sys
 import tempfile
 import unittest
@@ -198,19 +197,6 @@ class GardenSeedTest(unittest.TestCase):
         with open(record_path, encoding="utf-8") as record_file:
             self.assertNotIn("image_files", json.load(record_file))
 
-    # ---------------------------------------------------------------------------- the old script's wrapper
-    def test_seed_ingest_script_fetches_and_points_to_garden(self):
-        environment = dict(os.environ, GARDEN_HOME=self.data, PYTHONPATH=ROOT)
-        script = os.path.join(ROOT, "scripts", "seed_ingest.py")
-        fetched = subprocess.run([sys.executable, script, "fetch", "--html", KALE_PAGE, "--url", KALE_URL],
-                                 capture_output=True, text=True, env=environment)
-        self.assertEqual(fetched.returncode, 0, fetched.stdout + fetched.stderr)
-        self.assertTrue(os.path.exists(os.path.join(self.data, "local", "seed_ingest",
-                                                    "rareseeds-com-kale-dwarf-siberian.json")))
-        replaced = subprocess.run([sys.executable, script, "apply", "x.ods", "y.json"], capture_output=True, text=True,
-                                  env=environment)
-        self.assertNotEqual(replaced.returncode, 0)
-        self.assertIn("garden seed apply", replaced.stderr)
 
 
 if __name__ == "__main__":

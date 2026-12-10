@@ -15,7 +15,7 @@ one needs a good reason, said plainly in its description.
    and the PDF are generated from it. Nothing is locked in.
 3. **Nothing you entered is overwritten.** Your edits to varieties and settings, your seed-packet research and your
    in-ground plantings survive every rebuild.
-4. **Estimates are labelled.** Every value carries its provenance: researched, estimated or yours. Estimated or
+4. **Estimates are labeled.** Every value carries its provenance: researched, estimated or yours. Estimated or
    inherited values are shown orange italic; an estimate is never presented as research.
 5. **Dates are accurate, and looked up.** Frost dates, seasons and facts come from sources, not memory.
 6. **New plantings start disabled** (0 bags), so trying a variety never changes the plan by surprise.
@@ -25,13 +25,13 @@ one needs a good reason, said plainly in its description.
 7. **Every change is a reproducible script, applied in place.** No hand-edited outputs.
 8. **Never regress earlier work.** Charts, titles, layout, columns and the Weekly and Budget numbers stay as they
    were; a change is checked against them before and after.
-9. **Open source and light.** It runs on Debian with open-source dependencies only (LibreOffice, python3-uno, pypdf,
-   matplotlib, Playwright). LibreOffice, Playwright and git are optional at run time: without one, garden says what's
-   missing and falls back.
+9. **Open source and light.** Python, with open-source dependencies only (pypdf, matplotlib, Playwright for the
+   report). No office suite: the workbook is an optional view any spreadsheet program can open. Playwright and git
+   are optional at run time: without one, garden says what's missing and falls back.
 10. **Polite on the web.** It says who it is, respects robots.txt, never disguises a scraper as a browser and never
     evades bot protection. Saved pages (`--html`) are always an option.
-11. **Accessible.** Colour is never the only cue, and the default colours are a colour-blind-safe palette
-    ([colours](colours.md)).
+11. **Accessible.** Color is never the only cue, and the default colors are a color-blind-safe palette
+    ([colors](colors.md)).
 
 ## Code style
 

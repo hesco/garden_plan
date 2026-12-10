@@ -74,10 +74,11 @@ def _python(r):
         r.ok("running inside a virtualenv (%s)" % sys.prefix)
         ssp = venv_system_site_packages()
         if ssp is False:
-            r.fail("the virtualenv cannot see system packages, so python3-uno (LibreOffice) is out of reach",
+            r.warn("the virtualenv cannot see system packages: Debian's python3-pypdf and python3-matplotlib, and the "
+                   "optional workbook build's python3-uno, are out of reach",
                    "recreate it: python3 -m venv --system-site-packages .venv && . .venv/bin/activate && pip install -e .")
         elif ssp:
-            r.ok("virtualenv includes system site-packages (needed for python3-uno)")
+            r.ok("virtualenv includes system site-packages (Debian's pypdf, matplotlib, python3-uno)")
     else:
         r.fail("not running inside a virtualenv (sys.prefix is %s)" % sys.prefix,
                "python3 -m venv --system-site-packages .venv && . .venv/bin/activate && pip install -e .")
@@ -188,7 +189,7 @@ def _data(r, data_dir):
         n = len(os.listdir(old)) if os.path.isdir(old) else 0
         if n:
             r.warn("%d file(s) in the old seed cache %s; your fetches now live in data/local/seed_ingest/" % (n, old),
-                   "the next `seed_ingest.py fetch` moves them, or: mv %s/* %s/" % (old, os.path.join(root, "local", "seed_ingest")))
+                   "move them: mv -n %s/* %s/" % (old, os.path.join(root, "local", "seed_ingest")))
     tpl = os.path.join(root, "templates", "workbook.ods")
     (r.ok if os.path.exists(tpl) else r.warn)("workbook template %s" % ("present" if os.path.exists(tpl) else "missing"),
                                               None if os.path.exists(tpl) else "garden sheet template WORKBOOK.ods")

@@ -2,7 +2,7 @@
 # Acceptance for #2 (the garden command). Closed; its acceptance derived from what was built (see the ticket's comment).
 # Runs the real `garden` command (GARDEN=/path/to/garden to choose one) on the 2027 fixture, in a throwaway HOME; never your own garden.
 #   prove tests/acceptance/2_garden_command.t      or   bash tests/acceptance/2_garden_command.t
-# The old script names as thin wrappers: scripts/seed_ingest.py, tested in 27_seed_photos.t.
+# One interface: the old seed_ingest script wrapper was removed (#165); 165_docs_as_it_is.t checks it stays gone.
 here=$(cd "$(dirname "$0")" && pwd)
 . "$here/tap.sh"
 GARDEN=${GARDEN:-garden}

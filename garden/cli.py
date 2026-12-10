@@ -65,12 +65,14 @@ SGR_CODES = re.compile(r"^\d{1,3}(;\d{1,3})*$")
 
 
 def styles(environment=None):
-    """{style: escape sequence}: the defaults, with any valid GARDEN_COLOURS entries in their place, e.g.
-    GARDEN_COLOURS="fail=1;7:ok=38;2;0;114;178" (SGR codes, as in GREP_COLORS: 1 bold, 7 reverse, 38;2;R;G;B a colour). A malformed
-    entry is ignored rather than refused, so a typo never stops a command (rule 9)."""
+    """{style: escape sequence}: the defaults, with any valid GARDEN_COLORS entries in their place, e.g.
+    GARDEN_COLORS="fail=1;7:ok=38;2;0;114;178" (SGR codes, as in GREP_COLORS: 1 bold, 7 reverse, 38;2;R;G;B a color). A malformed
+    entry is ignored rather than refused, so a typo never stops a command (rule 9). The earlier spelling,
+    GARDEN_COLOURS, is still read when GARDEN_COLORS is not set (#165)."""
     environment = os.environ if environment is None else environment
     codes = default_styles(environment)
-    for entry in environment.get("GARDEN_COLOURS", "").split(":"):
+    chosen = environment.get("GARDEN_COLORS", environment.get("GARDEN_COLOURS", ""))
+    for entry in chosen.split(":"):
         name, _, value = entry.partition("=")
         if name.strip() in codes and SGR_CODES.match(value.strip()):
             codes[name.strip()] = value.strip()
@@ -101,7 +103,7 @@ def paint(text, style, environment=None):
 class Out:
     """Command output. On a terminal, lines starting FAIL or ERROR, and everything written with err(), get the fail
     style (bold vermillion), WARN the warn style (orange), ok the ok style (sky blue), from the Okabe-Ito palette;
-    never with --no-color or NO_COLOR, nor into a pipe or file. GARDEN_COLOURS changes the styles."""
+    never with --no-color or NO_COLOR, nor into a pipe or file. GARDEN_COLORS changes the styles."""
 
     def __init__(self, a):
         self.level = 0 if a.quiet else (2 if a.verbose else 1)
@@ -227,7 +229,7 @@ def _global_opts(p, top):
     p.add_argument("-v", "--verbose", action="store_true", default=False if top else d)
     p.add_argument("-q", "--quiet", action="store_true", default=False if top else d)
     p.add_argument("--no-color", action="store_true", default=False if top else d,
-                   help="plain output (output has no colour yet; see the backlog)")
+                   help="plain output, no color (as NO_COLOR does)")
 
 
 def _command(sub, common, mod):

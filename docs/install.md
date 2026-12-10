@@ -33,6 +33,6 @@ garden first (#151).
 
 **Packages** (Debian, Flatpak and others) are planned; their notes are in [Package.md](../Package.md).
 
-**The workbook (optional).** If you'd like to plan in a spreadsheet too, `garden sheet build` makes one. Today it
-writes the file with LibreOffice, so install `sudo apt install libreoffice-calc python3-uno` (the venv above already
-sees python3-uno). #97 removes that need; then any program that reads `.ods` will do, and Excel gets its own export (#164).
+**The workbook (optional).** If you'd like to plan in a spreadsheet too, `garden sheet build` makes one, with no
+office suite needed: open it in any program that reads `.ods`, such as LibreOffice Calc (`sudo apt install
+libreoffice-calc`). Excel gets its own export (#164).

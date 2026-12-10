@@ -10,7 +10,7 @@
 
 ```
 garden sheet template WORKBOOK.ods [-o FILE]   # make DATA/templates/workbook.ods from a garden_plan workbook
-garden sheet build [-o FILE] [--template FILE] [--force]
+garden sheet build [-o FILE] [--template FILE] [--force] [--writer auto|odf|uno]
 garden sheet pull [FILE] [--force] [--dry-run]
 garden sheet status [FILE]                     # edits in the file not yet pulled (exit 3 if none)
 garden sheet open [FILE]
@@ -18,8 +18,14 @@ garden sheet open [FILE]
 
 The workbook is an optional view of your plan: everything else works without it, and without any office suite. You
 can open it in any spreadsheet program that reads OpenDocument (`.ods`): LibreOffice Calc, or Excel (an `.xlsx` export
-is #164). Today `build` and `template` use LibreOffice (with python3-uno) to write the file; #97 removes that, so only
-opening it needs a spreadsheet program. `pull` and `status` never need one.
+is #164). garden writes the file itself (#13): `build` needs no office suite, nor do `pull` and `status`; only opening
+the file needs a spreadsheet program. `template`, which makes a template from a hand-edited workbook, still uses
+LibreOffice (with python3-uno).
+
+`build` writes the same cells, values and formulas as LibreOffice's build did, in seconds. It stores every formula's
+result, calculated by garden, because LibreOffice does not recalculate an ODF file it did not save (its default, "Never
+recalculate"); the formulas stay, so editing in LibreOffice recalculates as usual. `--writer auto` (the default) is
+this writer; `--writer uno` builds through LibreOffice, for one more release.
 
 - **template** copies a workbook and clears every input cell. Formulas, charts, layout, conditional formats and the pair
   macro stay; photos are dropped (the report build adds them). The committed `data/templates/workbook.ods` holds no data.

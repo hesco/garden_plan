@@ -40,7 +40,6 @@ plan 9
 like "$(cd "$code" && "$python" -m unittest tests.unit.test_odsformula 2>&1 | tail -1)" "^OK" \
      "phase 1: tests.unit.test_odsformula (every formula is its column's first, shifted; no INDIRECT or OFFSET)"
 
-TODO="#13 phases 2-4 (PR #97): the odf writer as sheet build's default"
 built=$(bare sheet build)
 like "$built" "^Built .*garden_plan_2027\.ods" "garden sheet build (the odf writer, the default) works with no UNO and no LibreOffice"
 is "$(g sheet status)" "0 edit(s) in $tmp/g/data/local/out/garden_plan_2027.ods not yet pulled." "sheet status reads it"

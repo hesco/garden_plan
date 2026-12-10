@@ -96,7 +96,7 @@ def _python(r):
         ssp = venv_system_site_packages()
         if ssp is False:
             r.warn("the virtualenv cannot see system packages: Debian's python3-pypdf and python3-matplotlib, and the "
-                   "optional workbook build's python3-uno, are out of reach",
+                   "optional python3-uno (for `sheet template`), are out of reach",
                    "recreate it: python3 -m venv --system-site-packages .venv && . .venv/bin/activate && pip install -e .")
         elif ssp:
             r.ok("virtualenv includes system site-packages (Debian's pypdf, matplotlib, python3-uno)")
@@ -128,7 +128,8 @@ def _python(r):
 def _libreoffice(r, quick):
     so = shutil.which("soffice")
     if not so:
-        r.warn("LibreOffice (soffice) not found: `garden sheet build|template` need it (the report does not)",
+        r.warn("LibreOffice (soffice) not found: optional, for opening the workbook; only `garden sheet template` "
+               "needs it (`sheet build` and the report do not)",
                "sudo apt install libreoffice-calc python3-uno")
     elif quick:
         r.ok("LibreOffice at %s" % so)
@@ -144,7 +145,8 @@ def _libreoffice(r, quick):
     except ImportError:
         hint = ("this Python is %s; python3-uno belongs to the system Python (try /usr/bin/python3 -m venv "
                 "--system-site-packages)" % sys.executable)
-        r.warn("python3-uno is not importable: `garden sheet build|template` need it (the report does not)", hint)
+        r.warn("python3-uno is not importable: only `garden sheet template` and `sheet build --writer uno` need it",
+               hint)
 
 
 def _report_tools(r, quick):

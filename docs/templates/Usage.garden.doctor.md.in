@@ -17,7 +17,7 @@ garden doctor [--quick] [--fix-link]   # the garden command, Python environment,
 (fix first; exit 4). It fails when garden is not run from a virtualenv, and warns when the virtualenv can't see the
 system's packages (made without `--system-site-packages`: Debian's pypdf and matplotlib, and python3-uno, live there).
 It also checks: the Python version, that garden is installed in this environment, the git version tag, the report
-modules and Playwright's Chromium (`--quick` skips the slow ones), the optional workbook tools (LibreOffice and
-python3-uno, until #97), the schema version of the text in `data/` and of the database, whether the text dump matches
+modules and Playwright's Chromium (`--quick` skips the slow ones), LibreOffice (optional: for opening the
+workbook, and for `sheet template`), the schema version of the text in `data/` and of the database, whether the text dump matches
 the database, `garden data check`, whether a newer version of garden is waiting, and whether the Usage pages are up to date with
 `--help` ([`garden docs`](Usage.garden.docs.md); `--quick` skips it).

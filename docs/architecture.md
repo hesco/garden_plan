@@ -48,7 +48,7 @@ Package.md              notes towards installable packages
 ```
 
 **No office suite needed.** The plan, its calculations and the report are all Python. The workbook is optional, for
-those who like to plan in a spreadsheet; any program that reads `.ods` opens it (Excel export: #164). Writing it still
-uses LibreOffice until #97.
+those who like to plan in a spreadsheet; garden writes the `.ods` itself (#13), and any program that reads `.ods`
+opens it (Excel export: #164).
 
 How the project got here: [development_history.md](development_history.md).

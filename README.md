@@ -29,7 +29,7 @@ garden report build             # a PDF report of the garden you intend
 In between, edit the Settings, and on Plantings above all `bags_to_plant`: how many grow bags each planting gets,
 for seed or for crowns, tubers, cuttings and the like. `sheet pull` also brings back your Varieties and Market
 Prices, and each planting's status, dates and notes. The report offers a wide range of insight to inform your
-planning. (`sheet build` needs LibreOffice for now: see Install.)
+planning.
 
 ## Contents
 

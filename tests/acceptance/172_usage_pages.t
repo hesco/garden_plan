@@ -24,15 +24,15 @@ g() { (cd "$tmp" && PYTHONPATH="$copy" "$python" -m garden "$@" 2>&1); }
 targets=$(g --help | sed -n '/^positional arguments:/,/^options:/p' | grep -oE '^    [a-z]+' | tr -d ' ' \
           | grep -vxE 'crops|images')
 
-plan 13
+plan 15
 
 # ------------------------------------------------------------------- the pages, from the checkout as it is
-is "$(g docs rebuild --check | tail -1)" "ok    all $(($(echo "$targets" | wc -l) + 2)) pages are up to date." \
-   "garden docs rebuild --check: every page in the code is up to date with --help and its template"
+like "$(g docs rebuild --check | tail -1)" "^(ok    all $(($(echo "$targets" | wc -l) + 2)) pages are up to date\.|WARN  the pages were built with Python)" \
+   "garden docs rebuild --check: every page in the code is up to date with --help and its template (built with another Python: a warning)"
 missing=""
 for target in $targets; do [ -f "$copy/docs/Usage.garden.$target.md" ] || missing="$missing $target"; done
 is "$missing" "" "a page for every target in garden --help (docs/Usage.garden.<target>.md), plus Usage.md and docs/Usage.options.md"
-like "$(sed -n '1,8p' "$copy/Usage.md" | tr '\n' ' ')" '\$ garden --help .*usage: garden' "Usage.md begins with the output of garden --help"
+like "$(sed -n '1,12p' "$copy/Usage.md" | tr '\n' ' ')" '\$ garden --help .*usage: garden' "Usage.md begins with the output of garden --help"
 is "$(for target in $targets; do grep -q "](docs/Usage.garden.$target.md)" "$copy/Usage.md" || echo "$target"; done | tr '\n' ' ')" "" \
    "then links to every page"
 data="$copy/docs/Usage.garden.data.md"
@@ -54,6 +54,10 @@ PY
 is "$broken" "" "links between the pages, and from the other docs into them, resolve"
 
 # ------------------------------------------------------------------- rebuilding, in the copy
+g docs rebuild >/dev/null          # for this Python and this copy's version
+version=$(g --version)
+is "$(grep -L "^\*Documentation for \`garden --version\`: $version\*$" "$copy"/Usage.md "$copy"/docs/Usage.*.md | tr '\n' ' ')" "" \
+   "every page says which garden it documents: what garden --version prints ($version)"
 is "$(g docs rebuild | tail -1)" "0 page(s) written, $(($(echo "$targets" | wc -l) + 2)) unchanged." "rebuilding again changes nothing"
 printf '\nA line added to the template.\n' >> "$copy/docs/templates/Usage.garden.cal.md.in"
 stale=$(g docs rebuild --check; echo "exit $?")
@@ -61,6 +65,8 @@ like "$(printf '%s' "$stale" | tr '\n' ' ')" "out of date: .*Usage.garden.cal.md
      "after a template changes, --check names the page that is out of date (exit 4) and changes nothing"
 sed -i 's/ with Python [0-9.]*\. / with Python 3.9. /' "$copy/docs/Usage.garden.cal.md"
 like "$(g docs rebuild --check)" "WARN  the pages were built with Python 3.9" "pages built with another Python: a warning, not a failure (argparse's layout differs)"
+rm "$copy/docs/Usage.garden.cal.md"
+like "$(g doctor)" "WARN  1 Usage page\(s\) missing or out of date" "garden doctor warns when a page is missing or out of date (a warning, not a failure)"
 rm "$copy/docs/templates/Usage.garden.shop.md.in"
 rebuilt=$(g docs rebuild)
 like "$(printf '%s %s' "$rebuilt" "$(cat "$copy/docs/Usage.garden.shop.md")" | tr '\n' ' ')" "WARN  no template for .*Usage.garden.shop.md.*\\\$ garden shop --help.*No narrative yet" \

@@ -47,3 +47,7 @@ paths; anything else you staged is left alone). Your plan (`data/local/plan/`) i
 its own: committed in `data/local/` if that is a git repository (`--init-local` creates it, with a `.gitignore` for the
 database, backups and output; push it to a private remote), otherwise archived to
 `data/local/backup/plan-YYYYmmdd-HHMMSS.tar.gz`. `--no-commit` dumps and archives only. Exit 3 when there is nothing to save.
+
+git needs your name and email to commit; if it has none, `save` asks for them once (at a terminal; otherwise it uses
+your account's name and `login@hostname` and says how to change them) and keeps them in that repository's own
+config, not your global git settings (#167).

@@ -38,3 +38,7 @@ Plan years: the shipped templates and Settings (`data/templates/settings.csv`) a
 year the anchors are renamed and their dates moved (a 2028 plan has NOW27, LSF28, FFF28, LSF29; the frost dates come
 from your answers, the plan start is today when that is in season, and the winter-stall dates and week starts move
 with it). `garden plant enable` and `plant templates` translate the templates' anchors the same way.
+
+**Gardening through the cold months?** `--winter yes` (or answering yes) adds a weekly soil-temperature reminder to
+`garden cal` through each cold season; change it later with `garden config set growing.winter yes|no`. See
+[Measuring soil temperature](soil_temp.md).

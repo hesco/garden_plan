@@ -106,7 +106,7 @@ garden's planting dates account for winter in two ways, both shown on the report
 
 The default dates, November 22 to February 1, and the multipliers were set for a garden at about 34° N in zone 8b.
 They reflect cold as well as short days there, which is why that window is wider than the days under 10 hours. For a
-garden elsewhere they are estimates, and labelled as such. Moving the window with the garden's own latitude is planned
+garden elsewhere they are estimates, and labeled as such. Moving the window with the garden's own latitude is planned
 (#169).
 
 These are deliberately simple approximations. They capture the size of the effect in one climate; they don't respond to
@@ -118,7 +118,7 @@ A better model would follow each planting day by day: degree days above the crop
 day's light, with germination from soil temperature by crop. That needs two kinds of data that garden doesn't have yet:
 
 - **Growers' own readings.** Soil temperature in bags and beds through the cold months is the most useful thing a
-  grower can record. A page on measuring soil temperature will describe how (#180); garden will take the readings in
+  grower can record. [Measuring soil temperature](soil_temp.md) describes how (#180); garden will take the readings in
   (#181).
 - **Public data.** Weather-station normals, soil-temperature networks and solar radiation records may fill in where
   growers have no readings; which sources are usable is being researched (#182).

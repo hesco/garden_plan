@@ -29,6 +29,11 @@ LINE_LIMIT = 75                             # octets per line before folding (RF
 
 
 HARVEST = "Harvest begins"
+SOIL_TEMPERATURE = "Measure soil temperature"
+SOIL_TEMPERATURE_HOW = ("Early in the morning (the day's low), with a soil thermometer: at seed depth (about 2 in) and "
+                        "in the root zone (4 to 6 in), in each size of bag and each bed growing through the cold. "
+                        "Write down the date, time, where, depth and temperature: see docs/soil_temp.md. garden will "
+                        "take these readings (#181); they help project how plants grow through winter (docs/winter.md).")
 WEEKLY, EACH = "weekly", "each"             # calendar.events in garden.toml
 REMINDER_HOUR = 8                           # a weekly event's reminder: 8 in the morning of its Monday
 
@@ -44,9 +49,10 @@ class CalendarEvent:
     reminder: bool = False                  # a VALARM at REMINDER_HOUR on the day
 
 
-def calendar_events(connection, harvest="no", since=None):
+def calendar_events(connection, harvest="no", since=None, winter=False, soil_temperature=True):
     """[CalendarEvent], one per task, for the enabled plantings, by date. harvest: "no" (default), "with" or "only".
-    since: leave out events before this date."""
+    since: leave out events before this date. winter: the grower keeps gardening in the cold (growing.winter).
+    soil_temperature: False leaves out the weekly soil-temperature reminder (#180)."""
     inputs = plan_inputs.read_inputs(connection)
     results = model.calculate_from_inputs(inputs)
     events = []
@@ -55,6 +61,8 @@ def calendar_events(connection, harvest="no", since=None):
         if bags <= 0 or str(planting.get("status") or "") == "done":
             continue
         events.extend(planting_events(planting, calculated, bags, harvest != "no"))
+    if harvest != "only" and soil_temperature:
+        events.extend(soil_temperature_events(inputs, results, winter))
     if harvest == "only":
         events = [event for event in events if event.action == HARVEST]
     if since:
@@ -88,6 +96,8 @@ def week_event(monday, tasks, calendar_name):
             detail = task.description.split("\n")[1] if "\n" in task.description else ""
             lines.append("  %s %s: %s%s" % (task.day.strftime("%a"), task.day.isoformat(), task.name,
                                             ", " + detail if detail and action != HARVEST else ""))
+        if action == SOIL_TEMPERATURE:
+            lines.append("  " + SOIL_TEMPERATURE_HOW)
     year, week, _ = monday.isocalendar()
     scope = hashlib.sha1(calendar_name.encode("utf-8")).hexdigest()[:8]
     return CalendarEvent("week-%d-W%02d-%s@garden-plan" % (year, week, scope), monday, summary, "\n".join(lines),
@@ -95,6 +105,7 @@ def week_event(monday, tasks, calendar_name):
 
 
 SHORT_ACTIONS = {"Start seed indoors": "start indoors", "Sow in the bag": "sow", "Transplant": "transplant",
+                 SOIL_TEMPERATURE: "measure soil temperature",
                  HARVEST: "harvest"}
 
 
@@ -130,6 +141,84 @@ def planting_events(planting, calculated, bags, include_harvest):
                                    "%s: %s" % (HARVEST, short_name(name)), description,
                                    action=HARVEST, name=short_name(name)))
     return found
+
+
+# ----------------------------------------------------------------------------------------------- soil temperature
+def soil_temperature_events(inputs, results, winter):
+    """A "measure soil temperature" task each Monday of each cold season (#180): every one when the grower keeps
+    gardening in the cold (growing.winter), else in the seasons when an enabled planting is in the ground, naming it."""
+    span = plan_span(results)
+    if span is None:
+        return []
+    events = []
+    for season_start, season_end in cold_seasons(inputs.settings.anchor_dates, *span):
+        standing = plantings_in_ground(inputs, results, season_start, season_end)
+        if not winter and not standing:
+            continue
+        for monday in mondays(season_start, season_end):
+            events.append(soil_temperature_event(monday, standing))
+    return events
+
+
+def plan_span(results):
+    """The first and last day of the Weekly table, or None for a plan without weeks."""
+    week_starts = [week["week_start"] for week in results.weekly]
+    if not week_starts:
+        return None
+    return min(week_starts), max(week_starts) + datetime.timedelta(days=6)
+
+
+def cold_seasons(anchor_dates, first_day, last_day):
+    """[(start, end)]: from each first fall frost to the next last spring frost, within the plan's span. The frost
+    dates come from the plan's anchors (FFF.., LSF..), so they follow the garden's own site."""
+    fall = next((day for name, day in sorted(anchor_dates.items()) if name.upper().startswith("FFF") and day), None)
+    spring = next((day for name, day in sorted(anchor_dates.items()) if name.upper().startswith("LSF") and day), None)
+    if not fall or not spring:
+        return []
+    seasons = []
+    for year in range(first_day.year - 1, last_day.year + 1):
+        start = same_day_in(fall, year)
+        end = same_day_in(spring, year + 1)
+        start, end = max(start, first_day), min(end, last_day)
+        if start <= end:
+            seasons.append((start, end))
+    return seasons
+
+
+def same_day_in(day, year):
+    return day.replace(year=year) if not (day.month == 2 and day.day == 29) else datetime.date(year, 2, 28)
+
+
+def plantings_in_ground(inputs, results, season_start, season_end):
+    """The enabled plantings in a bag at some point between season_start and season_end (their short names)."""
+    names = []
+    for planting, calculated in zip(inputs.plantings, results.plantings):
+        if number_or_zero(planting["bags_to_plant"]) <= 0 or str(planting.get("status") or "") == "done":
+            continue
+        in_bag, harvest_end = calculated.get("in_bag_date"), calculated.get("harvest_window_end")
+        if in_bag and harvest_end and in_bag <= season_end and harvest_end >= season_start:
+            names.append(short_name(planting["species_variety"]))
+    return unique(names)
+
+
+def mondays(first_day, last_day):
+    monday = first_day - datetime.timedelta(days=first_day.weekday())
+    if monday < first_day:
+        monday += datetime.timedelta(days=7)
+    found = []
+    while monday <= last_day:
+        found.append(monday)
+        monday += datetime.timedelta(days=7)
+    return found
+
+
+def soil_temperature_event(monday, standing):
+    details = [SOIL_TEMPERATURE_HOW]
+    if standing:
+        details.append("for %s, in the ground now" % ", ".join(standing))
+    return CalendarEvent("%s-soil-temperature@garden-plan" % monday.isoformat(), monday,
+                         "%s in bags and beds" % SOIL_TEMPERATURE, "\n".join(details),
+                         action=SOIL_TEMPERATURE, name="in bags and beds")
 
 
 def short_name(species_variety):

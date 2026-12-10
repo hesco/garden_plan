@@ -22,9 +22,11 @@ class CalendarTest(unittest.TestCase):
         code, _, error = run("--data-dir", cls.data, "data", "import-ods", ODS, "-y", "-q")
         assert code == 0, error
         connection = db.connect(cls.data, readonly=True)
-        cls.events = calendar_ics.calendar_events(connection, harvest="with")
-        cls.actions_only = calendar_ics.calendar_events(connection)                 # harvests are off by default
+        # The fixture's fall plantings stand through winter; the soil-temperature reminder (#180) is tested apart.
+        cls.events = calendar_ics.calendar_events(connection, harvest="with", soil_temperature=False)
+        cls.actions_only = calendar_ics.calendar_events(connection, soil_temperature=False)   # harvests off by default
         cls.harvests_only = calendar_ics.calendar_events(connection, harvest="only")
+        cls.with_reminders = calendar_ics.calendar_events(connection)
         cls.enabled = connection.execute("SELECT COUNT(*) FROM plantings WHERE COALESCE(bags_to_plant, 0) > 0 "
                                          "AND COALESCE(status, '') <> 'done'").fetchone()[0]
         connection.close()
@@ -32,6 +34,12 @@ class CalendarTest(unittest.TestCase):
     @classmethod
     def tearDownClass(cls):
         shutil.rmtree(cls.folder)
+
+    def test_plantings_standing_through_winter_add_the_weekly_soil_temperature_reminder(self):
+        reminders = [event for event in self.with_reminders if event.action == calendar_ics.SOIL_TEMPERATURE]
+        self.assertGreater(len(reminders), 0)
+        self.assertEqual(len(self.with_reminders), len(self.actions_only) + len(reminders))
+        self.assertTrue(all(event.day.weekday() == 0 for event in reminders), "each on a Monday")
 
     def test_one_action_per_enabled_planting_and_harvest_starts(self):
         self.assertEqual(len(self.actions_only), self.enabled)
@@ -42,10 +50,13 @@ class CalendarTest(unittest.TestCase):
 
     def test_uids_are_stable_and_unique(self):
         self.assertEqual(len({event.uid for event in self.events}), len(self.events))
+        self.assertEqual(len({event.uid for event in self.with_reminders}), len(self.with_reminders))
         connection = db.connect(self.data, readonly=True)
-        again = calendar_ics.calendar_events(connection, harvest="with")
+        again = calendar_ics.calendar_events(connection, harvest="with", soil_temperature=False)
+        reminders_again = calendar_ics.calendar_events(connection)
         connection.close()
         self.assertEqual([event.uid for event in again], [event.uid for event in self.events])
+        self.assertEqual([event.uid for event in reminders_again], [event.uid for event in self.with_reminders])
 
     def test_ics_format(self):
         stamp = datetime.datetime(2026, 12, 7, 22, 0, tzinfo=datetime.timezone.utc)

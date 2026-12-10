@@ -26,3 +26,12 @@ Plantings marked `done` are left out. Every event keeps a stable UID (the week a
 so importing a newer file updates the events instead of duplicating them. The API is `garden/calendar_ics.py`
 (`calendar_events`, `weekly_events`, `ics_text`). Later kinds of task, such as feeding (#100) or measuring each
 space's sun at the equinoxes (#124), will join the same weekly events.
+
+## Through the cold months
+
+When the garden keeps growing through the cold months (`garden config set growing.winter yes`, or the question
+`garden init` asks), or an enabled planting is in the ground then, each week of the cold season (first fall frost to
+last spring frost) gets a task: "measure soil temperature in bags and beds", saying how. Why the readings matter and
+how to keep them: [Measuring soil temperature](soil_temp.md) and [Growing through winter](winter.md).
+`garden cal` says how many it added; `--no-soil-temperature` leaves them out for one run, and
+`garden config set calendar.soil_temperature no` for good.

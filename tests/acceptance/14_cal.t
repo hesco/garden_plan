@@ -20,6 +20,9 @@ count() { grep -c "$1" "$2"; }                 # count PATTERN FILE
 g init "$tmp/g" --non-interactive --no-default --no-link --year 2027 >/dev/null
 cd "$tmp/g" || exit 1
 g -y -q data import-ods "$fixture" >/dev/null
+# The fixture's fall plantings stand through winter, which adds #180's weekly soil-temperature reminder; these checks
+# count the planting tasks #14 promised, so the reminder is off here (180_soil_temp.t checks it).
+g config set calendar.soil_temperature no >/dev/null
 ics="$tmp/g/data/local/out/garden_plan_2027.ics"
 
 plan 17

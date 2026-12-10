@@ -127,12 +127,16 @@ KEYS = {
     "growing.need_lb_per_week": (_pounds, 0.0, "food your household needs each week, lb: any week below it is a "
                                                "lean, hunger-gap week (garden plant gaps); 0 = not feeding anyone"),
     "growing.perennials":    (_bool, True, "include perennials"),
+    "growing.winter":        (_bool, False, "keep gardening through the cold months: garden cal adds a weekly "
+                                            "soil-temperature reminder through them (docs/soil_temp.md, #180)"),
     "growing.start_from":    (_choice("seed", "starts", "both"), "both", "start from seed, bought starts, or both"),
     "units.system":          (_choice("imperial", "metric"), "imperial", "units"),
     "units.currency":        (_text, "USD", "currency"),
     "market.region":         (_text, "Atlanta, GA", "market region for farmers-market prices"),
     "calendar.events":       (_choice("weekly", "each"), "weekly", "garden cal: one event per week with tasks (weekly), "
                                                                "or one per task (each)"),
+    "calendar.soil_temperature": (_bool, True, "garden cal: the weekly soil-temperature reminder through the cold "
+                                               "months, when it applies (no turns it off; #180)"),
     "paths.data":            (_text, "data", "the data folder, relative to this file or absolute"),
     "paths.code":            (_text, "", "the garden program that made this garden (for information)"),
 }

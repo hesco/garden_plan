@@ -28,6 +28,21 @@ EXPECTED = {"Seed costs": {"J12", "J13", "J14", "J15", "J16", "M35", "N35"},
             "Columns": {"C81"}}        # status values: new ... direct-sown (2026-12-06)
 
 
+# The odf writer (#13), the default: it removes the source's leftover formula rows below the Plantings table (rows
+# 244-247, no data in them), and it stores garden's results, which round row 22's 31.5-day winter delay as
+# LibreOffice 25 does; LibreOffice 24, recalculating the source here, rounds it down.
+LEFTOVER_PLANTING_CELLS = {"%s%d" % (column, row) for row in range(244, 248) for column in ("AE", "AF", "AH", "AJ")}
+ROW_22_CELLS = {"AH22", "AJ22", "AK22", "AS22", "AX22", "AY22"}
+
+
+def expected_differences():
+    from test_model import libreoffice_version
+    plantings = set(LEFTOVER_PLANTING_CELLS)
+    if (libreoffice_version() or (99, 0)) < (25, 0):
+        plantings |= ROW_22_CELLS
+    return dict(EXPECTED, Plantings=plantings)
+
+
 def uno_edit(path, edits):
     from garden.uno_session import Office
     with Office() as lo:
@@ -83,7 +98,7 @@ class SheetTest(unittest.TestCase):
     def test_build_reproduces_source(self):
         diffs = compare_ods.compare(self.recalc, self.built)
         got = {name: {c for c, _, _ in d} for name, d in diffs.items()}
-        self.assertEqual(got, EXPECTED, {n: d[:5] for n, d in diffs.items()})
+        self.assertEqual(got, expected_differences(), {n: d[:5] for n, d in diffs.items()})
         # Weekly and Budget are exact, not merely close
         self.assertEqual(compare_ods.compare(self.recalc, self.built, ["Weekly", "Budget"]), {})
 

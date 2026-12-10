@@ -4,17 +4,20 @@
 #   unit-plain    unit tests in a virtualenv WITHOUT system packages: LibreOffice tests skip, everything else runs
 #   unit          unit tests in a virtualenv WITH system packages (LibreOffice + python3-uno when installed)
 #   acceptance    the bash/TAP acceptance tests (tests/acceptance/*.t); TODO lines are expected, not failures
+#   docs          the Usage pages (#172): `garden docs rebuild --check` on the checkout (fails when a page is out of
+#                 date; built with another Python, a warning), then the pages built afresh for this Python and this
+#                 version, into ci-results/docs/ (archived; the checkout is left as it is)
 #   report        the report acceptance (tests/acceptance_report.sh): a minute or two; needs LibreOffice, pypdf,
 #                 matplotlib and Playwright's Chromium
 #
-# No STAGE: unit-plain unit acceptance. Results (TAP) go to ci-results/; the exit status is non-zero if any stage
+# No STAGE: unit-plain unit acceptance docs. Results (TAP) go to ci-results/; the exit status is non-zero if any stage
 # failed. Needs python3 (with venv), git (for the version), bash and prove (Perl).
 set -uo pipefail
 
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
 RESULTS="$ROOT/ci-results"
 STAGES=("$@")
-[ ${#STAGES[@]} -eq 0 ] && STAGES=(unit-plain unit acceptance)
+[ ${#STAGES[@]} -eq 0 ] && STAGES=(unit-plain unit acceptance docs)
 PYTHON=${PYTHON:-/usr/bin/python3}
 mkdir -p "$RESULTS"
 cd "$ROOT" || exit 2
@@ -71,6 +74,19 @@ stage_acceptance() {
     return $status
 }
 
+stage_docs() {
+    make_venv "$ROOT/.venv-ci-plain" || return 1
+    local python="$ROOT/.venv-ci-plain/bin/python" build="$RESULTS/docs-build" status=0
+    "$python" -m garden docs rebuild --check | tee "$RESULTS/docs-check.txt" || status=1
+
+    rm -rf "$build" "$RESULTS/docs" && mkdir -p "$build" "$RESULTS/docs/docs"
+    tar cf - --exclude='__pycache__' garden docs ./*.md .git | (cd "$build" && tar xf -)
+    (cd "$build" && "$python" -m garden docs rebuild) | tee "$RESULTS/docs-build.txt" || status=1
+    cp "$build/Usage.md" "$RESULTS/docs/" && cp "$build"/docs/Usage.*.md "$RESULTS/docs/docs/"
+    rm -rf "$build"
+    return $status
+}
+
 stage_report() {
     make_venv "$ROOT/.venv-ci" --system-site-packages || return 1
     PYTHON="$ROOT/.venv-ci/bin/python" sh tests/acceptance_report.sh tests/fixtures/garden_plan_2027.ods \
@@ -84,6 +100,7 @@ for stage in "${STAGES[@]}"; do
         unit-plain) stage_unit_plain ;;
         unit) stage_unit ;;
         acceptance) stage_acceptance ;;
+        docs) stage_docs ;;
         report) stage_report ;;
         *) echo "unknown stage: $stage"; exit 2 ;;
     esac || failed+=("$stage")

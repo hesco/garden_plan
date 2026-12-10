@@ -7,6 +7,7 @@
 //
 // Each build runs twice, on Debian bookworm (Python 3.11) and trixie (Python 3.13).
 // The report acceptance (minutes) runs nightly on master, or on any build with RUN_REPORT ticked.
+// The Usage pages (#172) are checked and built on every build, and archived with the results.
 
 pipeline {
     agent none
@@ -69,6 +70,14 @@ pipeline {
                     stage('Acceptance tests') {
                         steps {
                             sh 'ci/run_tests.sh acceptance'
+                        }
+                    }
+
+                    stage('Usage pages') {
+                        // #172: the pages must match --help and their templates; then they are built afresh for
+                        // this Debian's Python and this version, and archived (ci-results/docs/) for packaging
+                        steps {
+                            sh 'ci/run_tests.sh docs'
                         }
                     }
 

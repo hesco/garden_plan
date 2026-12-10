@@ -46,6 +46,7 @@ QUESTIONS = [
     Question("growing.need_lb_per_week", "--need-lb-per-week",
              "Food your household needs each week, lb (0 if you are not feeding anyone from it)"),
     Question("growing.perennials", "--perennials", "Include perennials (yes/no)"),
+    Question("growing.winter", "--winter", "Keep gardening through the cold months (yes/no)"),
     Question("growing.start_from", "--start-from", "Start from (seed/starts/both)"),
     Question("units.system", "--units", "Units (imperial/metric)"),
     Question("units.currency", "--currency", "Currency"),

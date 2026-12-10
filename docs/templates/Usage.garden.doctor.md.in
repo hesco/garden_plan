@@ -1,0 +1,22 @@
+# `garden doctor`: check this installation
+
+{{nav}}
+> **Where this page's narrative and the built-in `--help` disagree, trust the `--help`:** it is printed by the code that runs the command, and the narrative is more likely to be out of date.
+
+{{help: garden doctor}}
+{{subcommands: garden doctor}}
+## About `garden doctor`
+
+```
+garden doctor [--quick] [--fix-link]   # the garden command, Python environment, report tools, the optional workbook tools, schema versions, data checks
+```
+
+
+`doctor` prints one line per check: `ok`, `WARN` (something will not work; it says what and how to fix it) or `FAIL`
+(fix first; exit 4). It fails when garden is not run from a virtualenv, and warns when the virtualenv can't see the
+system's packages (made without `--system-site-packages`: Debian's pypdf and matplotlib, and python3-uno, live there).
+It also checks: the Python version, that garden is installed in this environment, the git version tag, the report
+modules and Playwright's Chromium (`--quick` skips the slow ones), LibreOffice (optional: for opening the
+workbook, and for `sheet template`), the schema version of the text in `data/` and of the database, whether the text dump matches
+the database, `garden data check`, whether a newer version of garden is waiting, and whether the Usage pages are up to date with
+`--help` ([`garden docs`](Usage.garden.docs.md); `--quick` skips it).

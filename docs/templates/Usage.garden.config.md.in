@@ -1,0 +1,71 @@
+# `garden config` — settings and where things live
+
+{{nav}}
+> **Where this page's narrative and the built-in `--help` disagree, trust the `--help`:** it is printed by the code that runs the command, and the narrative is more likely to be out of date.
+
+{{help: garden config}}
+{{subcommands: garden config}}
+## About `garden config`
+
+```
+garden config show [--all]        # this garden's garden.toml; --all adds the settings left at defaults, with help
+garden config get KEY             # e.g. plan.year, site.zone, growing.bag_sizes
+garden config set KEY VALUE       # validated, e.g. site.last_spring_frost 04-02, growing.bag_sizes 5,7,10
+garden config paths [--os linux|macos|windows]
+garden config zone [--postal CODE] [--probability 10|30|50]   # zone, latitude, frost dates from the postal code
+```
+
+`config zone` (US only, offline) shows what it would change in `garden.toml` and asks first (`--yes`, `--dry-run`).
+Zone: USDA Plant Hardiness Zone Map 2023 by ZIP code (PRISM, Oregon State; not the official map). Latitude: the
+Census ZIP-code area's center. Frost dates: NOAA 1991-2020 climate normals for the nearest weather station (the
+output says which, and how far), at the probability in `site.frost_probability`:
+
+| `site.frost_probability` | meaning |
+|---|---|
+| 50 | the median date: half of years have a later last spring frost (an earlier first fall frost) |
+| **30** (default) | the threshold the Old Farmer's Almanac uses: 3 years in 10 are later in spring / earlier in fall |
+| 10 | the most cautious: only 1 year in 10 |
+
+To change it: `garden config set site.frost_probability 10`, then `garden config zone` (or `garden config zone
+--probability 10`, which does both). The tables live with the program (`data/zones/`, built by
+`garden site build`; sources and terms in `data/zones/SOURCES.md`), not in your garden.
+
+The tables and the commands that read and build them: [`garden site`](Usage.garden.site.md).
+
+Settings (`config show --all` lists them): `plan.year`; `site.postal_code`, `country`, `zone`, `latitude`,
+`last_spring_frost`, `first_fall_frost` (MM-DD), `frost_probability` (10/30/50), `source`; `growing.medium` (containers / ground / both), `bag_sizes`,
+`perennials`, `start_from` (seed / starts / both); `units.system`, `units.currency`; `market.region`;
+`paths.data` (the data folder, relative to garden.toml), `paths.code` (the program that made the garden).
+
+`config paths` shows the platform, the program folder, the data folder in use and the rule that chose it, the garden
+(the folder holding `garden.toml`), the per-user file that remembers your default garden, and the locations
+recommended for the platform (`garden init` proposes them):
+
+| | Linux | macOS | Windows |
+|---|---|---|---|
+| your garden | `~/Documents/garden_plan` (your Documents folder, per xdg-user-dirs) | `~/Documents/garden_plan` | `%USERPROFILE%\Documents\garden_plan` |
+| the program | `/usr/local/garden` (all users) or `~/.local/share/garden` | `~/Library/Application Support/garden/program` | `%LOCALAPPDATA%\Programs\garden` |
+| the command | link `/usr/local/bin/garden` to the program's `venv/bin/garden` | same | `...\venv\Scripts\garden.exe` (add to PATH) |
+| default garden file | `~/.config/garden/config.toml` | `~/Library/Application Support/garden/config.toml` | `%APPDATA%\garden\config.toml` |
+
+**A frost date change moves the plan (#40).** `config set site.last_spring_frost` (or `first_fall_frost`), and
+`config zone` when the lookup brings new frost dates, move the anchors on Settings (LSF27, LSF28 ... or FFF27 ...) and
+every planting counted from them. Before writing, they show what moves and ask (`--yes` skips the question; without a
+terminal and without `--yes` they write nothing and exit 3; `--dry-run` only shows):
+
+```
+site.last_spring_frost: "03-20" -> "04-01"
+Anchors:
+  LSF27  2027-03-20 -> 2027-04-01  (+12 days)
+  LSF28  2028-03-20 -> 2028-04-01  (+12 days)
+Plantings that move (2):
+  beets|LSF27|-7|direct          direct sow     #2   sow 2027-03-13 -> 2027-03-25
+  beets|LSF27|14|direct          direct sow     #3   sow 2027-04-03 -> 2027-04-15
+Not moved: 1 already planted; 2 on other anchors.
+```
+
+Listed are the enabled plantings (bags above 0); rows with 0 bags follow the anchors and are counted. Plantings with an
+actual planting date (`garden plant status ... --date`) keep it. Then garden.toml, Settings, the text dump and the
+calculated values ([`garden data`](Usage.garden.data.md)) are written; `garden sheet build` brings the workbook up to date. A zone change alone moves
+no dates; latitude does not either; `plan.year` is recorded, but a plan for another year is a new garden
+(`garden init --year`). The logic is `garden/reanchor.py` (`preview()` returns the report as data, `apply()` writes).

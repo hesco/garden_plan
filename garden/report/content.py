@@ -15,7 +15,7 @@ import os
 import re
 
 from .. import model
-from ..model import gaps
+from ..model import daylight, gaps
 from ..model import inputs as plan_inputs
 from ..model.numbers import number_or_zero, round_half_away_from_zero
 
@@ -59,6 +59,21 @@ class Chart:
     weeks: list                 # [date] week starts
     series: dict                # {name: [value per week]}, drawn stacked in this order
     y_label: str
+
+
+@dataclasses.dataclass
+class DaylightChart:
+    """Day length across the plan's span at the garden's latitude (#169), with the dates that shape the season."""
+    title: str
+    latitude: float
+    days: list                  # [date], one per day
+    hours: list                 # [hours of daylight], one per day
+    frosts: list                # [(label, date)]: the frost anchors in the span
+    stalls: list                # [(first day, last day)]: the winter slow-down windows on Settings
+    note: str
+    subtitle: str = ""          # "for latitude: 33.5 degrees North."
+    short_days: str = ""        # what days under SHORT_DAY_HOURS mean for this garden
+    correction: str = ""        # how to fix the latitude if it is wrong
 
 
 @dataclasses.dataclass
@@ -140,6 +155,7 @@ class Report:
     budget: BudgetSection
     shopping: object            # garden.model.shopping.ShoppingList (#72)
     settings: list              # [TextBlock]
+    daylight: DaylightChart
     varieties: list             # [VarietyPage]
     read_me: list               # [TextBlock]
     columns: list               # [TextBlock]
@@ -150,7 +166,7 @@ class Report:
 # ----------------------------------------------------------------------------------------------- the report
 def report_content(connection, data_folder, photo_folder=None, vendor_photos=None, template_workbook=None, now=None):
     """The whole report as data. vendor_photos: {variety: [{"file", "vendor", "credit"}]} or None (left out);
-    photo_folder: plant photos made by scripts/fetch_photos.py (<slug>/seedling.jpg, credits.json), or None;
+    photo_folder: plant photos from `garden images add` / `fetch` (<slug>/seedling.jpg, credits.json), or None;
     template_workbook: where the Read me and Columns texts come from (default DATA/templates/workbook.ods)."""
     inputs = plan_inputs.read_inputs(connection)
     results = model.calculate_from_inputs(inputs)
@@ -164,16 +180,31 @@ def report_content(connection, data_folder, photo_folder=None, vendor_photos=Non
     return Report(
         title=title,
         year=year,
-        cover=cover_page(plan, title, data_folder, now or datetime.datetime.now().astimezone()),
+        cover=cover_page(plan, title, data_folder, now or datetime.datetime.now().astimezone(),
+                         garden_settings(data_folder)),
         budget=budget_section(plan),
         shopping=shopping_section(plan, data_folder),
         settings=settings_blocks(connection, results),
+        daylight=daylight_chart(plan, garden_settings(data_folder)),
         varieties=variety_pages(plan, photo_folder, vendor_photos or {}),
         read_me=texts.get("Read me", []),
         columns=texts.get("Columns", []),
         plantings=plantings_section(plan),
         weekly=weekly_section(plan),
     )
+
+
+def garden_settings(data_folder):
+    """The garden's garden.toml settings ({} for a data folder without one): zone, latitude, place."""
+    from .. import plantexts
+    return plantexts.garden_toml(data_folder)
+
+
+def site_value(settings, key):
+    """A [site] setting, or its default when the garden has none (a data folder made by import-ods alone)."""
+    from .. import config
+    value = config.get(settings, key)
+    return config.KEYS[key][1] if value in (None, "") else value
 
 
 def default_template_workbook(data_folder):
@@ -222,24 +253,34 @@ class PlanView:
 
 
 # ----------------------------------------------------------------------------------------------- cover
-def cover_page(plan, title, data_folder, now):
+def cover_page(plan, title, data_folder, now, settings=None):
+    zone = str(site_value(settings or {}, "site.zone"))
     enabled = plan.enabled()
     bagged_enabled = plan.bagged(enabled)
     anchors = plan.inputs.settings.anchor_dates
     return CoverPage(
         title=title,
-        kicker="USDA zone 8b · grow-bag garden",
+        kicker="USDA zone %s · grow-bag garden" % zone,
         subtitle="Planting schedule, budget and variety guide",
         generated=now,
         source=os.path.join(data_folder, "local", "garden.sqlite"),
         facts=at_a_glance(plan, enabled, bagged_enabled, anchors),
         warnings=cover_warnings(plan),
         footnote=("Dates include the winter model (cold-soil germination and short-day growth delay). Yields and "
-                  "agronomic values are generalized zone 8b estimates, not seed-packet data. Plantings with "
+                  "agronomic values are %s, not seed-packet data. Plantings with "
                   "bags_to_plant = 0 are recommendations only and are not counted above. Dollar values use the "
                   "Market Prices table (Atlanta terminal wholesale, USDA retail ads, regional farmers-market proxy); "
-                  "crops with no price count as $0, so compare channels with the share-priced line in mind."),
+                  "crops with no price count as $0, so compare channels with the share-priced line in mind.")
+                 % estimate_origin(zone),
     )
+
+
+def estimate_origin(zone):
+    """How the yields and agronomic values were made: generalized estimates for zone 8b, which a garden in another
+    zone should be told rather than see them relabelled as its own (rule 8)."""
+    if zone.lower() == "8b":
+        return "generalized zone 8b estimates"
+    return "generalized estimates made for zone 8b (not yet checked for zone %s)" % zone
 
 
 def at_a_glance(plan, enabled, bagged_enabled, anchors):
@@ -300,6 +341,91 @@ def cover_warnings(plan):
         return []
     return ["Heads-up: %d Plantings rows are flagged MISMATCH in pair_check: an indoor-start seed row and its "
             "transplant row have different bag counts." % mismatched]
+
+
+# ----------------------------------------------------------------------------------------------- day length
+def daylight_chart(plan, settings):
+    """Day length for every day the Weekly table covers, at the garden's latitude (#169)."""
+    latitude = float(site_value(settings, "site.latitude"))
+    first_day, last_day = plan_span(plan)
+    lengths = daylight.day_lengths(latitude, first_day, last_day)
+
+    anchors = plan.inputs.settings.anchor_dates
+    frosts = sorted(((frost_label(name), day) for name, day in anchors.items()
+                     if day and frost_label(name) and first_day <= day <= last_day), key=lambda frost: frost[1])
+    stalls = [(start, end) for start, end in plan.inputs.settings.winter_stalls if start <= last_day and end >= first_day]
+
+    shortest = min(lengths, key=lambda day_and_hours: day_and_hours[1])
+    longest = max(lengths, key=lambda day_and_hours: day_and_hours[1])
+    note = ("Hours from sunrise to sunset at %s. Shortest: %s (%s); longest: %s (%s). The shaded band is the "
+            "winter slow-down on Settings, when the model grows plants at a fraction of their normal pace."
+            % (latitude_text(latitude), daylight.hours_and_minutes(shortest[1]), long_date(shortest[0]),
+               daylight.hours_and_minutes(longest[1]), long_date(longest[0])))
+    return DaylightChart("Day Length at Your Garden", latitude, [day for day, _ in lengths],
+                         [hours for _, hours in lengths], frosts, stalls, note,
+                         subtitle="for latitude: %.1f degrees %s." % (abs(latitude), "North" if latitude >= 0 else "South"),
+                         short_days=short_days_text(latitude, first_day.year),
+                         correction=("Wrong latitude? `garden config zone --postal YOUR-POSTAL-CODE` looks it up "
+                                     "(US), or `garden config set site.latitude 34.1` sets it; then "
+                                     "`garden report build` again."))
+
+
+def short_days_text(latitude, year):
+    """What the days under SHORT_DAY_HOURS mean here: when they fall, and why they matter to a grower. Day length
+    repeats each year (to within a minute), so one whole winter stands for every winter: July to June in the north,
+    January to December in the south (where winter is June and July)."""
+    if latitude >= 0:
+        one_winter = daylight.day_lengths(latitude, datetime.date(year, 7, 1), datetime.date(year + 1, 6, 30))
+    else:
+        one_winter = daylight.day_lengths(latitude, datetime.date(year, 1, 1), datetime.date(year, 12, 31))
+    runs = short_day_runs(one_winter)
+    if not runs:
+        return ("Your days never drop below %d hours, so short days alone don't stop growth here; cold does."
+                % daylight.SHORT_DAY_HOURS)
+    first, last = runs[0]
+    spans = "%s to %s each winter" % (month_day(first), month_day(last))
+    return ("Days under %d hours (the dotted line): %s. With so little light most vegetables all but stop growing, "
+            "whatever the temperature, and pick up again as the days lengthen (growers call it the Persephone "
+            "period). Fall crops should be near full size before then: through these weeks a garden holds its "
+            "harvest more than it grows it." % (daylight.SHORT_DAY_HOURS, spans))
+
+
+def month_day(day):
+    """Dec 10, Jan 4: no year, no leading zero."""
+    return "%s %d" % (day.strftime("%b"), day.day)
+
+
+def short_day_runs(lengths):
+    """[(first day, last day)] of each unbroken run of days under SHORT_DAY_HOURS."""
+    runs = []
+    for day, hours in lengths:
+        if hours >= daylight.SHORT_DAY_HOURS:
+            continue
+        if runs and (day - runs[-1][1]).days == 1:
+            runs[-1] = (runs[-1][0], day)
+        else:
+            runs.append((day, day))
+    return runs
+
+
+def plan_span(plan):
+    """The first and last day of the Weekly table: the span the plan's dates fall in."""
+    week_starts = [week["week_start"] for week in plan.results.weekly]
+    return min(week_starts), max(week_starts) + datetime.timedelta(days=6)
+
+
+def frost_label(anchor_name):
+    """"LSF27" -> "last spring frost", "FFF27" -> "first fall frost"; other anchors (NOW26) -> ""."""
+    name = anchor_name.upper()
+    if name.startswith("LSF"):
+        return "last spring frost"
+    if name.startswith("FFF"):
+        return "first fall frost"
+    return ""
+
+
+def latitude_text(latitude):
+    return "%.1f° %s" % (abs(latitude), "N" if latitude >= 0 else "S")
 
 
 # ----------------------------------------------------------------------------------------------- budget
@@ -873,7 +999,7 @@ def photo_credits(photo_folder):
 
 
 def variety_photo_list(variety, photo_folder, credits, vendor_photos):
-    """The vendor's photo of the variety as sold (#27) first, then the plant photos fetch_photos.py found."""
+    """The vendor's photo of the variety as sold (#27) first, then the plant photos picked with `garden images add`."""
     photos = []
     vendor_photo = (vendor_photos.get(variety) or [None])[0]
     if vendor_photo:

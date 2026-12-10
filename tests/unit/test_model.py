@@ -33,7 +33,8 @@ SPREADSHEET_DAY_ZERO = datetime.date(1899, 12, 30)          # date serial number
 # is 31.499999999999996 in floating point. The saved workbook and LibreOffice 25.2 round it to 32, as garden does;
 # LibreOffice 24.2 rounds the binary value to 31. Its dates follow from that one day.
 HALF_DAY_PLANTING_ROW = 22
-HALF_DAY_COLUMNS = {"winter_growth_delay_days", "first_harvest_date", "harvest_window_end", "bag_weeks_occupied"}
+HALF_DAY_COLUMNS = {"winter_growth_delay_days", "first_harvest_date", "harvest_window_end", "bag_weeks_occupied",
+                    "calc_first_serial", "calc_end_serial"}
 SEED_COST_WITHOUT_FORMULA = 35 - 5                          # Seed costs sheet row 35, as an index into the table
 
 BUDGET_SUMMARY_CELLS = {                                    # Budget cell: (results section, item)

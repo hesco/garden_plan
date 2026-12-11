@@ -101,6 +101,10 @@ installs it (#201); `garden doctor` says whether it's there. Without it (or with
 garden says how to install it and opens the page in `less` (or `$PAGER`), at the part you asked for; without a
 terminal, it prints the page.
 
+**Which Textual:** garden asks for 1.0 or newer, and has been tested only with 8.2. It uses little of Textual (the
+Markdown viewer, its links and its table of contents), so we expect much earlier versions to work too, but haven't
+checked them. If yours doesn't, `garden doctor` and the `less` fallback say so; please tell us (docs/app/feedback.md).
+
 ### Rebuilding the Usage pages
 
 Every Usage page begins with what `garden ... --help` prints, written in by `garden docs rebuild` from the modules

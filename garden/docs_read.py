@@ -1,0 +1,186 @@
+"""`garden docs [app|ag_science|dev|claude] [--list]`: read garden's documentation in the terminal (#193).
+
+    garden docs                  # docs/INDEX.md, the library's front door
+    garden docs app              # using garden: install, getting started, the commands
+    garden docs ag_science       # the growing science garden's projections rest on
+    garden docs dev              # developing garden: contributing, principles, architecture
+    garden docs claude           # the notes Claude works from
+    garden docs --list           # every page, as plain text (for scripts, or a terminal without a viewer)
+
+Pages open in Textual's Markdown viewer when it is installed (`pip install textual`): rendered headings, tables and
+code, links you can follow and come back from, and a table of contents. Without it, garden says how to install it
+and opens the page in `less` (or $PAGER); without a terminal, it prints the page.
+"""
+import argparse
+import os
+import re
+import shutil
+import subprocess
+import sys
+
+from . import paths
+from .cli import OK, ERROR
+
+FORMATTER = argparse.RawDescriptionHelpFormatter        # the examples above keep their lines
+TARGET, NAME, HELP = "docs", "read", "read the documentation (garden docs, or garden docs app|ag_science|dev|claude)"
+ALIASES = ["app", "ag_science", "dev", "claude"]         # `garden docs app` opens that part of the library
+DEFAULT = True                                           # `garden docs` alone opens the index
+
+INDEX = os.path.join("docs", "INDEX.md")
+SECTION_HEADINGS = {"ag_science": "## Growing science", "dev": "## Developing garden", "claude": "## Claude"}
+LINK = re.compile(r"\[([^\]]+)\]\(([^)#\s]+\.md)(#[^)]*)?\)")
+
+
+def add_arguments(p):
+    p.add_argument("--list", action="store_true", help="print every page of the library (title and path), not a viewer")
+
+
+# ------------------------------------------------------------------ which page
+def code_root():
+    return paths.code_root()
+
+
+def page_for(section, root=None):
+    """(path, heading to open at or None) for a part of the library. app: README.md, which indexes the app's docs;
+    claude: .claude/index.md once #175 makes it, else CLAUDE.md; the others: their part of docs/INDEX.md."""
+    root = root or code_root()
+    if section == "app":
+        return os.path.join(root, "README.md"), None
+    if section == "claude":
+        index = os.path.join(root, ".claude", "index.md")
+        return (index if os.path.exists(index) else os.path.join(root, "CLAUDE.md")), None
+    return os.path.join(root, INDEX), SECTION_HEADINGS.get(section)
+
+
+def library(root=None):
+    """[(section heading, title, path relative to the code)] for every page docs/INDEX.md links, in its order."""
+    root = root or code_root()
+    index = os.path.join(root, INDEX)
+    pages = []
+    heading = ""
+    with open(index, encoding="utf-8") as index_file:
+        for line in index_file:
+            if line.startswith("## "):
+                heading = line[3:].strip()
+            for title, target, _ in LINK.findall(line):
+                path = os.path.normpath(os.path.join(os.path.dirname(INDEX), target))
+                if (heading, title, path) not in pages:
+                    pages.append((heading, title, path))
+    return pages
+
+
+def unreachable_and_broken(root=None):
+    """(pages nothing reaches from docs/INDEX.md, links whose target is missing): a library whose every page is
+    found, and every link goes somewhere. Generated per-command pages count as reached through Usage.md."""
+    root = root or code_root()
+    seen, broken = set(), []
+    waiting = [INDEX]
+    while waiting:
+        page = waiting.pop()
+        if page in seen:
+            continue
+        seen.add(page)
+        with open(os.path.join(root, page), encoding="utf-8") as page_file:
+            text = page_file.read()
+        for _, target, _ in LINK.findall(text):
+            if re.match(r"^[a-z]+://", target):
+                continue
+            linked = os.path.normpath(os.path.join(os.path.dirname(page), target))
+            if not os.path.exists(os.path.join(root, linked)):
+                broken.append("%s -> %s" % (page, target))
+            elif linked not in seen:
+                waiting.append(linked)
+    wanted = [path for path in markdown_pages(root) if path not in seen]
+    return wanted, broken
+
+
+def markdown_pages(root):
+    """The library's pages: the Markdown at the root and in docs/ (not docs/issues/'s design records, which the
+    development history links as a folder, nor the Usage templates)."""
+    pages = [name for name in os.listdir(root) if name.endswith(".md")]
+    pages += [os.path.join("docs", name) for name in os.listdir(os.path.join(root, "docs")) if name.endswith(".md")]
+    return sorted(pages)
+
+
+# ------------------------------------------------------------------ showing it
+def textual_available():
+    try:
+        import textual  # noqa: F401
+        return True
+    except ImportError:
+        return False
+
+
+def show_in_textual(path):
+    """Textual's MarkdownViewer: rendered, links followed (and back), a table of contents. q quits."""
+    from textual.app import App
+    from textual.widgets import MarkdownViewer
+
+    class Library(App):
+        BINDINGS = [("q", "quit", "Quit")]
+
+        def compose(self):
+            yield MarkdownViewer(show_table_of_contents=True)
+
+        async def on_mount(self):
+            await self.query_one(MarkdownViewer).go(path)
+
+    Library().run()
+
+
+def section_text(text, heading):
+    """The page from its `heading` line to the next heading of that level; the whole page without a heading."""
+    if not heading or heading not in text.splitlines():
+        return text
+    lines = text.splitlines(keepends=True)
+    start = [line.rstrip("\n") for line in lines].index(heading)
+    level = heading.split(" ")[0] + " "
+    end = next((number for number in range(start + 1, len(lines)) if lines[number].startswith(level)), len(lines))
+    return "".join(lines[start:end])
+
+
+def show_in_pager(path, heading):
+    """less (or $PAGER), opened at the section's heading when there is one."""
+    pager = os.environ.get("PAGER") or ("less" if shutil.which("less") else None)
+    if not pager:
+        return False
+    command = pager.split()
+    if heading and os.path.basename(command[0]) == "less":
+        command += ["+/^" + re.escape(heading)]
+    return subprocess.call(command + [path]) == 0
+
+
+def run(a, out):
+    root = code_root()
+    if not os.path.exists(os.path.join(root, INDEX)):
+        out.err("garden docs: no documentation beside this garden (%s). On GitHub: "
+                "https://github.com/hesco/garden_plan/blob/master/docs/INDEX.md" % os.path.join(root, INDEX))
+        return ERROR
+
+    if a.list:
+        heading = None
+        for section, title, path in library(root):
+            if section != heading:
+                out.info(("\n" if heading else "") + section)
+                heading = section
+            out.info("  %-58s %s" % (title, path))
+        return OK
+
+    section = a.sub if a.sub in ALIASES else None
+    path, heading = page_for(section, root)
+    if not sys.stdout.isatty():
+        with open(path, encoding="utf-8") as page:
+            sys.stdout.write(section_text(page.read(), heading))
+        return OK
+    if textual_available():
+        try:
+            show_in_textual(path)
+            return OK
+        except Exception as problem:                     # a viewer problem never keeps you from the page (rule 9)
+            out.err("WARN  the Markdown viewer failed (%s); showing the page as text" % problem)
+    else:
+        out.err("(For rendered pages with links you can follow: pip install textual)")
+    if not show_in_pager(path, heading):
+        with open(path, encoding="utf-8") as page:
+            sys.stdout.write(page.read())
+    return OK

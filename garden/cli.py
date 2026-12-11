@@ -31,7 +31,8 @@ TARGETS = {
     "report": ("the PDF report", ["report_build"]),
     "save":   ("dump the text, commit the shared data, version or archive your plan", ["save"]),
     "doctor": ("check this installation: Python environment, LibreOffice, report tools, database, data", ["doctor"]),
-    "docs":   ("the Usage pages: rebuilt from this --help and their templates", ["docs_rebuild"]),
+    "docs":   ("read the documentation; rebuild the Usage pages from this --help and their templates",
+               ["docs_read", "docs_rebuild"]),
 }
 PLANNED = ["crops"]          # built in #76 (garden crops)
 
@@ -235,7 +236,9 @@ def _global_opts(p, top):
 
 
 def _command(sub, common, mod):
-    p = sub.add_parser(mod.NAME, parents=[common], help=mod.HELP, description=mod.__doc__)
+    p = sub.add_parser(mod.NAME, parents=[common], help=mod.HELP, description=mod.__doc__,
+                       aliases=getattr(mod, "ALIASES", []),                  # e.g. `garden docs app` (#193)
+                       formatter_class=getattr(mod, "FORMATTER", argparse.HelpFormatter))   # FORMATTER: keep layout
     mod.add_arguments(p)
     p.set_defaults(func=mod.run, **getattr(mod, "DEFAULTS", {}))
 
@@ -257,8 +260,12 @@ def build_parser():
             t.set_defaults(func=mods[0].run, **getattr(mods[0], "DEFAULTS", {}))
             continue
         t = tg.add_parser(target, parents=[common], help=help_)
+        default = next((m for m in mods if getattr(m, "DEFAULT", False)), None)
         sub = t.add_subparsers(dest="sub", metavar="SUBCOMMAND")
-        sub.required = True
+        sub.required = default is None
+        if default:                                      # `garden docs` alone runs `garden docs read` (#193)
+            default.add_arguments(t)
+            t.set_defaults(func=default.run, sub=None, **getattr(default, "DEFAULTS", {}))
         for m in mods:
             _command(sub, common, m)
     for t in PLANNED:

@@ -7,11 +7,46 @@ Pages: [Usage](../Usage.md) · [options](Usage.options.md) · [data](Usage.garde
 
 ```text
 $ garden docs --help
-usage: garden docs [-h] [--data-dir DIR] [--dry-run] [-y] [-v] [-q] [--no-color] SUBCOMMAND ...
+usage: garden docs [-h] [--data-dir DIR] [--dry-run] [-y] [-v] [-q] [--no-color] [--list]
+                   SUBCOMMAND ...
 
 positional arguments:
   SUBCOMMAND
-    rebuild       write the Usage pages from --help and their templates
+    read (app, ag_science, dev, claude)
+                        read the documentation (garden docs, or garden docs
+                        app|ag_science|dev|claude)
+    rebuild             write the Usage pages from --help and their templates
+
+options:
+  -h, --help            show this help message and exit
+  --data-dir DIR        data folder (default: $GARDEN_HOME, the nearest garden.toml, or your
+                        default garden)
+  --dry-run             show what would change; write nothing
+  -y, --yes             apply without prompting
+  -v, --verbose
+  -q, --quiet
+  --no-color            plain output, no color (as NO_COLOR does)
+  --list                print every page of the library (title and path), not a viewer
+```
+
+### `garden docs read`
+
+```text
+$ garden docs read --help
+usage: garden docs read [-h] [--data-dir DIR] [--dry-run] [-y] [-v] [-q] [--no-color] [--list]
+
+`garden docs [app|ag_science|dev|claude] [--list]`: read garden's documentation in the terminal (#193).
+
+    garden docs                  # docs/INDEX.md, the library's front door
+    garden docs app              # using garden: install, getting started, the commands
+    garden docs ag_science       # the growing science garden's projections rest on
+    garden docs dev              # developing garden: contributing, principles, architecture
+    garden docs claude           # the notes Claude works from
+    garden docs --list           # every page, as plain text (for scripts, or a terminal without a viewer)
+
+Pages open in Textual's Markdown viewer when it is installed (`pip install textual`): rendered headings, tables and
+code, links you can follow and come back from, and a table of contents. Without it, garden says how to install it
+and opens the page in `less` (or $PAGER); without a terminal, it prints the page.
 
 options:
   -h, --help      show this help message and exit
@@ -22,6 +57,7 @@ options:
   -v, --verbose
   -q, --quiet
   --no-color      plain output, no color (as NO_COLOR does)
+  --list          print every page of the library (title and path), not a viewer
 ```
 
 ### `garden docs rebuild`

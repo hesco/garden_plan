@@ -46,3 +46,4 @@ Each page in this folder, or to read on GitHub:
 | Contributing to development and testing | [CONTRIBUTING.md](CONTRIBUTING.md) | [read on GitHub](https://github.com/hesco/garden_plan/blob/master/CONTRIBUTING.md) |
 | Offering feedback | [docs/feedback.md](docs/feedback.md) | [read on GitHub](https://github.com/hesco/garden_plan/blob/master/docs/feedback.md) |
 | Contributing financially | [docs/funding.md](docs/funding.md) | [read on GitHub](https://github.com/hesco/garden_plan/blob/master/docs/funding.md) |
+| The whole library, by audience (`garden docs` opens it) | [docs/INDEX.md](docs/INDEX.md) | [read on GitHub](https://github.com/hesco/garden_plan/blob/master/docs/INDEX.md) |

@@ -58,7 +58,7 @@ class ServeTest(unittest.TestCase):
                 self.assertIn("Shopping list", response.read().decode("utf-8"))
             with self.assertRaises(urllib.error.HTTPError) as caught:
                 direct.open(urllib.request.Request(address + "/", method="POST"), timeout=30)
-            self.assertEqual(caught.exception.code, 501)       # read-only: no POST
+            self.assertEqual(caught.exception.code, 405)       # the pages are read-only (changes go to the API)
         finally:
             server.shutdown()
             server.server_close()

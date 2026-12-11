@@ -65,7 +65,7 @@ def library(root=None):
                 heading = line[3:].strip()
             for title, target, _ in LINK.findall(line):
                 path = os.path.normpath(os.path.join(os.path.dirname(INDEX), target))
-                if (heading, title, path) not in pages:
+                if path not in [listed for _, _, listed in pages]:       # each page once, at its first link
                     pages.append((heading, title, path))
     return pages
 

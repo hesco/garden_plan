@@ -1,7 +1,7 @@
 # garden's documentation
 
-`garden docs` (or `garden docs index`) opens this page. `garden docs app`, `garden docs ag_science`, `garden docs dev` and `garden docs claude`
-open one part of it; `garden docs --list` prints every page as plain text (#193).
+`garden docs` (or `garden docs index`) opens this page. `garden docs app`, `garden docs ag_science`, `garden docs dev`
+and `garden docs claude` open one part of it; `garden docs --list` prints every page as plain text (#193).
 
 ## Using garden
 

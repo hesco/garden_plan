@@ -33,6 +33,8 @@ TARGETS = {
     "doctor": ("check this installation: Python environment, LibreOffice, report tools, database, data", ["doctor"]),
     "docs":   ("read the documentation; rebuild the Usage pages from this --help and their templates",
                ["docs_read", "docs_rebuild"]),
+    "dev":    ("for working on garden, from a git checkout: try a pull request, fill in its test recipe",
+               ["dev_try", "dev_recipe"]),
     "upgrade": ("a newer version of garden: check for one, back up before taking it", ["upgrade_check", "upgrade_backup"]),
 }
 PLANNED = ["crops"]          # built in #76 (garden crops)

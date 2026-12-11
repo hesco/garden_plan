@@ -23,13 +23,13 @@ garden …
 
 **1. Set up** (in your own shell, not a try shell):
 ```
-cd ~/sandbox/garden_plan && git checkout master && git pull   # garden-try comes with master
-scripts/garden-try NN            # the PR number; add --empty for a new, empty garden instead of the 2027 fixture
-which garden                     # /tmp/garden-try-NN-XXXX/venv/bin/garden: this PR's code
+cd ~/sandbox/garden_plan && git checkout master && git pull   # garden dev try comes with master
+garden dev try NN                # the PR number; add --empty for a new, empty garden instead of the 2027 fixture
 ```
-garden-try sets up, then opens the try shell: your prompt starts `(try #NN)`. You start in the try garden. `garden`
+`garden dev try` sets up, then opens the try shell: your prompt starts `(try #NN)`, and its first line says
+``ok 1 - `which garden` found expect path: …/venv/bin/garden``, this PR's code. You start in the try garden. `garden`
 runs this PR's code, and `../code` is the PR's checkout (tests run from there). Your own `~/sandbox/garden_plan`, its
-venv and your default garden are not touched. `exit` takes you back; `scripts/garden-try NN` again re-enters the
+venv and your default garden are not touched. `exit` takes you back; `garden dev try NN` again re-enters the
 same try without setup.
 
 **2. Check**
@@ -46,7 +46,7 @@ cd ../code && python3 -m unittest tests.unit.test_…     # OK
 **3. Clean up:**
 ```
 exit                          # leave the try shell; you're back in your own shell
-scripts/garden-try --clean    # remove every try folder, its worktree and its try-* branch
+garden dev try --clean        # remove this checkout's try folders, their worktrees and try-* branches
 ```
 <!-- how-to-test: end -->
 

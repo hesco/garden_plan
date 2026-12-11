@@ -5,7 +5,7 @@ calculates it in Python and builds a PDF report; a LibreOffice workbook (`garden
 See `HANDOFF.md` for current status and the pending feature spec. User docs: `README.md` is a short purpose and a
 table of contents (#159) linking `docs/install.md`, `docs/principles.md`, `docs/getting_started.md`, `Usage.md`,
 `docs/architecture.md`, `CONTRIBUTING.md`, `docs/feedback.md` and `docs/funding.md`; put new user docs there, not in the
-README. `scripts/README.txt` covers the remaining scripts. **Usage pages are generated** (#172): `Usage.md`,
+README. **Usage pages are generated** (#172): `Usage.md`,
 `docs/Usage.options.md` and `docs/Usage.garden.<target>.md` begin with garden's own `--help`; their narrative lives in
 `docs/templates/*.md.in`. Edit the template (or the command's HELP, docstring, add_arguments), then `garden docs
 rebuild`; never edit a page by hand. A new target gets a template too.
@@ -14,7 +14,6 @@ rebuild`; never edit a page by hand. A new target gets a template too.
 - `garden_plan_*.ods`, `garden_plan_*_report.pdf` at the repo root — the user's working copies; gitignored, not tracked
   (since #1). `garden sheet build` / `garden report build` write theirs to `data/local/out/`.
 - `tests/fixtures/garden_plan_2027.ods` — frozen copy of the 2027 workbook: the test fixture and the acceptance baseline.
-- `scripts/` — source of truth. All scripts must stay together in this one folder.
 - `seed_ingest_example/` — parser fixtures: page excerpts (only what the parser reads; `tests/seed_fixture.py` makes them)
   and the records they must give, at least one per supported vendor (README.md inside). Seed facts: `data/seeds/` (records/, CSVs). Your own fetches go to `data/local/seed_ingest/` (gitignored); `photos/` is local and gitignored.
 - `garden/` — the `garden` command (Usage.md). One module per command, named after its path: `garden data dump` is
@@ -126,8 +125,8 @@ Every PR's description has a **How to test this PR** section, between `<!-- how-
 0. **How to reproduce the issue**: the issue's Steps to reproduce as commands, run in the user's own shell on
    master (without the PR), each followed by what goes wrong today; for new work, what shows it's missing. Kept
    apart from the checks, and first, so the before and after are plain.
-1. **Set up**: `scripts/garden-try N` (or `--empty`) from an up-to-date master checkout, which opens the try shell
-   (#130), then `which garden`. The PR template (`.github/pull_request_template.md`) holds this text; keep it short and the same
+1. **Set up**: `garden dev try N` (or `--empty`) from an up-to-date master checkout, which opens the try shell
+   (#130, #176), then `which garden`. The PR template (`.github/pull_request_template.md`) holds this text; keep it short and the same
    on every PR, since the user rereads it each time.
 2. **Check**: the issue's acceptance tests turned into commands, one per line, each followed by the output to
    expect as `#   …` comments, copied from a real run in a try shell (not written from memory). Say which acceptance
@@ -135,9 +134,9 @@ Every PR's description has a **How to test this PR** section, between `<!-- how-
    to run from `../code`. A step that could not run where the PR was written (no network, no LibreOffice, Docker)
    says so and why. The same checks go into `tests/acceptance/NN_<topic>.t` (above). A stacked PR says "merge #M first". Anything odd found while running it goes in a short
    "Notes from running this" list, or gets fixed on the branch before the recipe is posted.
-3. **Clean up**: `exit`, `scripts/garden-try --clean`.
+3. **Clean up**: `exit`, `garden dev try --clean`.
 
 The browser's "New pull request" form fills in the template; PRs opened through the API skip it, so write the
-checks to a file and run `scripts/pr-test-recipe N CHECKS.md --reproduce STEPS.md` (`--dry-run` to preview), which fills the template's
+checks to a file and run `garden dev recipe N CHECKS.md --reproduce STEPS.md` (`--dry-run` to preview), which fills the template's
 section in and puts it into the PR's description, replacing an earlier one. Update the recipe when the PR changes.
 The linked issue gets a one-line comment pointing to the PR's recipe.

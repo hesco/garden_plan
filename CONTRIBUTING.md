@@ -13,10 +13,10 @@ expectations every change is reviewed against.
 2. **A branch and a pull request** for the ticket. The PR adds or extends `tests/acceptance/NN_<topic>.t`, one test line
    per acceptance checkbox (behavior not built yet is marked `TODO`, so it doesn't fail the run).
 3. **A test recipe in the PR**, between the `how-to-test` markers of the PR template: how to reproduce the problem on
-   master, how to set up a try (`scripts/garden-try N`), each check as a command with the output to expect, and how to
-   clean up. PRs opened through the API fill it in with `scripts/pr-test-recipe`.
-4. **Review by running it.** `scripts/garden-try N` makes a throwaway environment for PR N and opens a shell in it;
-   `exit` leaves it, `scripts/garden-try --clean` removes it. Your own checkout and garden are never touched.
+   master, how to set up a try (`garden dev try N`), each check as a command with the output to expect, and how to
+   clean up. PRs opened through the API fill it in with `garden dev recipe`.
+4. **Review by running it.** `garden dev try N` makes a throwaway environment for PR N and opens a shell in it;
+   `exit` leaves it, `garden dev try --clean` removes it. Your own checkout and garden are never touched.
 
 The maintainer merges, tags releases (`git describe --tags` gives the version) and keeps the roadmap, issue #81.
 
@@ -159,4 +159,3 @@ It uses its own home folder (`.ci-home/`) and virtualenvs (`.venv-ci*/`), so it 
   `tests/acceptance/172_usage_pages.t`) fails when a page is out of date.
 
 - The workbook is a binary `.ods`: git cannot show readable diffs of it, and the Local data tab holds hand-entered research, so keep backups.
-- Scripts expect to sit together in one folder; run them from `scripts/` with the workbook path `../garden_plan_2027.ods`.

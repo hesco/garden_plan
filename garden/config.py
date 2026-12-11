@@ -154,7 +154,7 @@ KEYS = {
     "upgrade.channel":       (_choice("stable", "rc", "beta", "alpha", "all"), "stable",
                               "which versions count as newer: releases only (stable), or also release candidates, "
                               "betas, alphas, or every version tag (all)"),
-    "upgrade.backup_dir":    (_text, "~/.backups/garden", "where garden upgrade keeps its backups, one folder per day, "
+    "upgrade.backup_dir":    (_text, "~/.backups/garden", "where garden upgrade keeps its backups, in YYYY/MM folders, "
                                                        "outside the garden so they survive it (#151 Q4)"),
     "paths.data":            (_text, "data", "the data folder, relative to this file or absolute"),
     "paths.code":            (_text, "", "the garden program that made this garden (for information)"),

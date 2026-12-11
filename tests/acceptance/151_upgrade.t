@@ -69,9 +69,9 @@ like "$offline" "^WARN  .*no-such-place\.git.*couldn't check" "offline, check sa
 like "$offline" "^exit 0$" "and exits without an error (rule 9)"
 
 backed_up=$(g upgrade backup)
-backups="$HOME/.backups/garden/$(date +%Y-%m-%d)"
-like "$backed_up" "^database: $backups/garden\.g\.v[^ ]+\.schema[0-9]+\.[0-9-]+\.before-upgrade\.sqlite$" \
-     "garden upgrade backup copies the database into upgrade.backup_dir (~/.backups/garden/YYYY-MM-DD/), named for the garden, version and schema"
+backups="$HOME/.backups/garden/$(date +%Y/%m)"
+like "$backed_up" "^database: $backups/garden\.g\.v[^ ]+\.schema[0-9]+\.$(date +%Y%m%d)-[0-9]{6}(-[0-9]+)?\.before-upgrade\.sqlite$" \
+     "garden upgrade backup copies the database into upgrade.backup_dir (~/.backups/garden/YYYY/MM/), named for the garden, version, schema and time"
 like "$backed_up" "^text: +$backups/garden\.g\.v[^ ]+\.schema[0-9]+\.[0-9-]+\.before-upgrade\.text\.tar\.gz$" "and archives the text there"
 is "$(tar tzf "$backups"/garden.g.*.text.tar.gz | grep -c 'local/backup\|garden\.sqlite')" 0 \
    "(the archive leaves out earlier backups and the database, which is copied on its own)"
@@ -120,7 +120,7 @@ listed=$(g upgrade backups)
 like "$listed" "^3 backup set\(s\) of garden g in $HOME/\.backups/garden" \
      "garden upgrade backups lists this garden's backup sets (two made in the same second don't overwrite each other)"
 like "$listed" "^      $backups/garden\.g\.v" "with full paths"
-is "$(ls "$tmp"/elsewhere/*/ | wc -l)" 2 "--backup-dir puts a backup elsewhere"
+is "$(ls "$tmp"/elsewhere/*/*/ | wc -l)" 2 "--backup-dir puts a backup elsewhere"
 like "$(g config set upgrade.backup_dir "$tmp/configured" && g upgrade backup | head -1)" "^database: $tmp/configured/" \
      "upgrade.backup_dir in garden.toml moves them"
 g config set upgrade.backup_dir "~/.backups/garden" >/dev/null

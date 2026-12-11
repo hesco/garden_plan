@@ -1,0 +1,40 @@
+"""`garden dev recipe` (#176, ported from scripts/pr-test-recipe): the template's how-to-test section, filled in and
+put into a pull request's description. Only the text is checked here; GitHub is never reached."""
+import os
+import sys
+import unittest
+
+ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))   # tests/unit/ -> the repository
+sys.path.insert(0, ROOT)
+from garden import dev_recipe                            # noqa: E402
+
+FOOTER = "\U0001F916 Generated with [Claude Code](https://claude.com/claude-code)"
+
+
+class RecipeSectionTest(unittest.TestCase):
+    def test_the_number_steps_and_checks_are_filled_in(self):
+        section = dev_recipe.recipe_section(42, "garden plant list\n#   ok", reproduce="garden x\n#   broken",
+                                            code_root=ROOT)
+        self.assertTrue(section.startswith(dev_recipe.START) and section.endswith(dev_recipe.END))
+        self.assertIn("garden dev try 42", section)
+        self.assertNotIn("NN", section)
+        self.assertIn("**0. How to reproduce the issue**", section)
+        self.assertIn("garden x\n#   broken", section)
+        self.assertIn("**2. Check**\n\ngarden plant list\n#   ok", section)
+
+    def test_without_steps_to_reproduce_step_zero_is_left_out(self):
+        section = dev_recipe.recipe_section(42, "garden plant list", code_root=ROOT)
+        self.assertNotIn("How to reproduce", section)
+
+    def test_an_earlier_recipe_is_replaced_and_a_new_one_goes_before_the_footer(self):
+        section = dev_recipe.recipe_section(42, "new checks", code_root=ROOT)
+        body = "Closes #1.\n\n%s\nAN-EARLIER-RECIPE\n%s\n\n%s" % (dev_recipe.START, dev_recipe.END, FOOTER)
+        replaced = dev_recipe.with_section(body, section)
+        self.assertNotIn("AN-EARLIER-RECIPE", replaced)
+        self.assertEqual(replaced.count(dev_recipe.START), 1)
+        inserted = dev_recipe.with_section("Closes #1.\n\n" + FOOTER, section)
+        self.assertLess(inserted.index(dev_recipe.START), inserted.index(FOOTER))
+
+
+if __name__ == "__main__":
+    unittest.main()

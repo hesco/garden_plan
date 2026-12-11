@@ -11,12 +11,11 @@ Notes towards installable packages (Linux first, then macOS and Windows; see #23
 | the `garden` command | `[project.scripts]` in pyproject.toml | a link on PATH: `garden/launcher.py` (#36) |
 | shipped reference data | `data/crops`, `data/seeds`, `data/templates`, `data/manifest.json` | tracked; `garden init` copies it into a new garden |
 | site tables | `data/zones/` | **generated, gitignored**: `garden site build` at release time (below); never copied into a garden |
-| scripts | `scripts/` | `garden-try`, `pr-test-recipe` (for reviewing PRs, until `garden dev`, #176) |
 | docs | README.md, Usage.md, CONTRIBUTING.md, `docs/`, LICENSE, `data/zones/SOURCES.md` | SOURCES.md carries the data attributions and must ship with the tables |
 
 **Blocker for any wheel-based package:** pyproject.toml packages only `garden/`. `paths.shipped_data()` is
-`code_root()/data` and `scripts/` sits beside `garden/`, so a non-editable `pip install .` has no reference data, no
-site tables and no report scripts. Options: move them under the package (`garden/_data/`, `garden/_scripts/`) and
+`code_root()/data` sits beside `garden/`, so a non-editable `pip install .` has no reference data and no site
+tables. Options: move them under the package (`garden/_data/`) and
 declare package data; or keep the layout and ship the whole tree (fpm `-s dir`, Flatpak, a frozen app). Decide this
 first; it shapes every format below.
 
@@ -92,7 +91,7 @@ odfpy path for sheets (built "both ways", see #10). This is the main cross-platf
   packages (.deb, .rpm, .pkg.tar.zst), Flatpak and AppImage; a .app as .dmg or .pkg on macOS (signed and notarized);
   .msi or .zip on Windows. Configured in pyproject.toml (`[tool.briefcase]`). It is Python-specific: it bundles a
   Python, your app and its pip dependencies (system packages use the distribution's Python). It is not a general
-  packager for non-Python projects, though other files (our data/, scripts/) ride along as app resources. Recent
+  packager for non-Python projects, though other files (our data/) ride along as app resources. Recent
   releases require a newer Python to run Briefcase (0.4.5 dropped 3.10). Pairs naturally with BeeWare's Toga for the
   GUI (#25), but works with any Python GUI. Debian packages it (python-briefcase in sid). Builds per OS: macOS and
   Windows packages are built on those systems; Linux packages can be built in Docker.
@@ -107,7 +106,7 @@ odfpy path for sheets (built "both ways", see #10). This is the main cross-platf
 ## Open questions
 1. Which formats first? Proposal: Briefcase for all of them (.deb/.rpm, Flatpak, .dmg, .msi), driven by Jenkins (#38);
    fpm stays the fallback for a quick CLI-only .deb.
-2. Move `data/` and `scripts/` inside the package, or keep the tree and package it whole?
+2. Move `data/` inside the package, or keep the tree and package it whole?
 3. UNO on macOS/Windows: LibreOffice's Python as a helper process, or the odfpy path?
 4. Where packaged builds put the command (`/usr/bin`) and how `garden doctor --fix-link` treats a package-managed link.
 5. Release automation: our Jenkins (`Jenkinsfile.build_garden_packages`, #38). A job that runs `garden site build`

@@ -365,7 +365,7 @@ def _table_rows(con, t):
 
 
 def _pair_check(sh, lay, last, range_last=None):
-    """Rewrite pair_check (same formula as scripts/gp_common.set_pair_check) on rows first..last; its ranges run to
+    """Rewrite pair_check (the formula the legacy workbook scripts used) on rows first..last; its ranges run to
     range_last (default last) so rows added later in the sheet are counted too."""
     ix = lambda n: lay["names"].index(n)
     from .imp_ods import col_letter

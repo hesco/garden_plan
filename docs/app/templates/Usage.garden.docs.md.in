@@ -1,0 +1,52 @@
+# `garden docs`: read the documentation; rebuild the Usage pages
+
+{{nav}}
+> **Where this page's narrative and the built-in `--help` disagree, trust the `--help`:** it is printed by the code that runs the command, and the narrative is more likely to be out of date.
+
+{{help: garden docs}}
+{{subcommands: garden docs}}
+## About `garden docs`
+
+### Reading the library
+
+`garden docs` (or `garden docs index`) opens [the library's index](../INDEX.md), which groups every page by who it's for: using garden, the
+growing science behind it, and developing it. `garden docs app`, `garden docs ag_science`, `garden docs dev` and
+`garden docs claude` open one part. `garden docs --list` prints every page's title and path as plain text.
+
+Pages open rendered in [Textual](https://textual.textualize.io/)'s Markdown viewer, with links you can follow and
+come back from, and a table of contents (q quits). Textual is one of garden's dependencies, so `pip install -e .`
+installs it (#201); `garden doctor` says whether it's there. Without it (or with one too old to have the viewer),
+garden says how to install it and opens the page in `less` (or `$PAGER`), at the part you asked for; without a
+terminal, it prints the page.
+
+### Rebuilding the Usage pages
+
+Every Usage page begins with what `garden ... --help` prints, written in by `garden docs rebuild` from the modules
+that implement each command: one source of truth, so the pages can't drift from the code (#172). Below the help, each
+page carries a narrative written by hand, kept in its template in `docs/app/templates/` (`Usage.md.in`,
+`Usage.options.md.in`, `Usage.garden.<target>.md.in`).
+
+To change a page: edit its template for the narrative, or the command's module for its help (`HELP`, the module's
+docstring, `add_arguments`), then run `garden docs rebuild`. Never edit the pages themselves: a rebuild replaces them.
+
+Markers in a template, each on a line of its own:
+
+| Marker | Becomes |
+|---|---|
+| `{{help: garden data}}` | `garden data --help`, as a code block |
+| `{{subcommands: garden data}}` | each subcommand's `--help` (`garden data dump --help`, ...), under its own heading |
+| `{{options}}` | the options every command takes |
+| `{{pages}}` | links to every page (docs/app/Usage.md) |
+| `{{nav}}` | one line of links to the other pages |
+
+`garden docs rebuild --check` compares the pages with a fresh build and changes nothing: exit 4 when one is out of
+date (CI runs it in `tests/acceptance/172_usage_pages.t`). argparse lays out its help differently from one Python
+version to the next, so each page records the Python that built it; with another Python, `--check` warns instead.
+A target with no template still gets a page: its `--help` alone, and a warning to add one. Pages carry no garden
+version (#187): one that changed with every commit made every pair of pull requests conflict; `garden --version`
+says which garden is installed. The Python that built a page is in the comment on its first line, which GitHub
+doesn't show.
+
+`garden doctor` warns when a page is missing or out of date. CI (`ci/run_tests.sh docs`, the Jenkinsfile's "Usage
+pages" stage) checks the pages on every build, then builds them afresh for that build's Python and
+archives them in `ci-results/docs/`.

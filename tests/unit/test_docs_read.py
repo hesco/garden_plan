@@ -37,8 +37,8 @@ class LibraryTest(unittest.TestCase):
 
     def test_claude_opens_its_index_once_175_makes_it(self):
         with tempfile.TemporaryDirectory() as root:
-            write(os.path.join(root, "CLAUDE.md"), "# notes\n")
-            self.assertEqual(docs_read.page_for("claude", root)[0], os.path.join(root, "CLAUDE.md"))
+            write(os.path.join(root, ".claude/CLAUDE.md"), "# notes\n")
+            self.assertEqual(docs_read.page_for("claude", root)[0], os.path.join(root, ".claude/CLAUDE.md"))
             write(os.path.join(root, ".claude", "index.md"), "# index\n")
             self.assertEqual(docs_read.page_for("claude", root)[0], os.path.join(root, ".claude", "index.md"))
 

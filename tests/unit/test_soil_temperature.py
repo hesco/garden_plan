@@ -41,7 +41,7 @@ class ColdSeasonTest(unittest.TestCase):
     def test_the_reminder_says_how_and_names_what_stands(self):
         event = calendar_ics.soil_temperature_event(D(2027, 11, 15), ["Kale (variety TBD)"])
         self.assertEqual(event.summary, "Measure soil temperature in bags and beds")
-        self.assertIn("docs/soil_temp.md", event.description)
+        self.assertIn("docs/ag_science/soil_temp.md", event.description)
         self.assertIn("for Kale (variety TBD), in the ground now", event.description)
 
 

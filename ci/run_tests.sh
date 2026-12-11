@@ -82,7 +82,7 @@ stage_docs() {
     rm -rf "$build" "$RESULTS/docs" && mkdir -p "$build" "$RESULTS/docs/docs"
     tar cf - --exclude='__pycache__' garden docs ./*.md .git | (cd "$build" && tar xf -)
     (cd "$build" && "$python" -m garden docs rebuild) | tee "$RESULTS/docs-build.txt" || status=1
-    cp "$build/Usage.md" "$RESULTS/docs/" && cp "$build"/docs/Usage.*.md "$RESULTS/docs/docs/"
+    cp "$build/docs/app/Usage.md" "$RESULTS/docs/" && cp "$build"/docs/app/Usage.*.md "$RESULTS/docs/docs/"
     rm -rf "$build"
     return $status
 }

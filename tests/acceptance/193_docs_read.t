@@ -25,7 +25,7 @@ is "$(g docs index)" "$(g docs)" "and so does garden docs index (the maintainer,
 like "$(g docs app | head -1)" "^# garden_plan$" "garden docs app opens the application docs' index (README.md)"
 is "$(g docs ag_science | head -1; g docs dev | head -1)" "## Growing science
 ## Developing garden" "garden docs ag_science and garden docs dev open their parts of the index"
-like "$(g docs claude | head -1)" "project guide for Claude" "garden docs claude opens the Claude notes (CLAUDE.md, until #175 makes .claude/index.md)"
+like "$(g docs claude | head -1)" "project guide for Claude" "garden docs claude opens the Claude notes (.claude/CLAUDE.md, until #175 makes .claude/index.md)"
 like "$(g docs rebuild --check | tail -1)" "^ok +all [0-9]+ pages are up to date" "garden docs rebuild keeps working as before"
 
 listed=$(g docs --list)

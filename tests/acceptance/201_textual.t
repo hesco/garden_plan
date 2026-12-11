@@ -42,7 +42,7 @@ with open("pyproject.toml", "rb") as project:
     print(" ".join(tomllib.load(project)["project"]["dependencies"]))
 EOF
 )
-like "$dependencies" "(^| )textual>=1\.0( |$)" "Textual is one of garden's dependencies, so pip install -e . (docs/install.md) installs it"
+like "$dependencies" "(^| )textual>=1\.0( |$)" "Textual is one of garden's dependencies, so pip install -e . (docs/app/install.md) installs it"
 
 if "$python" -c "from textual.widgets import MarkdownViewer" 2>/dev/null; then
     like "$(g doctor --quick)" "ok +docs viewer: Textual [0-9][^ ]* \(garden docs opens rendered pages\)" \

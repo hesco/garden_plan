@@ -6,7 +6,7 @@ or sow that week, each with its own date, and a reminder at 8 in the morning. --
 (or `garden config set calendar.events each`). Harvests are left out unless asked for: --with-harvest adds when each
 harvest begins, --harvest-only gives only those (for whoever preserves the food). Through the cold months it
 reminds you weekly to measure soil temperature, when you keep gardening in the cold (growing.winter) or a planting
-stands through them (docs/soil_temp.md); --no-soil-temperature (or calendar.soil_temperature = false) leaves
+stands through them (docs/ag_science/soil_temp.md); --no-soil-temperature (or calendar.soil_temperature = false) leaves
 that out. Re-importing a newer file updates
 the events instead of duplicating them. Default file: DATA/local/out/garden_plan_YEAR.ics."""
 import argparse
@@ -73,7 +73,7 @@ def run(a, out):
     grouped = " (%d task(s), one event per week with any)" % tasks if len(events) != tasks else ""
     out.info("Wrote %d event(s)%s, %s to %s, to %s" % (len(events), grouped, events[0].day, events[-1].day, path))
     if reminders:
-        out.info("Includes %d weekly soil-temperature reminder(s) through the cold months (docs/soil_temp.md); "
+        out.info("Includes %d weekly soil-temperature reminder(s) through the cold months (docs/ag_science/soil_temp.md); "
                  "--no-soil-temperature leaves them out." % reminders)
     out.info("Import it into your calendar app; importing a newer file updates the events.")
     return OK

@@ -1,6 +1,6 @@
-"""`garden docs rebuild`: write the Usage pages from garden's own --help and docs/templates/ (#172).
+"""`garden docs rebuild`: write the Usage pages from garden's own --help and docs/app/templates/ (#172).
 
-Usage.md, docs/Usage.options.md and docs/Usage.garden.<target>.md begin with what `garden ... --help` prints, so the
+docs/app/Usage.md, docs/app/Usage.options.md and docs/app/Usage.garden.<target>.md begin with what `garden ... --help` prints, so the
 pages can't drift from the code; the narrative comes from a template per page. Edit a template (or a command's help
 in its module), then rebuild. --check compares without writing: exit 4 when a page is out of date, as `garden doctor`
 does for a problem found. Pages built with another Python may differ in layout alone (argparse changes between
@@ -22,7 +22,7 @@ def run(a, out):
     result = docs.rebuild(root, check=a.check or a.dry_run)
 
     for page in result["no_template"]:
-        out.info("WARN  no template for %s: its --help alone (add docs/templates/%s.in)" % (page, page.split("/")[-1]))
+        out.info("WARN  no template for %s: its --help alone (add docs/app/templates/%s.in)" % (page, page.split("/")[-1]))
 
     if a.check or a.dry_run:
         for page in result["stale"]:

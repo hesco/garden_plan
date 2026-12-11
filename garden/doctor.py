@@ -56,7 +56,7 @@ def _usage_pages(r, quick):
     the pages are documentation, and `garden docs rebuild` writes them. --quick skips it (about a second)."""
     from . import docs, paths
     root = paths.code_root()
-    if quick or not os.path.isdir(os.path.join(root, "docs", "templates")):
+    if quick or not os.path.isdir(docs.templates_folder(root)):
         return
 
     result = docs.rebuild(root, check=True)

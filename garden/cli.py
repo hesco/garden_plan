@@ -1,4 +1,4 @@
-"""`garden` command line: the parser, global switches, output and exit codes. See Usage.md.
+"""`garden` command line: the parser, global switches, output and exit codes. See docs/app/Usage.md.
 
 One module per command, named after its path: `garden data dump` is garden/data_dump.py, `garden doctor` is
 garden/doctor.py. Each command module defines TARGET, NAME (None for a target without subcommands), HELP, optional
@@ -252,7 +252,7 @@ def _command(sub, common, mod):
 def build_parser():
     common = argparse.ArgumentParser(add_help=False)
     _global_opts(common, top=False)
-    p = argparse.ArgumentParser(prog="garden", description="Plan a container garden of grow bags. See Usage.md, and docs/Usage.garden.TARGET.md for each target.")
+    p = argparse.ArgumentParser(prog="garden", description="Plan a container garden of grow bags. See docs/app/Usage.md, and docs/app/Usage.garden.TARGET.md for each target.")
     from .version import describe
     p.add_argument("--version", action="version", version="garden " + describe())
     _global_opts(p, top=True)
@@ -277,7 +277,7 @@ def build_parser():
     for t in PLANNED:
         x = tg.add_parser(t, parents=[common], help="(planned)", add_help=True)
         x.add_argument("rest", nargs=argparse.REMAINDER)
-        x.set_defaults(func=lambda a, out: (out.err("garden %s: planned, not built yet (see Usage.md)." % a.target), ERROR)[1])
+        x.set_defaults(func=lambda a, out: (out.err("garden %s: planned, not built yet (see docs/app/Usage.md)." % a.target), ERROR)[1])
     return p
 
 

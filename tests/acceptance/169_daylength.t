@@ -70,7 +70,7 @@ like "$(printf '%s' "$example" | tr '\n' ' ')" "USDA ZONE 6B .*WARNING: no posta
      "and the report's cover says so, with how to give your own"
 unlike "$atlanta" "WARNING: no postal code" "(a garden that gave its own site gets no such warning)"
 town='fair''burn'                        # split, so this file doesn't name it either
-is "$(git -C "$code" grep -il "$town" 2>/dev/null | grep -v '^docs/development_history.md$\|^docs/issues/\|^HANDOFF.md$' | tr '\n' ' ')" "" \
+is "$(git -C "$code" grep -il "$town" 2>/dev/null | grep -v '^docs/dev/development_history.md$\|^docs/dev/issues/\|^.claude/HANDOFF.md$' | tr '\n' ' ')" "" \
    "no tracked file outside the project's history names the maintainer's town (#169 Q2, Q4)"
 is "$(for workbook in "$code"/data/templates/workbook.ods "$code"/tests/fixtures/garden_plan_2027.ods; do unzip -p "$workbook" content.xml | grep -ci "$town"; done | tr '\n' ' ')" "0 0 " \
    "nor do the workbook template and the fixture (their plan texts say \"the example site\")"

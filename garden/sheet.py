@@ -113,7 +113,7 @@ def range_limits_doc(doc, sheet_name, limits):
 
 
 def is_estimate_style(prov_source):
-    """Orange italic marks a value that was inherited or derived rather than read from a source (CLAUDE.md rule 8)."""
+    """Orange italic marks a value that was inherited or derived rather than read from a source (.claude/CLAUDE.md rule 8)."""
     return bool(prov_source) and prov_source.startswith(("inherited", "derived"))
 
 

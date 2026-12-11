@@ -136,7 +136,7 @@ KEYS = {
                                                "lean, hunger-gap week (garden plant gaps); 0 = not feeding anyone"),
     "growing.perennials":    (_bool, True, "include perennials"),
     "growing.winter":        (_bool, False, "keep gardening through the cold months: garden cal adds a weekly "
-                                            "soil-temperature reminder through them (docs/soil_temp.md, #180)"),
+                                            "soil-temperature reminder through them (docs/ag_science/soil_temp.md, #180)"),
     "growing.start_from":    (_choice("seed", "starts", "both"), "both", "start from seed, bought starts, or both"),
     "units.system":          (_choice("imperial", "metric"), "imperial", "units"),
     "units.currency":        (_text, "USD", "currency"),

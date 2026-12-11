@@ -26,7 +26,7 @@ git -C "$tmp/checkout" push -q origin HEAD:refs/heads/master HEAD:refs/pull/7/he
 export GARDEN_TRY_ROOT="$tmp/tries"
 dev() { (cd "$tmp" && GARDEN_REPO="$tmp/checkout" PYTHONPATH="$tmp/checkout" "$python" -m garden dev "$@" 2>&1); }
 outside_history() {   # tracked files that mention $1, apart from the project's history and the tests that check it
-    git -C "$code" grep -l "$1" -- ':!docs/issues' ':!docs/development_history.md' ':!HANDOFF.md' \
+    git -C "$code" grep -l "$1" -- ':!docs/issues' ':!docs/dev/development_history.md' ':!.claude/HANDOFF.md' \
         ':!tests/acceptance/176_dev_try.t' ':!tests/acceptance/165_docs_as_it_is.t' ':!tests/acceptance/29_images.t' \
         | xargs -r grep -L "replaced \`*scripts/\|ported from scripts/" | tr '\n' ' '
 }
@@ -42,15 +42,15 @@ like "$outside" "needs a git checkout of garden: git clone https://github.com/he
 like "$outside" "^exit 3$" "and exits 3 (a message, not a crash)"
 
 like "$(dev recipe --help | tr -s ' \n' '  ')" "usage: garden dev recipe .*N CHECKS\.md" "the PR recipe tool is garden dev recipe (Q2)"
-is "$(grep -l 'garden dev recipe' "$code/CLAUDE.md" "$code/CONTRIBUTING.md" "$code/docs/Usage.garden.dev.md" | wc -l)" 3 \
-   "CLAUDE.md, CONTRIBUTING.md and its Usage page name it"
+is "$(grep -l 'garden dev recipe' "$code/.claude/CLAUDE.md" "$code/docs/CONTRIBUTING.md" "$code/docs/app/Usage.garden.dev.md" | wc -l)" 3 \
+   ".claude/CLAUDE.md, docs/CONTRIBUTING.md and its Usage page name it"
 is "$(git -C "$code" ls-files scripts | wc -l)" 0 "scripts/ is gone"
 is "$(outside_history 'scripts/garden-try\|scripts/pr-test-recipe\|pr-test-recipe\b\|scripts/README')" "" \
    "and no file, doc, test, template or CI step refers to it (apart from saying what replaced it)"
 like "$(sed -n '/1\. Set up/,/2\. Check/p' "$code/.github/pull_request_template.md" | tr '\n' ' ')" "garden dev try NN" \
      "the PR template's step 1 reads garden dev try N"
-like "$(cat "$code/docs/feedback.md")" "garden dev try 123 .*the pull request's number" \
-     "docs/feedback.md tells whoever reported a problem how to try its fix before it's merged"
+like "$(cat "$code/docs/app/feedback.md")" "garden dev try 123 .*the pull request's number" \
+     "docs/app/feedback.md tells whoever reported a problem how to try its fix before it's merged"
 
 echo "# a new commit on the pull request" >> "$tmp/checkout/README.md"
 git -C "$tmp/checkout" commit -qam "a new commit on the PR" && git -C "$tmp/checkout" push -q origin HEAD:refs/pull/7/head

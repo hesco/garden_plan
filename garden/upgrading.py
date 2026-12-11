@@ -72,7 +72,7 @@ def keep_changes_recipe(code_root, state, target):
         lines += ["git stash push -u -m 'before garden %s'    # keep the changes aside (git stash pop brings them back)"
                   % target,
                   "#   or, to share them: git diff > ~/garden-local-changes.patch, and attach it to an issue or PR",
-                  "#   (https://github.com/%s/issues/new; CONTRIBUTING.md says how)" % upgrade.PROJECT]
+                  "#   (https://github.com/%s/issues/new; docs/CONTRIBUTING.md says how)" % upgrade.PROJECT]
     if state["branch"] and state["branch"] != DEFAULT_BRANCH:
         lines += ["git switch %s                         # your branch %s stays as it is"
                   % (DEFAULT_BRANCH, state["branch"])]

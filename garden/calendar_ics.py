@@ -33,8 +33,8 @@ SOIL_TEMPERATURE = "Measure soil temperature"
 DEFAULT_MARGIN_WEEKS = 6           # weeks before the first fall frost and after the last spring frost (#189)
 SOIL_TEMPERATURE_HOW = ("Early in the morning (the day's low), with a soil thermometer: at seed depth (about 2 in) and "
                         "in the root zone (4 to 6 in), in each size of bag and each bed growing through the cold. "
-                        "Write down the date, time, where, depth and temperature: see docs/soil_temp.md. garden will "
-                        "take these readings (#181); they help project how plants grow through winter (docs/winter.md).")
+                        "Write down the date, time, where, depth and temperature: see docs/ag_science/soil_temp.md. garden will "
+                        "take these readings (#181); they help project how plants grow through winter (docs/ag_science/winter.md).")
 WEEKLY, EACH = "weekly", "each"             # calendar.events in garden.toml
 REMINDER_HOUR = 8                           # a weekly event's reminder: 8 in the morning of its Monday
 

@@ -64,9 +64,9 @@ usage: garden upgrade backup [-h] [--data-dir DIR] [--dry-run] [-y] [-v] [-q] [-
                              [--backup-dir DIR]
 
 `garden upgrade backup`: copy the database and archive the garden's text before an upgrade (#151).
-The backups go to upgrade.backup_dir (default ~/.backups/garden/), one folder per day, outside the
-garden so they survive it; --backup-dir overrides. Their names say which garden, version and
-schema they hold (#151 Q4).
+The backups go to upgrade.backup_dir (default ~/.backups/garden/), one folder per month (YYYY/MM),
+outside the garden so they survive it; --backup-dir overrides. Their names say which garden,
+version and schema they hold (#151 Q4).
 
 options:
   -h, --help        show this help message and exit
@@ -89,7 +89,7 @@ usage: garden upgrade backups [-h] [--data-dir DIR] [--dry-run] [-y] [-v] [-q] [
                               [--backup-dir DIR] [--all-gardens] [--purge] [--keep N]
 
 `garden upgrade backups [--purge] [--keep N] [--all-gardens]`: list the upgrade backups, and clear
-out old ones. Backups live in upgrade.backup_dir (default ~/.backups/garden/), one folder per day;
+out old ones. Backups live in upgrade.backup_dir (default ~/.backups/garden/), in YYYY/MM folders;
 their names say which garden, version and schema each holds, so the list comes from the names
 alone (#151 Q4). --purge removes all but the newest --keep sets (default 3) of each garden, after
 asking; files garden didn't name are never touched.
@@ -150,13 +150,13 @@ the default, `weekly` or `monthly`); with `manually` or `never` only `garden upg
 never reaches the network.
 
 `backup` copies the database and archives the garden's text (`data/`, without earlier backups, built outputs and
-caches) into `upgrade.backup_dir` (`~/.backups/garden/` by default, `--backup-dir` for once), one folder per day,
-outside the garden so they survive it. Their names say which garden, version and schema they hold, without opening
-them:
+caches) into `upgrade.backup_dir` (`~/.backups/garden/` by default, `--backup-dir` for once), in a folder for the year
+and month, outside the garden so they survive it. Their names say which garden, version and schema they hold, and when
+they were made, without opening them:
 
 ```
-~/.backups/garden/2027-03-01/garden.kitchen.v0.62.0.schema3.093005.before-upgrade.sqlite
-~/.backups/garden/2027-03-01/garden.kitchen.v0.62.0.schema3.093005.before-upgrade.text.tar.gz
+~/.backups/garden/2027/03/garden.kitchen.v0.62.0.schema3.20270301-093005.before-upgrade.sqlite
+~/.backups/garden/2027/03/garden.kitchen.v0.62.0.schema3.20270301-093005.before-upgrade.text.tar.gz
 ```
 
 If the text is behind the database, it says so: the database copy has those changes. To restore, copy the database

@@ -209,8 +209,8 @@ def run(a, out):
         except Exception as problem:                     # a viewer problem never keeps you from the page (rule 9)
             out.err("WARN  the Markdown viewer failed (%s); showing the page as text" % problem)
     else:
-        out.err("(%s, so the page is shown as text. For rendered pages with links you can follow: %s)"
-                % (why, TEXTUAL_FIX))
+        out.info("WARN  %s, so the page is shown as text. For rendered pages with links you can follow: %s"
+                 % (why, TEXTUAL_FIX))                   # a warning (orange), not an error: the page still opens
     if not show_in_pager(path, heading):
         with open(path, encoding="utf-8") as page:
             sys.stdout.write(page.read())

@@ -66,13 +66,13 @@ options:
 $ garden docs rebuild --help
 usage: garden docs rebuild [-h] [--data-dir DIR] [--dry-run] [-y] [-v] [-q] [--no-color] [--check]
 
-`garden docs rebuild`: write the Usage pages from garden's own --help and docs/app/templates/ (#172).
-docs/app/Usage.md, docs/app/Usage.options.md and docs/app/Usage.garden.<target>.md begin with what `garden ...
---help` prints, so the pages can't drift from the code; the narrative comes from a template per
-page. Edit a template (or a command's help in its module), then rebuild. --check compares without
-writing: exit 4 when a page is out of date, as `garden doctor` does for a problem found. Pages
-built with another Python may differ in layout alone (argparse changes between versions); --check
-says so rather than calling them wrong.
+`garden docs rebuild`: write the Usage pages from garden's own --help and docs/app/templates/
+(#172). docs/app/Usage.md, docs/app/Usage.options.md and docs/app/Usage.garden.<target>.md begin
+with what `garden ... --help` prints, so the pages can't drift from the code; the narrative comes
+from a template per page. Edit a template (or a command's help in its module), then rebuild.
+--check compares without writing: exit 4 when a page is out of date, as `garden doctor` does for a
+problem found. Pages built with another Python may differ in layout alone (argparse changes
+between versions); --check says so rather than calling them wrong.
 
 options:
   -h, --help      show this help message and exit

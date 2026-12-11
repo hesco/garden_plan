@@ -7,8 +7,8 @@
 $ garden --help
 usage: garden [-h] [--version] [--data-dir DIR] [--dry-run] [-y] [-v] [-q] [--no-color] TARGET ...
 
-Plan a container garden of grow bags. See docs/app/Usage.md, and docs/app/Usage.garden.TARGET.md for each
-target.
+Plan a container garden of grow bags. See docs/app/Usage.md, and docs/app/Usage.garden.TARGET.md
+for each target.
 
 positional arguments:
   TARGET

@@ -20,9 +20,9 @@ instead (or `garden config set calendar.events each`). Harvests are left out unl
 --with-harvest adds when each harvest begins, --harvest-only gives only those (for whoever
 preserves the food). Through the cold months it reminds you weekly to measure soil temperature,
 when you keep gardening in the cold (growing.winter) or a planting stands through them
-(docs/ag_science/soil_temp.md); --no-soil-temperature (or calendar.soil_temperature = false) leaves that out.
-Re-importing a newer file updates the events instead of duplicating them. Default file:
-DATA/local/out/garden_plan_YEAR.ics.
+(docs/ag_science/soil_temp.md); --no-soil-temperature (or calendar.soil_temperature = false)
+leaves that out. Re-importing a newer file updates the events instead of duplicating them. Default
+file: DATA/local/out/garden_plan_YEAR.ics.
 
 options:
   -h, --help            show this help message and exit

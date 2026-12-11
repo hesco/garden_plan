@@ -49,7 +49,7 @@ in_work tag "$newer_two-beta1"
 in_work tag nightly
 git -C "$work" push -q "$stand_in" --tags 2>/dev/null
 
-plan 25
+plan 32
 
 # ---------------------------------------------------------------- step 1 (#158): check, offline, backup
 checked=$(g upgrade check --source "$stand_in"; echo "exit $?")
@@ -68,10 +68,11 @@ like "$offline" "^WARN  .*no-such-place\.git.*couldn't check" "offline, check sa
 like "$offline" "^exit 0$" "and exits without an error (rule 9)"
 
 backed_up=$(g upgrade backup)
-like "$backed_up" "^database: $tmp/g/data/local/backup/garden\.sqlite\.[0-9-]+\.before-upgrade$" \
-     "garden upgrade backup copies the database, timestamped"
-like "$backed_up" "^text: +$tmp/g/data/local/backup/text\.[0-9-]+\.before-upgrade\.tar\.gz$" "and archives the text"
-is "$(tar tzf "$tmp"/g/data/local/backup/text.*.tar.gz | grep -c 'local/backup\|garden\.sqlite')" 0 \
+backups="$HOME/.backups/garden/$(date +%Y-%m-%d)"
+like "$backed_up" "^database: $backups/garden\.g\.v[^ ]+\.schema[0-9]+\.[0-9-]+\.before-upgrade\.sqlite$" \
+     "garden upgrade backup copies the database into upgrade.backup_dir (~/.backups/garden/YYYY-MM-DD/), named for the garden, version and schema"
+like "$backed_up" "^text: +$backups/garden\.g\.v[^ ]+\.schema[0-9]+\.[0-9-]+\.before-upgrade\.text\.tar\.gz$" "and archives the text there"
+is "$(tar tzf "$backups"/garden.g.*.text.tar.gz | grep -c 'local/backup\|garden\.sqlite')" 0 \
    "(the archive leaves out earlier backups and the database, which is copied on its own)"
 
 like "$("$python" -c 'import sys; from garden import upgrade; found = upgrade.check(source=sys.argv[1]); print(sorted(found), found["latest"])' "$stand_in")" \
@@ -112,8 +113,19 @@ like "$(g config set upgrade.check_frequency never; GARDEN_UPGRADE_SOURCE="$tmp/
      "^WARN  garden $newer_one is available" "with check_frequency never, doctor still reports a pending upgrade from the cache"
 like "$(g config set upgrade.check_frequency hourly)" "not valid" "check_frequency takes manually, never, daily, weekly or monthly"
 
-TODO="#151 step 3: backups in upgrade.backup_dir, named for version and schema; garden upgrade backups; doctor's disk use"
-like "$(g upgrade backups)" "garden-$current-schema" "backups go to upgrade.backup_dir (~/.backups/garden/YYYY-MM-DD/), named for the version and schema, listed by garden upgrade backups"
+# ---------------------------------------------------------------- step 3: the backup folder, listing, purge, doctor
+g upgrade backup >/dev/null; g upgrade backup >/dev/null; g upgrade backup --backup-dir "$tmp/elsewhere" >/dev/null
+listed=$(g upgrade backups)
+like "$listed" "^3 backup set\(s\) of garden g in $HOME/\.backups/garden" \
+     "garden upgrade backups lists this garden's backup sets (two made in the same second don't overwrite each other)"
+like "$listed" "^      $backups/garden\.g\.v" "with full paths"
+is "$(ls "$tmp"/elsewhere/*/ | wc -l)" 2 "--backup-dir puts a backup elsewhere"
+like "$(g config set upgrade.backup_dir "$tmp/configured" && g upgrade backup | head -1)" "^database: $tmp/configured/" \
+     "upgrade.backup_dir in garden.toml moves them"
+g config set upgrade.backup_dir "~/.backups/garden" >/dev/null
+like "$(g upgrade backups --purge --keep 1 </dev/null)" "pass --yes to apply" "--purge asks first"
+like "$(g -y upgrade backups --purge --keep 1 | tail -1)" "^ok    removed 4 file\(s\)" "and with --yes keeps the newest --keep sets of each garden"
+like "$(g doctor --quick)" "ok    1 garden backup\(s\) using [0-9.]+ MB of disk in $HOME/\.backups/garden" "garden doctor reports how many backups and how much disk"
 TODO="#151 step 4: download and install"
 like "$(g upgrade download --source "$stand_in" --dry-run)" "$newer_one" \
      "garden upgrade download defaults to the latest; install backs up, installs, migrates, refreshes the shared data, runs doctor; downgrades and dirty checkouts handled"

@@ -32,7 +32,7 @@ TARGETS = {
     "save":   ("dump the text, commit the shared data, version or archive your plan", ["save"]),
     "doctor": ("check this installation: Python environment, LibreOffice, report tools, database, data", ["doctor"]),
     "docs":   ("the Usage pages: rebuilt from this --help and their templates", ["docs_rebuild"]),
-    "upgrade": ("a newer version of garden: check for one, back up before taking it", ["upgrade_check", "upgrade_backup"]),
+    "upgrade": ("a newer version of garden: check for one, back up before taking it", ["upgrade_check", "upgrade_backup", "upgrade_backups"]),
 }
 PLANNED = ["crops"]          # built in #76 (garden crops)
 

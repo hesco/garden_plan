@@ -21,6 +21,7 @@ import json
 import os
 import re
 import shutil
+import sqlite3
 import subprocess
 import tarfile
 import time
@@ -365,24 +366,147 @@ def pending(frequency=DEFAULT_FREQUENCY, channel=DEFAULT_CHANNEL, source=None, d
             "checked_now": checked_now, "note": note}
 
 
-# ------------------------------------------------------------------ the backup (step 3 moves it, #151 Q4)
-def backup(root):
-    """A copy of the database and an archive of the garden's text, under data/local/backup/, before an upgrade.
-    Returns {"database": path or None, "text": path, "stale_text": [paths]}: stale_text lists text files behind the
-    database (the database copy has those changes; `garden data dump` first puts them in the text too)."""
+# ------------------------------------------------------------------ backups (#151 step 3, Q4)
+DEFAULT_BACKUP_DIR = "~/.backups/garden"
+# garden.<garden>.v<version>.schema<N>.<HHMMSS>.<reason>.sqlite / .text.tar.gz, in <backup_dir>/<YYYY-MM-DD>/
+BACKUP_NAME = re.compile(r"^garden\.(?P<garden>[^.]+)\.v(?P<version>[^/]+?)\.schema(?P<schema>\d+)\."
+                         r"(?P<time>\d{6}(?:-\d+)?)\.(?P<reason>[a-z-]+)\.(?P<kind>sqlite|text\.tar\.gz)$")
+DAY_FOLDER = re.compile(r"^\d{4}-\d{2}-\d{2}$")
+
+
+def backup_dir(configured=None):
+    """The backup folder: --backup-dir or upgrade.backup_dir, else ~/.backups/garden; ~ expanded on every platform."""
+    return os.path.abspath(os.path.expanduser(configured or DEFAULT_BACKUP_DIR))
+
+
+def garden_name(root):
+    """A short name for the garden whose data folder is root, for backup names: its workspace folder's name."""
+    workspace = os.path.dirname(os.path.abspath(root))
+    name = os.path.basename(workspace) or "garden"
+    return re.sub(r"[^A-Za-z0-9_-]+", "-", name).strip("-") or "garden"
+
+
+def schema_of(database):
+    """The schema version a database file holds (PRAGMA user_version), or None when there is no database."""
+    if not database or not os.path.exists(database):
+        return None
+    connection = sqlite3.connect("file:%s?mode=ro" % database, uri=True)
+    try:
+        return connection.execute("PRAGMA user_version").fetchone()[0]
+    finally:
+        connection.close()
+
+
+def backup_names(root, version, schema, when, reason="before-upgrade", counter=1):
+    """The two file names a backup gets, saying without opening them which garden, version and schema they hold.
+    counter: 2, 3, … for a second backup within the same second, so none overwrites another."""
+    stamp = when.strftime("%H%M%S") + ("-%d" % counter if counter > 1 else "")
+    stem = "garden.%s.v%s.schema%s.%s.%s" % (garden_name(root), re.sub(r"[^A-Za-z0-9_.+-]", "-", version),
+                                             schema if schema is not None else 0, stamp, reason)
+    return stem + ".sqlite", stem + ".text.tar.gz"
+
+
+def backup(root, folder=None, reason="before-upgrade", now=None, described=None):
+    """A copy of the database and an archive of the garden's text, in folder/<YYYY-MM-DD>/ (upgrade.backup_dir,
+    outside the garden, so they survive it). Returns {"database": path or None, "text": path, "schema": N,
+    "version": V, "stale_text": [paths]}: stale_text lists text files behind the database (the database copy has
+    those changes; `garden data dump` first puts them in the text too)."""
     root = os.path.abspath(root)
     if not os.path.isdir(root):
         raise GardenError("no data folder at %s" % root)
 
-    database_copy = db.backup(db.db_path(root), root, "before-upgrade")
-    stale = dataops.stale_text(root) if database_copy else []
+    now = now or datetime.datetime.now()
+    version = current_version(described)
+    database = db.db_path(root)
+    schema = schema_of(database)
+    day_folder = os.path.join(backup_dir(folder), now.strftime("%Y-%m-%d"))
+    os.makedirs(day_folder, exist_ok=True)
+    counter = 1
+    database_name, text_name = backup_names(root, version, schema, now, reason)
+    while any(os.path.exists(os.path.join(day_folder, name)) for name in (database_name, text_name)):
+        counter += 1
+        database_name, text_name = backup_names(root, version, schema, now, reason, counter)
 
-    backup_folder = os.path.join(root, "local", "backup")
-    os.makedirs(backup_folder, exist_ok=True)
-    archive = os.path.join(backup_folder, "text.%s.before-upgrade.tar.gz" % time.strftime("%Y%m%d-%H%M%S"))
+    database_copy = None
+    stale = []
+    if os.path.exists(database):
+        database_copy = os.path.join(day_folder, database_name)
+        source = sqlite3.connect(database)
+        target = sqlite3.connect(database_copy)
+        try:
+            source.backup(target)                                  # a consistent copy, even with garden open elsewhere
+        finally:
+            target.close()
+            source.close()
+        try:
+            stale = dataops.stale_text(root)
+        except (sqlite3.Error, GardenError):             # an empty or older database: the copy is made all the same
+            stale = []
+
+    archive = os.path.join(day_folder, text_name)
     with tarfile.open(archive, "w:gz") as text_archive:
         text_archive.add(root, arcname="data", filter=lambda member: _in_text_backup(member, root))
-    return {"database": database_copy, "text": archive, "stale_text": stale}
+    return {"database": database_copy, "text": archive, "schema": schema, "version": version, "stale_text": stale}
+
+
+def list_backups(folder=None, garden=None):
+    """[{path, day, garden, version, schema, time, reason, kind, bytes}], newest first, from the file names alone.
+    garden: only that garden's. Files whose names garden didn't make are left out (and never purged)."""
+    base = backup_dir(folder)
+    found = []
+    if not os.path.isdir(base):
+        return found
+    for day in sorted(os.listdir(base)):
+        day_folder = os.path.join(base, day)
+        if not DAY_FOLDER.match(day) or not os.path.isdir(day_folder):
+            continue
+        for name in os.listdir(day_folder):
+            parts = BACKUP_NAME.match(name)
+            if not parts or (garden and parts["garden"] != garden):
+                continue
+            path = os.path.join(day_folder, name)
+            found.append(dict(parts.groupdict(), path=path, day=day, schema=int(parts["schema"]),
+                              bytes=os.path.getsize(path)))
+    return sorted(found, key=lambda entry: (entry["day"], entry["time"]), reverse=True)
+
+
+def backup_sets(entries):
+    """The backups grouped into sets (a database copy and its text archive), newest first."""
+    sets = {}
+    for entry in entries:
+        key = (entry["day"], entry["garden"], entry["version"], entry["schema"], entry["time"], entry["reason"])
+        sets.setdefault(key, []).append(entry)
+    return [sets[key] for key in sorted(sets, key=lambda key: (key[0], key[4]), reverse=True)]
+
+
+def backups_to_purge(entries, keep):
+    """The files of every set but the newest `keep` of each garden: what `garden upgrade backups --purge` removes."""
+    kept = {}
+    purge = []
+    for backup_set in backup_sets(entries):
+        garden = backup_set[0]["garden"]
+        kept[garden] = kept.get(garden, 0) + 1
+        if kept[garden] > keep:
+            purge.extend(backup_set)
+    return purge
+
+
+def remove_backups(entries):
+    """Delete these backup files, and any day folder left empty. Returns the bytes freed."""
+    freed = 0
+    for entry in entries:
+        freed += entry["bytes"]
+        os.remove(entry["path"])
+        day_folder = os.path.dirname(entry["path"])
+        if not os.listdir(day_folder):
+            os.rmdir(day_folder)
+    return freed
+
+
+def disk_use(folder=None):
+    """(sets, bytes) of every garden's backups in the backup folder, for garden doctor."""
+    entries = list_backups(folder)
+    return len(backup_sets(entries)), sum(entry["bytes"] for entry in entries)
 
 
 def _in_text_backup(member, root):

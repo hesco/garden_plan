@@ -180,7 +180,9 @@ observations are the best check on it.
     <https://extension.oregonstate.edu/gardening/soil-compost/soil-temperature-conditions-vegetable-seed-germination>.
 
 [^11]: White, L. M. (1995). Predicting flowering of 130 plants at 8 locations with temperature and daylength. *Journal
-    of Range Management* 48: 108–114. <https://journals.uair.arizona.edu/index.php/jrm/article/download/8998/8610>.
+    of Range Management* 48(2): 108–114. doi:10.2307/4002795. Free full text in the University of Arizona's
+    archive of the journal: <https://hdl.handle.net/10150/644447>; the Society for Range Management's record:
+    <https://rangelandsgateway.org/dlio/20548>.
 
 [^12]: Blümel, K., and Chmielewski, F.-M. (2012). Shortcomings of classical phenological forcing models and a way to
     overcome them. *Agricultural and Forest Meteorology* 164: 10–19.

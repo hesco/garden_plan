@@ -1,0 +1,34 @@
+# `garden dev` — for working on garden: try a pull request, fill in its test recipe (#176)
+
+{{nav}}
+> **Where this page's narrative and the built-in `--help` disagree, trust the `--help`:** it is printed by the code that runs the command, and the narrative is more likely to be out of date.
+
+{{help: garden dev}}
+{{subcommands: garden dev}}
+## About `garden dev`
+
+For anyone reviewing or contributing to garden, from a git checkout (`git clone https://github.com/hesco/garden_plan`).
+An installed garden says it needs a checkout, and exits 3. These replaced `scripts/garden-try` and
+`scripts/pr-test-recipe` (#176).
+
+### `garden dev try N`
+
+A throwaway environment for pull request N: a git worktree of its code, its own venv, a fresh HOME, and the 2027
+fixture garden (`--empty`: a new garden for the example site, 66044), then its shell. The prompt starts `(try #N)`, and
+the shell's first line checks that `garden` is the try's own. `exit` returns you to your own shell; `garden dev try N`
+again re-enters the same try, saying which commit it is at and whether the pull request has moved on since (then
+`--new` makes a fresh one). Every try shell shares one history, `~/.garden_try_history`, kept by `--clean`.
+
+`--clean` removes this checkout's tries, their worktrees and `try-*` branches; `--clean-all` every try on the machine.
+Neither removes the try you are in. `--ref BRANCH` tries a local branch instead of fetching the pull request (offline).
+Tries are made in the system's temporary folder, or `GARDEN_TRY_ROOT`; the checkout is this garden's own, or
+`GARDEN_REPO`.
+
+[Offering feedback](feedback.md) says how whoever reported a problem can try its fix this way.
+
+### `garden dev recipe N CHECKS.md [--reproduce STEPS.md]`
+
+Pull requests opened through the API skip `.github/pull_request_template.md`. This puts the template's "How to test this
+PR" section into pull request N's description, with CHECKS.md (the commands to run, each followed by the output to
+expect) and STEPS.md (step 0: the issue's steps to reproduce, on master), replacing an earlier recipe. `--dry-run`
+prints the new description instead. It uses `gh` when it's signed in, else `GITHUB_TOKEN` (or `GH_TOKEN`).

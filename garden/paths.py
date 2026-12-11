@@ -1,7 +1,7 @@
 """Where things live, per platform, resolved in one place (#30, #23).
 
 Two roots:
-  code       this garden program: the `garden` package, scripts/, and the shipped reference data (code/data/).
+  code       this garden program: the `garden` package and the shipped reference data (code/data/).
   workspace  one garden: garden.toml at its top, its data folder (default WORKSPACE/data, the same layout as the repo's
              data/: crops, seeds, templates, manifest.json, and local/ with the plan, the database, out/, backups).
 

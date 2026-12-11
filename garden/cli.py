@@ -32,6 +32,8 @@ TARGETS = {
     "save":   ("dump the text, commit the shared data, version or archive your plan", ["save"]),
     "doctor": ("check this installation: Python environment, LibreOffice, report tools, database, data", ["doctor"]),
     "docs":   ("the Usage pages: rebuilt from this --help and their templates", ["docs_rebuild"]),
+    "dev":    ("for working on garden, from a git checkout: try a pull request, fill in its test recipe",
+               ["dev_try", "dev_recipe"]),
     "upgrade": ("a newer version of garden: check for one, back up, download and install it", ["upgrade_check", "upgrade_backup", "upgrade_backups", "upgrade_download", "upgrade_install", "upgrade_refresh_shared"]),
 }
 PLANNED = ["crops"]          # built in #76 (garden crops)
@@ -236,7 +238,8 @@ def _global_opts(p, top):
 
 
 def _command(sub, common, mod):
-    p = sub.add_parser(mod.NAME, parents=[common], help=mod.HELP, description=mod.__doc__)
+    p = sub.add_parser(mod.NAME, parents=[common], help=mod.HELP, description=mod.__doc__,
+                       formatter_class=getattr(mod, "FORMATTER", argparse.HelpFormatter))   # FORMATTER: keep layout
     mod.add_arguments(p)
     p.set_defaults(func=mod.run, **getattr(mod, "DEFAULTS", {}))
 

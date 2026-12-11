@@ -9,7 +9,8 @@
 --dry-run shows what would be written and committed."""
 import datetime as dt
 import os, subprocess, tarfile
-from . import db, textio
+import sys
+from . import cli, db, identity, textio
 from .db import GardenError
 from .cli import OK, NOTHING
 
@@ -28,6 +29,47 @@ def git(cwd, *args, check=True):
     if check and r.returncode != 0:
         raise GardenError("git %s failed in %s: %s" % (" ".join(args), cwd, (r.stderr or r.stdout).strip()))
     return r
+
+
+def ensure_identity(a, out, repository):
+    """Give git the name and email it needs before committing in this repository, asking once if it has none (#167).
+
+    Asks whether to set them globally (the default) or for this garden only. Without a terminal (--yes, a script)
+    nobody agreed to change their global settings, so the suggestions go into this garden's repository only, and
+    the user is told how to change them: a reminder, not a refusal."""
+    gaps = identity.missing(repository)
+    if not gaps:
+        return
+
+    out.info("git needs a name and email to credit changes to this garden's plan (%s)." % repository)
+    someone_is_there = not a.yes and sys.stdin.isatty()
+    name = email = None
+    if "name" in gaps:
+        name = cli.ask(a, "Name of gardener credited for changes to garden plan", identity.default_name())
+    if "email" in gaps:
+        email = cli.ask(a, "Email of gardener credited for changes to garden plan", identity.default_email())
+    scope = "garden"
+    if someone_is_there:
+        scope = cli.ask(a, "Shall these settings be configured only for this one garden, or globally for all git "
+                           "repos on this machine (garden/global)", "global", conv=identity_scope)
+    identity.save(repository, name, email, scope)
+
+    name, email = identity.configured(repository)
+    where = "every git repository on this machine (~/.gitconfig)" if scope == "global" else "this garden only"
+    out.info("Commits here are by %s <%s>, set for %s. To change that:" % (name, email, where))
+    command = "git config --global" if scope == "global" else "git -C %s config" % repository
+    out.info('  %s user.name "Your Name"' % command)
+    out.info("  %s user.email you@example.org" % command)
+
+
+def identity_scope(answer):
+    """"global" or "garden" from what the user typed (g, global, this, garden, …); ValueError asks again."""
+    answer = answer.strip().lower()
+    if answer in ("global", "gl", "all", "everywhere"):
+        return "global"
+    if answer in ("garden", "this", "local", "only", "this one", "ga"):
+        return "garden"
+    raise ValueError(answer)
 
 
 def repo_root(path):
@@ -85,6 +127,7 @@ def run(a, out):
         elif a.dry_run:
             out.info("Would commit in %s: %s" % (top, ", ".join(changed)))
         else:
+            ensure_identity(a, out, top)
             git(top, "add", "-A", "--", rel)
             git(top, "commit", "-q", "-m", msg, "--", rel)
             out.info("Committed shared data in %s: %s" % (top, git(top, "log", "-1", "--format=%h %s").stdout.strip()))
@@ -100,6 +143,7 @@ def run(a, out):
             with open(os.path.join(local, ".gitignore"), "w") as f:
                 f.write(LOCAL_IGNORE)
             out.info("Made %s a git repository for your plan (push it to a private remote to back it up)." % local)
+            ensure_identity(a, out, local)
     plan_dir = os.path.join(local, "plan")
     if not os.path.isdir(plan_dir):
         out.info("No plan to save yet (%s)." % plan_dir)
@@ -110,6 +154,7 @@ def run(a, out):
         elif not st:
             out.info("Plan: nothing to commit.")
         else:
+            ensure_identity(a, out, local)
             git(local, "add", "-A")
             git(local, "commit", "-q", "-m", msg)
             out.info("Committed your plan in %s: %s" % (local, git(local, "log", "-1", "--format=%h %s").stdout.strip()))

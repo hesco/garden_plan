@@ -60,7 +60,7 @@ export GARDEN_COLORS="fail=1;7;38;2;213;94;0"
 ```
 
 That applies to every garden on your computer, since colors suit a person's eyes rather than a garden. It also
-applies in `scripts/garden-try` shells, which read your `~/.bashrc`.
+applies in `garden dev try` shells, which read your `~/.bashrc`.
 
 ## The codes
 

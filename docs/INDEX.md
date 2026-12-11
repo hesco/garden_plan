@@ -6,7 +6,7 @@ as plain text (#193).
 
 ## Using garden
 
-[docs/app/](app/README.md)
+This part's own index: [docs/app/](app/README.md).
 
 For gardeners: how to install garden, plan a garden with it, and read what it makes. [README.md](../README.md) is the
 short version of this list.
@@ -21,7 +21,7 @@ short version of this list.
 
 ## Growing science
 
-[docs/ag_science/](ag_science/README.md)
+This part's own index: [docs/ag_science/](ag_science/README.md).
 
 What garden's projections rest on: the research, what it says, and what we don't know.
 
@@ -30,7 +30,7 @@ What garden's projections rest on: the research, what it says, and what we don't
 
 ## Developing garden
 
-[docs/dev/](dev/README.md)
+This part's own index: [docs/dev/](dev/README.md).
 
 For contributors and reviewers: how garden is built, and why.
 
@@ -43,5 +43,8 @@ For contributors and reviewers: how garden is built, and why.
 
 ## Claude
 
-The notes Claude works from on this project, indexed in [.claude/index.md](../.claude/index.md): [the project
-guide](../.claude/CLAUDE.md) and [the handoff notes](../.claude/HANDOFF.md).
+The notes Claude works from on this project, in `.claude/`:
+
+- [Their index](../.claude/index.md)
+- [The project guide](../.claude/CLAUDE.md)
+- [The handoff notes](../.claude/HANDOFF.md)

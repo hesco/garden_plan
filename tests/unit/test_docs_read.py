@@ -25,22 +25,19 @@ class LibraryTest(unittest.TestCase):
 
     def test_the_list_follows_the_index(self):
         pages = docs_read.library(ROOT)
-        self.assertEqual(pages[0], ("Using garden", "README.md", "README.md"))
-        self.assertIn(("Growing science", "Growing through winter", os.path.join("docs", "winter.md")), pages)
+        self.assertEqual(pages[0], ("Using garden", "docs/app/", os.path.join("docs", "app", "README.md")))
+        self.assertIn(("Growing science", "Growing through winter", os.path.join("docs", "ag_science", "winter.md")),
+                      pages)
         self.assertEqual({section for section, _, _ in pages},
                          {"Using garden", "Growing science", "Developing garden", "Claude"})
 
     def test_each_part_opens_its_page(self):
         self.assertEqual(docs_read.page_for(None, ROOT), (os.path.join(ROOT, "docs", "INDEX.md"), None))
-        self.assertEqual(docs_read.page_for("app", ROOT), (os.path.join(ROOT, "README.md"), None))
-        self.assertEqual(docs_read.page_for("dev", ROOT)[1], "## Developing garden")
-
-    def test_claude_opens_its_index_once_175_makes_it(self):
-        with tempfile.TemporaryDirectory() as root:
-            write(os.path.join(root, ".claude/CLAUDE.md"), "# notes\n")
-            self.assertEqual(docs_read.page_for("claude", root)[0], os.path.join(root, ".claude/CLAUDE.md"))
-            write(os.path.join(root, ".claude", "index.md"), "# index\n")
-            self.assertEqual(docs_read.page_for("claude", root)[0], os.path.join(root, ".claude", "index.md"))
+        for section, index in (("app", ("docs", "app")), ("ag_science", ("docs", "ag_science")), ("dev", ("docs", "dev")),
+                               ("claude", (".claude",))):
+            name = "index.md" if section == "claude" else "README.md"
+            self.assertEqual(docs_read.page_for(section, ROOT), (os.path.join(ROOT, *index, name), None))
+            self.assertTrue(os.path.exists(os.path.join(ROOT, *index, name)), "%s has its index" % section)
 
     def test_a_broken_link_and_an_orphan_page_are_reported(self):
         with tempfile.TemporaryDirectory() as root:

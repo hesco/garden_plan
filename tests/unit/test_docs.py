@@ -68,12 +68,11 @@ class RebuildTest(unittest.TestCase):
         self.copy = tempfile.mkdtemp(prefix="garden-docs-")
         self.addCleanup(shutil.rmtree, self.copy)
         shutil.copytree(os.path.join(ROOT, "docs"), os.path.join(self.copy, "docs"))
-        shutil.copy(os.path.join(ROOT, "docs/app/Usage.md"), self.copy)
 
     def test_the_checkout_is_up_to_date_and_a_change_is_seen(self):
         self.assertEqual(docs.rebuild(self.copy, check=True)["stale"], [])
 
-        with open(os.path.join(self.copy, "docs", "templates", "Usage.garden.cal.md.in"), "a") as template:
+        with open(os.path.join(self.copy, "docs", "app", "templates", "Usage.garden.cal.md.in"), "a") as template:
             template.write("\nmore\n")
         stale = docs.rebuild(self.copy, check=True)["stale"]
         self.assertEqual([os.path.basename(page) for page in stale], ["Usage.garden.cal.md"])

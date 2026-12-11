@@ -9,7 +9,7 @@
 
 ### Reading the library
 
-`garden docs` opens [the library's index](INDEX.md), which groups every page by who it's for: using garden, the
+`garden docs` (or `garden docs index`) opens [the library's index](INDEX.md), which groups every page by who it's for: using garden, the
 growing science behind it, and developing it. `garden docs app`, `garden docs ag_science`, `garden docs dev` and
 `garden docs claude` open one part. `garden docs --list` prints every page's title and path as plain text.
 

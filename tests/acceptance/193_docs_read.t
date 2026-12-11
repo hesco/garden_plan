@@ -18,9 +18,10 @@ export HOME="$tmp" XDG_CONFIG_HOME="$tmp/.config" XDG_CACHE_HOME="$tmp/.cache"
 unset GARDEN_HOME
 g() { (cd "$tmp" && "$GARDEN" "$@" 2>&1); }
 
-plan 9
+plan 10
 
-like "$(g docs | head -1)" "^# garden's documentation$" "garden docs opens docs/INDEX.md (printed, without a terminal)"
+like "$(g docs | head -1; g docs index | head -1)" "^# garden's documentation" "garden docs opens docs/INDEX.md (printed, without a terminal)"
+is "$(g docs index)" "$(g docs)" "and so does garden docs index (the maintainer, 23:13)"
 like "$(g docs app | head -1)" "^# garden_plan$" "garden docs app opens the application docs' index (README.md)"
 is "$(g docs ag_science | head -1; g docs dev | head -1)" "## Growing science
 ## Developing garden" "garden docs ag_science and garden docs dev open their parts of the index"

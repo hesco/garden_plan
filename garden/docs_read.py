@@ -1,6 +1,6 @@
-"""`garden docs [app|ag_science|dev|claude] [--list]`: read garden's documentation in the terminal (#193).
+"""`garden docs [index|app|ag_science|dev|claude] [--list]`: read garden's documentation in the terminal (#193).
 
-    garden docs                  # docs/INDEX.md, the library's front door
+    garden docs                  # docs/INDEX.md, the library's front door (garden docs index, the same)
     garden docs app              # using garden: install, getting started, the commands
     garden docs ag_science       # the growing science garden's projections rest on
     garden docs dev              # developing garden: contributing, principles, architecture
@@ -23,8 +23,9 @@ from .cli import OK, ERROR
 
 FORMATTER = argparse.RawDescriptionHelpFormatter        # the examples above keep their lines
 TARGET, NAME, HELP = "docs", "read", "read the documentation (garden docs, or garden docs app|ag_science|dev|claude)"
-ALIASES = ["app", "ag_science", "dev", "claude"]         # `garden docs app` opens that part of the library
+ALIASES = ["index", "app", "ag_science", "dev", "claude"]   # `garden docs app` opens that part of the library
 DEFAULT = True                                           # `garden docs` alone opens the index
+SECTIONS = ("app", "ag_science", "dev", "claude")        # the parts; `index` (and read) open the whole index
 
 INDEX = os.path.join("docs", "INDEX.md")
 SECTION_HEADINGS = {"ag_science": "## Growing science", "dev": "## Developing garden", "claude": "## Claude"}
@@ -166,7 +167,7 @@ def run(a, out):
             out.info("  %-58s %s" % (title, path))
         return OK
 
-    section = a.sub if a.sub in ALIASES else None
+    section = a.sub if a.sub in SECTIONS else None
     path, heading = page_for(section, root)
     if not sys.stdout.isatty():
         with open(path, encoding="utf-8") as page:

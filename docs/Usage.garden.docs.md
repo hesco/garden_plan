@@ -12,7 +12,7 @@ usage: garden docs [-h] [--data-dir DIR] [--dry-run] [-y] [-v] [-q] [--no-color]
 
 positional arguments:
   SUBCOMMAND
-    read (app, ag_science, dev, claude)
+    read (index, app, ag_science, dev, claude)
                         read the documentation (garden docs, or garden docs
                         app|ag_science|dev|claude)
     rebuild             write the Usage pages from --help and their templates
@@ -35,9 +35,9 @@ options:
 $ garden docs read --help
 usage: garden docs read [-h] [--data-dir DIR] [--dry-run] [-y] [-v] [-q] [--no-color] [--list]
 
-`garden docs [app|ag_science|dev|claude] [--list]`: read garden's documentation in the terminal (#193).
+`garden docs [index|app|ag_science|dev|claude] [--list]`: read garden's documentation in the terminal (#193).
 
-    garden docs                  # docs/INDEX.md, the library's front door
+    garden docs                  # docs/INDEX.md, the library's front door (garden docs index, the same)
     garden docs app              # using garden: install, getting started, the commands
     garden docs ag_science       # the growing science garden's projections rest on
     garden docs dev              # developing garden: contributing, principles, architecture
@@ -91,7 +91,7 @@ options:
 
 ### Reading the library
 
-`garden docs` opens [the library's index](INDEX.md), which groups every page by who it's for: using garden, the
+`garden docs` (or `garden docs index`) opens [the library's index](INDEX.md), which groups every page by who it's for: using garden, the
 growing science behind it, and developing it. `garden docs app`, `garden docs ag_science`, `garden docs dev` and
 `garden docs claude` open one part. `garden docs --list` prints every page's title and path as plain text.
 

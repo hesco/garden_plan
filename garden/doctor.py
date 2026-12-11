@@ -216,6 +216,12 @@ def _upgrade(r, data_dir, quick):
     else:
         r.ok("upgrades: not checked yet (garden upgrade check)")
 
+    folder = upgrade.backup_dir(config.get(settings, "upgrade.backup_dir", upgrade.DEFAULT_BACKUP_DIR))
+    sets, size = upgrade.disk_use(folder)
+    if sets:
+        r.ok("%d garden backup(s) using %.1f MB of disk in %s (garden upgrade backups --purge clears old ones)"
+             % (sets, size / 1e6, folder))
+
 
 def _data(r, data_dir):
     root = db.data_dir(data_dir)

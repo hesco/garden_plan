@@ -1,5 +1,7 @@
 """garden upgrade check and backup (#151): version tags, the install kind, a stand-in repository, the backup."""
+import datetime
 import os
+import sqlite3
 import subprocess
 import sys
 import tarfile
@@ -150,13 +152,70 @@ class BackupTest(unittest.TestCase):
                              "local/out/report.pdf"):
                 os.makedirs(os.path.dirname(os.path.join(root, relative)), exist_ok=True)
                 open(os.path.join(root, relative), "w").close()
-            saved = upgrade.backup(root)
+            saved = upgrade.backup(root, os.path.join(folder, "backups"))   # never the real ~/.backups
             self.assertIsNone(saved["database"])                # no database yet: nothing to copy
             with tarfile.open(saved["text"]) as archive:
                 names = archive.getnames()
             self.assertIn("data/crops/varieties.csv", names)
             self.assertIn("data/local/plan/plantings.csv", names)
             self.assertFalse([name for name in names if "local/backup" in name or "local/out" in name])
+
+
+    def test_names_say_garden_version_and_schema_and_never_collide(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = os.path.join(folder, "kitchen", "data")
+            os.makedirs(os.path.join(root, "local"))
+            connection = sqlite3.connect(os.path.join(root, "local", "garden.sqlite"))
+            connection.execute("PRAGMA user_version = 3")
+            connection.close()
+            backups = os.path.join(folder, "backups")
+            moment = datetime.datetime(2027, 3, 1, 9, 30, 5)
+            first = upgrade.backup(root, backups, now=moment, described="0.62.0")
+            second = upgrade.backup(root, backups, now=moment, described="0.62.0")
+
+            self.assertEqual(os.path.basename(first["database"]),
+                             "garden.kitchen.v0.62.0.schema3.20270301-093005.before-upgrade.sqlite")
+            self.assertEqual(os.path.dirname(first["database"]), os.path.join(backups, "2027", "03"))
+            self.assertIn(".20270301-093005-2.", second["database"], "a second backup in the same second gets a counter")
+            entries = upgrade.list_backups(backups, "kitchen")
+            self.assertEqual(len(upgrade.backup_sets(entries)), 2)
+            self.assertEqual({(entry["version"], entry["schema"]) for entry in entries}, {("0.62.0", 3)})
+
+    def test_purge_keeps_the_newest_of_each_garden_and_ignores_other_files(self):
+        with tempfile.TemporaryDirectory() as backups:
+            day = os.path.join(backups, "2027", "03")
+            os.makedirs(day)
+            for garden, times in (("kitchen", ("20270301-090000", "20270301-100000", "20270301-110000")),
+                                  ("patio", ("20270301-090000",))):
+                for stamp in times:
+                    for kind in ("sqlite", "text.tar.gz"):
+                        name = "garden.%s.v0.62.0.schema3.%s.before-upgrade.%s" % (garden, stamp, kind)
+                        open(os.path.join(day, name), "w").close()
+            open(os.path.join(day, "notes.txt"), "w").close()       # not garden's: never listed, never purged
+
+            entries = upgrade.list_backups(backups)
+            doomed = upgrade.backups_to_purge(entries, keep=2)
+            self.assertEqual({(entry["garden"], entry["stamp"]) for entry in doomed}, {("kitchen", "20270301-090000")})
+            upgrade.remove_backups(doomed)
+            self.assertEqual(len(upgrade.backup_sets(upgrade.list_backups(backups))), 3)
+            self.assertTrue(os.path.exists(os.path.join(day, "notes.txt")))
+            self.assertEqual(upgrade.disk_use(backups)[0], 3)
+
+    def test_the_tenth_backup_in_a_second_sorts_after_the_ninth_and_empty_folders_go(self):
+        with tempfile.TemporaryDirectory() as backups:
+            month = os.path.join(backups, "2027", "03")
+            os.makedirs(month)
+            for stamp in ("20270301-090000-9", "20270301-090000-10"):
+                open(os.path.join(month, "garden.kitchen.v1.schema3.%s.before-upgrade.sqlite" % stamp), "w").close()
+            entries = upgrade.list_backups(backups)
+            self.assertEqual([entry["stamp"] for entry in entries], ["20270301-090000-10", "20270301-090000-9"])
+            self.assertEqual(entries[0]["day"], "2027-03-01")
+            upgrade.remove_backups(entries)
+            self.assertEqual(os.listdir(backups), [], "the emptied month and year folders are removed too")
+
+    def test_the_backup_folder_expands_home(self):
+        self.assertEqual(upgrade.backup_dir("~/b"), os.path.join(os.path.expanduser("~"), "b"))
+        self.assertTrue(upgrade.backup_dir(None).endswith(os.path.join(".backups", "garden")))
 
 
 if __name__ == "__main__":

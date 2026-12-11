@@ -9,7 +9,8 @@
 
 ```
 garden upgrade check [--all-versions] [--channel C] [--no-notes] [--source URL_OR_PATH] [--timeout SECONDS]
-garden upgrade backup                          # before upgrading: the database and this garden's text
+garden upgrade backup [--backup-dir DIR]       # before upgrading: the database and this garden's text
+garden upgrade backups [--purge [--keep N]] [--all-gardens]   # list them; clear out old ones
 garden upgrade download [--version V]          # planned (#151): default the latest
 garden upgrade install  [--version V]          # planned (#151): backs up, installs, migrates, refreshes shared data, runs doctor
 ```
@@ -43,8 +44,19 @@ waiting, from that cached answer. A full `doctor` checks again when `upgrade.che
 the default, `weekly` or `monthly`); with `manually` or `never` only `garden upgrade check` checks. `doctor --quick`
 never reaches the network.
 
-`backup` copies the database to `data/local/backup/garden.sqlite.YYYYmmdd-HHMMSS.before-upgrade` and archives the
-garden's text (`data/`, without earlier backups, built outputs and caches) to
-`data/local/backup/text.YYYYmmdd-HHMMSS.before-upgrade.tar.gz`. If the text is behind the database it says so: the
-database copy has those changes. To restore, copy the database back, or unpack the text and run `garden data load`.
-(Step 3 of #151 moves backups to `upgrade.backup_dir`, `~/.backups/garden/` by default.)
+`backup` copies the database and archives the garden's text (`data/`, without earlier backups, built outputs and
+caches) into `upgrade.backup_dir` (`~/.backups/garden/` by default, `--backup-dir` for once), in a folder for the year
+and month, outside the garden so they survive it. Their names say which garden, version and schema they hold, and when
+they were made, without opening them:
+
+```
+~/.backups/garden/2027/03/garden.kitchen.v0.62.0.schema3.20270301-093005.before-upgrade.sqlite
+~/.backups/garden/2027/03/garden.kitchen.v0.62.0.schema3.20270301-093005.before-upgrade.text.tar.gz
+```
+
+If the text is behind the database, it says so: the database copy has those changes. To restore, copy the database
+back, or unpack the text and run `garden data load`.
+
+`backups` lists this garden's backup sets, newest first, with full paths and sizes (`--all-gardens` for every garden's).
+`--purge` removes all but the newest `--keep` sets of each garden (3 by default), after asking. Files whose names garden
+didn't make are never touched. `garden doctor` reports how many backups there are and how much disk they use.

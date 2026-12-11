@@ -13,6 +13,7 @@ positional arguments:
   SUBCOMMAND
     check         is there a newer version of garden? (the latest; --all-versions for each)
     backup        before an upgrade: copy the database and archive this garden's text
+    backups       list the upgrade backups; --purge clears out all but the newest few
 
 options:
   -h, --help      show this help message and exit
@@ -60,26 +61,61 @@ options:
 ```text
 $ garden upgrade backup --help
 usage: garden upgrade backup [-h] [--data-dir DIR] [--dry-run] [-y] [-v] [-q] [--no-color]
+                             [--backup-dir DIR]
 
-`garden upgrade backup`: copy the database and archive the garden's text before an upgrade
-(upgrade.backup).
+`garden upgrade backup`: copy the database and archive the garden's text before an upgrade (#151).
+The backups go to upgrade.backup_dir (default ~/.backups/garden/), one folder per month (YYYY/MM),
+outside the garden so they survive it; --backup-dir overrides. Their names say which garden,
+version and schema they hold (#151 Q4).
 
 options:
-  -h, --help      show this help message and exit
-  --data-dir DIR  data folder (default: $GARDEN_HOME, the nearest garden.toml, or your default
-                  garden)
-  --dry-run       show what would change; write nothing
-  -y, --yes       apply without prompting
+  -h, --help        show this help message and exit
+  --data-dir DIR    data folder (default: $GARDEN_HOME, the nearest garden.toml, or your default
+                    garden)
+  --dry-run         show what would change; write nothing
+  -y, --yes         apply without prompting
   -v, --verbose
   -q, --quiet
-  --no-color      plain output, no color (as NO_COLOR does)
+  --no-color        plain output, no color (as NO_COLOR does)
+  --backup-dir DIR  where to put the backup (default: upgrade.backup_dir in garden.toml, else
+                    ~/.backups/garden)
+```
+
+### `garden upgrade backups`
+
+```text
+$ garden upgrade backups --help
+usage: garden upgrade backups [-h] [--data-dir DIR] [--dry-run] [-y] [-v] [-q] [--no-color]
+                              [--backup-dir DIR] [--all-gardens] [--purge] [--keep N]
+
+`garden upgrade backups [--purge] [--keep N] [--all-gardens]`: list the upgrade backups, and clear
+out old ones. Backups live in upgrade.backup_dir (default ~/.backups/garden/), in YYYY/MM folders;
+their names say which garden, version and schema each holds, so the list comes from the names
+alone (#151 Q4). --purge removes all but the newest --keep sets (default 3) of each garden, after
+asking; files garden didn't name are never touched.
+
+options:
+  -h, --help        show this help message and exit
+  --data-dir DIR    data folder (default: $GARDEN_HOME, the nearest garden.toml, or your default
+                    garden)
+  --dry-run         show what would change; write nothing
+  -y, --yes         apply without prompting
+  -v, --verbose
+  -q, --quiet
+  --no-color        plain output, no color (as NO_COLOR does)
+  --backup-dir DIR  the backup folder (default: upgrade.backup_dir, else ~/.backups/garden)
+  --all-gardens     every garden's backups, not only this garden's
+  --purge           remove all but the newest --keep sets of each garden (asks first; --yes to
+                    skip the question)
+  --keep N          with --purge: how many of each garden's newest backup sets to keep (default 3)
 ```
 
 ## About `garden upgrade`
 
 ```
 garden upgrade check [--all-versions] [--channel C] [--no-notes] [--source URL_OR_PATH] [--timeout SECONDS]
-garden upgrade backup                          # before upgrading: the database and this garden's text
+garden upgrade backup [--backup-dir DIR]       # before upgrading: the database and this garden's text
+garden upgrade backups [--purge [--keep N]] [--all-gardens]   # list them; clear out old ones
 garden upgrade download [--version V]          # planned (#151): default the latest
 garden upgrade install  [--version V]          # planned (#151): backs up, installs, migrates, refreshes shared data, runs doctor
 ```
@@ -113,8 +149,19 @@ waiting, from that cached answer. A full `doctor` checks again when `upgrade.che
 the default, `weekly` or `monthly`); with `manually` or `never` only `garden upgrade check` checks. `doctor --quick`
 never reaches the network.
 
-`backup` copies the database to `data/local/backup/garden.sqlite.YYYYmmdd-HHMMSS.before-upgrade` and archives the
-garden's text (`data/`, without earlier backups, built outputs and caches) to
-`data/local/backup/text.YYYYmmdd-HHMMSS.before-upgrade.tar.gz`. If the text is behind the database it says so: the
-database copy has those changes. To restore, copy the database back, or unpack the text and run `garden data load`.
-(Step 3 of #151 moves backups to `upgrade.backup_dir`, `~/.backups/garden/` by default.)
+`backup` copies the database and archives the garden's text (`data/`, without earlier backups, built outputs and
+caches) into `upgrade.backup_dir` (`~/.backups/garden/` by default, `--backup-dir` for once), in a folder for the year
+and month, outside the garden so they survive it. Their names say which garden, version and schema they hold, and when
+they were made, without opening them:
+
+```
+~/.backups/garden/2027/03/garden.kitchen.v0.62.0.schema3.20270301-093005.before-upgrade.sqlite
+~/.backups/garden/2027/03/garden.kitchen.v0.62.0.schema3.20270301-093005.before-upgrade.text.tar.gz
+```
+
+If the text is behind the database, it says so: the database copy has those changes. To restore, copy the database
+back, or unpack the text and run `garden data load`.
+
+`backups` lists this garden's backup sets, newest first, with full paths and sizes (`--all-gardens` for every garden's).
+`--purge` removes all but the newest `--keep` sets of each garden (3 by default), after asking. Files whose names garden
+didn't make are never touched. `garden doctor` reports how many backups there are and how much disk they use.

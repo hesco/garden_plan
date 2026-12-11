@@ -34,7 +34,7 @@ TARGETS = {
     "docs":   ("the Usage pages: rebuilt from this --help and their templates", ["docs_rebuild"]),
     "dev":    ("for working on garden, from a git checkout: try a pull request, fill in its test recipe",
                ["dev_try", "dev_recipe"]),
-    "upgrade": ("a newer version of garden: check for one, back up before taking it", ["upgrade_check", "upgrade_backup"]),
+    "upgrade": ("a newer version of garden: check for one, back up before taking it", ["upgrade_check", "upgrade_backup", "upgrade_backups"]),
 }
 PLANNED = ["crops"]          # built in #76 (garden crops)
 

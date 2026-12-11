@@ -31,7 +31,7 @@ like "$doctor" "WARN  the virtualenv cannot see system packages" "garden doctor 
 like "$(tr '\n' ' ' < "$code/docs/CONTRIBUTING.md")" "needs LibreOffice and python3-uno.*legacy_report_values_2027.json. \(needs Chromium and pdftotext\)" \
      "docs/CONTRIBUTING.md: acceptance_report.sh's sheet half needs LibreOffice, its report half Chromium and pdftotext"
 is "$(cd "$code" && git grep -l -i -E '\b(colours?|coloured|behaviours?|labelled|labelling|honou?red|honours?|centre|metres?|licences?|judgement|catalogues?|grey)\b' \
-        -- '*.md' '*.txt' '*.t' '.github/*' ':!.claude/HANDOFF.md' ':!docs/issues' ':!tests/acceptance/165_docs_as_it_is.t' | tr '\n' ' ')" "" \
+        -- '*.md' '*.txt' '*.t' '.github/*' ':!.claude/HANDOFF.md' ':!docs/dev/issues' ':!tests/acceptance/165_docs_as_it_is.t' | tr '\n' ' ')" "" \
    "the docs and tests use US spellings (history files apart: .claude/HANDOFF.md, docs/dev/issues/)"
 ok "$([ -f "$code/docs/app/colors.md" ] && [ ! -e "$code/docs/colours.md" ] && echo 0 || echo 1)" "the colors page is docs/app/colors.md"
 like "$(cat "$code/docs/app/getting_started.md")" "to disable or choose your own, see \[docs/app/colors.md\]" \

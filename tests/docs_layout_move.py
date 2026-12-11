@@ -102,7 +102,7 @@ def mention_rules():
     """(pattern, replacement) for paths named in text: whole paths first, then folder prefixes."""
     rules = []
     for old, new in sorted(MOVES.items(), key=lambda pair: -len(pair[0])):
-        boundary_end = r"(?=/)" if "." not in os.path.basename(old) else r"(?![\w-]|\.\w)"
+        boundary_end = r"(?=/|')" if "." not in os.path.basename(old) else r"(?![\w-]|\.\w)"
         rules.append((re.compile(r"(?<![\w./-])" + re.escape(old) + boundary_end), new))
     rules.append((re.compile(r"(?<![\w./-])docs/(Usage\.)"), r"docs/app/\1"))
     return rules

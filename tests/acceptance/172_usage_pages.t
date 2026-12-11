@@ -19,7 +19,7 @@ unset GARDEN_HOME
 copy="$tmp/code"
 mkdir -p "$copy"
 (cd "$code" && tar cf - --exclude=.git --exclude='__pycache__' --exclude='data/local' --exclude='data/zones' \
-    garden docs $(cd "$code" && ls *.md)) | (cd "$copy" && tar xf -)
+    garden docs .claude README.md) | (cd "$copy" && tar xf -)
 g() { (cd "$tmp" && PYTHONPATH="$copy" "$python" -m garden "$@" 2>&1); }
 targets=$(g --help | sed -n '/^positional arguments:/,/^options:/p' | grep -oE '^    [a-z]+' | tr -d ' ' \
           | grep -vxE 'crops')
@@ -33,7 +33,7 @@ missing=""
 for target in $targets; do [ -f "$copy/docs/app/Usage.garden.$target.md" ] || missing="$missing $target"; done
 is "$missing" "" "a page for every target in garden --help (docs/app/Usage.garden.<target>.md), plus docs/app/Usage.md and docs/app/Usage.options.md"
 like "$(sed -n '1,12p' "$copy/docs/app/Usage.md" | tr '\n' ' ')" '\$ garden --help .*usage: garden' "docs/app/Usage.md begins with the output of garden --help"
-is "$(for target in $targets; do grep -q "](docs/app/Usage.garden.$target.md)" "$copy/docs/app/Usage.md" || echo "$target"; done | tr '\n' ' ')" "" \
+is "$(for target in $targets; do grep -q "](Usage.garden.$target.md)" "$copy/docs/app/Usage.md" || echo "$target"; done | tr '\n' ' ')" "" \
    "then links to every page"
 data="$copy/docs/app/Usage.garden.data.md"
 order=$(grep -n -E '^\$ garden data --help|^\$ garden data dump --help|^## About `garden data`' "$data" | cut -d: -f1 | tr '\n' ' ')
@@ -45,7 +45,9 @@ is "$(grep -L "trust the \`--help\`" "$copy"/docs/app/Usage.md "$copy"/docs/app/
    "every page and every template carries the warning: where the narrative and --help disagree, trust --help"
 broken=$(cd "$copy" && "$python" - <<'PY'
 import glob, os, re
-for page in ["docs/app/Usage.md", "README.md"] + glob.glob("docs/*.md"):
+for page in ["README.md"] + glob.glob("docs/**/*.md", recursive=True) + glob.glob(".claude/*.md"):
+    if page.startswith("docs/dev/issues/"):                 # the design records: history, as written
+        continue
     for link in re.findall(r"\]\(([^)#\s]+)(?:#[^)]*)?\)", open(page, encoding="utf-8").read()):
         if not link.startswith(("http", "mailto")) and not os.path.exists(os.path.join(os.path.dirname(page), link)):
             print(page, link)

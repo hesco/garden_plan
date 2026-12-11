@@ -17,13 +17,13 @@ unset GARDEN_HOME
 copy="$tmp/code"
 mkdir -p "$copy"
 (cd "$code" && tar cf - --exclude=.git --exclude='__pycache__' --exclude='data/local' --exclude='data/zones' \
-    garden docs $(cd "$code" && ls *.md)) | (cd "$copy" && tar xf -)
+    garden docs .claude README.md) | (cd "$copy" && tar xf -)
 g() { (cd "$tmp" && PYTHONPATH="$copy" "$python" -m garden "$@" 2>&1); }
 pages="$copy/docs/app/Usage.md $copy/docs/app/Usage.*.md"
 
 plan 5
 
-is "$(grep -cE '^(Usage\.md|docs/Usage\.\*\.md) +linguist-generated=true$' "$code/.gitattributes")" 2 \
+is "$(grep -cE '^(docs/app/Usage\.md|docs/app/Usage\.\*\.md) +linguist-generated=true$' "$code/.gitattributes")" 2 \
    ".gitattributes marks docs/app/Usage.md and docs/app/Usage.*.md as generated, so GitHub collapses them in a pull request's diff"
 
 is "$(grep -l "Documentation for \`garden --version\`" $pages; grep -l "{{version}}" "$copy"/docs/app/templates/*.md.in)" "" \

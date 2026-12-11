@@ -22,5 +22,5 @@ like "$notes" "^1[0-9]$" "every claim from research has an endnote with its cita
 linked_notes=$(awk '/^\[\^[0-9]+\]:/ { if (note && link) n++; note = 1; link = 0 } /https:\/\// { link = 1 } END { if (note && link) n++; print n }' "$page")
 like "$linked_notes" "^1[0-9]$" "endnotes link the work, or a secondary source, when online ($linked_notes of $notes)"
 like "$text" "#180.*#181.*#182.*#183" "it names what's planned: soil-temperature readings (#180, #181), public data (#182), a better model (#183)"
-linked=$(grep -l '](\(docs/\)\{0,1\}winter\.md)' "$code/README.md" "$code"/docs/*.md "$code/docs/app/Usage.md" 2>/dev/null | wc -l)
+linked=$(grep -rl --include='*.md' '](\([./a-z_]*/\)\{0,1\}winter\.md)' "$code/README.md" "$code/docs" 2>/dev/null | grep -v '/docs/dev/issues/' | wc -l)
 like "$linked" "^([3-9]|[1-9][0-9])$" "linked from the README and at least two other pages ($linked pages)"

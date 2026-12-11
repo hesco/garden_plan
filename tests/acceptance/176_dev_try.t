@@ -26,7 +26,7 @@ git -C "$tmp/checkout" push -q origin HEAD:refs/heads/master HEAD:refs/pull/7/he
 export GARDEN_TRY_ROOT="$tmp/tries"
 dev() { (cd "$tmp" && GARDEN_REPO="$tmp/checkout" PYTHONPATH="$tmp/checkout" "$python" -m garden dev "$@" 2>&1); }
 outside_history() {   # tracked files that mention $1, apart from the project's history and the tests that check it
-    git -C "$code" grep -l "$1" -- ':!docs/issues' ':!docs/dev/development_history.md' ':!.claude/HANDOFF.md' \
+    git -C "$code" grep -l "$1" -- ':!docs/dev/issues' ':!docs/dev/development_history.md' ':!.claude/HANDOFF.md' \
         ':!tests/acceptance/176_dev_try.t' ':!tests/acceptance/165_docs_as_it_is.t' ':!tests/acceptance/29_images.t' \
         | xargs -r grep -L "replaced \`*scripts/\|ported from scripts/" | tr '\n' ' '
 }

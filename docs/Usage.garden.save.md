@@ -47,3 +47,9 @@ paths; anything else you staged is left alone). Your plan (`data/local/plan/`) i
 its own: committed in `data/local/` if that is a git repository (`--init-local` creates it, with a `.gitignore` for the
 database, backups and output; push it to a private remote), otherwise archived to
 `data/local/backup/plan-YYYYmmdd-HHMMSS.tar.gz`. `--no-commit` dumps and archives only. Exit 3 when there is nothing to save.
+
+git needs a name and email to credit changes to your plan. Most people who use git have set them already
+(`~/.gitconfig`); if git has none, `save` asks for them once, suggesting `$USER` and `$EMAIL`, then asks whether to set
+them for this one garden or globally for all git repositories on this machine (Enter: globally). Without a terminal
+(`--yes`, a script) nobody was asked, so it uses the suggestions for this garden only and says how to change them.
+garden keeps no copy of its own (#167).

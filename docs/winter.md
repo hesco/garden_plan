@@ -151,12 +151,15 @@ observations are the best check on it.
 [^4]: Torres, A. P., and Lopez, R. G. (2010). *Measuring Daily Light Integral in a Greenhouse*. Purdue Extension
     HO-238-W. <https://www.extension.purdue.edu/extmedia/ho/ho-238-w.pdf>.
 
-[^5]: Nemali, K., and Langenhoven, P. *Is Supplemental Lighting Economical for Hydroponic Lettuce During Winter
-    Production?* Purdue Extension HO-283-W.
-    <https://ag.purdue.edu/department/hla/extension/extension-publications-library/_docs/ho-283-w.pdf>.
+[^5]: Nemali, K. (2018). *Greenhouse and Indoor Production of Horticultural Crops: Determining the Economic Value of
+    Providing Supplemental Light to Lettuce During Winter Production*. Purdue Extension HO-283-W, a free download
+    from the Purdue Extension Education Store: <https://edustore.purdue.edu/ho-283-w.html>. The same figures, on the
+    web: Nemali, K., and Langenhoven, P., *How to determine if supplemental lighting is economical for hydroponic
+    lettuce production in winter?*
+    <https://www.purdue.edu/hla/sites/cea/article/how-do-i-know-if-supplemental-lighting-is-economical-for-hydroponic-lettuce-in-winter/>.
 
-[^6]: Purdue Extension, *Understanding Our Environment: Seasonal Daily Light Integrals Across and Along Indiana*,
-    HO-303-W. <https://ag.purdue.edu/department/hla/extension/extension-publications-library/_docs/ho-303-w.pdf>.
+[^6]: Maynard, E. (2019). *Seasonal Daily Light Integrals Across Indiana*. Purdue Extension HO-303-W, a free
+    download from the Purdue Extension Education Store: <https://edustore.purdue.edu/ho-303-w.html>.
 
 [^7]: Korczynski, P. C., Logan, J., and Faust, J. E. (2002). Mapping monthly distribution of daily light integrals across
     the contiguous United States. *HortTechnology* 12(1): 12–16. Its maps are reproduced in Torres and Lopez (note 4).

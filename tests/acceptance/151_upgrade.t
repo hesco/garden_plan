@@ -49,7 +49,7 @@ in_work tag "$newer_two-beta1"
 in_work tag nightly
 git -C "$work" push -q "$stand_in" --tags 2>/dev/null
 
-plan 32
+plan 31
 
 # ---------------------------------------------------------------- step 1 (#158): check, offline, backup
 checked=$(g upgrade check --source "$stand_in"; echo "exit $?")

@@ -112,7 +112,7 @@ def _sheet_inputs(sheets, report):
 
 
 def _local_rep(t, v):
-    """(type, comparable value) like scripts/local_data.py rep()/put()."""
+    """(type, comparable value) as the legacy local-data script compared them."""
     if v is None or v == "":
         return ("empty", "")
     if t == "num":

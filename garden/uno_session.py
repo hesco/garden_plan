@@ -1,4 +1,4 @@
-"""A private headless LibreOffice for one garden command (same approach as scripts/build_report.py).
+"""A private headless LibreOffice for one garden command (the approach the legacy report builder took).
 
 Only `garden sheet template` needs this (and `sheet build --writer uno`); everything else in garden works without LibreOffice."""
 import os, shutil, socket, subprocess, tempfile, time

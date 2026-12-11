@@ -15,7 +15,7 @@ plan 7
 
 like "$(wc -l < "$readme")" "^ *[1-4][0-9]$" "README.md is short (under 50 lines)"
 like "$(sed -n '1,12p' "$readme" | tr '\n' ' ')" "helps you plan a container garden of grow bags.*Status: alpha" "it says what garden is for, and its status"
-is "$(grep -c '^| [A-Z].* | \[' "$readme")" 9 "then a table of contents: one page per topic (nine since #179)"
+is "$(grep -c '^| [A-Z].* | \[' "$readme")" 10 "then a table of contents: one page per topic (ten since #193)"
 missing=""
 for link in $(grep -o '](\([^)#]*\))' "$readme" | sed 's/^](//; s/)$//' | grep -v '^https\?:'); do
     [ -f "$code/$link" ] || missing="$missing $link"
@@ -25,8 +25,9 @@ is "$(grep '^| [A-Z]' "$readme" | grep -v 'Topic' | sed -E 's/^\| [^|]+ \| \[[^]
    "and each topic has a 'read on GitHub' link to the same file"
 is "$(for topic in 'Install garden' 'Development principles' 'Try garden out for the first time' 'Command line usage' \
           'Architecture and file layout' 'Growing through winter: why plants slow down, and how garden models it' \
-          'Contributing to development and testing' 'Offering feedback' 'Contributing financially'; do
-          grep -c "^| $topic |" "$readme"; done | tr -d '\n')" 111111111 \
-   "the topics: install, principles, first try, usage, architecture, winter (#179), contributing, feedback, funding"
+          'Contributing to development and testing' 'Offering feedback' 'Contributing financially' \
+          'The whole library, by audience (`garden docs` opens it)'; do
+          grep -cF "| $topic |" "$readme"; done | tr -d '\n')" 1111111111 \
+   "the topics: install, principles, first try, usage, architecture, winter (#179), contributing, feedback, funding, the library (#193)"
 TODO="#163: a way to support garden financially"
 like "$(cat "$code/docs/funding.md")" "Sponsor|Liberapay|Open Collective|Ko-fi" "the funding page says how to give"

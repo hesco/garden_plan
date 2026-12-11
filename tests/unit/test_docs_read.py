@@ -1,0 +1,64 @@
+"""`garden docs` (#193): which page each part of the library opens, the library's list, one section as text, and the
+check that every page is reached from docs/INDEX.md and every link goes somewhere. No viewer is started here."""
+import os
+import shutil
+import sys
+import tempfile
+import unittest
+
+ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))   # tests/unit/ -> the repository
+sys.path.insert(0, ROOT)
+from garden import docs_read                             # noqa: E402
+
+
+def write(path, text):
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    with open(path, "w", encoding="utf-8") as page:
+        page.write(text)
+
+
+class LibraryTest(unittest.TestCase):
+    def test_every_page_is_reached_from_the_index_and_every_link_goes_somewhere(self):
+        unreached, broken = docs_read.unreachable_and_broken(ROOT)
+        self.assertEqual(unreached, [], "pages nothing links from docs/INDEX.md")
+        self.assertEqual(broken, [], "links to pages that don't exist")
+
+    def test_the_list_follows_the_index(self):
+        pages = docs_read.library(ROOT)
+        self.assertEqual(pages[0], ("Using garden", "README.md", "README.md"))
+        self.assertIn(("Growing science", "Growing through winter", os.path.join("docs", "winter.md")), pages)
+        self.assertEqual({section for section, _, _ in pages},
+                         {"Using garden", "Growing science", "Developing garden", "Claude"})
+
+    def test_each_part_opens_its_page(self):
+        self.assertEqual(docs_read.page_for(None, ROOT), (os.path.join(ROOT, "docs", "INDEX.md"), None))
+        self.assertEqual(docs_read.page_for("app", ROOT), (os.path.join(ROOT, "README.md"), None))
+        self.assertEqual(docs_read.page_for("dev", ROOT)[1], "## Developing garden")
+
+    def test_claude_opens_its_index_once_175_makes_it(self):
+        with tempfile.TemporaryDirectory() as root:
+            write(os.path.join(root, "CLAUDE.md"), "# notes\n")
+            self.assertEqual(docs_read.page_for("claude", root)[0], os.path.join(root, "CLAUDE.md"))
+            write(os.path.join(root, ".claude", "index.md"), "# index\n")
+            self.assertEqual(docs_read.page_for("claude", root)[0], os.path.join(root, ".claude", "index.md"))
+
+    def test_a_broken_link_and_an_orphan_page_are_reported(self):
+        with tempfile.TemporaryDirectory() as root:
+            write(os.path.join(root, "docs", "INDEX.md"), "# Index\n\n- [Here](here.md)\n- [Gone](gone.md)\n")
+            write(os.path.join(root, "docs", "here.md"), "# Here\n")
+            write(os.path.join(root, "docs", "orphan.md"), "# Nobody links me\n")
+            unreached, broken = docs_read.unreachable_and_broken(root)
+        self.assertEqual(unreached, [os.path.join("docs", "orphan.md")])
+        self.assertEqual(broken, ["%s -> gone.md" % os.path.join("docs", "INDEX.md")])
+
+
+class SectionTextTest(unittest.TestCase):
+    def test_one_section_runs_to_the_next_heading_of_its_level(self):
+        text = "# Top\n\n## One\na\n### Sub\nb\n## Two\nc\n"
+        self.assertEqual(docs_read.section_text(text, "## One"), "## One\na\n### Sub\nb\n")
+        self.assertEqual(docs_read.section_text(text, "## Two"), "## Two\nc\n")
+        self.assertEqual(docs_read.section_text(text, None), text)
+
+
+if __name__ == "__main__":
+    unittest.main()

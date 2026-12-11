@@ -11,7 +11,10 @@ ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)
 sys.path.insert(0, ROOT)
 from garden import identity                              # noqa: E402
 
-GIT_IDENTITY_VARIABLES = ("GIT_AUTHOR_NAME", "GIT_AUTHOR_EMAIL", "GIT_COMMITTER_NAME", "GIT_COMMITTER_EMAIL", "EMAIL")
+# Everything that could give git an identity from outside the test's HOME: the identity variables, and the two other
+# places git reads "global" settings from ($XDG_CONFIG_HOME/git/config, $GIT_CONFIG_GLOBAL).
+GIT_IDENTITY_VARIABLES = ("GIT_AUTHOR_NAME", "GIT_AUTHOR_EMAIL", "GIT_COMMITTER_NAME", "GIT_COMMITTER_EMAIL", "EMAIL",
+                          "XDG_CONFIG_HOME", "GIT_CONFIG_GLOBAL")
 
 
 @unittest.skipUnless(shutil.which("git"), "git not installed")
@@ -21,7 +24,8 @@ class IdentityTest(unittest.TestCase):
         self.addCleanup(shutil.rmtree, self.home)
 
         clean_environment = {name: value for name, value in os.environ.items() if name not in GIT_IDENTITY_VARIABLES}
-        clean_environment.update(HOME=self.home, GIT_CONFIG_NOSYSTEM="1")
+        clean_environment.update(HOME=self.home, XDG_CONFIG_HOME=os.path.join(self.home, ".config"),
+                                 GIT_CONFIG_NOSYSTEM="1")
         environment = mock.patch.dict(os.environ, clean_environment, clear=True)
         environment.start()
         self.addCleanup(environment.stop)

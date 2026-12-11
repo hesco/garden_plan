@@ -14,6 +14,7 @@ GARDEN=$(command -v "$GARDEN")
 
 tmp=$(mktemp -d); trap 'rm -rf "$tmp"' EXIT
 export HOME="$tmp" XDG_CONFIG_HOME="$tmp/.config" XDG_CACHE_HOME="$tmp/.cache" GIT_CONFIG_NOSYSTEM=1
+unset GIT_CONFIG_GLOBAL                  # a git setting outside HOME would let your own identity in
 unset GARDEN_HOME GIT_AUTHOR_NAME GIT_AUTHOR_EMAIL GIT_COMMITTER_NAME GIT_COMMITTER_EMAIL EMAIL
 g() { "$GARDEN" "$@" 2>&1; }
 new_garden() { g init "$tmp/$1" --non-interactive --no-default --no-link --year 2027 >/dev/null; cd "$tmp/$1" || exit 1; }

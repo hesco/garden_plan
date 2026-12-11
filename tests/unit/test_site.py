@@ -14,12 +14,12 @@ from test_data import run                                         # noqa: E402
 from garden import sitedata as bsd                                # noqa: E402
 
 ZIPS = [  # zip, lat, lon, zone, station, dist_km
-    ("30213", "33.5640", "-84.5810", "8a", "TEST0001", "12.3"),
+    ("66044", "39.0320", "-95.2100", "6b", "TEST0001", "12.3"),
     ("10001", "40.7503", "-73.9970", "7b", "TEST0002", "4.0"),
     ("99999", "", "", "5a", "", ""),
 ]
 STATIONS = [  # station, name, lat, lon, lsf10, lsf30, lsf50, fff10, fff30, fff50
-    ("TEST0001", "SOUTH TEST GA", "33.60", "-84.45", "04-10", "03-31", "03-24", "10-28", "11-06", "11-12"),
+    ("TEST0001", "SOUTH TEST GA", "39.07", "-95.08", "04-10", "03-31", "03-24", "10-28", "11-06", "11-12"),
     ("TEST0002", "NORTH TEST NY", "40.78", "-73.97", "04-20", "04-10", "04-03", "10-30", "11-08", "11-15"),
 ]
 
@@ -49,16 +49,16 @@ class SiteLookupTest(unittest.TestCase):
         shutil.rmtree(self.tmp)
 
     def test_lookup_and_probabilities(self):
-        r = site.lookup("30213", root=self.shipped)
-        self.assertEqual((r["zone"], r["latitude"], r["longitude"]), ("8a", 33.6, -84.6))
+        r = site.lookup("66044", root=self.shipped)
+        self.assertEqual((r["zone"], r["latitude"], r["longitude"]), ("6b", 39.0, -95.2))
         self.assertEqual((r["last_spring_frost"], r["first_fall_frost"], r["probability"]), ("03-31", "11-06", 30))
         self.assertIn("not the official map", r["source"])
-        r10 = site.lookup("30213-1234", 10, root=self.shipped)              # ZIP+4 accepted
+        r10 = site.lookup("66044-1234", 10, root=self.shipped)              # ZIP+4 accepted
         self.assertEqual((r10["last_spring_frost"], r10["first_fall_frost"]), ("04-10", "10-28"))
-        r50 = site.lookup(" 30213 ", "50", root=self.shipped)
+        r50 = site.lookup(" 66044 ", "50", root=self.shipped)
         self.assertEqual((r50["last_spring_frost"], r50["first_fall_frost"]), ("03-24", "11-12"))
         with self.assertRaises(ValueError):
-            site.lookup("30213", 20, root=self.shipped)
+            site.lookup("66044", 20, root=self.shipped)
 
     def test_partial_and_missing(self):
         r = site.lookup("99999", root=self.shipped)                         # zone but no ZCTA point / station
@@ -67,14 +67,14 @@ class SiteLookupTest(unittest.TestCase):
         self.assertEqual(site.config_values(r), {"site.zone": "5a", "site.source": r["source"]})
         self.assertIsNone(site.lookup("12345", root=self.shipped))
         self.assertIsNone(site.lookup("ab", root=self.shipped))
-        self.assertIsNone(site.lookup("30213", root=os.path.join(self.tmp, "nowhere")))
+        self.assertIsNone(site.lookup("66044", root=os.path.join(self.tmp, "nowhere")))
         self.assertFalse(site.available(os.path.join(self.tmp, "nowhere")))
 
     def test_describe_units(self):
-        r = site.lookup("30213", root=self.shipped)
+        r = site.lookup("66044", root=self.shipped)
         self.assertIn("12 km", site.describe(r, metric=True))
         self.assertIn("8 mi", site.describe(r))
-        self.assertIn("zone 8a", site.describe(r))
+        self.assertIn("zone 6b", site.describe(r))
         self.assertIsNone(r["station_elevation_m"], "tables built before #51 have no elevation")
         self.assertNotIn(" at ", site.describe(r))
 
@@ -115,13 +115,13 @@ class SiteCommandTest(unittest.TestCase):
 
     def test_init_postal_then_config_zone(self):
         target = os.path.join(self.tmp, "g")
-        code, out, err = run("init", target, "--non-interactive", "--no-default", "--year", "2027", "--postal", "30213",
+        code, out, err = run("init", target, "--non-interactive", "--no-default", "--year", "2027", "--postal", "66044",
                              "--first-fall-frost", "11-01")
         self.assertEqual(code, 0, err)
-        self.assertIn("zone 8a", out)
+        self.assertIn("zone 6b", out)
         t = self.toml(target)
-        self.assertEqual(t["site"]["zone"], "8a")
-        self.assertEqual(t["site"]["latitude"], 33.6)
+        self.assertEqual(t["site"]["zone"], "6b")
+        self.assertEqual(t["site"]["latitude"], 39.0)
         self.assertEqual(t["site"]["last_spring_frost"], "03-31")
         self.assertEqual(t["site"]["first_fall_frost"], "11-01")              # the flag wins over the lookup
         self.assertIn("changed by you: first_fall_frost", t["site"]["source"])
@@ -148,10 +148,10 @@ class SiteCommandTest(unittest.TestCase):
         site._cache.clear()
         with mock.patch.object(site, "zones_dir", lambda root=None: os.path.join(self.tmp, "nowhere")):
             target = os.path.join(self.tmp, "g2")
-            code, out, err = run("init", target, "--non-interactive", "--no-default", "--postal", "30213")
+            code, out, err = run("init", target, "--non-interactive", "--no-default", "--postal", "66044")
             self.assertEqual(code, 0, err)
             self.assertIn("not installed", out)
-            self.assertEqual(self.toml(target)["site"]["zone"], "8b")                  # the default
+            self.assertEqual(self.toml(target)["site"]["zone"], "6b")                  # the example site
             os.chdir(target)
             self.assertEqual(run("config", "zone", "--yes")[0], cli.ERROR)
 
@@ -173,18 +173,18 @@ class BuilderTest(unittest.TestCase):
         pd = os.path.join(self.tmp, "prism")
         os.makedirs(pd)
         with open(os.path.join(pd, "phzm_us_zipcode_2023.csv"), "w") as f:
-            f.write("zipcode,zone,trange,zonetitle\n30213,8a,10 to 15,8a: 10 to 15\n501,7b,5 to 10,7b: 5 to 10\n")
+            f.write("zipcode,zone,trange,zonetitle\n66044,6b,-5 to 0,6b: -5 to 0\n501,7b,5 to 10,7b: 5 to 10\n")
         gaz = os.path.join(self.tmp, "gaz.zip")
         with zipfile.ZipFile(gaz, "w") as z:
             z.writestr("2026_Gaz_zcta_national.txt", "GEOID\tALAND\tAWATER\tALAND_SQMI\tAWATER_SQMI\tINTPTLAT\t"
                        "INTPTLONG                                                                                 \n"
-                       "30213\t1\t0\t1\t0\t33.564\t-84.581\n10001\t1\t0\t1\t0\t40.750\t-73.997\n")
+                       "66044\t1\t0\t1\t0\t39.032\t-95.210\n10001\t1\t0\t1\t0\t40.750\t-73.997\n")
         nd = os.path.join(self.tmp, "normals")
         os.makedirs(nd)
         head = ["STATION", "LATITUDE", "LONGITUDE", "ELEVATION", "NAME"] + list(bsd.FROST.values())
-        for st, name, lat, lon, vals in [("TESTA", "SOUTH", "33.60", "-84.45", [410, 331, 324, 1028, 1106, 1112]),
+        for st, name, lat, lon, vals in [("TESTA", "SOUTH", "39.07", "-95.08", [410, 331, 324, 1028, 1106, 1112]),
                                          ("TESTB", "NORTH", "40.78", "-73.97", [420, 410, 403, 1030, 1108, 1115]),
-                                         ("TESTC", "PARTIAL", "33.56", "-84.58", [-9999, 331, 324, 1028, 1106, 1112])]:
+                                         ("TESTC", "PARTIAL", "39.03", "-95.21", [-9999, 331, 324, 1028, 1106, 1112])]:
             with open(os.path.join(nd, st + ".csv"), "w", newline="") as f:
                 w = csv.writer(f)
                 w.writerow(head)
@@ -192,25 +192,25 @@ class BuilderTest(unittest.TestCase):
         stations, enc, _ = bsd.read_normals(nd, say=lambda s: None)
         self.assertEqual((enc, sorted(s["station"] for s in stations)), ("mmdd", ["TESTA", "TESTB"]))
         zones = bsd.read_prism([os.path.join(pd, "phzm_us_zipcode_2023.csv")])
-        self.assertEqual(zones, {"30213": "8a", "00501": "7b"})
+        self.assertEqual(zones, {"66044": "6b", "00501": "7b"})
         points = bsd.read_gazetteer(gaz)
         piped = os.path.join(self.tmp, "gaz_pipe.zip")                # delimiter and GEOIDFQ column variants
         with zipfile.ZipFile(piped, "w") as z:
             z.writestr("readme.txt", "notes")
             z.writestr("2026_Gaz_zcta_national.txt", "GEOID|GEOIDFQ|ALAND|AWATER|ALAND_SQMI|AWATER_SQMI|INTPTLAT|"
-                       "INTPTLONG\n30213|860Z200US30213|1|0|1|0|33.564|-84.581\n10001|860Z200US10001|1|0|1|0|40.750|"
+                       "INTPTLONG\n66044|860Z200US66044|1|0|1|0|39.032|-95.210\n10001|860Z200US10001|1|0|1|0|40.750|"
                        "-73.997\n")
         self.assertEqual(bsd.read_gazetteer(piped), points)
         rows = {r["zip"]: r for r in bsd.build(zones, points, stations)}
-        self.assertEqual(rows["30213"]["station"], "TESTA")         # TESTC is closer but lacks a date
+        self.assertEqual(rows["66044"]["station"], "TESTA")         # TESTC is closer but lacks a date
         self.assertEqual(rows["10001"]["station"], "TESTB")
         self.assertEqual((rows["10001"]["zone"], rows["00501"]["station"]), ("", ""))
         out = os.path.join(self.tmp, "zones")
         bsd.write(out, list(rows.values()), stations, {"built": "2026-12-07", "zips": 3, "with_zone": 2,
                                                         "with_point": 2, "stations": 2, "prism": "p",
                                                         "gazetteer": "g", "normals": "n", "encoding": "MMDD"})
-        r = site.lookup("30213", root=self.tmp)
-        self.assertEqual((r["zone"], r["last_spring_frost"], r["station"]), ("8a", "03-31", "TESTA"))
+        r = site.lookup("66044", root=self.tmp)
+        self.assertEqual((r["zone"], r["last_spring_frost"], r["station"]), ("6b", "03-31", "TESTA"))
         self.assertEqual(r["station_elevation_m"], 300.0)                   # #51: shown so hill gardeners can compare
         self.assertIn("at 300 m", site.describe(r, metric=True))
         self.assertIn("at 984 ft", site.describe(r))
@@ -262,9 +262,9 @@ class BuilderTest(unittest.TestCase):
         kinds = {x["station"]: x["kind"] for x in stations}
         self.assertEqual(kinds, {"ATL": "dates", "MIA": "rare", "HNL": "rare", "SUB": "rare", "TOP": "cold"})
         far = {"96720": (19.7, -155.1)}                                  # Hilo: HNL is ~320 km away
-        near = {"96813": (21.31, -157.85), "30213": (33.56, -84.58)}
+        near = {"96813": (21.31, -157.85), "30303": (33.56, -84.58)}
         rows = {r["zip"]: r for r in bsd.build({}, {**far, **near}, stations)}
-        self.assertEqual((rows["96720"]["station"], rows["96813"]["station"], rows["30213"]["station"]),
+        self.assertEqual((rows["96720"]["station"], rows["96813"]["station"], rows["30303"]["station"]),
                          ("", "HNL", "ATL"))
         out = os.path.join(self.tmp, "zones")
         bsd.write(out, list(rows.values()), stations, {"built": "x", "zips": 3, "with_zone": 0, "with_point": 3,
@@ -277,7 +277,7 @@ class BuilderTest(unittest.TestCase):
         self.assertIn("freezes are rare", site.describe(r))
         r = site.lookup("96720", root=self.tmp)
         self.assertIn("no weather station within 150 km", site.describe(r))
-        r = site.lookup("30213", root=self.tmp)
+        r = site.lookup("30303", root=self.tmp)
         self.assertEqual((r["frost"], r["last_spring_frost"], r["first_fall_frost"]), ("dates", "03-23", "11-13"))
         site._cache.clear()
 

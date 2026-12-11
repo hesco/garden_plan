@@ -26,7 +26,7 @@ garden site build
 garden site lookup 30291        # zone 8a, latitude 33.6, last spring frost 03-23 ... (try your own ZIP code)
 ```
 
-Without them, `garden init` asks for zone and frost dates instead (defaults: Fairburn, GA).
+Without them, `garden init` asks for zone and frost dates instead (defaults: [the example site](getting_started.md#the-example-site), Lawrence, KS, 66044).
 
 **Upgrading later:** `garden upgrade check` says whether a newer version is out, and `garden upgrade backup` saves your
 garden first (#151).

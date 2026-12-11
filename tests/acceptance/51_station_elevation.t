@@ -18,7 +18,7 @@ g() { "$GARDEN" "$@" 2>&1; }
 
 plan 6
 
-lookup=$(g site lookup 30213)
+lookup=$(g site lookup 66044)
 code=$(g config paths | sed -n 's/^ *program (code) *//p')       # the tables are in the program's data/zones
 stations="$code/data/zones/us_frost_stations.csv"
 if [ ! -f "$stations" ]; then
@@ -27,8 +27,8 @@ elif ! head -1 "$stations" | tr ',' '\n' | grep -qx elev_m; then
     # Tables built before #93 have no elevation column, and garden-try copies yours from your checkout.
     for i in 1 2 3 4; do skip "site tables built before #93 (no elev_m column): run garden site build with this code"; done
 else
-    like "$lookup" '^station_elevation_m +[0-9]' "after garden site build, site lookup 30213 prints station_elevation_m"
-    init=$(g init "$tmp/g" --postal 30213 --non-interactive --no-default --no-link)
+    like "$lookup" '^station_elevation_m +[0-9]' "after garden site build, site lookup 66044 prints station_elevation_m"
+    init=$(g init "$tmp/g" --postal 66044 --non-interactive --no-default --no-link)
     like "$init" ' away, at [0-9]+ ft\.' "init --postal says '… away, at N ft'"
     cd "$tmp/g" || exit 1
     like "$(g config zone)" ' away, at [0-9]+ ft\.' "config zone says '… away, at N ft'"

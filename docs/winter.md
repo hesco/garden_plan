@@ -112,6 +112,14 @@ garden elsewhere they are estimates, and labeled as such. Moving the window with
 These are deliberately simple approximations. They capture the size of the effect in one climate; they don't respond to
 a particular winter, a particular spot, or the difference between a bag and a bed.
 
+**What this model does not do.** The slow-down window is a pair of dates, not day length itself, and it stands in for
+cold as well as short days: it does not separate the two, though they act on plants in different ways (sections 1 to
+5). It knows nothing of a variety's own biology beyond its days to maturity: a frost-hardy kale and a tender lettuce
+slow down alike. The research above describes each factor in part; how they combine in a given plant, in a given
+winter, is not well enough understood for garden to predict it, and the docs should not pretend otherwise. garden aims
+to apply the best research to each factor as its models grow ([What we know, and what we don't](principles.md#what-we-know-and-what-we-dont));
+until then, treat its winter dates as a first estimate, and a grower's own records as the better guide.
+
 ## 7. Making it better
 
 A better model would follow each planting day by day: degree days above the crop's own base temperature, scaled by that

@@ -31,7 +31,7 @@ FROST = {"lsf10": "ANN-TMIN-PRBLST-T32FP10", "lsf30": "ANN-TMIN-PRBLST-T32FP30",
 OCC = "ANN-TMIN-PRBOCC-LSTH032"      # probability that the year has a minimum of 32 F or lower at all
 OCC_MIN = 50.0                       # below this (% of years), freezes are rare: the dates are not a plan's anchors
 MAX_KM = 150.0                       # farther than this, a station says little about a ZIP's frost
-CHECK_ZIPS = ["30213", "10001", "60601", "80202", "98101", "33101", "99501", "96813"]
+CHECK_ZIPS = ["66044", "10001", "60601", "80202", "98101", "33101", "99501", "96813"]
 CHECK_STATIONS = ["USW00013874", "USW00012839", "USC00087020", "USW00022521", "USC00513099"]
 ZONE = re.compile(r"^\d{1,2}[ab]$")
 

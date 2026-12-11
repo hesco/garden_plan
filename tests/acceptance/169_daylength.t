@@ -32,8 +32,10 @@ report_text() {
 atlanta=$(report_text atlanta --zone 8a --latitude 33.75 --last-spring-frost 03-25 --first-fall-frost 11-10)
 [ "$atlanta" = SKIP ] && { echo "1..0 # SKIP the report needs Playwright's Chromium: python3 -m playwright install chromium"; exit 0; }
 north=$(report_text north --zone 4b --latitude 45 --last-spring-frost 05-10 --first-fall-frost 09-30)
+example=$(report_text example)                       # no postal code, no site options: the example site
+initialized=$(g init "$tmp/example-note" --year 2027 --non-interactive --no-default --no-link)
 
-plan 15
+plan 19
 
 # Atlanta, 33.75° N: published 9 h 54 m on Dec 21 and 4 h 29 m more at the summer solstice (14 h 23 m).
 like "$atlanta" "Shortest: 9 h 5[1-7] m \(Dec 2[0-3], 2026\); longest: 14 h 2[0-6] m \(Jun 2[0-3], 2027\)" \
@@ -59,8 +61,16 @@ like "$moved" "found none in $tmp/empty-home/.cache/ms-playwright \(Playwright's
 
 TODO="#169 phase 2 (Q1): the winter slow-down from the garden's latitude"
 like "$(cd "$tmp/north" && g data sql "SELECT b FROM settings WHERE a = 'winter1_stall_start'" | tail -1)" "^2026-(10-[0-3][0-9]|11-[01][0-9])$" \
-     "at 45° N the winter slow-down starts earlier than Atlanta's Nov 22"
-TODO="#169 phase 2 (Q2, Q4): no hometown in the defaults or the docs"
-is "$(git -C "$code" grep -il fairburn 2>/dev/null | grep -v '^docs/development_history.md$\|^tests/fixtures/' | wc -l | tr -d ' ')" 0 \
-   "no tracked file outside docs/development_history.md and tests/fixtures/ names the maintainer's town"
+     "at 45° N the winter slow-down starts earlier than the 33.5° N estimate's Nov 22"
 unset TODO
+# The example site (#169 Q2): Lawrence, KS, 66044, for a garden made without a postal code.
+like "$initialized" "No postal code: zone, latitude and frost dates are the example site's \(Lawrence, KS, 66044: zone 6b, latitude 39\.0, last spring frost Apr 17, first fall frost Oct 22\)" \
+     "without a postal code, garden init says it uses the example site, Lawrence, KS (66044), and its values"
+like "$(printf '%s' "$example" | tr '\n' ' ')" "USDA ZONE 6B .*WARNING: no postal code was given, so this plan uses the example site" \
+     "and the report's cover says so, with how to give your own"
+unlike "$atlanta" "WARNING: no postal code" "(a garden that gave its own site gets no such warning)"
+town='fair''burn'                        # split, so this file doesn't name it either
+is "$(git -C "$code" grep -il "$town" 2>/dev/null | grep -v '^docs/development_history.md$\|^docs/issues/\|^HANDOFF.md$' | tr '\n' ' ')" "" \
+   "no tracked file outside the project's history names the maintainer's town (#169 Q2, Q4)"
+is "$(for workbook in "$code"/data/templates/workbook.ods "$code"/tests/fixtures/garden_plan_2027.ods; do unzip -p "$workbook" content.xml | grep -ci "$town"; done | tr '\n' ' ')" "0 0 " \
+   "nor do the workbook template and the fixture (their plan texts say \"the example site\")"

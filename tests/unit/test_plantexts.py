@@ -46,7 +46,8 @@ class PlanTextsTest(unittest.TestCase):
             connection.close()
 
     def test_a_2027_garden_keeps_the_template_texts(self):
-        data = self.garden("--year", "2027", "--start-date", "2026-11-28")
+        data = self.garden("--year", "2027", "--start-date", "2026-11-28", "--zone", "8b",     # the template's site
+                           "--last-spring-frost", "03-20", "--first-fall-frost", "11-15")
         for sheet, cell, template_text, text in self.filled(data):
             self.assertEqual(text, template_text, (sheet, cell))
 
@@ -65,7 +66,7 @@ class PlanTextsTest(unittest.TestCase):
         self.assertIn("postal code 99999", texts[("Columns", "A61")])
         for (sheet, cell), text in texts.items():
             self.assertNotIn("2027", text.replace("2027-", "x"), (sheet, cell))    # a 2027 date may start the plan
-            self.assertNotIn("Fairburn", text, (sheet, cell))
+            self.assertNotIn(plantexts.DEFAULT_PLACE, text, (sheet, cell))
 
     @unittest.skipUnless(HAVE_LO, "needs LibreOffice and python3-uno")
     def test_the_new_report_says_2028(self):
@@ -81,7 +82,7 @@ class PlanTextsTest(unittest.TestCase):
         appendix_text = repr(report.read_me) + repr(report.columns)
         self.assertIn("2028 Grow-Bag Garden Plan", appendix_text)
         self.assertNotIn("2027 Grow-Bag", appendix_text)
-        self.assertNotIn("Fairburn", appendix_text)
+        self.assertNotIn(plantexts.DEFAULT_PLACE, appendix_text)
 
     def test_sheet_build_writes_them(self):
         from garden import odsread
@@ -90,7 +91,7 @@ class PlanTextsTest(unittest.TestCase):
         self.assertEqual(code, 0, out + err)
         built = os.path.join(data, "local", "out", "garden_plan_2028.ods")
         sheets = odsread.read_ods(built, sheets=["Read me", "Budget"])
-        self.assertEqual(sheets["Read me"][0][0][0], "2028 Grow-Bag Garden Plan (zone 8b, small sunny pad)")
+        self.assertEqual(sheets["Read me"][0][0][0], "2028 Grow-Bag Garden Plan (zone 6b, small sunny pad)")   # the example site
         budget_note = sheets["Budget"][18][2][0]
         self.assertIn("late harvests (after 2029-", budget_note)
 

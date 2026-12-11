@@ -8,8 +8,8 @@ calculations, and builds a PDF report to keep.
 It's a planning tool: it helps, it never blocks. Try an idea months ahead with details still undecided, and the plan
 gets more precise as you fill in the blanks. Your data is plain text you own, and every estimate is labeled as one.
 
-**Status: alpha.** Built in zone 8b (Fairburn, GA). The planting templates and crop estimates are tuned for zone 8b and
-not yet checked elsewhere: telling us what's wrong for your area is exactly the feedback wanted.
+**Status: alpha.** The planting templates and crop estimates were made for zone 8b and are not yet checked
+elsewhere: telling us what's wrong for your area is exactly the feedback wanted.
 This tool is most useful for container gardeners, though we are planning changes to better accommodate those who
 grow in garden beds or in rows and other growing spaces (#7).
 

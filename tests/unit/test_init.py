@@ -48,7 +48,7 @@ class InitTest(unittest.TestCase):
 
     def test_plan_settings_2027_reproduces_the_shipped_dates(self):
         base = workspace.read_settings_template(paths.shipped_data())
-        out = workspace.plan_settings(base, 2027, dt.date(2026, 11, 28), "03-20", "11-15")
+        out = workspace.plan_settings(base, 2027, dt.date(2026, 11, 28), "04-17", "10-22")    # the example site
         for b, o in zip(base, out):
             self.assertEqual((b["line"], b["a"], b["b"]), (o["line"], o["a"], o["b"]))
         self.assertEqual(workspace.default_start(2027, base, TODAY), TODAY)          # in season: today
@@ -69,11 +69,11 @@ class InitTest(unittest.TestCase):
     # ------------------------------------------------------------ create
     def test_create_and_refuse_twice(self):
         target = os.path.join(self.tmp, "Documents", "garden_plan")
-        s = workspace.create(target, {"plan.year": 2027, "site.postal_code": "30213", "growing.bag_sizes": "5,10",
+        s = workspace.create(target, {"plan.year": 2027, "site.postal_code": "66044", "growing.bag_sizes": "5,10",
                                       "growing.bags_owned": "5:12, 10:2"},
                              start=dt.date(2026, 11, 28), today=TODAY)
         cfg = config.read(s["garden_toml"])
-        self.assertEqual(config.get(cfg, "site.postal_code"), "30213")
+        self.assertEqual(config.get(cfg, "site.postal_code"), "66044")
         self.assertEqual(config.get(cfg, "growing.bag_sizes"), [5, 10])
         self.assertEqual(config.bags_owned(cfg), {5.0: 12, 10.0: 2})
         self.assertEqual(config.get(cfg, "paths.code"), paths.code_root())
@@ -86,7 +86,7 @@ class InitTest(unittest.TestCase):
             shipped_varieties = json.load(manifest)["tables"]["varieties"]
         self.assertEqual(self.q(data, "SELECT COUNT(*) FROM varieties")[0][0], shipped_varieties)
         self.assertTrue(os.path.exists(os.path.join(data, "seeds", "records")), "the seed records are shipped too")
-        self.assertEqual(self.q(data, "SELECT b FROM settings WHERE a = 'LSF27'")[0][0], "2027-03-20")
+        self.assertEqual(self.q(data, "SELECT b FROM settings WHERE a = 'LSF27'")[0][0], "2027-04-17")
         self.assertEqual(sorted(self.q(data, "SELECT cell, value FROM sheet_inputs")),
                          [("A32", "2026-11-30"), ("A5", "2026-11-23")])
         con = db.connect(data, readonly=True)
@@ -148,7 +148,7 @@ class InitTest(unittest.TestCase):
         self.assertEqual(medium.choices, ("containers", "ground", "both"))
         self.assertIsNone(next(q for q in init.QUESTIONS if q.key == "units.currency").choices)
         suggestion = init.suggested_defaults({})
-        self.assertEqual(suggestion["values"]["site.zone"], "8b")
+        self.assertEqual(suggestion["values"]["site.zone"], "6b")                    # the example site
         self.assertIsNone(suggestion["source"])
         self.assertTrue(suggestion["notes"][0].startswith("No postal code"))
         looked_up = {"values": dict(suggestion["values"], **{"site.zone": "7a"}), "source": "tables", "notes": []}

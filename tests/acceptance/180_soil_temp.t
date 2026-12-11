@@ -26,8 +26,10 @@ plan 14
 like "$(tr '\n' ' ' < "$page")" "soil thermometer.*early in the morning.*about 2 inches.*4 to 6 inches.*date,time,where,depth_in,temperature,unit,note" \
      "docs/soil_temp.md: a soil thermometer, early morning, 2 in and 4-6 in, each bag size and bed, weekly, and a CSV layout for #181"
 
-g init "$tmp/cold" --non-interactive --no-default --no-link --year 2027 --winter yes >/dev/null
-g init "$tmp/warm" --non-interactive --no-default --no-link --year 2027 >/dev/null
+# The checks below count weeks between frosts, so the gardens state theirs (Mar 20 / Nov 15) rather than take the
+# example site's defaults, which can change (#169).
+g init "$tmp/cold" --non-interactive --no-default --no-link --year 2027 --winter yes --last-spring-frost 03-20 --first-fall-frost 11-15 >/dev/null
+g init "$tmp/warm" --non-interactive --no-default --no-link --year 2027 --last-spring-frost 03-20 --first-fall-frost 11-15 >/dev/null
 is "$(cd "$tmp/cold" && g config get growing.winter)$(cd "$tmp/warm" && g config get growing.winter)" "TrueFalse" \
    "garden init asks whether the grower keeps gardening through the cold (--winter yes; default no)"
 like "$(cd "$tmp/warm" && g config show --all)" "growing.winter.*soil-temperature reminder" "config show --all explains it"
@@ -58,7 +60,7 @@ rm -f "$tmp/warm/data/local/out/garden_plan_2027.ics"
 (cd "$tmp/warm" && g config set calendar.soil_temperature no >/dev/null && g cal >/dev/null)
 is "$(reminders "$tmp/warm")" 0 "calendar.soil_temperature = no leaves it out for good"
 
-g init "$tmp/summer" --non-interactive --no-default --no-link --year 2027 >/dev/null
+g init "$tmp/summer" --non-interactive --no-default --no-link --year 2027 --last-spring-frost 03-20 --first-fall-frost 11-15 >/dev/null
 (cd "$tmp/summer" && g plant enable "Basil (variety TBD)" --window LSF27 --bags 1 -y >/dev/null && g cal >/dev/null)
 last=$(starts "$tmp/summer/data/local/out/garden_plan_2027.ics" | sort | tail -1)
 first=$(starts "$tmp/summer/data/local/out/garden_plan_2027.ics" | sort | head -1)

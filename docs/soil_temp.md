@@ -73,6 +73,14 @@ date,time,where,depth_in,temperature,unit,note
 A good place for the file is your garden's own folder, `data/local/observations/soil_temperature.csv`; when your
 plan is a git repository (`garden save --init-local`), `garden save` commits it with the rest of your plan.
 
+## Why your readings matter
+
+Plant growth through the cold months depends on day length, soil and air temperature, and each variety's own biology,
+together, in ways that research describes only in part ([Growing through winter](winter.md)). garden's winter model is
+a simple estimate of that, and it doesn't yet know your soil. Readings from real bags and beds are how it can learn to
+do better, and how you can judge, in the meantime, how far to trust its dates for your garden
+([What we know, and what we don't](principles.md#what-we-know-and-what-we-dont)).
+
 ## What happens with the readings
 
 - **Now:** they tell you which bags and beds stay warmest, when the soil drops below the 40 °F at which cool-season

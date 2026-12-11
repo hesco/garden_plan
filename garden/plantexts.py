@@ -1,6 +1,6 @@
 """Texts in the workbook template that describe the plan: its year, zone, place, start, horizon and weeks (#32).
 
-The template was written for the 2027 plan in Fairburn, GA (zone 8b). data/templates/plan_texts.csv lists each such
+The template was written for the 2027 plan at the example site, zone 8b. data/templates/plan_texts.csv lists each such
 cell with the text the template has and the same text with {placeholders}; `garden sheet build` writes the filled
 text. A cell whose text is not the one listed (someone rewrote it) is left alone and reported. Dated history entries
 in the Read me ("ADDED PLANTINGS (2026-11-29)") are history, not the plan, and are not listed.
@@ -15,7 +15,8 @@ import re
 from . import config, paths
 
 PLAN_TEXTS_FILE = os.path.join("templates", "plan_texts.csv")
-DEFAULT_PLACE = "Fairburn, GA"
+DEFAULT_PLACE = "the example site"        # a garden made without a postal code (Lawrence, KS, 66044; #169)
+TEMPLATE_ZONE = "8b"                        # the workbook template's own zone (its crop estimates were made for 8b)
 HORIZON_MONTH_DAY = (5, 31)                 # plantings and perennials run to May 31 of the year after the plan year
 BUDGET_WEEKS = 79                           # the Budget's weekly view (garden.model.budget.WEEKS_SHOWN)
 
@@ -45,7 +46,7 @@ def plan_values(connection, data_folder):
 
     return {
         "year": str(year),
-        "zone": str(config.get(garden_settings, "site.zone") or config.KEYS["site.zone"][1]),
+        "zone": str(garden_zone(garden_settings)),
         "place_name": place_name(garden_settings),
         "start_anchor": starts[0] if starts else "NOW",
         "start": anchors.get(starts[0], "") if starts else "",
@@ -76,8 +77,17 @@ def garden_toml(data_folder):
         return {}
 
 
+def garden_zone(garden_settings):
+    """The garden's zone. A data folder with no garden.toml (made by `garden data import-ods` alone) takes its frost
+    dates from the workbook, so it keeps the template's zone too, and its workbook rebuilds as it was (rule 2); a
+    garden.toml without a zone gets the example site's (#169)."""
+    if not garden_settings:
+        return TEMPLATE_ZONE
+    return config.get(garden_settings, "site.zone") or config.KEYS["site.zone"][1]
+
+
 def place_name(garden_settings):
-    """Where the frost dates are for: the postal code you gave `garden init`, else the template's Fairburn, GA."""
+    """Where the frost dates are for: the postal code you gave `garden init`, else the example site."""
     postal_code = config.get(garden_settings, "site.postal_code")
     if postal_code:
         return "postal code %s" % postal_code

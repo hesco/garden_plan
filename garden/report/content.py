@@ -265,7 +265,7 @@ def cover_page(plan, title, data_folder, now, settings=None):
         generated=now,
         source=os.path.join(data_folder, "local", "garden.sqlite"),
         facts=at_a_glance(plan, enabled, bagged_enabled, anchors),
-        warnings=cover_warnings(plan),
+        warnings=example_site_warning(settings) + cover_warnings(plan),
         footnote=("Dates include the winter model (cold-soil germination and short-day growth delay). Yields and "
                   "agronomic values are %s, not seed-packet data. Plantings with "
                   "bags_to_plant = 0 are recommendations only and are not counted above. Dollar values use the "
@@ -273,6 +273,23 @@ def cover_page(plan, title, data_folder, now, settings=None):
                   "crops with no price count as $0, so compare channels with the share-priced line in mind.")
                  % estimate_origin(zone),
     )
+
+
+def example_site_warning(settings):
+    """A garden made without a postal code, and without its own zone, latitude or frost dates, plans for the example
+    site (#169): say so on the cover, with how to give your own. A data folder with no garden.toml (made by `garden data import-ods` alone) takes its frost dates from
+    the workbook, so it gets no warning."""
+    from .. import config
+    if not settings or config.get(settings, "site.postal_code"):
+        return []
+    site_keys = ("site.zone", "site.latitude", "site.last_spring_frost", "site.first_fall_frost")
+    if any(site_value(settings, key) != config.KEYS[key][1] for key in site_keys):
+        return []                                    # the gardener gave their own zone, latitude or frost dates
+    return ["WARNING: no postal code was given, so this plan uses the example site's zone, latitude and frost dates "
+            "(Lawrence, KS, 66044: zone 6b, latitude 39.0, last spring frost Apr 17, first fall frost Oct 22). "
+            "For your own: `garden config zone --postal YOUR-POSTAL-CODE` (US), or set site.zone, site.latitude and "
+            "the frost dates with `garden config set`; then `garden report build` again. If you garden in 66044, "
+            "giving that postal code removes this warning."]
 
 
 def estimate_origin(zone):

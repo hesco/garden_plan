@@ -112,6 +112,14 @@ garden elsewhere they are estimates, and labeled as such. Moving the window with
 These are deliberately simple approximations. They capture the size of the effect in one climate; they don't respond to
 a particular winter, a particular spot, or the difference between a bag and a bed.
 
+**What this model does not do.** The slow-down window is a pair of dates, not day length itself, and it stands in for
+cold as well as short days: it does not separate the two, though they act on plants in different ways (sections 1 to
+5). It knows nothing of a variety's own biology beyond its days to maturity: a frost-hardy kale and a tender lettuce
+slow down alike. The research above describes each factor in part; how they combine in a given plant, in a given
+winter, is not well enough understood for garden to predict it, and the docs should not pretend otherwise. garden aims
+to apply the best research to each factor as its models grow ([What we know, and what we don't](principles.md#what-we-know-and-what-we-dont));
+until then, treat its winter dates as a first estimate, and a grower's own records as the better guide.
+
 ## 7. Making it better
 
 A better model would follow each planting day by day: degree days above the crop's own base temperature, scaled by that
@@ -143,12 +151,15 @@ observations are the best check on it.
 [^4]: Torres, A. P., and Lopez, R. G. (2010). *Measuring Daily Light Integral in a Greenhouse*. Purdue Extension
     HO-238-W. <https://www.extension.purdue.edu/extmedia/ho/ho-238-w.pdf>.
 
-[^5]: Nemali, K., and Langenhoven, P. *Is Supplemental Lighting Economical for Hydroponic Lettuce During Winter
-    Production?* Purdue Extension HO-283-W.
-    <https://ag.purdue.edu/department/hla/extension/extension-publications-library/_docs/ho-283-w.pdf>.
+[^5]: Nemali, K. (2018). *Greenhouse and Indoor Production of Horticultural Crops: Determining the Economic Value of
+    Providing Supplemental Light to Lettuce During Winter Production*. Purdue Extension HO-283-W, a free download
+    from the Purdue Extension Education Store: <https://edustore.purdue.edu/ho-283-w.html>. The same figures, on the
+    web: Nemali, K., and Langenhoven, P., *How to determine if supplemental lighting is economical for hydroponic
+    lettuce production in winter?*
+    <https://www.purdue.edu/hla/sites/cea/article/how-do-i-know-if-supplemental-lighting-is-economical-for-hydroponic-lettuce-in-winter/>.
 
-[^6]: Purdue Extension, *Understanding Our Environment: Seasonal Daily Light Integrals Across and Along Indiana*,
-    HO-303-W. <https://ag.purdue.edu/department/hla/extension/extension-publications-library/_docs/ho-303-w.pdf>.
+[^6]: Maynard, E. (2019). *Seasonal Daily Light Integrals Across Indiana*. Purdue Extension HO-303-W, a free
+    download from the Purdue Extension Education Store: <https://edustore.purdue.edu/ho-303-w.html>.
 
 [^7]: Korczynski, P. C., Logan, J., and Faust, J. E. (2002). Mapping monthly distribution of daily light integrals across
     the contiguous United States. *HortTechnology* 12(1): 12–16. Its maps are reproduced in Torres and Lopez (note 4).
@@ -169,7 +180,9 @@ observations are the best check on it.
     <https://extension.oregonstate.edu/gardening/soil-compost/soil-temperature-conditions-vegetable-seed-germination>.
 
 [^11]: White, L. M. (1995). Predicting flowering of 130 plants at 8 locations with temperature and daylength. *Journal
-    of Range Management* 48: 108–114. <https://journals.uair.arizona.edu/index.php/jrm/article/download/8998/8610>.
+    of Range Management* 48(2): 108–114. doi:10.2307/4002795. Free full text in the University of Arizona's
+    archive of the journal: <https://hdl.handle.net/10150/644447>; the Society for Range Management's record:
+    <https://rangelandsgateway.org/dlio/20548>.
 
 [^12]: Blümel, K., and Chmielewski, F.-M. (2012). Shortcomings of classical phenological forcing models and a way to
     overcome them. *Agricultural and Forest Meteorology* 164: 10–19.

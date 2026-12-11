@@ -9,7 +9,10 @@ description = "Plan a grow-bag or in-ground garden: varieties, planting dates, b
 readme = "README.md"
 license = { file = "LICENSE" }
 requires-python = ">=3.9"
-dependencies = ['tomli>=1.1; python_version < "3.11"']    # garden.toml reader; Python 3.11+ has tomllib
+dependencies = [
+    'tomli>=1.1; python_version < "3.11"',   # garden.toml reader; Python 3.11+ has tomllib
+    "textual>=1.0",                           # garden docs: rendered pages, links you can follow (#201)
+]
 
 [project.scripts]
 garden = "garden.cli:main"

@@ -19,9 +19,9 @@ RUN apt-get update \
       perl fonts-dejavu-core fonts-liberation \
  && rm -rf /var/lib/apt/lists/*
 
-# TAP output for unittest, and Playwright's Chromium for the report's photo stage. System-wide, so the CI
+# TAP output for unittest, Textual (garden docs, a dependency of garden: #201), and Playwright's Chromium for the report's photo stage. System-wide, so the CI
 # virtualenvs made with --system-site-packages see them.
-RUN pip3 install --no-cache-dir playwright tap.py \
+RUN pip3 install --no-cache-dir playwright tap.py textual \
  && playwright install --with-deps chromium \
  && chmod -R a+rX "$PLAYWRIGHT_BROWSERS_PATH" \
  && rm -rf /var/lib/apt/lists/*

@@ -60,5 +60,35 @@ class SectionTextTest(unittest.TestCase):
         self.assertEqual(docs_read.section_text(text, None), text)
 
 
+class ViewerStatusTest(unittest.TestCase):
+    """#201: Textual is a dependency, but an install without it, or with one too old for MarkdownViewer, falls back."""
+
+    def with_textual(self, textual, widgets):
+        saved = {name: sys.modules.get(name) for name in ("textual", "textual.widgets")}
+        self.addCleanup(lambda: [sys.modules.pop(name, None) if module is None else sys.modules.__setitem__(name, module)
+                                 for name, module in saved.items()])
+        sys.modules["textual"], sys.modules["textual.widgets"] = textual, widgets
+
+    def test_a_current_textual_can_show_the_pages(self):
+        import types
+        self.with_textual(types.SimpleNamespace(__version__="2.1.2"), types.SimpleNamespace(MarkdownViewer=object))
+
+        self.assertEqual(docs_read.viewer_status(), (True, "Textual 2.1.2"))
+
+    def test_one_without_markdownviewer_is_too_old(self):
+        import types
+        self.with_textual(types.SimpleNamespace(__version__="0.1.13"), types.SimpleNamespace())
+
+        usable, why = docs_read.viewer_status()
+
+        self.assertFalse(usable)
+        self.assertEqual(why, "Textual 0.1.13 is too old to have its Markdown viewer")
+
+    def test_none_at_all(self):
+        self.with_textual(None, None)                    # None in sys.modules makes the import fail
+
+        self.assertEqual(docs_read.viewer_status(), (False, "Textual is not installed"))
+
+
 if __name__ == "__main__":
     unittest.main()

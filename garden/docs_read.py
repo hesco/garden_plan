@@ -7,7 +7,7 @@
     garden docs claude           # the notes Claude works from
     garden docs --list           # every page, as plain text (for scripts, or a terminal without a viewer)
 
-Pages open in Textual's Markdown viewer when it is installed (`pip install textual`): rendered headings, tables and
+Pages open in Textual's Markdown viewer, one of garden's dependencies (#201): rendered headings, tables and
 code, links you can follow and come back from, and a table of contents. Without it, garden says how to install it
 and opens the page in `less` (or $PAGER); without a terminal, it prints the page.
 """
@@ -104,12 +104,40 @@ def markdown_pages(root):
 
 
 # ------------------------------------------------------------------ showing it
-def textual_available():
+TEXTUAL_FIX = "pip install -e . again from your garden checkout (or: pip install textual)"
+
+
+def viewer_status():
+    """Whether Textual's Markdown viewer can show the pages: (True, 'Textual 2.1.2') or (False, why not).
+    Textual is one of garden's dependencies (#201), so `pip install -e .` brings it; this is for an install made
+    without it, or with a Textual too old to have MarkdownViewer (Debian 12 packages 0.1.13): those fall back to
+    less instead of failing (rule 9)."""
     try:
-        import textual  # noqa: F401
-        return True
+        import textual
     except ImportError:
-        return False
+        return False, "Textual is not installed"
+    version = getattr(textual, "__version__", None) or package_version("textual") or "of unknown version"
+    try:
+        from textual.widgets import MarkdownViewer  # noqa: F401
+    except ImportError:
+        return False, "Textual %s is too old to have its Markdown viewer" % version
+    return True, "Textual %s" % version
+
+
+def package_version(name):
+    """An installed package's version from its metadata, or None."""
+    try:
+        from importlib.metadata import version, PackageNotFoundError
+    except ImportError:                                   # Python 3.7 and older
+        return None
+    try:
+        return version(name)
+    except PackageNotFoundError:
+        return None
+
+
+def textual_available():
+    return viewer_status()[0]
 
 
 def show_in_textual(path):
@@ -173,14 +201,16 @@ def run(a, out):
         with open(path, encoding="utf-8") as page:
             sys.stdout.write(section_text(page.read(), heading))
         return OK
-    if textual_available():
+    usable, why = viewer_status()
+    if usable:
         try:
             show_in_textual(path)
             return OK
         except Exception as problem:                     # a viewer problem never keeps you from the page (rule 9)
             out.err("WARN  the Markdown viewer failed (%s); showing the page as text" % problem)
     else:
-        out.err("(For rendered pages with links you can follow: pip install textual)")
+        out.err("(%s, so the page is shown as text. For rendered pages with links you can follow: %s)"
+                % (why, TEXTUAL_FIX))
     if not show_in_pager(path, heading):
         with open(path, encoding="utf-8") as page:
             sys.stdout.write(page.read())

@@ -11,19 +11,22 @@ usage: garden upgrade [-h] [--data-dir DIR] [--dry-run] [-y] [-v] [-q] [--no-col
 
 positional arguments:
   SUBCOMMAND
-    check         is there a newer version of garden? (the latest; --all-versions for each)
-    backup        before an upgrade: copy the database and archive this garden's text
-    backups       list the upgrade backups; --purge clears out all but the newest few
+    check           is there a newer version of garden? (the latest; --all-versions for each)
+    backup          before an upgrade: copy the database and archive this garden's text
+    backups         list the upgrade backups; --purge clears out all but the newest few
+    download        get a newer version (default the latest) without installing it
+    install         back up, install a version (default the latest), and bring the garden along
+    refresh-shared  bring the project's newer shared data into this garden (install runs it)
 
 options:
-  -h, --help      show this help message and exit
-  --data-dir DIR  data folder (default: $GARDEN_HOME, the nearest garden.toml, or your default
-                  garden)
-  --dry-run       show what would change; write nothing
-  -y, --yes       apply without prompting
+  -h, --help        show this help message and exit
+  --data-dir DIR    data folder (default: $GARDEN_HOME, the nearest garden.toml, or your default
+                    garden)
+  --dry-run         show what would change; write nothing
+  -y, --yes         apply without prompting
   -v, --verbose
   -q, --quiet
-  --no-color      plain output, no color (as NO_COLOR does)
+  --no-color        plain output, no color (as NO_COLOR does)
 ```
 
 ### `garden upgrade check`
@@ -110,14 +113,93 @@ options:
   --keep N          with --purge: how many of each garden's newest backup sets to keep (default 3)
 ```
 
+### `garden upgrade download`
+
+```text
+$ garden upgrade download --help
+usage: garden upgrade download [-h] [--data-dir DIR] [--dry-run] [-y] [-v] [-q] [--no-color]
+                               [--version V] [--source URL_OR_PATH]
+
+`garden upgrade download [--version V] [--source S]`: get a version of garden without installing
+it (#151). A checkout fetches the version's tag; a tarball install downloads the release into
+~/.cache/garden/downloads and checks it against the release's SHA256SUMS (#151 Q7). A Debian
+package's upgrades are apt's.
+
+options:
+  -h, --help            show this help message and exit
+  --data-dir DIR        data folder (default: $GARDEN_HOME, the nearest garden.toml, or your
+                        default garden)
+  --dry-run             show what would change; write nothing
+  -y, --yes             apply without prompting
+  -v, --verbose
+  -q, --quiet
+  --no-color            plain output, no color (as NO_COLOR does)
+  --version V           the version to get (default: the latest newer one)
+  --source URL_OR_PATH  where to get it (default: as garden upgrade check)
+```
+
+### `garden upgrade install`
+
+```text
+$ garden upgrade install --help
+usage: garden upgrade install [-h] [--data-dir DIR] [--dry-run] [-y] [-v] [-q] [--no-color]
+                              [--version V] [--source URL_OR_PATH] [--backup-dir DIR]
+
+`garden upgrade install [--version V] [--source S]`: back up, install a version, and bring the
+garden along (#151). An upgrade: back up (upgrade.backup_dir), switch the code, then the new code
+migrates the database, brings in the project's newer shared data (your own changes kept and
+listed), loads it and runs doctor. A downgrade (#151 Q4) warns and asks, backs up, then loads the
+garden's text into a fresh database with the older code. A checkout with local changes or on
+another branch is left alone, with a git recipe (#151 Q5); a Debian package is apt's.
+
+options:
+  -h, --help            show this help message and exit
+  --data-dir DIR        data folder (default: $GARDEN_HOME, the nearest garden.toml, or your
+                        default garden)
+  --dry-run             show what would change; write nothing
+  -y, --yes             apply without prompting
+  -v, --verbose
+  -q, --quiet
+  --no-color            plain output, no color (as NO_COLOR does)
+  --version V           the version to install (default: the latest newer one); an older one is a
+                        downgrade, which asks first
+  --source URL_OR_PATH  where to get it (default: as garden upgrade check)
+  --backup-dir DIR      where the backup goes (default: upgrade.backup_dir)
+```
+
+### `garden upgrade refresh-shared`
+
+```text
+$ garden upgrade refresh-shared --help
+usage: garden upgrade refresh-shared [-h] [--data-dir DIR] [--dry-run] [-y] [-v] [-q] [--no-color]
+                                     --since FOLDER
+
+`garden upgrade refresh-shared --since FOLDER`: bring the project's newer shared data into this
+garden (#151 Q3). FOLDER holds the shared data the previous version shipped (`garden upgrade
+install` snapshots it before switching). The changes the project made since are applied to this
+garden's text; any row you changed yourself is left alone and listed (rule 4). `garden upgrade
+install` runs this, then `garden data load`; run by hand, follow it with `garden data load` too.
+
+options:
+  -h, --help      show this help message and exit
+  --data-dir DIR  data folder (default: $GARDEN_HOME, the nearest garden.toml, or your default
+                  garden)
+  --dry-run       show what would change; write nothing
+  -y, --yes       apply without prompting
+  -v, --verbose
+  -q, --quiet
+  --no-color      plain output, no color (as NO_COLOR does)
+  --since FOLDER  the shared data the previous version shipped (install makes this snapshot)
+```
+
 ## About `garden upgrade`
 
 ```
 garden upgrade check [--all-versions] [--channel C] [--no-notes] [--source URL_OR_PATH] [--timeout SECONDS]
 garden upgrade backup [--backup-dir DIR]       # before upgrading: the database and this garden's text
 garden upgrade backups [--purge [--keep N]] [--all-gardens]   # list them; clear out old ones
-garden upgrade download [--version V]          # planned (#151): default the latest
-garden upgrade install  [--version V]          # planned (#151): backs up, installs, migrates, refreshes shared data, runs doctor
+garden upgrade download [--version V] [--source S]   # get it, install nothing; default the latest
+garden upgrade install  [--version V] [--source S] [--backup-dir DIR]   # back up, install, bring the garden along
 ```
 
 `check` says which version you run and how garden was installed, then looks for newer versions:
@@ -165,3 +247,29 @@ back, or unpack the text and run `garden data load`.
 `backups` lists this garden's backup sets, newest first, with full paths and sizes (`--all-gardens` for every garden's).
 `--purge` removes all but the newest `--keep` sets of each garden (3 by default), after asking. Files whose names garden
 didn't make are never touched. `garden doctor` reports how many backups there are and how much disk they use.
+
+### Installing a version
+
+`download` gets a version without installing it: a checkout fetches the version's tag; a tarball install downloads
+the release into `~/.cache/garden/downloads/` and checks it against the release's `SHA256SUMS`, refusing one that
+doesn't match (#151 Q7). A release published without checksums is said to be unverified, and `install` asks before
+using it. A Debian package's upgrades are apt's.
+
+`install` (default: the latest newer version; `--version V` for another) asks first, then:
+
+1. backs up the garden (as `backup` does, into `upgrade.backup_dir`);
+2. switches the code: a checkout moves to the version's tag (detached: exactly that version; your default branch stays
+   where it was), a tarball install unpacks the release beside itself and keeps the old copy as `<folder>.previous`;
+3. has the **new** code migrate the database, write it out as text, bring in the project's newer shared data
+   (`refresh-shared`: the changes the project made between the two versions; any row you changed yourself is kept,
+   and listed as "kept yours"), load the text and run `garden doctor`.
+
+A **downgrade** (`--version` older than the one you run) warns and asks first. A database can't be migrated backwards,
+so after the backup the older version loads your garden's text into a fresh database. If that fails, it names the
+backups made with the older version's schema, to copy back.
+
+A **checkout with local changes, or on a branch other than master**, is a developer's: `install` leaves it alone and
+prints a git recipe that keeps the work (`git stash`, or a patch to share) and gets the checkout where it can move.
+
+`refresh-shared --since FOLDER` is the shared-data step on its own, for `install` to run; FOLDER is the shared data
+the previous version shipped. Follow it with `garden data load`.

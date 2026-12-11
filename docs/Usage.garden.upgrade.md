@@ -30,7 +30,8 @@ options:
 ```text
 $ garden upgrade check --help
 usage: garden upgrade check [-h] [--data-dir DIR] [--dry-run] [-y] [-v] [-q] [--no-color]
-                            [--all-versions] [--source URL_OR_PATH] [--timeout SECONDS]
+                            [--all-versions] [--channel {all,alpha,beta,rc,stable}] [--no-notes]
+                            [--source URL_OR_PATH] [--timeout SECONDS]
 
 `garden upgrade check`: is there a newer version of garden (upgrade.check)? Never fails for want
 of a network.
@@ -45,8 +46,12 @@ options:
   -q, --quiet
   --no-color            plain output, no color (as NO_COLOR does)
   --all-versions        list every newer version, not only the latest
-  --source URL_OR_PATH  where to look for newer tags (default: $GARDEN_UPGRADE_SOURCE, else this
-                        checkout's origin)
+  --channel {all,alpha,beta,rc,stable}
+                        which versions count (default: upgrade.channel in garden.toml, else
+                        stable)
+  --no-notes            leave out the release notes and pull requests
+  --source URL_OR_PATH  where to look for newer versions (default: $GARDEN_UPGRADE_SOURCE, else
+                        this checkout's origin, else GitHub)
   --timeout SECONDS     how long to wait for an answer (default 3)
 ```
 
@@ -73,19 +78,43 @@ options:
 ## About `garden upgrade`
 
 ```
-garden upgrade check [--all-versions] [--source URL_OR_PATH] [--timeout SECONDS]
+garden upgrade check [--all-versions] [--channel C] [--no-notes] [--source URL_OR_PATH] [--timeout SECONDS]
 garden upgrade backup                          # before upgrading: the database and this garden's text
 garden upgrade download [--version V]          # planned (#151): default the latest
-garden upgrade install  [--version V]          # planned (#151): backs up, installs, migrates, runs doctor
+garden upgrade install  [--version V]          # planned (#151): backs up, installs, migrates, refreshes shared data, runs doctor
 ```
 
-`check` says which version you run and, for a git checkout, looks for newer version tags at its `origin` (or
-`--source`, or `$GARDEN_UPGRADE_SOURCE`). It prints the latest newer one, or every newer one, oldest first, with
-`--all-versions`. Exit 3 when you have the latest. With no answer within the timeout (3 s), it says it couldn't check and
-exits 0: a check never fails for want of a network (rule 9). A copy installed from a release or a package isn't checked
-yet; `check` says so and points to the releases page.
+`check` says which version you run and how garden was installed, then looks for newer versions:
+- **a git checkout:** the version tags at its `origin`;
+- **a tarball** (neither a checkout nor a package): the project's releases on GitHub;
+- **a Debian package:** reported only, until garden is in an apt repository (#38).
+
+`--source` or `$GARDEN_UPGRADE_SOURCE` names another place, such as a local repository. Before reading anything it asks
+GitHub's API whether it's up (`/rate_limit`, which doesn't count against GitHub's rate limit). With no answer within the
+timeout (3 s), it says it couldn't check, adding githubstatus.com's status when it can, and exits 0: a check never
+fails for want of a network (rule 9). Exit 3 when you have the latest.
+
+For each newer version it shows the release notes, a link to the diff against the version before it, and the pull
+requests merged into it (`--no-notes` leaves these out). It shows the latest version, or every newer one, oldest first,
+with `--all-versions`.
+
+Which versions count is the channel, `upgrade.channel` in garden.toml or `--channel`:
+
+| channel | offers |
+|---|---|
+| `stable` (default) | releases only: `0.53.0` |
+| `rc` | plus release candidates: `0.53.0-rc1` |
+| `beta` | plus betas |
+| `alpha` | plus alphas |
+| `all` | every version tag |
+
+Each check's answer is kept in `~/.cache/garden/upgrade-check.json`. `garden doctor` always reports a newer version
+waiting, from that cached answer. A full `doctor` checks again when `upgrade.check_frequency` says it's time (`daily`,
+the default, `weekly` or `monthly`); with `manually` or `never` only `garden upgrade check` checks. `doctor --quick`
+never reaches the network.
 
 `backup` copies the database to `data/local/backup/garden.sqlite.YYYYmmdd-HHMMSS.before-upgrade` and archives the
 garden's text (`data/`, without earlier backups, built outputs and caches) to
 `data/local/backup/text.YYYYmmdd-HHMMSS.before-upgrade.tar.gz`. If the text is behind the database it says so: the
 database copy has those changes. To restore, copy the database back, or unpack the text and run `garden data load`.
+(Step 3 of #151 moves backups to `upgrade.backup_dir`, `~/.backups/garden/` by default.)

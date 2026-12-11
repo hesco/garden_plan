@@ -46,6 +46,7 @@ def diagnose(data_dir=None, quick=False):
     _places(findings, data_dir)
     _data(findings, data_dir)
     _usage_pages(findings, quick)
+    _upgrade(findings, data_dir, quick)
     return findings
 
 
@@ -188,6 +189,32 @@ def _places(r, data_dir):
     else:
         r.warn("no garden.toml for this data folder",
                "`garden init` creates a garden; `garden config paths` shows where garden looks")
+
+
+def _upgrade(r, data_dir, quick):
+    """A newer version waiting (#151 Q8): always reported, from the cached answer when it isn't time to check again;
+    a full doctor checks when upgrade.check_frequency says it's due, --quick never reaches the network."""
+    from . import config, upgrade
+    try:
+        _, settings = config.locate(data_dir)
+    except Exception:
+        settings = {}
+    frequency = config.get(settings, "upgrade.check_frequency", upgrade.DEFAULT_FREQUENCY)
+    channel = config.get(settings, "upgrade.channel", upgrade.DEFAULT_CHANNEL)
+
+    waiting = upgrade.pending(frequency=frequency, channel=channel, may_check=not quick)
+    checked = " (checked %s)" % waiting["checked_at"][:10] if waiting["checked_at"] else ""
+    if waiting["latest"]:
+        r.warn("garden %s is available; you run %s%s" % (waiting["latest"], waiting["current"], checked),
+               "garden upgrade check (what changed), then garden upgrade backup")
+    elif waiting["note"]:
+        r.ok("upgrade check: %s" % waiting["note"])
+    elif waiting["checked_at"]:
+        r.ok("garden %s is the latest%s" % (waiting["current"], checked))
+    elif frequency in ("manually", "never"):
+        r.ok("upgrades: checked only when you run garden upgrade check (upgrade.check_frequency = %s)" % frequency)
+    else:
+        r.ok("upgrades: not checked yet (garden upgrade check)")
 
 
 def _data(r, data_dir):

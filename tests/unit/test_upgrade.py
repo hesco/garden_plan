@@ -29,7 +29,7 @@ def make_stand_in(folder, tags):
 class VersionTest(unittest.TestCase):
     def test_version_tags_sort_as_numbers(self):
         self.assertEqual(upgrade.version_key("0.9.0") < upgrade.version_key("0.10.0"), True)
-        self.assertEqual(upgrade.version_key("v1.2"), (1, 2))
+        self.assertEqual(upgrade.parse_tag("v1.2")["numbers"], (1, 2))
         self.assertIsNone(upgrade.version_key("not-a-version"))
 
     def test_the_current_version_is_the_tag_this_copy_is_on_or_past(self):
@@ -37,11 +37,30 @@ class VersionTest(unittest.TestCase):
         self.assertEqual(upgrade.current_version("0.52.0-3-gabc1234-dirty"), "0.52.0")
 
     def test_install_kinds(self):
+        """#151 Q2: a .git folder is a checkout; files a package manager owns are a package; else a tarball."""
         with tempfile.TemporaryDirectory() as folder:
-            self.assertEqual(upgrade.install_kind(folder), "release")
+            self.assertEqual(upgrade.install_kind(folder), "tarball")
             os.mkdir(os.path.join(folder, ".git"))
             self.assertEqual(upgrade.install_kind(folder), "git")
-        self.assertEqual(upgrade.install_kind("/usr/lib/garden"), "package")
+
+    def test_pre_releases_sort_before_their_release(self):
+        tags = ["0.53.0", "0.53.0-alpha1", "0.53.0-rc1", "0.53.0-beta.2", "0.52.0", "0.54.0-rc1"]
+        self.assertEqual(sorted(tags, key=upgrade.version_key),
+                         ["0.52.0", "0.53.0-alpha1", "0.53.0-beta.2", "0.53.0-rc1", "0.53.0", "0.54.0-rc1"])
+
+    def test_each_channel_offers_its_stage_and_the_more_stable_ones(self):
+        tags = ["0.53.0", "0.53.0-rc1", "0.53.0-beta1", "0.53.0-alpha1", "nightly"]
+        offered = {channel: [tag for tag in tags if upgrade.in_channel(tag, channel)] for channel in upgrade.CHANNELS}
+        self.assertEqual(offered["stable"], ["0.53.0"])
+        self.assertEqual(offered["rc"], ["0.53.0", "0.53.0-rc1"])
+        self.assertEqual(offered["alpha"], ["0.53.0", "0.53.0-rc1", "0.53.0-beta1", "0.53.0-alpha1"])
+        self.assertEqual(offered["all"], offered["alpha"])        # every version tag; nightly isn't one
+
+    def test_github_sources_in_every_form(self):
+        for source in ("https://github.com/hesco/garden_plan", "https://github.com/hesco/garden_plan.git",
+                       "git@github.com:hesco/garden_plan.git"):
+            self.assertEqual(upgrade.github_repository(source), "hesco/garden_plan")
+        self.assertIsNone(upgrade.github_repository("/tmp/stand-in.git"))
 
 
 class CheckTest(unittest.TestCase):
@@ -73,11 +92,54 @@ class CheckTest(unittest.TestCase):
         self.assertFalse(found["checked"])
         self.assertIn("couldn't check", found["note"])
 
-    def test_a_release_install_says_where_to_look(self):
-        with tempfile.TemporaryDirectory() as release:
-            found = upgrade.check(source=self.source, code_root=release, described="0.52.0")
-        self.assertFalse(found["checked"])
-        self.assertIn(upgrade.RELEASES_PAGE, found["note"])
+    def test_a_tarball_install_checks_its_source_too(self):
+        with tempfile.TemporaryDirectory() as tarball:
+            found = upgrade.check(source=self.source, code_root=tarball, described="0.52.0")
+        self.assertEqual((found["kind"], found["checked"], found["latest"]), ("tarball", True, "0.54.0"))
+
+
+class NotesTest(unittest.TestCase):
+    """#151 Q6: release notes, the diff link and the pull requests, from a stand-in with a merged pull request."""
+
+    def test_notes_and_pull_requests_from_a_local_repository(self):
+        with tempfile.TemporaryDirectory() as folder:
+            bare = os.path.join(folder, "stand-in.git")
+            work = os.path.join(folder, "work")
+            run = lambda *arguments: subprocess.run(["git", "-C", work, "-c", "user.email=t@example.org",
+                                                     "-c", "user.name=t", *arguments], check=True, capture_output=True)
+            subprocess.run(["git", "init", "-q", "--bare", bare], check=True)
+            subprocess.run(["git", "init", "-q", "-b", "master", work], check=True)
+            run("commit", "--allow-empty", "-m", "start")
+            run("tag", "0.52.0")
+            run("checkout", "-q", "-b", "feature")
+            run("commit", "--allow-empty", "-m", "work")
+            run("checkout", "-q", "master")
+            run("merge", "-q", "--no-ff", "feature", "-m", "Merge pull request #158 from hesco/upgrade\n\nUpgrade check")
+            run("tag", "-a", "0.53.0", "-m", "Upgrades you can check for.")
+            run("push", "-q", bare, "--tags")
+            entry = upgrade.release_notes(bare, "0.53.0", "0.52.0")
+        self.assertEqual(entry["notes"], "Upgrades you can check for.")
+        self.assertEqual([(pull["number"], pull["title"]) for pull in entry["pulls"]], [(158, "Upgrade check")])
+        self.assertIsNone(entry["diff_url"])           # a local stand-in has no GitHub page to diff on
+
+
+class CacheTest(unittest.TestCase):
+    """#151 Q8: how often doctor checks again, and an answer from another channel doesn't count."""
+
+    def test_due_by_frequency(self):
+        import datetime
+        now = datetime.datetime(2026, 12, 9, 12, 0)
+        yesterday = {"checked_at": "2026-12-08T11:00:00"}
+        self.assertTrue(upgrade.due("daily", yesterday, now))
+        self.assertFalse(upgrade.due("weekly", yesterday, now))
+        self.assertFalse(upgrade.due("never", None, now))
+        self.assertFalse(upgrade.due("manually", None, now))
+        self.assertTrue(upgrade.due("monthly", None, now))
+
+    def test_an_answer_on_another_channel_says_nothing_about_this_one(self):
+        self.assertFalse(upgrade.answers_the_same_question({"channel": "beta"}, "stable", None))
+        self.assertTrue(upgrade.answers_the_same_question({"channel": "stable", "source": "x"}, "stable", None))
+        self.assertFalse(upgrade.answers_the_same_question({"channel": "stable", "source": "x"}, "stable", "y"))
 
 
 class BackupTest(unittest.TestCase):

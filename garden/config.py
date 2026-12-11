@@ -148,6 +148,12 @@ KEYS = {
     "calendar.soil_temperature_margin_weeks": (_weeks, 6, "garden cal: the soil-temperature reminder starts this many weeks "
                                                           "before the first fall frost and runs this many after the "
                                                           "last spring frost, while the soil cools and warms (#189)"),
+    "upgrade.check_frequency": (_choice("manually", "never", "daily", "weekly", "monthly"), "daily",
+                                "how often garden doctor checks for a newer version (#151); garden upgrade check "
+                                "always checks"),
+    "upgrade.channel":       (_choice("stable", "rc", "beta", "alpha", "all"), "stable",
+                              "which versions count as newer: releases only (stable), or also release candidates, "
+                              "betas, alphas, or every version tag (all)"),
     "paths.data":            (_text, "data", "the data folder, relative to this file or absolute"),
     "paths.code":            (_text, "", "the garden program that made this garden (for information)"),
 }

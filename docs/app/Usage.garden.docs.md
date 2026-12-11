@@ -103,7 +103,7 @@ terminal, it prints the page.
 
 **Which Textual:** garden asks for 1.0 or newer, and has been tested only with 8.2. It uses little of Textual (the
 Markdown viewer, its links and its table of contents), so we expect much earlier versions to work too, but haven't
-checked them. If yours doesn't, `garden doctor` and the `less` fallback say so; please tell us (docs/app/feedback.md).
+checked them. If yours doesn't, `garden doctor` and the `less` fallback say so; please [tell us](feedback.md).
 
 ### Rebuilding the Usage pages
 

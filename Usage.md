@@ -29,7 +29,7 @@ positional arguments:
     docs          the Usage pages: rebuilt from this --help and their templates
     dev           for working on garden, from a git checkout: try a pull request, fill in its test
                   recipe
-    upgrade       a newer version of garden: check for one, back up before taking it
+    upgrade       a newer version of garden: check for one, back up, download and install it
     crops         (planned)
 
 options:
@@ -64,7 +64,7 @@ One page per target, each beginning with its `--help`:
 - [`garden doctor`](docs/Usage.garden.doctor.md): check this installation: Python environment, LibreOffice, report tools, database, data
 - [`garden docs`](docs/Usage.garden.docs.md): the Usage pages: rebuilt from this --help and their templates
 - [`garden dev`](docs/Usage.garden.dev.md): for working on garden, from a git checkout: try a pull request, fill in its test recipe
-- [`garden upgrade`](docs/Usage.garden.upgrade.md): a newer version of garden: check for one, back up before taking it
+- [`garden upgrade`](docs/Usage.garden.upgrade.md): a newer version of garden: check for one, back up, download and install it
 
 > The `garden` command, target by target. Where a command is not built yet it is marked *(planned)*; items in the
 > backlog are marked *(backlog)*. How the project got here: [docs/development_history.md](docs/development_history.md).

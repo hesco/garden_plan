@@ -146,21 +146,52 @@ def textual_available():
     return viewer_status()[0]
 
 
-def show_in_textual(path):
-    """Textual's MarkdownViewer: rendered, links followed (and back), a table of contents. q quits."""
+WEB_ADDRESS = re.compile(r"^(https?|mailto):", re.IGNORECASE)
+
+
+def is_web_address(href):
+    """A link that belongs in the web browser (https://, mailto:), not a page of the library (#204)."""
+    return bool(WEB_ADDRESS.match(href))
+
+
+def library_app(path):
+    """The Textual app that shows the library from path: MarkdownViewer, its table of contents, q to quit.
+
+    Textual's Markdown widget opens every clicked link in the web browser unless it's made with open_links=False,
+    and MarkdownViewer also follows the link itself: a click opened the page in both, and the browser showed a 404
+    for a relative path (#204). So the viewer is made with open_links=False and follows the library's links alone;
+    a web address still goes to the browser."""
     from textual.app import App
-    from textual.widgets import MarkdownViewer
+    from textual.widgets import Markdown, MarkdownViewer
+
+    class LibraryViewer(MarkdownViewer):
+        def _on_markdown_link_clicked(self, message: Markdown.LinkClicked):
+            if is_web_address(message.href):        # Textual also runs MarkdownViewer's own handler unless...
+                message.prevent_default()           # ...the default is prevented: it would try to load the URL
+                message.stop()
+                self.app.open_url(message.href)
+
+    def viewer():
+        try:
+            return LibraryViewer(show_table_of_contents=True, open_links=False)
+        except TypeError:                            # a Textual from before open_links
+            return LibraryViewer(show_table_of_contents=True)
 
     class Library(App):
         BINDINGS = [("q", "quit", "Quit")]
 
         def compose(self):
-            yield MarkdownViewer(show_table_of_contents=True)
+            yield viewer()
 
         async def on_mount(self):
             await self.query_one(MarkdownViewer).go(path)
 
-    Library().run()
+    return Library()
+
+
+def show_in_textual(path):
+    """Textual's MarkdownViewer: rendered, links followed (and back), a table of contents. q quits."""
+    library_app(path).run()
 
 
 def section_text(text, heading):

@@ -7,6 +7,7 @@
 #   prove tests/acceptance/151_upgrade.t      or   bash tests/acceptance/151_upgrade.t
 # By hand: on GitHub, the release notes' "diff against the previous version" link opens the compare page.
 here=$(cd "$(dirname "$0")" && pwd)
+code=$(cd "$here/../.." && pwd)
 . "$here/tap.sh"
 GARDEN=${GARDEN:-garden}
 command -v "$GARDEN" >/dev/null || { echo "1..0 # SKIP no garden command on PATH (activate the venv)"; exit 0; }
@@ -49,7 +50,7 @@ in_work tag "$newer_two-beta1"
 in_work tag nightly
 git -C "$work" push -q "$stand_in" --tags 2>/dev/null
 
-plan 31
+plan 44
 
 # ---------------------------------------------------------------- step 1 (#158): check, offline, backup
 checked=$(g upgrade check --source "$stand_in"; echo "exit $?")
@@ -126,6 +127,53 @@ g config set upgrade.backup_dir "~/.backups/garden" >/dev/null
 like "$(g upgrade backups --purge --keep 1 </dev/null)" "pass --yes to apply" "--purge asks first"
 like "$(g -y upgrade backups --purge --keep 1 | tail -1)" "^ok    removed 4 file\(s\)" "and with --yes keeps the newest --keep sets of each garden"
 like "$(g doctor --quick)" "ok    1 garden backup\(s\) using [0-9.]+ MB of disk in $HOME/\.backups/garden" "garden doctor reports how many backups and how much disk"
-TODO="#151 step 4: download and install"
-like "$(g upgrade download --source "$stand_in" --dry-run)" "$newer_one" \
-     "garden upgrade download defaults to the latest; install backs up, installs, migrates, refreshes the shared data, runs doctor; downgrades and dirty checkouts handled"
+# ---------------------------------------------------------------- step 4: download and install
+# A throwaway clone of this garden, with two made-up versions: 90.1.0 changes two market prices. The gardener
+# changed one of them, so the upgrade brings in the other and keeps theirs (rule 4).
+if git -C "$code" rev-parse --git-dir >/dev/null 2>&1; then
+    export GIT_CONFIG_NOSYSTEM=1 GIT_AUTHOR_NAME=test GIT_AUTHOR_EMAIL=test@example.org GIT_COMMITTER_NAME=test GIT_COMMITTER_EMAIL=test@example.org
+    install="$tmp/install"
+    price() { "$python" "$code/tests/price_column.py" "$@"; }
+    git clone -q "$code" "$install" && git -C "$install" checkout -q "$(git -C "$code" rev-parse HEAD)" && git -C "$install" switch -q -C master
+    git -C "$install" tag 90.0.0
+    price "$install/data/crops/market_prices.csv" "Arugula (variety TBD)" 22
+    price "$install/data/crops/market_prices.csv" "Basil (variety TBD)" 7.25
+    git -C "$install" commit -qam "newer prices" && git -C "$install" tag 90.1.0 && git -C "$install" checkout -q 90.0.0
+    gi() { (cd "$tmp/ig" 2>/dev/null || cd "$tmp"; PYTHONPATH="$install" "$python" -m garden "$@" 2>&1); }
+    gi init "$tmp/ig" --non-interactive --no-default --no-link --year 2027 >/dev/null
+    price "$tmp/ig/data/crops/market_prices.csv" "Arugula (variety TBD)" 25
+    gi -y -q data load >/dev/null
+
+    downloaded=$(gi upgrade download --source "$install")
+    like "$downloaded" "^ok    garden 90\.1\.0: tag 90\.1\.0" "garden upgrade download gets the latest newer version"
+    is "$(gi --version)" "garden 90.0.0" "and installs nothing"
+
+    installed=$(gi -y upgrade install --source "$install")
+    like "$installed" "^ok    backed up: $HOME/\.backups/garden/.*garden\.ig\.v90\.0\.0\.schema[0-9]+\.[0-9]+\.before-upgrade\.sqlite$" \
+         "garden upgrade install backs up first (named for the version it came from)"
+    is "$(gi --version)" "garden 90.1.0" "installs the latest newer version"
+    like "$(printf '%s' "$installed" | tr '\n' ' ')" "ok    migrate the database.*ok    load the text into the database.*ok    check the installation" \
+         "migrates the schema, loads, and runs garden doctor"
+    is "$(price "$tmp/ig/data/crops/market_prices.csv" "Basil (variety TBD)"; gi data sql "SELECT wholesale_price_usd FROM market_prices WHERE variety = 'Basil (variety TBD)'" | tail -1)" "7.25
+7.25" "brings the project's newer shared data into the garden, text and database (#151 Q3)"
+    is "$(price "$tmp/ig/data/crops/market_prices.csv" "Arugula (variety TBD)")" 25 "and keeps a value the gardener changed (rule 4)"
+    like "$installed" "WARN  kept yours: market_prices Arugula" "saying so"
+
+    like "$(gi upgrade install --source "$install" --version 90.0.0 </dev/null | tr '\n' ' ')" \
+         "WARN  a downgrade.*Install garden 90\.0\.0: pass --yes" "a downgrade warns and asks first (#151 Q4)"
+    downgraded=$(gi -y upgrade install --source "$install" --version 90.0.0)
+    like "$downgraded" "before-downgrade\.sqlite$" "backs up (named as before a downgrade)"
+    is "$(gi --version; gi data sql "SELECT count(*) > 0 FROM varieties" | tail -1)" "garden 90.0.0
+1" "then installs the older version and loads the garden into a fresh database"
+
+    echo "# a local change" >> "$install/README.md"
+    dirty=$(gi -y upgrade install --source "$install")
+    like "$dirty" "^WARN  garden 90\.1\.0 is available, but the checkout has 1 local change\(s\): left alone" \
+         "a checkout with local changes is left alone (#151 Q5)"
+    like "$dirty" "git stash push -u" "with a git recipe that keeps the changes"
+    git -C "$install" checkout -q README.md
+    git -C "$install" switch -q -c feature
+    like "$(gi -y upgrade install --source "$install")" "on branch feature, not master: left alone" "and so is one on another branch"
+else
+    for check in 1 2 3 4 5 6 7 8 9 10 11 12 13 14; do skip "not a git checkout (an installed package): no clone to upgrade"; done
+fi

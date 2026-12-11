@@ -149,7 +149,7 @@ if git -C "$code" rev-parse --git-dir >/dev/null 2>&1; then
     is "$(gi --version)" "garden 90.0.0" "and installs nothing"
 
     installed=$(gi -y upgrade install --source "$install")
-    like "$installed" "^ok    backed up: $HOME/\.backups/garden/.*garden\.ig\.v90\.0\.0\.schema[0-9]+\.[0-9]+\.before-upgrade\.sqlite$" \
+    like "$installed" "^ok    backed up: $HOME/\.backups/garden/.*garden\.ig\.v90\.0\.0\.schema[0-9]+\.[0-9]{8}-[0-9]{6}\.before-upgrade\.sqlite$" \
          "garden upgrade install backs up first (named for the version it came from)"
     is "$(gi --version)" "garden 90.1.0" "installs the latest newer version"
     like "$(printf '%s' "$installed" | tr '\n' ' ')" "ok    migrate the database.*ok    load the text into the database.*ok    check the installation" \

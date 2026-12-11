@@ -1,29 +1,32 @@
 # Reports from the garden log (#206). Design note
 
-Status: **proposal, for the maintainer's decision.** No code yet. The log itself (#154) isn't built, and several of
-its questions are open (which actions, harvest units, append-only entries). This note assumes the answers #154
-suggests, and says where a different answer would change a report.
+Status: **proposal, for the maintainer's decision.** No code yet. The log itself (#154) isn't built. Its entry types
+and its schema are decided (2026-12-11); harvest units and append-only entries are still open. This note assumes
+the answers #154 suggests for those.
 
 The maintainer, 2026-12-11: "As a user / gardener who has used `garden log` to maintain a journal of gardening
 activities, I want `garden report` to be extended with new sub-commands to query the available log entries in
 various and useful ways."
 
-## What the log will hold (from #154, assumed)
+## What the log will hold (from #154)
 
-One entry per thing done or measured, made at a keyboard or on a phone in the field:
+One row in a narrow `journal` table per thing done or measured, made at a keyboard or on a phone in the field
+(the maintainer, 2026-12-11):
 
 | field | example | notes |
 |---|---|---|
 | `id` | a UUID | made where the entry is made, so phone entries merge (#154 Q6) |
 | `when` | 2027-06-14 07:40 | date, and time where it matters (soil temperature) |
-| `action` | `harvest` | one of #154 Q1's actions |
+| `entry_type` | `harvest` | one of #154 Q1's entry types |
 | `planting`, `variety`, `space` | `kale…\|NOW26\|0\|transplant` | whichever apply; a harvest may name only the variety |
 | `quantity`, `unit` | 1.2 lb | stored in a base unit (grams), the unit entered kept |
 | `note` | "first frost nipped the tips" | free text; `--next-season` marks an insight |
 | `source` | `cli`, `phone`, `serve` | where it was entered |
 
-Some actions carry more in a detail table: a purchase's vendor, item and price; a soil test's readings; a
-germination's seeds sown and seedlings up; a use's destination (eaten, preserved, given, sold, lost).
+Data that only some entry types need goes in related tables, linked by foreign key: a purchase's vendor, item and
+price; a soil test's readings; a germination's seeds sown and seedlings up; a use's destination (eaten, preserved,
+given, sold, lost). Some types need the journal row alone, some one related table, some two or more; the model knows
+which, and the command prompts for them.
 
 ## Two layers: the entries, and the questions
 
@@ -46,7 +49,7 @@ section the PDF can carry.
 4. **Estimates stay labeled (rule 8).** A projection is an estimate; a logged harvest isn't. Where a report computes
    something from estimates (value at market prices, say), it says so, and the PDF shows it orange italic.
 5. **The same filters everywhere:** `--season 2027` (or `--year`), `--since`/`--until`, `--variety`, `--crop` (the
-   species), `--planting`, `--space`, `--action`. And one grouping option where a report groups: `--by week|month|
+   species), `--planting`, `--space`, `--type` (the entry type). And one grouping option where a report groups: `--by week|month|
    variety|crop|planting|space`.
 6. **The same outputs everywhere:** a table on the terminal (the default), `--csv` for a spreadsheet, `--json` for
    scripts and for the API.
@@ -151,7 +154,7 @@ every note filtered as asked. `rollover` (#87) shows the same list.
 | use | `use` | harvests, with "not recorded" for what became of them |
 | notes | `note` | |
 
-So #154 Q1's answer decides which reports are possible. `harvest`, `purchase` and the planting actions are the ones
+#154 Q1's answer (every entry type suggested) makes all of them possible. `harvest`, `purchase` and the planting actions are the ones
 the first four reports need.
 
 ## In the PDF

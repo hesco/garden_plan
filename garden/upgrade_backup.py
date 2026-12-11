@@ -1,6 +1,6 @@
 """`garden upgrade backup`: copy the database and archive the garden's text before an upgrade (#151).
 
-The backups go to upgrade.backup_dir (default ~/.backups/garden/), one folder per day, outside the garden so they
+The backups go to upgrade.backup_dir (default ~/.backups/garden/), one folder per month (YYYY/MM), outside the garden so they
 survive it; --backup-dir overrides. Their names say which garden, version and schema they hold (#151 Q4)."""
 from . import config, db, upgrade
 from .cli import OK
@@ -28,7 +28,7 @@ def run(a, out):
     root = db.data_dir(a.data_dir)
     folder = upgrade.backup_dir(configured_backup_dir(a))
     if a.dry_run:
-        out.info("Would copy %s and archive the text of %s into %s/YYYY-MM-DD/." % (db.db_path(root), root, folder))
+        out.info("Would copy %s and archive the text of %s into %s/YYYY/MM/." % (db.db_path(root), root, folder))
         return OK
 
     saved = upgrade.backup(root, folder)

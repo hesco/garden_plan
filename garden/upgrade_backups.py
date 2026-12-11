@@ -1,6 +1,6 @@
 """`garden upgrade backups [--purge] [--keep N] [--all-gardens]`: list the upgrade backups, and clear out old ones.
 
-Backups live in upgrade.backup_dir (default ~/.backups/garden/), one folder per day; their names say which garden,
+Backups live in upgrade.backup_dir (default ~/.backups/garden/), in YYYY/MM folders; their names say which garden,
 version and schema each holds, so the list comes from the names alone (#151 Q4). --purge removes all but the newest
 --keep sets (default 3) of each garden, after asking; files garden didn't name are never touched."""
 from . import cli, db, upgrade
@@ -40,8 +40,8 @@ def run(a, out):
                                                     megabytes(sum(entry["bytes"] for entry in entries))))
     for backup_set in sets:
         first = backup_set[0]
-        out.info("  %s %s:%s:%s  %-12s garden %s, schema %d  (%s)" % (
-            first["day"], first["time"][:2], first["time"][2:4], first["time"][4:], first["garden"],
+        out.info("  %s %s  %-12s garden %s, schema %d  (%s)" % (
+            first["day"], first["time"], first["garden"],
             first["version"], first["schema"], megabytes(sum(entry["bytes"] for entry in backup_set))))
         for entry in sorted(backup_set, key=lambda entry: entry["kind"]):
             out.info("      " + entry["path"])

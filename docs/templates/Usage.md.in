@@ -103,12 +103,12 @@ then only a view. Use `--dry-run` first: it reports row counts per table and any
 garden init
 #  Creating a garden in /home/you/Documents/garden_plan
 #    Plan year [2027]:
-#    Postal code []: 30213
+#    Postal code []: 66044
 #    Frost dates use the 30 % probability date (site.frost_probability): 50 = the median date; 30 = the threshold
 #    the Old Farmer's Almanac uses (default); 10 = the most cautious. Change it: garden config set ...
 #    Frost-date probability, % (50/30/10) [30]:
-#    Postal code 30213: zone 8a, latitude 33.6, last spring frost MM-DD / first fall frost MM-DD (30 %), from station ...
-#    Hardiness zone [8a]:
+#    Postal code 66044: zone 6b, latitude 39.0, last spring frost MM-DD / first fall frost MM-DD (30 %), from station ...
+#    Hardiness zone [6b]:
 #    ...
 cd ~/Documents/garden_plan
 garden doctor

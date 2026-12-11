@@ -30,7 +30,7 @@ positional arguments:
                   templates
     dev           for working on garden, from a git checkout: try a pull request, fill in its test
                   recipe
-    upgrade       a newer version of garden: check for one, back up before taking it
+    upgrade       a newer version of garden: check for one, back up, download and install it
     crops         (planned)
 
 options:
@@ -65,7 +65,7 @@ One page per target, each beginning with its `--help`:
 - [`garden doctor`](docs/Usage.garden.doctor.md): check this installation: Python environment, LibreOffice, report tools, database, data
 - [`garden docs`](docs/Usage.garden.docs.md): read the documentation; rebuild the Usage pages from this --help and their templates
 - [`garden dev`](docs/Usage.garden.dev.md): for working on garden, from a git checkout: try a pull request, fill in its test recipe
-- [`garden upgrade`](docs/Usage.garden.upgrade.md): a newer version of garden: check for one, back up before taking it
+- [`garden upgrade`](docs/Usage.garden.upgrade.md): a newer version of garden: check for one, back up, download and install it
 
 > The `garden` command, target by target. Where a command is not built yet it is marked *(planned)*; items in the
 > backlog are marked *(backlog)*. How the project got here: [docs/development_history.md](docs/development_history.md).
@@ -162,12 +162,12 @@ then only a view. Use `--dry-run` first: it reports row counts per table and any
 garden init
 #  Creating a garden in /home/you/Documents/garden_plan
 #    Plan year [2027]:
-#    Postal code []: 30213
+#    Postal code []: 66044
 #    Frost dates use the 30 % probability date (site.frost_probability): 50 = the median date; 30 = the threshold
 #    the Old Farmer's Almanac uses (default); 10 = the most cautious. Change it: garden config set ...
 #    Frost-date probability, % (50/30/10) [30]:
-#    Postal code 30213: zone 8a, latitude 33.6, last spring frost MM-DD / first fall frost MM-DD (30 %), from station ...
-#    Hardiness zone [8a]:
+#    Postal code 66044: zone 6b, latitude 39.0, last spring frost MM-DD / first fall frost MM-DD (30 %), from station ...
+#    Hardiness zone [6b]:
 #    ...
 cd ~/Documents/garden_plan
 garden doctor

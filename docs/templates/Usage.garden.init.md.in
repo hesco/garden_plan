@@ -8,7 +8,7 @@
 ## About `garden init`
 
 ```
-garden init [DIR] [--year 2027] [--postal 30213] [--frost-probability 10|30|50] [--zone 8b] [--latitude 33.5]
+garden init [DIR] [--year 2027] [--postal 66044] [--frost-probability 10|30|50] [--zone 6b] [--latitude 39.0]
             [--last-spring-frost MM-DD] [--first-fall-frost MM-DD]
             [--medium containers|ground|both] [--bag-sizes 5,7,10] [--perennials yes|no]
             [--start-from seed|starts|both] [--units imperial|metric] [--currency USD] [--market-region TEXT]
@@ -19,7 +19,8 @@ garden init [DIR] [--year 2027] [--postal 30213] [--frost-probability 10|30|50] 
 Linux and macOS). Every question has a default and a flag; `--non-interactive` (or `--yes`) asks nothing. For a US
 postal code, zone, latitude and frost dates are looked up offline (see [`garden config zone`](Usage.garden.config.md)) and offered as the
 defaults; a flag or a typed answer wins, and `site.source` records where each value came from (and which you changed).
-Without a postal code, or outside the US, the defaults are Fairburn, GA, zone 8b.
+Without a postal code, or outside the US, the defaults are [the example site](getting_started.md#the-example-site)'s:
+Lawrence, KS, 66044, zone 6b, latitude 39.0, frosts Apr 17 and Oct 22. The report's cover says so until you give yours.
 
 It copies the shipped reference data into `DIR/data/` (files already there are kept, never overwritten), builds the
 database with **Settings for your plan year** and **no plantings**, writes the text, writes `garden.toml` (last, so a

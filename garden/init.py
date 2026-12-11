@@ -82,6 +82,10 @@ def _fmt(v):
 
 
 # --------------------------------------------------------------------------------------- the questions as data
+EXAMPLE_SITE_NOTE = ("No postal code: zone, latitude and frost dates are the example site's (Lawrence, KS, 66044: zone 6b, "
+                     "latitude 39.0, last spring frost Apr 17, first fall frost Oct 22). Give yours for your own.")
+
+
 def suggested_defaults(answers_so_far):
     """The default for every question, given the answers so far. A US postal code (with the frost probability)
     suggests the zone, latitude and frost dates from the offline tables.
@@ -99,7 +103,7 @@ def site_suggestion(answers_so_far):
     """({config key: value} looked up for the postal code, [notes]); empty when there is nothing to look up."""
     postal = answers_so_far.get("site.postal_code")
     if not postal:
-        return {}, ["No postal code: zone, latitude and frost dates default to Fairburn, GA, zone 8b."]
+        return {}, [EXAMPLE_SITE_NOTE]
     if (answers_so_far.get("site.country") or "US").upper() != "US":
         return {}, []
     if not site.available():

@@ -2,8 +2,8 @@
 
 [Back to the README](../README.md) · First: [install garden](install.md) (about 15 minutes, with the postal-code tables)
 
-**Status: alpha.** The planting templates and crop estimates are tuned for zone 8b (Fairburn, GA) and not yet checked
-elsewhere. If something is wrong for your area, please [tell us](feedback.md).
+**Status: alpha.** The planting templates and crop estimates were made for zone 8b and are not yet checked
+elsewhere. A garden made without a postal code plans for [the example site](#the-example-site), Lawrence, KS. If something is wrong for your area, please [tell us](feedback.md).
 
 **1. Make your garden:**
 
@@ -44,3 +44,24 @@ git repository of its own (git needs your name and email: `git config --global u
 - Planting into fall or winter? [Growing through winter](winter.md) explains why plants slow down, and how garden stretches their dates.
 - Every command has `--help`; [Usage.md](../Usage.md) describes them all.
 - Status lines are colored on a terminal (ok, WARN, FAIL) in a color-blind-safe palette; to disable or choose your own, see [docs/colors.md](colors.md).
+
+## The example site
+
+A garden made without a postal code (or outside the US, until garden covers it) uses the example site's values, and
+the report's cover says so. The example site is Lawrence, Kansas, postal code 66044, near the middle of the country:
+
+| | value | source |
+|---|---|---|
+| hardiness zone | 6b | the 2023 USDA Plant Hardiness Zone Map[^zone] |
+| latitude | 39.0 degrees North | the 66044 postal area's center |
+| last spring frost | Apr 17 | NOAA 1991-2020 normals, Lawrence station, 30 % probability[^frost] |
+| first fall frost | Oct 22 | the same |
+
+Giving your own postal code (`garden init --postal`, or `garden config zone --postal` later) replaces them with your
+own, from the same public sources (`garden site lookup`); typed values win over both.
+
+[^zone]: USDA Agricultural Research Service, *2023 USDA Plant Hardiness Zone Map*, https://planthardiness.ars.usda.gov/.
+[^frost]: NOAA National Centers for Environmental Information, *U.S. Climate Normals 1991-2020*,
+    https://www.ncei.noaa.gov/products/land-based-station/us-climate-normals; the Lawrence station's 30 % dates as
+    tabulated by the Old Farmer's Almanac, https://www.almanac.com/gardening/frostdates/KS/Lawrence (accessed
+    2026-12-10).

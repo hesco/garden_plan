@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Acceptance for #32 (the workbook's plan texts follow the plan year and place; PR #70): a 2028 garden's built workbook
-# keeps none of the 2027 template's nine plan texts, and a 2027 Fairburn garden's are unchanged.
+# keeps none of the 2027 template's nine plan texts, and a 2027 garden's at the example site are unchanged.
 # Needs LibreOffice for `garden sheet build` (skipped without it). Runs the real `garden` command
 # (GARDEN=/path/to/garden to choose one) in a throwaway HOME; never your own garden.
 #   prove tests/acceptance/32_plan_texts.t      or   bash tests/acceptance/32_plan_texts.t
@@ -44,9 +44,9 @@ readme=$("$python" -c 'import sys; from garden.odsread import read_ods; print(re
 like "$readme" "^2028 Grow-Bag Garden Plan \(zone " "Read me A1 reads '2028 Grow-Bag Garden Plan (zone …)'"
 is "$(as_in_template data/local/out/garden_plan_2028.ods)" "0 of 9" "none of the 9 plan-text cells keeps the 2027 template's text"
 
-g init "$tmp/g2027" --year 2027 --non-interactive --no-default --no-link >/dev/null
+g init "$tmp/g2027" --year 2027 --zone 8b --non-interactive --no-default --no-link >/dev/null   # the fixture's zone
 cd "$tmp/g2027" || exit 1
 g -y -q data import-ods "$fixture" >/dev/null
 g sheet build >/dev/null
-ok $? "the 2027 Fairburn garden's workbook builds"
-is "$(as_in_template data/local/out/garden_plan_2027.ods)" "9 of 9" "a 2027 Fairburn garden's texts are unchanged"
+ok $? "the 2027 fixture garden's workbook builds"
+is "$(as_in_template data/local/out/garden_plan_2027.ods)" "9 of 9" "its texts (the example site, zone 8b) are unchanged"

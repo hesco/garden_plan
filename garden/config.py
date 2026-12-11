@@ -121,10 +121,10 @@ KEYS = {
     "plan.year":             (_year, None, "the season you are planning (spring frost of this year)"),
     "site.postal_code":      (_text, "", "postal code; `garden config zone` looks up zone, latitude, frost dates (US)"),
     "site.country":          (_text, "US", "country code"),
-    "site.zone":             (_text, "8b", "hardiness zone"),
-    "site.latitude":         (_lat, 33.5, "latitude, for day length (winter slowdown)"),
-    "site.last_spring_frost": (_mmdd, "03-20", "average last spring frost, MM-DD"),
-    "site.first_fall_frost": (_mmdd, "11-15", "average first fall frost, MM-DD"),
+    "site.zone":             (_text, "6b", "hardiness zone (default: the example site, Lawrence, KS, 66044; #169)"),
+    "site.latitude":         (_lat, 39.0, "latitude, for day length (winter slowdown)"),
+    "site.last_spring_frost": (_mmdd, "04-17", "average last spring frost, MM-DD"),
+    "site.first_fall_frost": (_mmdd, "10-22", "average first fall frost, MM-DD"),
     "site.frost_probability": (_prob, 30, "frost dates at 50 (median date), 30 (the Almanac's; default) or 10 % "
                                           "(most cautious); change: garden config set site.frost_probability 10, "
                                           "then garden config zone"),
@@ -148,6 +148,14 @@ KEYS = {
     "calendar.soil_temperature_margin_weeks": (_weeks, 6, "garden cal: the soil-temperature reminder starts this many weeks "
                                                           "before the first fall frost and runs this many after the "
                                                           "last spring frost, while the soil cools and warms (#189)"),
+    "upgrade.check_frequency": (_choice("manually", "never", "daily", "weekly", "monthly"), "daily",
+                                "how often garden doctor checks for a newer version (#151); garden upgrade check "
+                                "always checks"),
+    "upgrade.channel":       (_choice("stable", "rc", "beta", "alpha", "all"), "stable",
+                              "which versions count as newer: releases only (stable), or also release candidates, "
+                              "betas, alphas, or every version tag (all)"),
+    "upgrade.backup_dir":    (_text, "~/.backups/garden", "where garden upgrade keeps its backups, in YYYY/MM folders, "
+                                                       "outside the garden so they survive it (#151 Q4)"),
     "paths.data":            (_text, "data", "the data folder, relative to this file or absolute"),
     "paths.code":            (_text, "", "the garden program that made this garden (for information)"),
 }

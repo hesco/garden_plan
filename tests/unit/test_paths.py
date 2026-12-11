@@ -113,12 +113,12 @@ class PathsTest(unittest.TestCase):
         code, out, _ = run("config", "show")
         self.assertEqual(code, 0)
         self.assertIn("plan.year = 2027", out)
-        self.assertEqual(run("config", "get", "site.zone")[1].strip(), "8b")
+        self.assertEqual(run("config", "get", "site.zone")[1].strip(), "6b")
         self.assertEqual(run("config", "set", "site.zone", "7b", "--dry-run")[0], 0)
-        self.assertEqual(run("config", "get", "site.zone")[1].strip(), "8b")
+        self.assertEqual(run("config", "get", "site.zone")[1].strip(), "6b")
         code, out, _ = run("config", "set", "site.last_spring_frost", "04-02")
         self.assertEqual(code, 0)
-        self.assertIn("\"03-20\" -> \"04-02\"", out)          # no plan database here: recorded only
+        self.assertIn("\"04-17\" -> \"04-02\"", out)          # no plan database here: recorded only
         self.assertEqual(config.read(os.path.join(ws, paths.CONFIG_NAME))["site"]["last_spring_frost"], "04-02")
         self.assertEqual(run("config", "set", "site.last_spring_frost", "04-02")[0], cli.NOTHING)
         self.assertEqual(run("config", "set", "growing.medium", "pots")[0], cli.ERROR)

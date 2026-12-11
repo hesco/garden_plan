@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Acceptance for #73 (the report's plan texts follow the plan year and place; PR #94): a 2028 garden's report says
-# "2028 Grow-Bag Garden Plan" in appendices B and C, and neither "2027 Grow-Bag" nor "Fairburn" anywhere.
+# "2028 Grow-Bag Garden Plan" in appendices B and C, and neither "2027 Grow-Bag" nor the template's place anywhere.
 # Needs Playwright's Chromium (for garden report build) and pdftotext (poppler-utils); skipped without them.
 # Runs the real `garden` command (GARDEN=/path/to/garden to choose one) in a throwaway HOME; never your own garden.
 #   prove tests/acceptance/73_report_plan_texts.t      or   bash tests/acceptance/73_report_plan_texts.t
@@ -17,7 +17,7 @@ export PLAYWRIGHT_BROWSERS_PATH=${PLAYWRIGHT_BROWSERS_PATH:-$real_home/.cache/ms
 unset GARDEN_HOME
 g() { "$GARDEN" "$@" 2>&1; }
 
-g init "$tmp/g" --year 2028 --postal 99999 --non-interactive --no-default --no-link >/dev/null   # not Fairburn
+g init "$tmp/g" --year 2028 --postal 99999 --non-interactive --no-default --no-link >/dev/null   # not the example site
 cd "$tmp/g" || exit 1
 built=$(g report build)
 if printf '%s' "$built" | grep -q "needs Playwright"; then
@@ -31,6 +31,6 @@ pdftotext data/local/out/report/garden_plan_2028_report.pdf "$tmp/report.txt"
 appendices=$(sed -n '/^Appendix B/,$p' "$tmp/report.txt")
 like "$appendices" "2028 Grow-Bag Garden Plan" "appendices B and C say '2028 Grow-Bag Garden Plan'"
 is "$(grep -c '2027 Grow-Bag' "$tmp/report.txt")" 0 "no '2027 Grow-Bag' anywhere in the report"
-is "$(grep -c 'Fairburn' "$tmp/report.txt")" 0 "no 'Fairburn' anywhere in the report"
-like "$(cat "$tmp/report.txt")" "postal code 99999 area" "the frost-date note names this garden's place instead"
+is "$(grep -c 'the example site' "$tmp/report.txt")" 0 "no 'the example site' (the template's place) anywhere in the report"
+like "$(cat "$tmp/report.txt")" "estimates for postal code 99999" "the frost-date note names this garden's place instead"
 # Unit test: tests/unit/test_plantexts.py (PlanTextsTest.test_the_new_report_says_2028)

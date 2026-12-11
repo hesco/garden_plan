@@ -19,6 +19,25 @@ one needs a good reason, said plainly in its description.
    inherited values are shown orange italic; an estimate is never presented as research.
 5. **Dates are accurate, and looked up.** Frost dates, seasons and facts come from sources, not memory.
 6. **New plantings start disabled** (0 bags), so trying a variety never changes the plan by surprise.
+7. **It is honest about what it doesn't know.** See below.
+
+## What we know, and what we don't
+
+How a plant grows through the year depends on at least three things together: the length of the day, the temperature
+of the soil and the air, and the biology of the variety itself. garden's projections are built from the work of the
+researchers who have measured these things (their papers are cited where garden uses them, as in
+[Growing through winter](winter.md)), and its business logic aims to apply the best agricultural research available to
+each of them.
+
+Its models are still much simpler than the plants. It doesn't use the hours of daylight as a stand-in for the
+temperatures they partly cause: light and temperature are separate inputs, each with its own effect. Where garden
+estimates, it says so. Where the research is thin, mixed, or made for another climate than yours, the docs say that too.
+
+In the maintainer's words (2026-12-10): we should acknowledge what we do not know, the work of researchers who have
+taught us what we pretend to know, the fallibility of human understanding of the Creation, and the weaknesses of our
+model to predict the interplay of such complex mechanisms. A grower's own observations are the best check on any
+projection garden makes, which is why it asks for them ([Measuring soil temperature](soil_temp.md)), and why each
+season's records can make the next season's projections better.
 
 ## How the code is kept
 

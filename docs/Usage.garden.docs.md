@@ -44,7 +44,7 @@ usage: garden docs read [-h] [--data-dir DIR] [--dry-run] [-y] [-v] [-q] [--no-c
     garden docs claude           # the notes Claude works from
     garden docs --list           # every page, as plain text (for scripts, or a terminal without a viewer)
 
-Pages open in Textual's Markdown viewer when it is installed (`pip install textual`): rendered headings, tables and
+Pages open in Textual's Markdown viewer, one of garden's dependencies (#201): rendered headings, tables and
 code, links you can follow and come back from, and a table of contents. Without it, garden says how to install it
 and opens the page in `less` (or $PAGER); without a terminal, it prints the page.
 
@@ -95,9 +95,11 @@ options:
 growing science behind it, and developing it. `garden docs app`, `garden docs ag_science`, `garden docs dev` and
 `garden docs claude` open one part. `garden docs --list` prints every page's title and path as plain text.
 
-With [Textual](https://textual.textualize.io/) installed (`pip install textual`), pages open rendered, with links
-you can follow and come back from, and a table of contents (q quits). Without it, garden says how to install it and
-opens the page in `less` (or `$PAGER`), at the part you asked for; without a terminal, it prints the page.
+Pages open rendered in [Textual](https://textual.textualize.io/)'s Markdown viewer, with links you can follow and
+come back from, and a table of contents (q quits). Textual is one of garden's dependencies, so `pip install -e .`
+installs it (#201); `garden doctor` says whether it's there. Without it (or with one too old to have the viewer),
+garden says how to install it and opens the page in `less` (or `$PAGER`), at the part you asked for; without a
+terminal, it prints the page.
 
 ### Rebuilding the Usage pages
 

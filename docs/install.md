@@ -12,7 +12,7 @@ sudo apt install git python3-venv python3-pypdf python3-matplotlib
 git clone https://github.com/hesco/garden_plan.git && cd garden_plan
 python3 -m venv --system-site-packages .venv          # --system-site-packages: uses Debian's pypdf and matplotlib
 . .venv/bin/activate                                  # your prompt starts with (.venv)
-pip install -e .
+pip install -e .                                      # garden and its Python packages (Textual, for garden docs)
 pip install playwright && playwright install chromium # the report prints its pages with Chromium
 garden doctor --fix-link                              # puts `garden` on your PATH (~/.local/bin or /usr/local/bin)
 ```

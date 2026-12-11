@@ -31,7 +31,7 @@ broke. They use the copy of the workbook in `tests/fixtures/`; they never touch 
 sudo apt install python3-venv                                  # Debian/Ubuntu; LibreOffice (libreoffice-calc python3-uno) is optional, see below
 python3 -m venv --system-site-packages .venv                   # a private Python environment in .venv/
 . .venv/bin/activate                                           # the prompt now starts with (.venv)
-pip install -e .                                               # offline: pip install --no-build-isolation -e .
+pip install -e .                                               # offline: pip install --no-build-isolation --no-deps -e .
 ```
 
 **Every time** you open a new terminal, activate the environment again from the repository's top folder, then run:

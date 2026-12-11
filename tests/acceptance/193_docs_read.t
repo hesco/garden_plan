@@ -2,7 +2,7 @@
 # Acceptance for #193: `garden docs` reads the documentation library in the terminal, from docs/INDEX.md.
 # Runs the real `garden` command (GARDEN=/path/to/garden to choose one), in a throwaway HOME; never your own garden.
 #   prove tests/acceptance/193_docs_read.t      or   bash tests/acceptance/193_docs_read.t
-# By hand: with Textual installed (pip install textual), `garden docs` at a terminal shows rendered pages; a link opens
+# By hand: with Textual installed (it comes with `pip install -e .`, #201), `garden docs` at a terminal shows rendered pages; a link opens
 # its page, Backspace returns, the table of contents jumps, q quits. Without a terminal it prints the page instead.
 here=$(cd "$(dirname "$0")" && pwd)
 . "$here/tap.sh"

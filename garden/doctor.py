@@ -43,6 +43,7 @@ def diagnose(data_dir=None, quick=False):
     _python(findings)
     _libreoffice(findings, quick)
     _report_tools(findings, quick)
+    _docs_viewer(findings)
     _places(findings, data_dir)
     _data(findings, data_dir)
     _usage_pages(findings, quick)
@@ -172,6 +173,16 @@ def _report_tools(r, quick):
         except Exception as e:
             r.warn("Playwright cannot locate Chromium (%s)" % str(e).splitlines()[0][:120],
                    "python3 -m playwright install chromium")
+
+
+def _docs_viewer(r):
+    """Textual, for `garden docs` (#201): a WARN when it's missing or too old, never a FAIL (rule 9)."""
+    from . import docs_read
+    usable, why = docs_read.viewer_status()
+    if usable:
+        r.ok("docs viewer: %s (garden docs opens rendered pages)" % why)
+    else:
+        r.warn("docs viewer: %s; garden docs shows the pages as text in less" % why, docs_read.TEXTUAL_FIX)
 
 
 def _places(r, data_dir):

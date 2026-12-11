@@ -5,7 +5,7 @@ For contributors and reviewers: how garden is built, and why. `garden docs dev` 
 - [Contributing to development and testing](../CONTRIBUTING.md) (in `docs/`, where GitHub finds it)
 - [Development principles](principles.md), including [what we know, and what we don't](principles.md#what-we-know-and-what-we-dont)
 - [Architecture and file layout](architecture.md)
-- Design notes: [growing spaces](growing_spaces.md), [growing units](growing_units.md), [writing the workbook without LibreOffice](odfpy_workbook.md), [packaging](Package.md)
+- Design notes: [growing spaces](growing_spaces.md), [growing units](growing_units.md), [reports from the garden log](log_reports.md), [writing the workbook without LibreOffice](odfpy_workbook.md), [packaging](Package.md)
 - [Development history](development_history.md), and the [design records](issues/) it refers to
 
 The whole library: [docs/INDEX.md](../INDEX.md).

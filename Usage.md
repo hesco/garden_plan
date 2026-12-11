@@ -26,7 +26,8 @@ positional arguments:
     save          dump the text, commit the shared data, version or archive your plan
     doctor        check this installation: Python environment, LibreOffice, report tools,
                   database, data
-    docs          the Usage pages: rebuilt from this --help and their templates
+    docs          read the documentation; rebuild the Usage pages from this --help and their
+                  templates
     upgrade       a newer version of garden: check for one, back up before taking it
     crops         (planned)
 
@@ -60,7 +61,7 @@ One page per target, each beginning with its `--help`:
 - [`garden report`](docs/Usage.garden.report.md): the PDF report
 - [`garden save`](docs/Usage.garden.save.md): dump the text, commit the shared data, version or archive your plan
 - [`garden doctor`](docs/Usage.garden.doctor.md): check this installation: Python environment, LibreOffice, report tools, database, data
-- [`garden docs`](docs/Usage.garden.docs.md): the Usage pages: rebuilt from this --help and their templates
+- [`garden docs`](docs/Usage.garden.docs.md): read the documentation; rebuild the Usage pages from this --help and their templates
 - [`garden upgrade`](docs/Usage.garden.upgrade.md): a newer version of garden: check for one, back up before taking it
 
 > The `garden` command, target by target. Where a command is not built yet it is marked *(planned)*; items in the

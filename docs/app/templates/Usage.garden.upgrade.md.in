@@ -35,9 +35,12 @@ Which versions count is the channel, `upgrade.channel` in garden.toml or `--chan
 |---|---|
 | `stable` (default) | releases only: `0.53.0` |
 | `rc` | plus release candidates: `0.53.0-rc1` |
-| `beta` | plus betas |
-| `alpha` | plus alphas |
+| `beta` | plus betas: `0.53.0-beta1` (and their release candidates, `0.53.0-beta1-rc1`) |
+| `alpha` | plus alphas: `0.53.0-alpha1`, and their release candidates: `0.76.0-alpha-rc01` (#216) |
 | `all` | every version tag |
+
+A release candidate of a pre-release comes before it: `0.76.0-alpha-rc01`, `-alpha-rc02`, then `0.76.0-alpha`, then
+`0.76.0`. Python packaging sees the same order (`0.76.0a0.dev1`, `0.76.0a0`, `0.76.0`).
 
 Each check's answer is kept in `~/.cache/garden/upgrade-check.json`. `garden doctor` always reports a newer version
 waiting, from that cached answer. A full `doctor` checks again when `upgrade.check_frequency` says it's time (`daily`,

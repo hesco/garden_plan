@@ -19,7 +19,25 @@ import os, platform, sys
 APP = "garden"
 CONFIG_NAME = "garden.toml"           # at the top of a workspace
 USER_CONFIG_NAME = "config.toml"      # in the per-user config folder: remembers the default workspace
-WORKSPACE_NAME = "garden_plan"
+GARDENS_NAME = "garden_plans"        # in the Documents folder: one folder per garden (#211)
+DEFAULT_GARDEN_NAME = "My garden"     # what `garden init` calls a garden you don't name
+
+
+def garden_slug(name):
+    """The folder (and URL) name for a garden's display name: lowercase letters, digits, `_` and `-`; spaces and
+    anything else become `_` (the maintainer, 2026-12-11, #211 Q1). "Mom's yard" -> "moms_yard"."""
+    import re
+    import unicodedata
+    plain = unicodedata.normalize("NFKD", name).encode("ascii", "ignore").decode("ascii").lower()
+    plain = re.sub(r"['\u2019`]", "", plain)
+    slug = re.sub(r"[^a-z0-9_-]+", "_", plain).strip("_-")
+    return re.sub(r"_+", "_", slug) or "garden"
+
+
+def is_garden_name(argument):
+    """A bare name (`backyard`, "Mom's yard"), not a path: no folder separator, not ~, ., or .. ."""
+    return bool(argument) and not any(mark in argument for mark in ("/", os.sep, "~")) \
+        and argument not in (".", "..")
 
 
 def system():
@@ -89,6 +107,11 @@ def user_config_file(osname=None):
     return os.path.join(user_config_dir(osname), USER_CONFIG_NAME)
 
 
+def gardens_dir(osname=None):
+    """Where gardens live, one folder each: Documents/garden_plans (#211)."""
+    return os.path.join(documents_dir(osname), GARDENS_NAME)
+
+
 def recommend(osname=None):
     """Proposed locations for this platform: {name: (path, what it is for)}."""
     osname = osname or system()
@@ -103,7 +126,9 @@ def recommend(osname=None):
         code = ("/usr/local/" + APP, "the program, for all users (or ~/.local/share/garden for just you)")
         launcher = ("/usr/local/bin/garden", "the command: a link to /usr/local/garden/venv/bin/garden (on PATH)")
     return {
-        "workspace": (os.path.join(documents_dir(osname), WORKSPACE_NAME), "your garden: garden.toml, data/, your plan"),
+        "gardens": (gardens_dir(osname), "your gardens, one folder each (garden init NAME makes one here)"),
+        "workspace": (os.path.join(gardens_dir(osname), garden_slug(DEFAULT_GARDEN_NAME)),
+                      "a garden: garden.toml, data/, its plan"),
         "code": code,
         "launcher": launcher,
         "user_config": (user_config_file(osname), "remembers your default garden"),

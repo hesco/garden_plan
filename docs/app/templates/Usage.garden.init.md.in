@@ -8,15 +8,19 @@
 ## About `garden init`
 
 ```
-garden init [DIR] [--year 2027] [--postal 66044] [--frost-probability 10|30|50] [--zone 6b] [--latitude 39.0]
+garden init [NAME|DIR] [--name NAME] [--year 2027] [--postal 66044] [--frost-probability 10|30|50] [--zone 6b] [--latitude 39.0]
             [--last-spring-frost MM-DD] [--first-fall-frost MM-DD]
             [--medium containers|ground|both] [--bag-sizes 5,7,10] [--perennials yes|no]
             [--start-from seed|starts|both] [--units imperial|metric] [--currency USD] [--market-region TEXT]
             [--start-date YYYY-MM-DD] [--non-interactive] [--no-default] [--from-ods FILE] [--link | --no-link]
 ```
 
-`DIR` defaults to the folder recommended for this computer (`garden config paths`; `~/Documents/garden_plan` on
-Linux and macOS). Every question has a default and a flag; `--non-interactive` (or `--yes`) asks nothing. For a US
+**Where the garden goes** (#211): give it a name, and it gets its own folder among your gardens,
+`~/Documents/garden_plans/` (`garden config paths gardens`): `garden init backyard` makes `garden_plans/backyard`, and
+`garden init "Mom's yard"` makes `garden_plans/moms_yard`, keeping "Mom's yard" as its name in `garden.toml`
+(`garden.name`). Folder names use only lowercase letters, digits, `_` and `-`, so they're safe in commands and web
+addresses. Give a folder instead (`./here`, `~/elsewhere/plot`, anything with a `/`) to put it there, with `--name`
+for its name. With neither, garden asks for a name (default "My garden", in `garden_plans/my_garden`). Every question has a default and a flag; `--non-interactive` (or `--yes`) asks nothing. For a US
 postal code, zone, latitude and frost dates are looked up offline (see [`garden config zone`](Usage.garden.config.md)) and offered as the
 defaults; a flag or a typed answer wins, and `site.source` records where each value came from (and which you changed).
 Without a postal code, or outside the US, the defaults are [the example site](getting_started.md#the-example-site)'s:

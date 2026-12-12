@@ -118,6 +118,7 @@ _prob.choices = ("10", "30", "50")
 
 # dotted key -> (type converter, default, help)
 KEYS = {
+    "garden.name":           (_text, "", "the garden's name, as you write it (its folder's name is this made URL-safe)"),
     "plan.year":             (_year, None, "the season you are planning (spring frost of this year)"),
     "site.postal_code":      (_text, "", "postal code; `garden config zone` looks up zone, latitude, frost dates (US)"),
     "site.country":          (_text, "US", "country code"),

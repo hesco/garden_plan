@@ -68,7 +68,7 @@ odfpy path for sheets (built "both ways", see #10). This is the main cross-platf
   build per distribution release, or create the venv in postinst.
 
 ### Flatpak (Linux, any distribution)
-- Sandboxed: the garden folder (`~/Documents/garden_plan`) needs a filesystem permission (`xdg-documents`) or the
+- Sandboxed: the gardens folder (`~/Documents/garden_plans`) needs a filesystem permission (`xdg-documents`) or the
   portal; the user cache and config map into `~/.var/app/<id>/`, which `paths` already handles through XDG variables.
 - LibreOffice: the host's soffice is not reachable from inside the sandbox in the normal way. Bundling LibreOffice is
   very large; there is a LibreOffice Flatpak, but using it from another app is not straightforward *(verify)*. Likely:

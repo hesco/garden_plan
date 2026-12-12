@@ -13,6 +13,8 @@ garden log plant-out --planting 'kale|NOW26|0|transplant' --date 2027-03-20 --sp
 garden log germinate 18 24 --variety "Tomato 'Cherokee Purple'"   # 18 up of 24 sown
 garden log soil-temp 48 --depth 4 --space "15 gal bags"
 garden log purchase "seed packet" --vendor "Baker Creek" --cost 4.25 --variety "Tomato 'Cherokee Purple'"
+garden log purchase "15 gal grow bags" 4 each --category containers --vendor "Lowe's" --cost 23.96
+garden log spending [--by category|vendor|month]   # what you've spent: seed, plants, soil, containers, tools ...
 garden log use 1 lb --variety Kale --as eaten
 garden log note "start the kale two weeks earlier" --next-season
 garden log list [--since DATE] [--type TYPE] [--variety V] [--planting ID] [--next-season] [--json]
@@ -31,7 +33,8 @@ your notes for next season).
 **One subcommand per kind of entry.** `garden log types` lists them, grouped: the life of a planting (`seed-start`,
 `direct-sow`, `plant-out`, `germinate`, `thin`, `pot-up`, `harden-off`, `fail`), care (`water`, `feed`, `amend`,
 `mulch`, `prune`, `cover`, `uncover`, `pest`, `weed`, `move`), measurements (`soil-temp`, `air-temp`, `rain`, `sun`,
-`soil-test`), the food (`harvest`, `use`), buying and saving seed (`purchase`, `save-seed`), and `note`. Each asks for
+`soil-test`), the food (`harvest`, `use`), buying and saving (`purchase`, for anything bought for the garden:
+seed, plants, soil, amendments, containers, tools, supplies, with a `--category`; and `save-seed`), and `note`. Each asks for
 what it needs: a harvest, how much and of what; a germination, how many were sown and how many came up. Details can
 be given as options (`--variety`), and the first ones as plain words (`garden log harvest 1.2 lb`). At a terminal,
 garden asks for anything an entry can't do without; in a script, or with `--yes`, a missing detail is a warning and

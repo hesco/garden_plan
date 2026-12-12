@@ -87,6 +87,18 @@ class RecordTest(unittest.TestCase):
         self.assertEqual(purchase, [(entry["id"], "Baker Creek", 4.25)])
         self.assertEqual(lot, [(entry["id"], "Tomato", "bought")])
 
+    def test_purchases_are_more_than_seed_and_add_up_by_category(self):
+        journal.record(self.connection, "purchase", {"item": "15 gal grow bags", "category": "containers",
+                                                    "quantity": 4, "unit": "each", "cost": "23.96", "vendor": "Lowe's"})
+        journal.record(self.connection, "purchase", {"item": "seed packet", "variety": "Tomato", "cost": "4.25"})
+        categories = self.connection.execute("SELECT category FROM journal_purchases ORDER BY category").fetchall()
+        self.assertEqual(categories, [("containers",), ("seed",)])          # a variety makes it seed
+        self.assertEqual(self.connection.execute("SELECT COUNT(*) FROM journal_seed_lots").fetchone()[0], 1)
+        spent = {total["key"]: total["cost_usd"] for total in journal.spending_totals(self.connection)}
+        self.assertEqual(spent, {"containers": 23.96, "seed": 4.25})
+        by_vendor = [total["key"] for total in journal.spending_totals(self.connection, by="vendor")]
+        self.assertEqual(by_vendor, ["(none)", "Lowe's"])
+
     def test_a_soil_test_is_one_reading_row_per_measure(self):
         journal.record(self.connection, "soil-test", {"space": "bed 1", "ph": "6.4", "nitrogen": "20"})
         readings = sorted(self.connection.execute("SELECT measure, reading, unit FROM journal_readings").fetchall())

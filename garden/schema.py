@@ -54,7 +54,7 @@ JOURNAL_COLS = ["recorded_at", "id", "entry_type", "happened_on", "planting", "v
                 "product", "quantity", "unit", "quantity_g", "note", "next_season", "supersedes", "recorded_by",
                 "source"]
 RELATED_COLS = {
-    "journal_purchases": ["journal_id", "item", "vendor", "cost_usd"],
+    "journal_purchases": ["journal_id", "item", "category", "vendor", "cost_usd"],
     "journal_seed_lots": ["journal_id", "variety", "origin", "quantity", "unit"],
     "journal_readings":  ["journal_id", "measure", "reading", "unit", "depth_in"],
     "journal_counts":    ["journal_id", "sown", "up"],
@@ -91,7 +91,7 @@ TEXT_COLS = {"sku", "packet_label", "notes", "planting_id", "species_variety", "
     "retrieved", "credit",
     # the garden log (#154)
     "recorded_at", "id", "entry_type", "happened_on", "planting", "space", "from_space", "product", "unit", "note",
-    "next_season", "supersedes", "recorded_by", "journal_id", "item", "origin", "measure", "disposition"}
+    "next_season", "supersedes", "recorded_by", "journal_id", "item", "category", "origin", "measure", "disposition"}
 
 # Plantings status. seeded = sown indoors (start-indoors row); transplanted / direct-sown = in the bag or bed.
 STATUS_ORDER = ["new", "planned", "seeded", "transplanted", "direct-sown", "harvesting", "done"]

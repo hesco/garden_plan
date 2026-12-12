@@ -46,6 +46,10 @@ UNIT_ALIASES = {"gram": "g", "grams": "g", "kilo": "kg", "kilos": "kg", "kgs": "
 
 DISPOSITIONS = ("eaten", "preserved", "stored", "given", "sold", "lost", "composted")
 
+# What a purchase was for, so spending adds up by kind and can be held against the Budget (the maintainer,
+# 2026-12-12: purchases are more than seed). A purchase naming a --variety is seed unless it says otherwise.
+PURCHASE_CATEGORIES = ("seed", "plants", "soil", "amendments", "containers", "tools", "supplies", "water", "other")
+
 # Readings: what each measurement entry records, and its unit (one journal_readings row per measure).
 READING_UNITS = {"soil_temp": "F", "air_temp": "F", "rain": "in", "sun": "hours", "ph": "pH", "nitrogen": "ppm",
                  "phosphorus": "ppm", "potassium": "ppm", "organic_matter": "%"}
@@ -198,8 +202,10 @@ _entry_type("use", "what became of a harvest: eaten, preserved, stored, given, s
             "food")
 
 # Buying and saving.
-_entry_type("purchase", "something bought: seed, soil, bags, plants, tools",
+_entry_type("purchase", "anything bought for the garden: seed, plants, soil, amendments, bags, tools, supplies",
             [Detail("item", "what you bought", True, table="journal_purchases"),
+             Detail("category", "what kind of thing (%s)" % ", ".join(PURCHASE_CATEGORIES), table="journal_purchases",
+                    choices=PURCHASE_CATEGORIES),
              Detail("vendor", "from whom", table="journal_purchases"),
              Detail("cost", "what it cost, in dollars", table="journal_purchases", column="cost_usd", kind="number"),
              *_amount(),
@@ -310,6 +316,11 @@ def _related_rows(kind, entry_id, values):
             continue
         row = related.setdefault(detail.table, [{"journal_id": entry_id}])[0]
         row[detail.column] = _number(value) if detail.kind == "number" else value
+
+    if kind.name == "purchase" and "journal_purchases" in related:
+        purchase = related["journal_purchases"][0]
+        if not purchase.get("category"):
+            purchase["category"] = "seed" if values.get("variety") else None
 
     if "journal_seed_lots" in related:
         lot = related["journal_seed_lots"][0]
@@ -447,6 +458,19 @@ def _variety_of_planting(connection, planting):
         return None
     row = connection.execute("SELECT species_variety FROM plantings WHERE planting_id = ? LIMIT 1", (planting,)).fetchone()
     return row[0] if row else None
+
+
+def spending_totals(connection, by="category", since=None, until=None):
+    """[{key, purchases, cost_usd}]: what was spent, added up by category, vendor or month, from the current
+    purchases (corrections replace what they supersede). A purchase without a cost counts, at $0, so it shows."""
+    totals = {}
+    for entry in entries(connection, since=since, until=until, entry_type_name="purchase"):
+        for purchase in entry["related"].get("journal_purchases", [{}]):
+            key = {"vendor": purchase.get("vendor"), "month": entry["happened_on"][:7]}.get(by, purchase.get("category"))
+            total = totals.setdefault(key or "(none)", {"key": key or "(none)", "purchases": 0, "cost_usd": 0.0})
+            total["purchases"] += 1
+            total["cost_usd"] = round(total["cost_usd"] + float(purchase.get("cost_usd") or 0), 2)
+    return sorted(totals.values(), key=lambda total: str(total["key"]))
 
 
 # ---------------------------------------------------------------------------------------------- moving entries

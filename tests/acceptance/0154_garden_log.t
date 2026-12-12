@@ -21,7 +21,7 @@ g() { (cd "$garden_dir" && "$GARDEN" "$@" 2>&1 </dev/null); }
 g plant enable "Kale (variety TBD)" --bags 2 --yes >/dev/null
 kale='kale|NOW26|0|transplant'
 
-plan 19
+plan 20
 
 # ---------------------------------------------------------------- 1. where the log lives; import merges by id
 g log harvest 6 oz --variety Kale >/dev/null
@@ -89,9 +89,13 @@ like "$( (g log import "$tmp/readings.csv"; g log import "$tmp/readings.csv"; g 
      "garden log soil-temp's readings import from docs/ag_science/soil_temp.md's CSV layout (garden log import FILE.csv), once"
 
 # ---------------------------------------------------------------- 9. purchases
+g log purchase "15 gal grow bags" 4 each --category containers --vendor "Lowe's" --cost 23.96 >/dev/null
+g log purchase "potting mix, 2 cu ft" 3 bags --category soil --vendor "Lowe's" --cost 38.97 >/dev/null
+like "$(g log list --type purchase | tr '\n' ' '; g log spending | tr -s ' ' | tr '\n' ' ')" \
+     "seed packet \(seed\) \\\$4.25 at Baker Creek.*15 gal grow bags \(containers\) \\\$23.96 at Lowe's; 4 each.*containers \\\$ 23.96 1 purchase seed \\\$ 4.25 1 purchase soil \\\$ 38.97 1 purchase total \\\$ 67.18" \
+     "garden log purchase records anything bought (seed, soil, bags, tools ...): what, from whom, for how much; garden log spending adds it up by category"
 TODO="#154: the report's budget against what was bought (garden shop)"
-like "$(g log list --type purchase)" "seed packet \\\$4.25 at Baker Creek" \
-     "garden log purchase records what was bought, from whom, and for how much; the report's budget compares spending with the plan's"
+ok 1 "the report's budget compares spending with the plan's"
 TODO=""
 
 # ---------------------------------------------------------------- 10. offline entries merge

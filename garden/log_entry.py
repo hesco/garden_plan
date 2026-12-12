@@ -165,7 +165,8 @@ def _describe_related(table, row):
     if table == "journal_purchases":
         cost = " $%s" % row["cost_usd"] if row.get("cost_usd") not in (None, "") else ""
         vendor = " at %s" % row["vendor"] if row.get("vendor") else ""
-        return "%s%s%s" % (row.get("item") or "", cost, vendor)
+        category = " (%s)" % row["category"] if row.get("category") else ""
+        return "%s%s%s%s" % (row.get("item") or "", category, cost, vendor)
     if table == "journal_seed_lots":
         return "a seed lot of %s (%s)" % (row.get("variety"), row.get("origin"))
     return ", ".join("%s %s" % (column, value) for column, value in row.items()
@@ -173,16 +174,18 @@ def _describe_related(table, row):
 
 
 def describe_entry(entry):
-    """One line: what, of which, how much."""
-    parts = [entry.get(column) for column in ("variety", "planting", "product", "space") if entry.get(column)]
+    """One line: what, of which, how much. A purchase leads with what was bought."""
+    related = entry.get("related") or {}
+    parts = [_describe_related("journal_purchases", row) for row in related.get("journal_purchases", [])]
+    parts += [entry.get(column) for column in ("variety", "planting", "product", "space") if entry.get(column)]
     if entry.get("quantity") is not None:
         amount = "%s %s" % (entry["quantity"], entry.get("unit") or "")
         if entry.get("quantity_g") is not None and entry.get("unit") != "g":
             amount += " (%s g)" % entry["quantity_g"]
         parts.append(amount.strip())
-    for table, rows in (entry.get("related") or {}).items():
-        for row in rows:
-            parts.append(_describe_related(table, row))
+    for table, rows in related.items():
+        if table != "journal_purchases":
+            parts.extend(_describe_related(table, row) for row in rows)
     if entry.get("note"):
         parts.append('"%s"' % entry["note"])
     if entry.get("next_season"):

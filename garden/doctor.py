@@ -109,22 +109,37 @@ def _python(r):
         from . import launcher
         for level, text, how in launcher.findings(launcher.survey()):
             (r.ok if level == "ok" else r.warn)("the garden command: " + text, how)
-    try:
-        from importlib.metadata import distribution
-        d = distribution("garden")
-        here = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-        r.ok("garden %s installed in this environment" % d.version)
-        direct = d.read_text("direct_url.json") or ""
-        if direct and "file://" in direct and here not in direct:
-            r.warn("the installed garden points at another checkout: %s" % direct.strip(), "pip install -e . from this checkout")
-    except Exception:
-        r.warn("garden is not installed in this environment (python3 -m garden still works)", "pip install -e .")
+    _installed(r)
     from .version import describe
     git = shutil.which("git")
     if git:
         r.ok("version %s (git describe --tags)" % describe())
     else:
         r.warn("git not found: no version from tags, no `garden save`", "sudo apt install git")
+
+
+def _installed(r):
+    """The package in this environment, under its name (garden-plan) or the old one (garden): #220."""
+    from . import version
+    d = version.installed_distribution()
+    if d is None:
+        r.warn("garden is not installed in this environment (python3 -m garden still works)", "pip install -e .")
+        return
+    here = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    r.ok("%s %s installed in this environment" % (d.metadata["Name"], d.version))
+    direct = d.read_text("direct_url.json") or ""
+    if direct and "file://" in direct and here not in direct:
+        r.warn("the installed garden points at another checkout: %s" % direct.strip(), "pip install -e . from this checkout")
+    old = version.installed_distribution(version.OLD_DISTRIBUTION)
+    if old is not None and version.installed_distribution(version.DISTRIBUTION) is not None:
+        r.warn("an install under garden's old name (%s %s) is still in this environment, beside %s"
+               % (version.OLD_DISTRIBUTION, old.version, version.DISTRIBUTION),
+               "pip uninstall -y %s && pip install -e .   (the second step puts the garden command back)"
+               % version.OLD_DISTRIBUTION)
+    elif old is not None:
+        r.warn("garden is installed under its old name, %s (renamed %s: #220)" % (version.OLD_DISTRIBUTION,
+                                                                                 version.DISTRIBUTION),
+               "pip uninstall -y %s && pip install -e ." % version.OLD_DISTRIBUTION)
 
 
 def _libreoffice(r, quick):

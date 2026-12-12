@@ -3,6 +3,15 @@
 Notes towards installable packages (Linux first, then macOS and Windows; see #23 installer, #36 command link,
 #25 GUI). Nothing here is built yet. Claims marked *(verify)* have not been checked against current tool docs.
 
+## The names (#220)
+
+| | name | why |
+|---|---|---|
+| the package (pip's records, PyPI, Debian, the files pip builds) | **`garden-plan`** | `garden` is taken on PyPI; Debian allows no `_`; PyPI treats `garden-plan` and `garden_plan` as one name (PEP 503), and pip names its files `garden_plan-VERSION…` |
+| the command | **`garden`**, and `garden-plan` for it too | `garden-plan` is for a PATH where `garden` is another program (Garden.io's) |
+| the Python module | `garden` (`import garden`) | unchanged for now: it collides only inside one environment, and garden has its own |
+| a release's tarball (`garden upgrade`, #195) | `garden_plan-VERSION.tar.gz` | as pip names it |
+
 ## What a package contains
 
 | Part | Where it comes from | Notes |

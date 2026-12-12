@@ -33,7 +33,7 @@ from .db import GardenError
 
 DEFAULT_BRANCH = "master"
 DOWNLOADS = os.path.join("garden", "downloads")             # under the cache folder (~/.cache/garden/downloads)
-RELEASE_ASSET = "garden-%s.tar.gz"
+RELEASE_ASSET = "garden_plan-%s.tar.gz"          # named for the package, garden-plan, as pip names its tarballs (#220)
 CHECKSUMS_ASSET = "SHA256SUMS"
 
 

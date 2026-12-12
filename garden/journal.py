@@ -29,6 +29,7 @@ on the hosted service (#103) keeps each person's entries apart.
 
 Plain functions that take a database connection and plain values and return data (#25); no prompting here.
 """
+import csv
 import datetime
 import socket
 import uuid
@@ -252,8 +253,12 @@ def this_source():
     return "cli@%s" % socket.gethostname()
 
 
+# `garden plant status` records the same steps in the log (acceptance test 2): status -> entry type.
+ENTRY_TYPE_OF_STATUS = {"seeded": "seed-start", "direct-sown": "direct-sow", "transplanted": "plant-out"}
+
+
 def record(connection, entry_type_name, values, happened_on=None, recorded_by=None, source=None, entry_id=None,
-           recorded_at=None, supersedes=None):
+           recorded_at=None, supersedes=None, move_plan=True):
     """Add one entry, and its related rows. Returns the entry as a dict (with "warnings": details missing).
 
     values: {detail name: value} for this entry type's details (see ENTRY_TYPES); "note" is always allowed.
@@ -278,7 +283,7 @@ def record(connection, entry_type_name, values, happened_on=None, recorded_by=No
 
     entry["warnings"] = ["no %s: %s" % (name, ask) for name, ask in missing_details(kind.name, values)]
     entry["related"] = related
-    entry["planting_moved"] = _move_planting_along(connection, kind, entry)
+    entry["planting_moved"] = _move_planting_along(connection, kind, entry) if move_plan else None
     return entry
 
 
@@ -466,3 +471,44 @@ def import_entries(connection, document, source=None):
         _insert_entry(connection, entry, {table: rows for table, rows in related.items() if table in RELATED_COLS})
         added += 1
     return {"added": added, "skipped": skipped}
+
+
+READINGS_CSV_HEADER = ["date", "time", "where", "depth_in", "temperature", "unit", "note"]
+
+
+def import_readings_csv(connection, path, recorded_by=None):
+    """Temperature readings kept by hand in docs/ag_science/soil_temp.md's layout (date, time, where, depth_in,
+    temperature, unit, note), as soil-temp entries (air-temp where `where` starts with "air"). Each row's id comes
+    from its own content, so importing the same file again skips what's already here. Celsius is kept in °F, with the
+    reading as entered in the note. Returns {"added": n, "skipped": n}."""
+    added = skipped = 0
+    with open(path, newline="", encoding="utf-8") as file:
+        rows = list(csv.DictReader(file))
+    for row in rows:
+        entry_id = str(uuid.uuid5(uuid.NAMESPACE_URL, "garden-log:readings:" + "|".join(
+            (row.get(column) or "").strip() for column in READINGS_CSV_HEADER)))
+        if connection.execute("SELECT 1 FROM journal WHERE id = ?", (entry_id,)).fetchone():
+            skipped += 1
+            continue
+        where = (row.get("where") or "").strip()
+        is_air = where.lower().startswith("air")
+        temperature, note = _fahrenheit(row.get("temperature"), row.get("unit")), (row.get("note") or "").strip()
+        if (row.get("unit") or "F").strip().upper() == "C" and temperature is not None:
+            note = ("%s (entered %s C)" % (note, row["temperature"].strip())).strip()
+        when = (row.get("date") or "").strip() or None
+        values = {"space": where, "note": note or None, ("air_temp" if is_air else "soil_temp"): temperature,
+                  "depth": None if is_air else (row.get("depth_in") or None)}
+        recorded_at = "%sT%s" % (when, (row.get("time") or "00:00").strip()) if when else None
+        record(connection, "air-temp" if is_air else "soil-temp", values, happened_on=when, recorded_by=recorded_by,
+               source="file:%s" % path.rsplit("/", 1)[-1], entry_id=entry_id, recorded_at=recorded_at)
+        added += 1
+    return {"added": added, "skipped": skipped}
+
+
+def _fahrenheit(value, unit):
+    if value in (None, ""):
+        return None
+    number = float(value)
+    if (unit or "F").strip().upper() == "C":
+        number = number * 9 / 5 + 32
+    return round(number, 1)

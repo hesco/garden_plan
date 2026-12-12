@@ -53,8 +53,10 @@ them is enough.
 
 ## How to record
 
-Until garden takes readings in itself (#181), keep them in a plain text file, one reading per line, in this layout
-(a CSV file any spreadsheet program opens). garden will import it when #181 lands, so nothing you record now is lost.
+Record each reading with `garden log soil-temp 41 --depth 2 --space "5 gal bag (south wall)"` (and `garden log
+air-temp 36` for the air), or keep them in a plain text file, one reading per line, in this layout (a CSV file any
+spreadsheet program opens), and bring the file in with `garden log import FILE.csv` (#154): a row already imported is
+skipped, so the same file can be imported again as it grows.
 
 ```
 date,time,where,depth_in,temperature,unit,note

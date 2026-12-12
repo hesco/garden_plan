@@ -44,9 +44,11 @@ like "$(g log list --json | grep '"source"' | sort | uniq -c | tr -s ' ' | tr '\
      "each entry's source says which device or file it came from"
 
 # ---------------------------------------------------------------- 2. a planting recorded moves the plan along
-like "$(g log plant-out --planting "$kale" --date 2026-12-10 --space '15 gal bags'; g plant list --enabled | tail -1)" \
-     "status transplanted, planted 2026-12-10.*$kale,2.0,transplanted,2026-12-10" \
-     "recording a planting (a log entry) is one dated log entry, and it updates the plan's dates as planted_date_actual does"
+g plant status "$kale" --set transplanted --date 2026-12-09 >/dev/null
+by_status=$(g log list --type plant-out)
+like "$(g log plant-out --planting "$kale" --date 2026-12-10 --space '15 gal bags'; g plant list --enabled | tail -1; echo "$by_status")" \
+     "status transplanted, planted 2026-12-10.*$kale,2.0,transplanted,2026-12-10.*2026-12-09 +plant-out +$kale" \
+     "recording a planting (plant status, or a log entry) is one dated log entry, and it updates the plan's dates as planted_date_actual does"
 
 # ---------------------------------------------------------------- 3. harvests, by weight and unit; totals
 g log harvest 1.5 lb --planting "$kale" --date 2026-12-11 >/dev/null
@@ -81,9 +83,10 @@ like "$(printf '%s' "$warned" | tr '\n' ' ')" "ok +logged harvest.*WARN +no quan
 # ---------------------------------------------------------------- 8. soil temperature
 like "$(g log soil-temp 48 --depth 4 --space '15 gal bags')" "soil_temp 48 F at 4 in" \
      "garden log soil-temp takes #181's readings (°F, at a depth)"
-TODO="#154: import docs/ag_science/soil_temp.md's CSV layout (garden log import takes garden log export's JSON today)"
-ok 1 "garden log soil-temp imports docs/ag_science/soil_temp.md's CSV layout"
-TODO=""
+sed -n '/^date,time,where/,/^```/p' "$here/../../docs/ag_science/soil_temp.md" | grep -v '^```' > "$tmp/readings.csv"
+like "$( (g log import "$tmp/readings.csv"; g log import "$tmp/readings.csv"; g log list --since 2027-11-15 --until 2027-11-15) | tr -s ' ' | tr '\n' ' ')" \
+     "added 4 readings, skipped 0.*added 0 readings, skipped 4.*soil-temp 5 gal bag \(south wall\); soil_temp 41 F at 2 in; \"frost on the lid\".*air-temp air \(shade\); air_temp 36 F" \
+     "garden log soil-temp's readings import from docs/ag_science/soil_temp.md's CSV layout (garden log import FILE.csv), once"
 
 # ---------------------------------------------------------------- 9. purchases
 TODO="#154: the report's budget against what was bought (garden shop)"

@@ -321,7 +321,9 @@ eval "$(garden gardens shell-init)"
 ```
 
 Then `garden gardens open backyard` sets `GARDEN_OPEN` (and `GARDEN_OPEN_NAME`) in that shell, and the prompt starts
-`(garden:backyard)`, as a virtualenv's does (`GARDEN_PROMPT=no` leaves the prompt alone). `garden gardens close`
+`(garden:backyard)`, as a virtualenv's does (`GARDEN_PROMPT=no` leaves the prompt alone). The prompt names the
+garden a command run there would use, worked out again at every prompt: `cd` into another garden's folder and it
+names that one, since that's the garden used there; `cd` out and it names the open one again. `garden gardens close`
 closes it. Without the function, `garden gardens open NAME` says how to open it by hand:
 `eval "$(garden gardens open NAME --shell)"`.
 

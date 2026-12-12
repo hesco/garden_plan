@@ -1,0 +1,60 @@
+# `garden log` — the garden log: what you did, measured and harvested (#154)
+
+{{nav}}
+> **Where this page's narrative and the built-in `--help` disagree, trust the `--help`:** it is printed by the code that runs the command, and the narrative is more likely to be out of date.
+
+{{help: garden log}}
+## About `garden log`
+
+```
+garden log types                                   # every kind of entry, what each asks for, where it's stored
+garden log harvest 1.2 lb --variety "Kale 'Dwarf Siberian'"
+garden log plant-out --planting 'kale|NOW26|0|transplant' --date 2027-03-20 --space "15 gal bags"
+garden log germinate 18 24 --variety "Tomato 'Cherokee Purple'"   # 18 up of 24 sown
+garden log soil-temp 48 --depth 4 --space "15 gal bags"
+garden log purchase "seed packet" --vendor "Baker Creek" --cost 4.25 --variety "Tomato 'Cherokee Purple'"
+garden log use 1 lb --variety Kale --as eaten
+garden log note "start the kale two weeks earlier" --next-season
+garden log list [--since DATE] [--type TYPE] [--variety V] [--planting ID] [--next-season] [--json]
+garden log totals [--by variety|planting|species|season]
+garden log show ID                                 # one entry in full; the first 8 characters of its id will do
+garden log harvest 1.4 lb --variety Kale --supersedes ID    # a correction: replaces entry ID
+garden log retract ID                              # withdraw an entry made in error
+garden log export FILE / garden log import FILE    # move entries between devices or gardens
+```
+
+**What it's for.** A plan says what you meant to do; the log says what you did: when you sowed and planted out, what
+came up, what you fed and watered, what the soil read, what you bought, and above all how much you harvested and what
+became of it. A season's log is what next year's plan learns from (#206 reports from it; `rollover`, #87, will show
+your notes for next season).
+
+**One subcommand per kind of entry.** `garden log types` lists them, grouped: the life of a planting (`seed-start`,
+`direct-sow`, `plant-out`, `germinate`, `thin`, `pot-up`, `harden-off`, `fail`), care (`water`, `feed`, `amend`,
+`mulch`, `prune`, `cover`, `uncover`, `pest`, `weed`, `move`), measurements (`soil-temp`, `air-temp`, `rain`, `sun`,
+`soil-test`), the food (`harvest`, `use`), buying and saving seed (`purchase`, `save-seed`), and `note`. Each asks for
+what it needs: a harvest, how much and of what; a germination, how many were sown and how many came up. Details can
+be given as options (`--variety`), and the first ones as plain words (`garden log harvest 1.2 lb`). At a terminal,
+garden asks for anything an entry can't do without; in a script, or with `--yes`, a missing detail is a warning and
+the entry is still recorded: add it later with a correction.
+
+**It moves the plan along.** `seed-start`, `direct-sow` and `plant-out` with `--planting` also record that planting's
+status and planted date, as `garden plant status` does, so its harvest dates follow from the real date; a `harvest`
+of a planting marks it `harvesting`.
+
+**Nothing is changed or deleted.** The log is append-only: each entry gets its own id where it's made (on this
+computer, or later a phone, offline), so entries from several devices merge without clashing. A correction is a new
+entry with `--supersedes ID`; `garden log retract ID` withdraws one. Lists and totals show the current entries;
+`garden log list --all` shows the history too. `garden log import FILE` skips entries already here, so importing the
+same file twice changes nothing.
+
+**Where it's kept.** In the garden's database for queries, and as text, one CSV file per table, in
+`data/local/journal/` (`garden config paths journal`): `garden save` writes it, a new entry is one new line, and that
+text is the record. Each entry says who made it (`--by`, by default you) and where (this computer, or the file it was
+imported from). The schema is one narrow `journal` table, with the details only some entries need in tables of their
+own (`readings`, `counts`, `purchases`, `seed_lots`, `uses`), linked by the entry's id.
+
+**Weights and counts.** A harvest's weight is kept as you entered it (`6 oz`) and in grams, so totals add up across
+units, shown in pounds; a count (`3 heads`) is kept as a count. (#154 Q2 is still open: harvests by count, and whether
+a harvest belongs to a variety or a planting first.)
+
+{{subcommands: garden log}}

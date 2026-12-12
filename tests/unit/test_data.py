@@ -339,6 +339,13 @@ class DataTest(unittest.TestCase):
         for target, (_, mods) in cli.TARGETS.items():
             for m in mods:
                 mod = importlib.import_module("garden." + m)
+                if hasattr(mod, "SUBCOMMANDS"):      # one module, several subcommands made from data (garden log TYPE)
+                    self.assertEqual(mod.TARGET, target)
+                    self.assertTrue(m.startswith(target + "_"), m)
+                    for command in mod.SUBCOMMANDS:
+                        for attr in ("NAME", "HELP", "add_arguments", "run"):
+                            self.assertTrue(hasattr(command, attr), (m, command, attr))
+                    continue
                 expect = target if mod.NAME is None else "%s_%s" % (target, mod.NAME.replace("-", "_"))
                 self.assertEqual(m, expect)
                 self.assertEqual(mod.TARGET, target)

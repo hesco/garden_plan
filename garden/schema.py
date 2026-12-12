@@ -4,10 +4,12 @@ Bumping the schema: increase SCHEMA_VERSION, change the column lists below, and 
 database from the previous version to MIGRATIONS[new_version]. `garden data migrate` applies them in order.
 Text dumps carry their schema version in manifest.json; `load` accepts older text as long as it only lacks
 columns (they load as empty)."""
-SCHEMA_VERSION = 3
+SCHEMA_VERSION = 4
 
 # new_version -> list of SQL statements that upgrade a database from new_version - 1
 MIGRATIONS = {
+    # v4: the garden log (#154): the journal, and the tables only some entry types need
+    4: None,                                                    # filled in below, from the column lists
     # v3: the vendor's product photos of a variety (#27), files kept in your garden's data/local
     3: ['CREATE TABLE IF NOT EXISTS variety_photos ("variety", "file", "source_url", "vendor", "retrieved", "credit", '
         'PRIMARY KEY ("variety", "file"))'],
@@ -46,6 +48,20 @@ SHEET_INPUT_COLS = ["sheet", "cell", "label", "value"]
 # a variety's photos from its vendor's product page (#27); file is relative to the data folder
 PHOTO_COLS = ["variety", "file", "source_url", "vendor", "retrieved", "credit"]
 
+# The garden log (#154, garden/journal.py): one narrow journal table, an entry per row, sorted by when it was recorded
+# (so a new entry is one added line in the text); and the tables only some entry types need, linked by journal_id.
+JOURNAL_COLS = ["recorded_at", "id", "entry_type", "happened_on", "planting", "variety", "space", "from_space",
+                "product", "quantity", "unit", "quantity_g", "note", "next_season", "supersedes", "recorded_by",
+                "source"]
+RELATED_COLS = {
+    "journal_purchases": ["journal_id", "item", "vendor", "cost_usd"],
+    "journal_seed_lots": ["journal_id", "variety", "origin", "quantity", "unit"],
+    "journal_readings":  ["journal_id", "measure", "reading", "unit", "depth_in"],
+    "journal_counts":    ["journal_id", "sown", "up"],
+    "journal_uses":      ["journal_id", "disposition", "price_usd"],
+}
+RELATED_KEYS = {"journal_readings": ["journal_id", "measure"]}
+
 # name -> (dump path under the data dir, columns, primary key or None, has a leading "ord" column)
 TABLES = {
     "varieties":          ("crops/varieties.csv",              VARIETY_COLS,     ["variety"], True),
@@ -59,7 +75,11 @@ TABLES = {
     "sheet_inputs":       ("local/plan/sheet_inputs.csv",      SHEET_INPUT_COLS, ["sheet", "cell"], False),
     "local_data":         ("local/plan/local_data.csv",        LOCAL_COLS,       None, True),
     "variety_photos":     ("local/plan/variety_photos.csv",    PHOTO_COLS,       ["variety", "file"], False),
+    "journal":            ("local/journal/journal.csv",        JOURNAL_COLS,     ["recorded_at", "id"], False),
 }
+for _table, _columns in RELATED_COLS.items():
+    TABLES[_table] = ("local/journal/%s.csv" % _table[len("journal_"):], _columns,
+                      RELATED_KEYS.get(_table, ["journal_id"]), False)
 MANIFEST = "manifest.json"
 
 # columns whose text must never be turned into numbers
@@ -68,7 +88,10 @@ TEXT_COLS = {"sku", "packet_label", "notes", "planting_id", "species_variety", "
     "source", "recorded", "observed_date", "first_recorded", "planted_date_actual", "formula_cols",
     "sun_hours_needed", "shipping_or_location", "price_notes", "wholesale_source", "retail_source",
     "farmers_market_source", "value", "table_name", "provenance", "cell", "label", "date_confidence", "file",
-    "retrieved", "credit"}
+    "retrieved", "credit",
+    # the garden log (#154)
+    "recorded_at", "id", "entry_type", "happened_on", "planting", "space", "from_space", "product", "unit", "note",
+    "next_season", "supersedes", "recorded_by", "journal_id", "item", "origin", "measure", "disposition"}
 
 # Plantings status. seeded = sown indoors (start-indoors row); transplanted / direct-sown = in the bag or bed.
 STATUS_ORDER = ["new", "planned", "seeded", "transplanted", "direct-sown", "harvesting", "done"]
@@ -86,12 +109,21 @@ VALID_PROVENANCE = {"researched", "estimated", "user"}
 PAIR_TYPES = ("start indoors", "transplant")
 
 
+def _create_table(name):
+    _, cols, pk, has_ord = TABLES[name]
+    # no declared type (or NUMERIC for ord) keeps values exactly as inserted: 10 stays 10, "007" stays text
+    c = (["ord NUMERIC"] if has_ord else []) + ['"%s"' % x for x in cols]
+    if pk:
+        c.append("PRIMARY KEY (%s)" % ", ".join('"%s"' % k for k in pk))
+    return "CREATE TABLE %s (%s);" % (name, ", ".join(c))
+
+
+MIGRATIONS[4] = [_create_table(name).replace("CREATE TABLE ", "CREATE TABLE IF NOT EXISTS ", 1)
+                 for name in ["journal"] + list(RELATED_COLS)]
+
+
 def ddl():
     out = ["CREATE TABLE meta (key TEXT PRIMARY KEY, value TEXT);"]
-    for name, (_, cols, pk, has_ord) in TABLES.items():
-        # no declared type (or NUMERIC for ord) keeps values exactly as inserted: 10 stays 10, "007" stays text
-        c = (["ord NUMERIC"] if has_ord else []) + ['"%s"' % x for x in cols]
-        if pk:
-            c.append("PRIMARY KEY (%s)" % ", ".join('"%s"' % k for k in pk))
-        out.append("CREATE TABLE %s (%s);" % (name, ", ".join(c)))
+    for name in TABLES:
+        out.append(_create_table(name))
     return "\n".join(out)

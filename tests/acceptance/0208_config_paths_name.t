@@ -15,7 +15,8 @@ tmp=$(mktemp -d); trap 'rm -rf "$tmp"' EXIT
 export HOME="$tmp" XDG_CONFIG_HOME="$tmp/.config" XDG_CACHE_HOME="$tmp/.cache"
 unset GARDEN_HOME
 g() { "$GARDEN" "$@" 2>&1; }
-names="platform code data data_local workspace gardens user_config cache backups recommended_gardens recommended_workspace recommended_code recommended_launcher recommended_user_config"
+# (journal since #154: the garden log's text)
+names="platform code data data_local journal workspace gardens user_config cache backups recommended_gardens recommended_workspace recommended_code recommended_launcher recommended_user_config"
 
 g init "$tmp/g" --non-interactive --no-default --no-link --year 2027 >/dev/null
 cd "$tmp/g" || exit 1

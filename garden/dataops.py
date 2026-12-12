@@ -152,10 +152,14 @@ def install_workbook_rows(root, rows, source_path):
     """Replace the database with a workbook's rows (read_workbook), in one step. Returns {"path", "backup"}."""
     path = db.db_path(root)
     backup = db.backup(path, root, "before-import") if os.path.exists(path) else None
+    kept = kept_across_import(root, path, rows)
     connection, temporary = db.new_db_file(root)
     try:
         for name, table_rows in rows.items():
-            db.insert(connection, name, table_rows)
+            if name not in kept:
+                db.insert(connection, name, table_rows)
+        for name, (columns, table_rows) in kept.items():
+            db.insert(connection, name, table_rows, columns)
         connection.execute("INSERT INTO meta VALUES ('imported_from', ?)", (os.path.abspath(source_path),))
     except Exception:
         connection.close()
@@ -163,6 +167,37 @@ def install_workbook_rows(root, rows, source_path):
         raise
     db.install_db_file(connection, temporary, root)
     return {"path": path, "backup": backup}
+
+
+# What a workbook doesn't hold, and an import must not lose: the garden log (#154).
+KEPT_ACROSS_IMPORT = ["journal"] + list(schema.RELATED_COLS)
+
+
+def kept_across_import(root, path, workbook_rows):
+    """{table: (columns, rows)} to carry into the new database: from the old one, or (a new garden) from its text."""
+    kept = {}
+    old = db.connect(root, readonly=True) if os.path.exists(path) else None
+    try:
+        for name in KEPT_ACROSS_IMPORT:
+            if workbook_rows.get(name):              # a workbook that does carry it wins
+                continue
+            if old is not None:
+                try:
+                    columns = textio.table_cols(name)
+                    table_rows = old.execute("SELECT %s FROM %s" % (", ".join('"%s"' % c for c in columns),
+                                                                    name)).fetchall()
+                except sqlite3.Error:                  # an older database without the table
+                    continue
+            else:
+                read = textio.read_table(name, root)
+                if read is None:
+                    continue
+                columns, table_rows = read
+            kept[name] = (columns, table_rows)
+    finally:
+        if old is not None:
+            old.close()
+    return kept
 
 
 # ----------------------------------------------------------------------------------------------- dump

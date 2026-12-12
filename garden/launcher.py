@@ -72,6 +72,55 @@ def on_path_command(env_path=None):
     return shutil.which("garden", path=env_path)
 
 
+DIFFERENT_GARDEN_PAGE = "docs/app/different_garden_installed.md"
+
+# Other programs called `garden` (#224), recognized by where they install, never by running them: one is a game.
+KNOWN_OTHERS = [
+    (os.path.join(".garden", "bin"), "Garden.io's DevOps command"),
+    (os.path.join(".cargo", "bin"), "probably the Rust garden for git trees (garden-tools)"),
+    ("/usr/games", "Debian's game Garden of Coloured Lights"),
+    ("homebrew", "a Homebrew garden (Garden.io's or the Rust one)"),
+    ("linuxbrew", "a Homebrew garden (Garden.io's or the Rust one)"),
+]
+
+# What this program's command looks like inside: pip's entry-point script, `garden-try`'s wrapper, or the launcher.
+OWN_MARKERS = (b"garden.cli", b"-m garden", b"garden-plan", b"garden_plan")
+
+
+def is_this_garden(found, program_command=None):
+    """True when `found` is this program or another install of it (another virtualenv, a try): it links to this
+    program's command, or it is a small script that starts garden's Python module. Only reads the file, never runs
+    it: a different `garden` might be anything."""
+    program_command = program_command or command()
+    if os.path.realpath(found) == os.path.realpath(program_command):
+        return True
+    try:
+        with open(os.path.realpath(found), "rb") as script:
+            start = script.read(4096)
+    except OSError:
+        return False
+    if b"\0" in start:                 # a compiled program: not garden, which is Python
+        return False
+    return any(marker in start for marker in OWN_MARKERS)
+
+
+def known_other(found):
+    """A name for a different program called garden, from where it lives (#224), or None."""
+    where = os.path.realpath(found)
+    for folder, name in KNOWN_OTHERS:
+        if folder in where or folder in found:
+            return name
+    return None
+
+
+def without_program_folder(program_command, env_path=None):
+    """PATH as a new terminal sees it: without this virtualenv's own bin folder, which is first only while the venv
+    is activated. A new terminal finds garden through the link instead (or finds a different garden)."""
+    program_folder = os.path.realpath(os.path.dirname(program_command))
+    entries = (env_path if env_path is not None else os.environ.get("PATH", "")).split(os.pathsep)
+    return os.pathsep.join(entry for entry in entries if entry and os.path.realpath(entry) != program_folder)
+
+
 def remove_hint(link):
     """The command that removes a stale link (with sudo when its folder is not writable)."""
     sudo = "" if os.access(os.path.dirname(link), os.W_OK) or not shutil.which("sudo") else "sudo "
@@ -90,9 +139,13 @@ def survey(program_command=None, env_path=None, system_link=SYSTEM_LINK, user=No
                 "which_ok": runs_this_program}
     link = choose_link(program_command, system_link, user, env_path)
     found_on_path = on_path_command(env_path)
+    in_new_terminal = on_path_command(without_program_folder(program_command, env_path))
     return {"command": program_command, "link": link, "state": state(link, program_command, "linux"),
             "stale": stale(link, program_command, system_link, user), "which": found_on_path,
-            "which_ok": bool(found_on_path) and os.path.realpath(found_on_path) == os.path.realpath(program_command)}
+            "which_ok": bool(found_on_path) and os.path.realpath(found_on_path) == os.path.realpath(program_command),
+            "which_is_garden": bool(found_on_path) and is_this_garden(found_on_path, program_command),
+            "new_terminal_which": in_new_terminal,
+            "new_terminal_is_garden": bool(in_new_terminal) and is_this_garden(in_new_terminal, program_command)}
 
 
 def on_path(folder, env_path=None):
@@ -167,10 +220,26 @@ def findings(info):
                     if d == os.path.dirname(user_link()) else "add %s to PATH in ~/.profile" % d))
     if not info["which"]:
         out.append(("warn", "no `garden` on your PATH", None))
-    elif not info["which_ok"]:
+    elif info["which_ok"]:
+        out.append(("ok", "`garden` on your PATH runs this program (%s)" % info["which"], None))
+    elif info.get("which_is_garden", True):
         out.append(("warn", "`garden` on your PATH is %s, not this program (%s)" % (info["which"], program_command),
                     "fix or remove that one; if your shell still runs an old path, `hash -r`"))
+    else:
+        out.append(_different_garden(info["which"], "`garden` on your PATH", program_command))
+    new_terminal = info.get("new_terminal_which")
+    if (new_terminal and not info.get("new_terminal_is_garden", True)
+            and os.path.realpath(new_terminal) != os.path.realpath(info["which"] or "")):
+        out.append(_different_garden(new_terminal, "in a new terminal (without this virtualenv), `garden`",
+                                     program_command))
     return out
+
+
+def _different_garden(found, where, program_command):
+    """A WARN for a different program called garden first on PATH (#224): which one, and what to do."""
+    name = known_other(found)
+    return ("warn", "%s is a different program, not this program: %s%s" % (where, found, " (%s)" % name if name else ""),
+            "see %s; meanwhile `garden-plan` always runs this one (%s-plan)" % (DIFFERENT_GARDEN_PAGE, program_command))
 
 
 def needs_repair(info):

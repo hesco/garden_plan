@@ -46,6 +46,10 @@ UNIT_ALIASES = {"gram": "g", "grams": "g", "kilo": "kg", "kilos": "kg", "kgs": "
 
 DISPOSITIONS = ("eaten", "preserved", "stored", "given", "sold", "lost", "composted")
 
+# What a purchase was for, so spending adds up by kind and can be held against the Budget (the maintainer,
+# 2026-12-12: purchases are more than seed). A purchase naming a --variety is seed unless it says otherwise.
+PURCHASE_CATEGORIES = ("seed", "plants", "soil", "amendments", "containers", "tools", "supplies", "water", "other")
+
 # Readings: what each measurement entry records, and its unit (one journal_readings row per measure).
 READING_UNITS = {"soil_temp": "F", "air_temp": "F", "rain": "in", "sun": "hours", "ph": "pH", "nitrogen": "ppm",
                  "phosphorus": "ppm", "potassium": "ppm", "organic_matter": "%"}
@@ -198,8 +202,10 @@ _entry_type("use", "what became of a harvest: eaten, preserved, stored, given, s
             "food")
 
 # Buying and saving.
-_entry_type("purchase", "something bought: seed, soil, bags, plants, tools",
+_entry_type("purchase", "anything bought for the garden: seed, plants, soil, amendments, bags, tools, supplies",
             [Detail("item", "what you bought", True, table="journal_purchases"),
+             Detail("category", "what kind of thing (%s)" % ", ".join(PURCHASE_CATEGORIES), table="journal_purchases",
+                    choices=PURCHASE_CATEGORIES),
              Detail("vendor", "from whom", table="journal_purchases"),
              Detail("cost", "what it cost, in dollars", table="journal_purchases", column="cost_usd", kind="number"),
              *_amount(),
@@ -277,11 +283,13 @@ def record(connection, entry_type_name, values, happened_on=None, recorded_by=No
     entry["quantity"] = _number(values.get("quantity"))
     entry["unit"] = unit_name(values.get("unit"))
     entry["quantity_g"] = in_grams(entry["quantity"], entry["unit"])
+    entry["variety_code"], entry["planting_code"] = codes_of(connection, entry.get("variety"), entry.get("planting"))
 
     related = _related_rows(kind, entry["id"], values)
     _insert_entry(connection, entry, related)
 
     entry["warnings"] = ["no %s: %s" % (name, ask) for name, ask in missing_details(kind.name, values)]
+    entry["warnings"] += unknown_references(connection, entry)
     entry["related"] = related
     entry["planting_moved"] = _move_planting_along(connection, kind, entry) if move_plan else None
     return entry
@@ -311,6 +319,11 @@ def _related_rows(kind, entry_id, values):
         row = related.setdefault(detail.table, [{"journal_id": entry_id}])[0]
         row[detail.column] = _number(value) if detail.kind == "number" else value
 
+    if kind.name == "purchase" and "journal_purchases" in related:
+        purchase = related["journal_purchases"][0]
+        if not purchase.get("category"):
+            purchase["category"] = "seed" if values.get("variety") else None
+
     if "journal_seed_lots" in related:
         lot = related["journal_seed_lots"][0]
         lot["origin"] = "saved" if kind.name == "save-seed" else "bought"
@@ -331,6 +344,37 @@ def _insert_entry(connection, entry, related):
                                                                     ", ".join("?" * len(table_columns))),
                                [row.get(column) for column in table_columns])
     connection.commit()
+
+
+def codes_of(connection, variety, planting):
+    """The short codes (#229) of the variety and planting an entry names, kept beside the names as typed."""
+    from . import codes
+    if not (variety or planting):
+        return None, None
+    codes.ensure(connection)
+    variety_code = codes.codes_by_name(connection, "variety").get(variety) if variety else None
+    planting_code = codes.codes_by_name(connection, "planting").get(planting) if planting else None
+    return variety_code, planting_code
+
+
+def unknown_references(connection, entry):
+    """Warnings for a variety or planting the garden doesn't know. The database doesn't enforce these links (yet:
+    a hosted Postgres might, #103), so the controller does, the gentle way (rule 9): the entry is kept as typed,
+    and the warning says how to fix it, so the log stays clean enough to report from."""
+    warnings = []
+    variety = entry.get("variety")
+    if variety and not connection.execute(
+            "SELECT 1 FROM varieties WHERE variety = ? UNION SELECT 1 FROM planting_templates WHERE crop = ? "
+            "UNION SELECT 1 FROM plantings WHERE species_variety = ? OR species_variety LIKE ?",
+            (variety, variety, variety, variety + " — %")).fetchone():
+        warnings.append("%r isn't a variety in this garden (kept as typed; `garden find %s` shows the names)"
+                        % (variety, variety.split()[0][:3].lower()))
+    planting = entry.get("planting")
+    if planting and not connection.execute(
+            "SELECT 1 FROM plantings WHERE planting_id = ? UNION SELECT 1 FROM planting_templates WHERE planting_id = ?",
+            (planting, planting)).fetchone():
+        warnings.append("%r isn't a planting in this garden (kept as typed; `garden plant list` shows them)" % planting)
+    return warnings
 
 
 def _move_planting_along(connection, kind, entry):
@@ -449,6 +493,19 @@ def _variety_of_planting(connection, planting):
     return row[0] if row else None
 
 
+def spending_totals(connection, by="category", since=None, until=None):
+    """[{key, purchases, cost_usd}]: what was spent, added up by category, vendor or month, from the current
+    purchases (corrections replace what they supersede). A purchase without a cost counts, at $0, so it shows."""
+    totals = {}
+    for entry in entries(connection, since=since, until=until, entry_type_name="purchase"):
+        for purchase in entry["related"].get("journal_purchases", [{}]):
+            key = {"vendor": purchase.get("vendor"), "month": entry["happened_on"][:7]}.get(by, purchase.get("category"))
+            total = totals.setdefault(key or "(none)", {"key": key or "(none)", "purchases": 0, "cost_usd": 0.0})
+            total["purchases"] += 1
+            total["cost_usd"] = round(total["cost_usd"] + float(purchase.get("cost_usd") or 0), 2)
+    return sorted(totals.values(), key=lambda total: str(total["key"]))
+
+
 # ---------------------------------------------------------------------------------------------- moving entries
 def export_entries(connection, since=None):
     """Every entry (superseded ones included: the history travels too), for `garden log import` elsewhere."""
@@ -512,3 +569,45 @@ def _fahrenheit(value, unit):
     if (unit or "F").strip().upper() == "C":
         number = number * 9 / 5 + 32
     return round(number, 1)
+
+
+# ---------------------------------------------------------------------------------------------- transcribing notes
+def csv_columns(entry_type_name=None):
+    """The columns `garden log import [TYPE] FILE.csv` reads: the date, then the entry type's details, then the
+    note and who did it. Without a TYPE, a `type` column says each row's entry type (any detail columns of any type)."""
+    if entry_type_name:
+        details = [detail.name for detail in entry_type(entry_type_name).details]
+    else:
+        details = []
+        for kind in ENTRY_TYPES.values():
+            details.extend(detail.name for detail in kind.details if detail.name not in details)
+    lead = ["date"] if entry_type_name else ["date", "type"]
+    return lead + [name for name in details if name != "note"] + ["note", "by"]
+
+
+def import_csv(connection, path, entry_type_name=None, recorded_by=None):
+    """Entries transcribed into a spreadsheet: one row each, in csv_columns()'s layout (columns may come in any
+    order, and any may be left out). The date is when it happened; recorded_at is now. Each row's id comes from its
+    content, so a file imported again skips the rows already here. Returns {"added", "skipped", "warnings"}."""
+    added = skipped = 0
+    warnings = []
+    source = "file:%s" % path.rsplit("/", 1)[-1]
+    with open(path, newline="", encoding="utf-8-sig") as file:
+        reader = csv.DictReader(file)
+        rows = [{(key or "").strip().lower(): (value or "").strip() for key, value in row.items()} for row in reader]
+    for line_number, row in enumerate(rows, start=2):
+        type_name = entry_type_name or row.get("type")
+        if not type_name or type_name not in ENTRY_TYPES:
+            warnings.append("line %d: no entry type %r: skipped (garden log types lists them)" % (line_number, type_name))
+            continue
+        entry_id = str(uuid.uuid5(uuid.NAMESPACE_URL, "garden-log:csv:%s:%s" % (
+            type_name, "|".join("%s=%s" % (key, row[key]) for key in sorted(row) if row[key]))))
+        if connection.execute("SELECT 1 FROM journal WHERE id = ?", (entry_id,)).fetchone():
+            skipped += 1
+            continue
+        values = {name: value for name, value in row.items() if value not in ("",) and name not in ("date", "type", "by")}
+        entry = record(connection, type_name, values, happened_on=row.get("date") or None,
+                       recorded_by=row.get("by") or recorded_by, source=source, entry_id=entry_id)
+        warnings.extend("line %d: %s" % (line_number, warning) for warning in entry["warnings"])
+        added += 1
+    return {"added": added, "skipped": skipped, "warnings": warnings}

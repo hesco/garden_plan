@@ -14,6 +14,7 @@ positional arguments:
     list          the log, oldest first: by date, type, variety or planting
     show          one entry in full (ID, or its first characters)
     totals        harvests added up: by variety, planting, species or season
+    spending      purchases added up: by category, vendor or month
     types         every kind of entry, and what each asks for
     seed-start    seeds started indoors (trays, cells, soil blocks)
     direct-sow    seed sown where it will grow
@@ -41,12 +42,13 @@ positional arguments:
     soil-test     a soil test's results: pH, nutrients (#100)
     harvest       a harvest, weighed (or counted)
     use           what became of a harvest: eaten, preserved, stored, given, sold, lost, composted
-    purchase      something bought: seed, soil, bags, plants, tools
+    purchase      anything bought for the garden: seed, plants, soil, amendments, bags, tools,
+                  supplies
     save-seed     seed saved from your own plants
     note          a note: what you noticed, or (--next-season) what to do differently next time
     retract       withdraw an entry made in error (it stays in the history)
     export        the log as JSON, for garden log import elsewhere
-    import        merge entries from another device (ids already here are skipped)
+    import        entries from a spreadsheet (.csv) or another device (.json); repeats are skipped
 
 options:
   -h, --help      show this help message and exit
@@ -68,6 +70,8 @@ garden log plant-out --planting 'kale|NOW26|0|transplant' --date 2027-03-20 --sp
 garden log germinate 18 24 --variety "Tomato 'Cherokee Purple'"   # 18 up of 24 sown
 garden log soil-temp 48 --depth 4 --space "15 gal bags"
 garden log purchase "seed packet" --vendor "Baker Creek" --cost 4.25 --variety "Tomato 'Cherokee Purple'"
+garden log purchase "15 gal grow bags" 4 each --category containers --vendor "Lowe's" --cost 23.96
+garden log spending [--by category|vendor|month]   # what you've spent: seed, plants, soil, containers, tools ...
 garden log use 1 lb --variety Kale --as eaten
 garden log note "start the kale two weeks earlier" --next-season
 garden log list [--since DATE] [--type TYPE] [--variety V] [--planting ID] [--next-season] [--json]
@@ -76,6 +80,9 @@ garden log show ID                                 # one entry in full; the firs
 garden log harvest 1.4 lb --variety Kale --supersedes ID    # a correction: replaces entry ID
 garden log retract ID                              # withdraw an entry made in error
 garden log export FILE / garden log import FILE    # move entries between devices or gardens
+garden log import harvest --columns                # the .csv columns for transcribing a kind of entry
+garden log import harvest harvests.csv             # notes typed into a spreadsheet, one entry per row
+garden log import notes.csv                        # several kinds at once: a `type` column says which
 ```
 
 **What it's for.** A plan says what you meant to do; the log says what you did: when you sowed and planted out, what
@@ -86,7 +93,8 @@ your notes for next season).
 **One subcommand per kind of entry.** `garden log types` lists them, grouped: the life of a planting (`seed-start`,
 `direct-sow`, `plant-out`, `germinate`, `thin`, `pot-up`, `harden-off`, `fail`), care (`water`, `feed`, `amend`,
 `mulch`, `prune`, `cover`, `uncover`, `pest`, `weed`, `move`), measurements (`soil-temp`, `air-temp`, `rain`, `sun`,
-`soil-test`), the food (`harvest`, `use`), buying and saving seed (`purchase`, `save-seed`), and `note`. Each asks for
+`soil-test`), the food (`harvest`, `use`), buying and saving (`purchase`, for anything bought for the garden:
+seed, plants, soil, amendments, containers, tools, supplies, with a `--category`; and `save-seed`), and `note`. Each asks for
 what it needs: a harvest, how much and of what; a germination, how many were sown and how many came up. Details can
 be given as options (`--variety`), and the first ones as plain words (`garden log harvest 1.2 lb`). At a terminal,
 garden asks for anything an entry can't do without; in a script, or with `--yes`, a missing detail is a warning and
@@ -107,6 +115,13 @@ same file twice changes nothing.
 text is the record. Each entry says who made it (`--by`, by default you) and where (this computer, or the file it was
 imported from). The schema is one narrow `journal` table, with the details only some entries need in tables of their
 own (`readings`, `counts`, `purchases`, `seed_lots`, `uses`), linked by the entry's id.
+
+**Transcribing a year of notes.** Every entry takes `--date`, the day it happened: lists, totals and the plan go
+by that date, not by when you typed it (each entry keeps that too, as `recorded_at`). For more than a few, type them
+into a spreadsheet and import it: `garden log import harvest --columns` prints the columns for harvests (the date,
+then what a harvest asks for, then a note and who did it); leave out the ones you don't need. Without a TYPE, add a
+`type` column and mix kinds in one file. A row already imported is skipped, so keep adding to the same file and
+import it again. A variety or planting the garden doesn't know is kept as typed, with a warning.
 
 **Weights and counts.** A harvest's weight is kept as you entered it (`6 oz`) and in grams, so totals add up across
 units, shown in pounds; a count (`3 heads`) is kept as a count. (#154 Q2 is still open: harvests by count, and whether
@@ -193,6 +208,34 @@ options:
   --no-color            plain output, no color (as NO_COLOR does)
   --by {variety,planting,species,season}
                         how to group them (default: variety)
+  --since YYYY-MM-DD
+  --until YYYY-MM-DD
+  --json                as JSON
+```
+
+### `garden log spending`
+
+```text
+$ garden log spending --help
+usage: garden log spending [-h] [--data-dir DIR] [--dry-run] [-y] [-v] [-q] [--no-color]
+                           [--by {category,vendor,month}] [--since YYYY-MM-DD]
+                           [--until YYYY-MM-DD] [--json]
+
+`garden log spending`: what you've spent on the garden, added up by category (seed, plants, soil,
+amendments, containers, tools, supplies, water, other), vendor or month, from `garden log
+purchase` entries (#154).
+
+options:
+  -h, --help            show this help message and exit
+  --data-dir DIR        data folder (default: $GARDEN_HOME, the nearest garden.toml, the garden
+                        open in this shell, or your default garden)
+  --dry-run             show what would change; write nothing
+  -y, --yes             apply without prompting
+  -v, --verbose
+  -q, --quiet
+  --no-color            plain output, no color (as NO_COLOR does)
+  --by {category,vendor,month}
+                        how to group them (default: category)
   --since YYYY-MM-DD
   --until YYYY-MM-DD
   --json                as JSON
@@ -1092,38 +1135,41 @@ options:
 ```text
 $ garden log purchase --help
 usage: garden log purchase [-h] [--data-dir DIR] [--dry-run] [-y] [-v] [-q] [--no-color]
-                           [--item ITEM] [--vendor VENDOR] [--cost N] [--quantity N] [--unit UNIT]
-                           [--variety VARIETY] [--note NOTE] [--date YYYY-MM-DD] [--supersedes ID]
-                           [--by NAME] [--json]
+                           [--item ITEM] [--category CATEGORY] [--vendor VENDOR] [--cost N]
+                           [--quantity N] [--unit UNIT] [--variety VARIETY] [--note NOTE]
+                           [--date YYYY-MM-DD] [--supersedes ID] [--by NAME] [--json]
                            [ITEM QUANTITY UNIT ...]
 
-`garden log purchase`: something bought: seed, soil, bags, plants, tools.
-Needs: item. Also takes: vendor, cost, quantity, unit, variety. Stored in:
-journal, journal_purchases, journal_seed_lots.
+`garden log purchase`: anything bought for the garden: seed, plants, soil,
+amendments, bags, tools, supplies. Needs: item. Also takes: category, vendor,
+cost, quantity, unit, variety. Stored in: journal, journal_purchases,
+journal_seed_lots.
 
 positional arguments:
-  ITEM QUANTITY UNIT  the same as --item, --quantity, --unit, in that order
+  ITEM QUANTITY UNIT   the same as --item, --quantity, --unit, in that order
 
 options:
-  -h, --help          show this help message and exit
-  --data-dir DIR      data folder (default: $GARDEN_HOME, the nearest garden.toml, the garden open
-                      in this shell, or your default garden)
-  --dry-run           show what would change; write nothing
-  -y, --yes           apply without prompting
+  -h, --help           show this help message and exit
+  --data-dir DIR       data folder (default: $GARDEN_HOME, the nearest garden.toml, the garden
+                       open in this shell, or your default garden)
+  --dry-run            show what would change; write nothing
+  -y, --yes            apply without prompting
   -v, --verbose
   -q, --quiet
-  --no-color          plain output, no color (as NO_COLOR does)
-  --item ITEM         what you bought (needed)
-  --vendor VENDOR     from whom
-  --cost N            what it cost, in dollars
-  --quantity N        how much
-  --unit UNIT         in what unit (lb, oz, g, kg, or a count: each, heads, ...)
-  --variety VARIETY   for seed: which variety (it becomes a seed lot)
-  --note NOTE         anything else worth remembering
-  --date YYYY-MM-DD   when it happened (default: today)
-  --supersedes ID     a correction: this entry replaces entry ID
-  --by NAME           who did it (default: you: your full name, or login name)
-  --json              print the entry as JSON
+  --no-color           plain output, no color (as NO_COLOR does)
+  --item ITEM          what you bought (needed)
+  --category CATEGORY  what kind of thing (seed, plants, soil, amendments, containers, tools,
+                       supplies, water, other)
+  --vendor VENDOR      from whom
+  --cost N             what it cost, in dollars
+  --quantity N         how much
+  --unit UNIT          in what unit (lb, oz, g, kg, or a count: each, heads, ...)
+  --variety VARIETY    for seed: which variety (it becomes a seed lot)
+  --note NOTE          anything else worth remembering
+  --date YYYY-MM-DD    when it happened (default: today)
+  --supersedes ID      a correction: this entry replaces entry ID
+  --by NAME            who did it (default: you: your full name, or login name)
+  --json               print the entry as JSON
 ```
 
 ### `garden log save-seed`
@@ -1255,18 +1301,25 @@ options:
 
 ```text
 $ garden log import --help
-usage: garden log import [-h] [--data-dir DIR] [--dry-run] [-y] [-v] [-q] [--no-color] FILE
+usage: garden log import [-h] [--data-dir DIR] [--dry-run] [-y] [-v] [-q] [--no-color] [--columns]
+                         [[TYPE] FILE ...]
 
 `garden log import FILE`: merge entries made elsewhere (a phone, another computer: `garden log
 export`) into this garden's log (#154). Entries already here, by id, are skipped, so importing a
 file twice changes nothing (Q4, Q6); each entry keeps the source it was made on (or, if it has
-none, the file's name). A .csv file in the layout of docs/ag_science/soil_temp.md (date, time,
-where, depth_in, temperature, unit, note: the readings kept by hand before garden took them) comes
-in as soil-temp and air-temp entries.
+none, the file's name). Notes transcribed into a spreadsheet come in as a .csv file, one entry per
+row: `garden log import harvest harvests.csv` reads the columns `garden log import harvest
+--columns` prints (date, then that type's details, then note and by); without a TYPE, a `type`
+column says each row's kind. The date is the day it happened, so a year of notes typed in an
+afternoon still reads as a year. A row already imported is skipped, so the file can grow and be
+imported again. A .csv file in the layout of docs/ag_science/soil_temp.md (date, time, where,
+depth_in, temperature, unit, note: the readings kept by hand before garden took them) comes in as
+soil-temp and air-temp entries.
 
 positional arguments:
-  FILE            a garden log export (JSON), or temperature readings (.csv,
-                  docs/ag_science/soil_temp.md's layout)
+  [TYPE] FILE     a .csv of entries (with TYPE: all of that kind; without: a `type` column), a
+                  garden log export (.json), or temperature readings
+                  (docs/ag_science/soil_temp.md's layout)
 
 options:
   -h, --help      show this help message and exit
@@ -1277,4 +1330,5 @@ options:
   -v, --verbose
   -q, --quiet
   --no-color      plain output, no color (as NO_COLOR does)
+  --columns       print the .csv columns to use (for TYPE, or for all)
 ```

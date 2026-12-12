@@ -66,6 +66,14 @@ class UnitsTest(unittest.TestCase):
 class RecordTest(unittest.TestCase):
     def setUp(self):
         self.connection = fresh_database()
+        for order, variety in enumerate(["Kale", "Chard"], 1):
+            self.connection.execute("INSERT INTO varieties (ord, variety) VALUES (?, ?)", (order, variety))
+
+    def test_an_unknown_variety_is_kept_with_a_warning(self):
+        entry = journal.record(self.connection, "harvest", {"variety": "Kael", "quantity": 1, "unit": "lb"})
+        self.assertEqual(len(entry["warnings"]), 1)
+        self.assertIn("'Kael' isn't a variety in this garden", entry["warnings"][0])
+        self.assertEqual(self.connection.execute("SELECT variety FROM journal").fetchone(), ("Kael",))
 
     def test_a_harvest_is_one_journal_row_with_its_weight(self):
         entry = journal.record(self.connection, "harvest", {"variety": "Kale", "quantity": "1.5", "unit": "lb"},
@@ -86,6 +94,18 @@ class RecordTest(unittest.TestCase):
         lot = self.connection.execute("SELECT journal_id, variety, origin FROM journal_seed_lots").fetchall()
         self.assertEqual(purchase, [(entry["id"], "Baker Creek", 4.25)])
         self.assertEqual(lot, [(entry["id"], "Tomato", "bought")])
+
+    def test_purchases_are_more_than_seed_and_add_up_by_category(self):
+        journal.record(self.connection, "purchase", {"item": "15 gal grow bags", "category": "containers",
+                                                    "quantity": 4, "unit": "each", "cost": "23.96", "vendor": "Lowe's"})
+        journal.record(self.connection, "purchase", {"item": "seed packet", "variety": "Tomato", "cost": "4.25"})
+        categories = self.connection.execute("SELECT category FROM journal_purchases ORDER BY category").fetchall()
+        self.assertEqual(categories, [("containers",), ("seed",)])          # a variety makes it seed
+        self.assertEqual(self.connection.execute("SELECT COUNT(*) FROM journal_seed_lots").fetchone()[0], 1)
+        spent = {total["key"]: total["cost_usd"] for total in journal.spending_totals(self.connection)}
+        self.assertEqual(spent, {"containers": 23.96, "seed": 4.25})
+        by_vendor = [total["key"] for total in journal.spending_totals(self.connection, by="vendor")]
+        self.assertEqual(by_vendor, ["(none)", "Lowe's"])
 
     def test_a_soil_test_is_one_reading_row_per_measure(self):
         journal.record(self.connection, "soil-test", {"space": "bed 1", "ph": "6.4", "nitrogen": "20"})
@@ -115,6 +135,27 @@ class RecordTest(unittest.TestCase):
         self.assertEqual(by_species["Lettuce"]["counts"], {"heads": 3})
         by_season = [total["key"] for total in journal.harvest_totals(self.connection, by="season")]
         self.assertEqual(by_season, ["2026", "2027"])
+
+
+class TranscribeTest(unittest.TestCase):
+    def test_a_spreadsheet_of_notes_comes_in_once_each_on_its_own_date(self):
+        import tempfile
+        connection = fresh_database()
+        connection.execute("INSERT INTO varieties (ord, variety) VALUES (1, 'Kale')")
+        with tempfile.NamedTemporaryFile("w", suffix=".csv", delete=False) as sheet:
+            sheet.write("date,type,variety,quantity,unit,note\n2026-05-02,harvest,Kale,6,oz,first cut\n"
+                        "2026-05-03,wtaer,,,,oops\n")
+        self.addCleanup(os.remove, sheet.name)
+        first = journal.import_csv(connection, sheet.name)
+        again = journal.import_csv(connection, sheet.name)
+        self.assertEqual((first["added"], first["skipped"], again["added"], again["skipped"]), (1, 0, 0, 1))
+        self.assertIn("no entry type 'wtaer'", first["warnings"][0])
+        entry = journal.entries(connection)[0]
+        self.assertEqual((entry["happened_on"], entry["quantity_g"], entry["note"]), ("2026-05-02", 170.097, "first cut"))
+
+    def test_the_columns_for_a_type(self):
+        self.assertEqual(journal.csv_columns("harvest"), ["date", "planting", "variety", "quantity", "unit", "note", "by"])
+        self.assertEqual(journal.csv_columns()[:2], ["date", "type"])
 
 
 class MergeTest(unittest.TestCase):

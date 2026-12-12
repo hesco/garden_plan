@@ -54,9 +54,9 @@ PHOTO_COLS = ["variety", "file", "source_url", "vendor", "retrieved", "credit"]
 # (so a new entry is one added line in the text); and the tables only some entry types need, linked by journal_id.
 JOURNAL_COLS = ["recorded_at", "id", "entry_type", "happened_on", "planting", "variety", "space", "from_space",
                 "product", "quantity", "unit", "quantity_g", "note", "next_season", "supersedes", "recorded_by",
-                "source"]
+                "source", "variety_code", "planting_code"]
 RELATED_COLS = {
-    "journal_purchases": ["journal_id", "item", "vendor", "cost_usd"],
+    "journal_purchases": ["journal_id", "item", "category", "vendor", "cost_usd"],
     "journal_seed_lots": ["journal_id", "variety", "origin", "quantity", "unit"],
     "journal_readings":  ["journal_id", "measure", "reading", "unit", "depth_in"],
     "journal_counts":    ["journal_id", "sown", "up"],
@@ -99,9 +99,9 @@ TEXT_COLS = {"sku", "packet_label", "notes", "planting_id", "species_variety", "
     "retrieved", "credit",
     # the garden log (#154)
     "recorded_at", "id", "entry_type", "happened_on", "planting", "space", "from_space", "product", "unit", "note",
-    "next_season", "supersedes", "recorded_by", "journal_id", "item", "origin", "measure", "disposition",
+    "next_season", "supersedes", "recorded_by", "journal_id", "item", "category", "origin", "measure", "disposition",
     # short codes (#229)
-    "kind", "name"}
+    "kind", "name", "variety_code", "planting_code"}
 
 # Plantings status. seeded = sown indoors (start-indoors row); transplanted / direct-sown = in the bag or bed.
 STATUS_ORDER = ["new", "planned", "seeded", "transplanted", "direct-sown", "harvesting", "done"]
@@ -129,10 +129,14 @@ def _create_table(name):
 
 
 MIGRATIONS[4] = [_create_table(name).replace("CREATE TABLE ", "CREATE TABLE IF NOT EXISTS ", 1)
+                 .replace(', "variety_code", "planting_code"', "")       # v4's journal had no codes; v5 adds them
                  for name in ["journal"] + list(RELATED_COLS)]
 # v5: short codes (#229)
 MIGRATIONS[5] = [_create_table(name).replace("CREATE TABLE ", "CREATE TABLE IF NOT EXISTS ", 1)
-                 for name in ("system_codes", "user_codes")]
+                 for name in ("system_codes", "user_codes")] + [
+    # a log entry keeps the code of the variety and planting it names, beside the name as typed: what a foreign key
+    # will hang on (Postgres, #103), and what survives a rename
+    'ALTER TABLE journal ADD COLUMN "variety_code"', 'ALTER TABLE journal ADD COLUMN "planting_code"']
 
 
 def ddl():

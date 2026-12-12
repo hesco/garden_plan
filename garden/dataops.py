@@ -289,7 +289,7 @@ def pending_migrations(root):
 
 def migrate_database(root, target=None):
     """Back up, then migrate the garden's database to this garden's schema (or to `target`, up or down).
-    Returns {"backup", "done", "reverted"}: the versions migrated to, or reverted from."""
+    Returns {"backup", "done"}: the versions migrated to (or, going down, reverted from)."""
     target = schema.SCHEMA_VERSION if target is None else target
     connection = db.connect(root, check_version=False)
     try:
@@ -297,11 +297,11 @@ def migrate_database(root, target=None):
     finally:
         connection.close()
     if version == target:
-        return {"backup": None, "done": [], "reverted": False}
+        return {"backup": None, "done": []}
     backup = db.backup(db.db_path(root), root, "before-migrate" if target > version else "before-revert")
     connection = db.connect(root, check_version=False)
     try:
-        return {"backup": backup, "done": migrate(connection, target=target), "reverted": target < version}
+        return {"backup": backup, "done": migrate(connection, target=target)}
     finally:
         connection.close()
 

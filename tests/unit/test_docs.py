@@ -25,6 +25,14 @@ class HelpTextTest(unittest.TestCase):
         docs.help_text(["doctor"])
         self.assertEqual(os.environ.get("COLUMNS"), before)
 
+    def test_help_ends_with_the_version_but_the_pages_do_not(self):
+        """#226: --help names the running version; the pages, built from it, carry none (#187)."""
+        from garden.version import describe
+        help_printed = cli.build_parser().format_help()
+        self.assertTrue(help_printed.endswith("\ngarden %s (garden --version)\n" % describe()))
+        self.assertNotIn("(garden --version)", docs.help_text(["gardens", "open"]))
+        self.assertTrue(cli.GardenParser.SHOW_VERSION)                    # and help_text turned it back on
+
     def test_subcommands_in_garden_order(self):
         self.assertEqual(docs.subcommands("sheet"), ["template", "build", "pull", "status", "open"])
         self.assertEqual(docs.subcommands("doctor"), [])

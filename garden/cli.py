@@ -251,6 +251,21 @@ def _global_opts(p, top):
                    help="plain output, no color (as NO_COLOR does)")
 
 
+class GardenParser(argparse.ArgumentParser):
+    """argparse's parser, with the version at the end of every --help (#226), so you know which garden's help you
+    are reading. Subcommands' parsers are this class too (add_subparsers makes its parsers of the parent's class).
+    `garden docs rebuild` turns it off (docs.help_text): the Usage pages carry no version (#187), since one that
+    changed with every commit made every two pull requests that rebuilt the pages conflict on all of them."""
+    SHOW_VERSION = True
+
+    def format_help(self):
+        text = super().format_help()
+        if not GardenParser.SHOW_VERSION:
+            return text
+        from .version import describe
+        return text.rstrip("\n") + "\n\ngarden %s (garden --version)\n" % describe()
+
+
 def _command(sub, common, mod):
     p = sub.add_parser(mod.NAME, parents=[common], help=mod.HELP, description=mod.__doc__,
                        aliases=getattr(mod, "ALIASES", []),                  # e.g. `garden docs app` (#193)
@@ -262,7 +277,7 @@ def _command(sub, common, mod):
 def build_parser():
     common = argparse.ArgumentParser(add_help=False)
     _global_opts(common, top=False)
-    p = argparse.ArgumentParser(prog="garden", description="Plan a container garden of grow bags. See docs/app/Usage.md, and docs/app/Usage.garden.TARGET.md for each target.")
+    p = GardenParser(prog="garden", description="Plan a container garden of grow bags. See docs/app/Usage.md, and docs/app/Usage.garden.TARGET.md for each target.")
     from .version import describe
     p.add_argument("--version", action="version", version="garden " + describe())
     _global_opts(p, top=True)

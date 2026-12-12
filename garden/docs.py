@@ -16,8 +16,8 @@ A template is Markdown with markers, each on a line of its own:
 argparse lays its help out differently from one Python version to the next (3.13 prints a metavar once, as
 `-o, --output FILE`), so each page records the Python that built it, and `--check` compares only like with like.
 Pages carry no garden version (#187): it changed with every commit, so any two pull requests that rebuilt the pages
-conflicted on all of them. `garden --version` says which garden is installed; a page is out of date when its help
-or narrative is.
+conflicted on all of them. `--help` ends with the version (#226); help_text leaves it out. `garden --version` says
+which garden is installed; a page is out of date when its help or narrative is.
 """
 import argparse
 import contextlib
@@ -68,6 +68,7 @@ def help_text(words):
     output = io.StringIO()
     saved = {name: os.environ.get(name) for name in ("COLUMNS", "NO_COLOR", "PYTHON_COLORS")}
     os.environ.update(COLUMNS=str(HELP_WIDTH), NO_COLOR="1", PYTHON_COLORS="0")
+    cli.GardenParser.SHOW_VERSION = False          # the pages carry no version (#187, #226)
     try:
         with contextlib.redirect_stdout(output):
             try:
@@ -75,6 +76,7 @@ def help_text(words):
             except SystemExit:
                 pass
     finally:
+        cli.GardenParser.SHOW_VERSION = True
         for name, value in saved.items():
             if value is None:
                 os.environ.pop(name, None)

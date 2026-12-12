@@ -25,11 +25,27 @@ def describe():
                 return r.stdout.strip()
         except (OSError, subprocess.SubprocessError):
             pass
+    found = installed_distribution()
+    return found.version if found else "unknown"
+
+
+DISTRIBUTION = "garden-plan"          # the package's name, as pip records it (#220); the command is `garden`
+OLD_DISTRIBUTION = "garden"           # its name before 0.78 (#220)
+
+
+def installed_distribution(name=None):
+    """The installed package's metadata (importlib.metadata.Distribution): under its name, or under the old name for an
+    install made before the rename. None when garden isn't installed (it still runs as python3 -m garden)."""
     try:
-        from importlib.metadata import version
-        return version("garden")
-    except Exception:
-        return "unknown"
+        from importlib.metadata import distribution, PackageNotFoundError
+    except ImportError:                                  # Python 3.7 and older
+        return None
+    for candidate in ([name] if name else [DISTRIBUTION, OLD_DISTRIBUTION]):
+        try:
+            return distribution(candidate)
+        except PackageNotFoundError:
+            continue
+    return None
 
 
 def pep440(desc=None):

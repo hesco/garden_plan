@@ -3,7 +3,7 @@ requires = ["setuptools>=61"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "garden"
+name = "garden-plan"                          # on PyPI and in Debian; the command is still `garden` (#220)
 dynamic = ["version"]
 description = "Plan a grow-bag or in-ground garden: varieties, planting dates, budget and harvest report."
 readme = "README.md"
@@ -17,6 +17,7 @@ dependencies = [
 
 [project.scripts]
 garden = "garden.cli:main"
+garden-plan = "garden.cli:main"                 # the same command, for a PATH where `garden` is another program (#220)
 
 [tool.setuptools]
 packages = ["garden", "garden.model", "garden.report"]

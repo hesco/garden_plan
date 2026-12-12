@@ -30,11 +30,11 @@ def prices(folder, arugula, basil):
 
 
 def release(folder, version, checksum_line=None):
-    """A release archive garden-V.tar.gz holding garden-V/garden/__init__.py, and (optionally) a SHA256SUMS."""
-    archive = os.path.join(folder, "garden-%s.tar.gz" % version)
+    """A release archive garden_plan-V.tar.gz holding garden_plan-V/garden/__init__.py, and (optionally) a SHA256SUMS."""
+    archive = os.path.join(folder, "garden_plan-%s.tar.gz" % version)
     with tarfile.open(archive, "w:gz") as tar:
         content = b"VERSION = %r\n" % version.encode()
-        info = tarfile.TarInfo("garden-%s/garden/__init__.py" % version)
+        info = tarfile.TarInfo("garden_plan-%s/garden/__init__.py" % version)
         info.size = len(content)
         tar.addfile(info, io.BytesIO(content))
     digest = upgrading.sha256_of(archive)
@@ -60,17 +60,17 @@ class VerifyTest(unittest.TestCase):
         archive = release(self.folder, "1.0.0", "{digest}  {name}\n")
         with open(os.path.join(self.folder, "SHA256SUMS")) as sums_file:
             sums = sums_file.read()
-        self.assertEqual(upgrading.verify(archive, "garden-1.0.0.tar.gz", sums), (True, "verified against SHA256SUMS"))
+        self.assertEqual(upgrading.verify(archive, "garden_plan-1.0.0.tar.gz", sums), (True, "verified against SHA256SUMS"))
 
     def test_another_digest_is_refused(self):
         archive = release(self.folder, "1.0.0")
-        verified, note = upgrading.verify(archive, "garden-1.0.0.tar.gz", "%s  garden-1.0.0.tar.gz\n" % ("0" * 64))
+        verified, note = upgrading.verify(archive, "garden_plan-1.0.0.tar.gz", "%s  garden_plan-1.0.0.tar.gz\n" % ("0" * 64))
         self.assertIs(verified, False)
         self.assertIn("doesn't match", note)
 
     def test_no_checksums_is_unverified_not_refused(self):
         archive = release(self.folder, "1.0.0")
-        self.assertIsNone(upgrading.verify(archive, "garden-1.0.0.tar.gz", None)[0])
+        self.assertIsNone(upgrading.verify(archive, "garden_plan-1.0.0.tar.gz", None)[0])
 
 
 class TarballTest(unittest.TestCase):
@@ -90,10 +90,10 @@ class TarballTest(unittest.TestCase):
         self.assertTrue(os.path.exists(got["where"]))
 
     def test_a_tampered_download_is_removed(self):
-        release(self.releases, "2.0.0", "%s  garden-2.0.0.tar.gz\n" % ("f" * 64))
+        release(self.releases, "2.0.0", "%s  garden_plan-2.0.0.tar.gz\n" % ("f" * 64))
         with self.assertRaisesRegex(GardenError, "doesn't match"):
             upgrading.download("2.0.0", "tarball", self.releases)
-        self.assertFalse(os.path.exists(os.path.join(self.folder, "cache", "garden-2.0.0.tar.gz")))
+        self.assertFalse(os.path.exists(os.path.join(self.folder, "cache", "garden_plan-2.0.0.tar.gz")))
 
     def test_switch_unpacks_beside_and_keeps_the_previous_copy(self):
         code = os.path.join(self.folder, "garden-app")

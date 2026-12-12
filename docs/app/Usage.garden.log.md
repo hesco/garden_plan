@@ -71,11 +71,11 @@ garden log germinate 18 24 --variety "Tomato 'Cherokee Purple'"   # 18 up of 24 
 garden log soil-temp 48 --depth 4 --space "15 gal bags"
 garden log purchase "seed packet" --vendor "Baker Creek" --cost 4.25 --variety "Tomato 'Cherokee Purple'"
 garden log purchase "15 gal grow bags" 4 each --category containers --vendor "Lowe's" --cost 23.96
-garden log spending [--by category|vendor|month]   # what you've spent: seed, plants, soil, containers, tools ...
+garden log spending [--by category|vendor|month]   # what you've spent (also: garden report log spending)
 garden log use 1 lb --variety Kale --as eaten
 garden log note "start the kale two weeks earlier" --next-season
 garden log list [--since DATE] [--type TYPE] [--variety V] [--planting ID] [--next-season] [--json]
-garden log totals [--by variety|planting|species|season]
+garden log totals [--by variety|planting|species|season]   # also: garden report log harvests
 garden log show ID                                 # one entry in full; the first 8 characters of its id will do
 garden log harvest 1.4 lb --variety Kale --supersedes ID    # a correction: replaces entry ID
 garden log retract ID                              # withdraw an entry made in error

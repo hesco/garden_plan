@@ -12,7 +12,7 @@ usage: garden report [-h] [--data-dir DIR] [--dry-run] [-y] [-v] [-q] [--no-colo
 positional arguments:
   SUBCOMMAND
     build         build the PDF report from the database (no LibreOffice)
-    spending      purchases added up: by category, vendor or month (= garden log spending)
+    log           reports from the garden log: harvests, spending
 
 options:
   -h, --help      show this help message and exit
@@ -59,47 +59,51 @@ options:
   --force             report even if the workbook has edits not yet pulled
 ```
 
-### `garden report spending`
+### `garden report log`
 
 ```text
-$ garden report spending --help
-usage: garden report spending [-h] [--data-dir DIR] [--dry-run] [-y] [-v] [-q] [--no-color]
-                              [--by {category,vendor,month}] [--since YYYY-MM-DD]
-                              [--until YYYY-MM-DD] [--json]
+$ garden report log --help
+usage: garden report log [-h] [--data-dir DIR] [--dry-run] [-y] [-v] [-q] [--no-color] REPORT ...
 
-`garden report spending`: what you've spent on the garden, from the log's purchases (#154): the
-same report as `garden log spending`, filed with the other reports. (`garden log` is where entries
-go in; `garden report` is where what they add up to comes out, #206.) `garden log spending`: what
-you've spent on the garden, added up by category (seed, plants, soil, amendments, containers,
-tools, supplies, water, other), vendor or month, from `garden log purchase` entries (#154).
+`garden report log REPORT`: what the garden log adds up to (#154, #206). The same reports as `garden log totals`
+and `garden log spending`, filed with the other reports: `garden log` is where entries go in, `garden report` is
+where what they add up to comes out.
+
+    garden report log harvests [--by variety|planting|species|season]    (= garden log totals)
+    garden report log spending [--by category|vendor|month]              (= garden log spending)
+
+More reports from the log follow in #206 (germination rates, yields against the plan's estimates, ...).
+
+positional arguments:
+  REPORT
+    harvests      harvests added up: by variety, planting, species or season
+    spending      purchases added up: by category, vendor or month
 
 options:
-  -h, --help            show this help message and exit
-  --data-dir DIR        data folder (default: $GARDEN_HOME, the nearest garden.toml, the garden
-                        open in this shell, or your default garden)
-  --dry-run             show what would change; write nothing
-  -y, --yes             apply without prompting
+  -h, --help      show this help message and exit
+  --data-dir DIR  data folder (default: $GARDEN_HOME, the nearest garden.toml, the garden open in
+                  this shell, or your default garden)
+  --dry-run       show what would change; write nothing
+  -y, --yes       apply without prompting
   -v, --verbose
   -q, --quiet
-  --no-color            plain output, no color (as NO_COLOR does)
-  --by {category,vendor,month}
-                        how to group them (default: category)
-  --since YYYY-MM-DD
-  --until YYYY-MM-DD
-  --json                as JSON
+  --no-color      plain output, no color (as NO_COLOR does)
 ```
 
 ## About `garden report`
 
 ```
 garden report build [-o DIR] [--photos DIR] [--no-vendor-photos] [--force]
-garden report spending [--by category|vendor|month] [--since DATE] [--until DATE] [--json]
+garden report log harvests [--by variety|planting|species|season] [--since DATE] [--until DATE] [--json]
+garden report log spending [--by category|vendor|month] [--since DATE] [--until DATE] [--json]
 ```
 
-`report spending` adds up what the garden log's purchases cost (`garden log purchase`, #154), by category (seed,
-plants, soil, amendments, containers, tools, supplies, water, other), vendor or month; it's the same report as
-`garden log spending`. `garden log` is where entries go in; `garden report` is where what they add up to comes out
-(more to come: #206).
+`report log` makes reports from the garden log (#154). `harvests` adds up what you've harvested, weights in
+pounds (and grams) and counts as counts, by variety, planting, species or season; a harvest names a variety or a
+planting, whichever you knew, and both group together. `spending` adds up what the log's purchases cost, by
+category (seed, plants, soil, amendments, containers, tools, supplies, water, other), vendor or month. They are the
+same reports as `garden log totals` and `garden log spending`: `garden log` is where entries go in, `garden report`
+is where what they add up to comes out (more to come: #206).
 
 `report build` makes the PDF from the database and the Python model (`garden/report`, #56) into
 `data/local/out/report/` (`-o DIR`; `-v` lists the sections and their pages): cover, contents, Budget with its

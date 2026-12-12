@@ -18,7 +18,7 @@ unset GARDEN_HOME
 g() { (cd "$tmp" && "$GARDEN" "$@" 2>&1); }
 gardens="$tmp/Documents/garden_plans"
 
-plan 19
+plan 20
 
 made=$(g init backyard --non-interactive --no-link)
 like "$made" "Creating a garden in $gardens/backyard" "garden init backyard makes Documents/garden_plans/backyard (the platform's gardens folder)"
@@ -80,6 +80,12 @@ installed=$(HOME="$tmp/rc-test" SHELL=/bin/bash "$GARDEN" gardens shell-init --i
             HOME="$tmp/rc-test" SHELL=/bin/bash "$GARDEN" -y gardens shell-init --install 2>&1; grep -c 'garden gardens shell-init' "$rcfile")
 like "$(printf '%s' "$installed" | tr '\n' ' ')" "pass --yes.* exit 3 ok +added to $rcfile.* ok +$rcfile already has it.* 1$" \
      "garden gardens shell-init --install asks first, adds the line to ~/.bashrc once, and says when it's already there"
+mkdir -p "$tmp/rc-eval"
+loaded=$(cd /tmp && HOME="$tmp/rc-eval" SHELL=/bin/bash PATH="$(dirname "$GARDEN"):$PATH" bash -c 'PS1="\$ "
+    eval "$(garden -y gardens shell-init --install)"
+    garden gardens open backyard >/dev/null; printf "%s|" "$(eval echo "\"$PS1\"")"; grep -c "garden gardens shell-init" ~/.bashrc' 2>&1)
+like "$(printf '%s' "$loaded" | tr '\n' ' ')" "ok +added to $tmp/rc-eval/.bashrc\. Loaded in this shell too.* \(garden:backyard\) \\\$ \|1$" \
+     "eval \"\$(garden gardens shell-init --install)\" adds the line and loads the function into the shell it runs in: no source ~/.bashrc"
 like "$(cd "$tmp" && "$python" -c 'from garden import dev_try; print(dev_try.env_text("/t", 218, "/home/you", None))' | grep -n 'shell-init\|^export PATH' | tr '\n' ' ')" \
      "export PATH=.* [0-9]+:eval \"[$]\(garden gardens shell-init 2>/dev/null\)\"" \
      "a garden dev try shell has the function already, after the try's garden is first on PATH"

@@ -227,8 +227,8 @@ def function_missing_advice(name, rc_files=(".bashrc", ".zshrc")):
                 % (has_it[0], has_it[0], name, by_hand))
     return ("To open it in this shell, run:\n  %s\n"
             "Or once, so `garden gardens open %s` does it and shows it in the prompt:\n"
-            "  garden gardens shell-init --install     (adds a line to your ~/.bashrc, asking first)\n"
-            "then `source ~/.bashrc` (or open a new terminal)." % (by_hand, name))
+            '  eval "$(garden gardens shell-init --install)"\n'
+            "(adds a line to your ~/.bashrc, asking first, and loads it into this shell)." % (by_hand, name))
 
 
 RC_LINE = 'eval "$(garden gardens shell-init)"'

@@ -184,7 +184,7 @@ def _shell_function(r):
         r.ok("garden gardens open: set up in %s" % gardens.rc_file())
     elif len(gardens.all_gardens()) > 1:
         r.warn("garden gardens open isn't set up in %s: opening a garden per shell, and the prompt naming it, need it"
-               % gardens.rc_file(), "garden gardens shell-init --install")
+               % gardens.rc_file(), 'eval "$(garden gardens shell-init --install)"')
 
 
 def _docs_viewer(r):

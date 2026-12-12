@@ -148,8 +148,15 @@ def confirm(a, out, what):
     if not sys.stdin.isatty():
         out.err("%s: pass --yes to apply (or --dry-run to preview)." % what)
         return False
-    ans = input("%s? [y/N] " % what).strip().lower()
-    return ans in ("y", "yes")
+    question = "%s? [y/N] " % what
+    if sys.stdout.isatty():
+        ans = input(question)
+    else:
+        # stdout is captured (`eval "$(garden ...)"`): the question goes to the terminal, not into the capture
+        sys.stderr.write(question)
+        sys.stderr.flush()
+        ans = sys.stdin.readline()
+    return ans.strip().lower() in ("y", "yes")
 
 
 def ask(a, prompt, default, conv=str):

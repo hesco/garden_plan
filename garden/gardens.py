@@ -241,7 +241,11 @@ def read_text(path):
 
 SHELL_FUNCTION = r'''# garden: open a garden in this shell (#211). Added by: eval "$(garden gardens shell-init)"
 garden() {
-    if [ "$1" = gardens ] && { { [ "$2" = open ] && [ -n "$3" ]; } || [ "$2" = close ]; }; then
+    local word passthrough=
+    for word in "$@"; do                  # --shell, --default and --help print text, not shell lines: run as they are
+        case "$word" in --shell|--default|-h|--help) passthrough=1 ;; esac
+    done
+    if [ -z "$passthrough" ] && [ "$1" = gardens ] && { { [ "$2" = open ] && [ -n "$3" ]; } || [ "$2" = close ]; }; then
         local lines
         lines=$(command garden gardens "$2" "${@:3}" --shell) || return
         eval "$lines"

@@ -18,7 +18,7 @@ unset GARDEN_HOME
 g() { (cd "$tmp" && "$GARDEN" "$@" 2>&1); }
 gardens="$tmp/Documents/garden_plans"
 
-plan 16
+plan 17
 
 made=$(g init backyard --non-interactive --no-link)
 like "$made" "Creating a garden in $gardens/backyard" "garden init backyard makes Documents/garden_plans/backyard (the platform's gardens folder)"
@@ -67,3 +67,9 @@ followed=$(cd /tmp && PATH="$(dirname "$GARDEN"):$PATH" bash -c 'PS1="\$ "; eval
     cd "$1/backyard/data"; p; cd /; p' _ "$gardens" 2>&1 | tr '\n' '|')
 is "$followed" "(garden:backyard) \$ |(garden:moms_yard) \$ |" \
    "the prompt follows cd: inside another garden's folder it names that garden (which is the one used), outside it the open one"
+
+mixed=$(cd /tmp && PATH="$(dirname "$GARDEN"):$PATH" bash -c 'PS1="\$ "; eval "$(garden gardens shell-init)"
+    eval "$(garden gardens open backyard --shell)" && printf "%s|" "$GARDEN_OPEN_NAME"
+    garden gardens open moms_yard --default | head -c 40' 2>&1 | tr '\n' ' ')
+like "$mixed" "^backyard\|ok +moms_yard is your default garden" \
+     "with the shell function loaded, open --shell (by hand) and open --default still work: the function passes them through"

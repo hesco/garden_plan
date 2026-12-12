@@ -144,7 +144,7 @@ def ask_for_missing(kind, values, a):
     """When someone is at the terminal, ask for each detail this entry type can't do without (Q7: the controller
     prompts for exactly what the model says it needs). Otherwise leave them: record() warns."""
     for name, question in journal.missing_details(kind.name, values):
-        answer = ask(a, "  %s?" % question[0].upper() + question[1:], None)
+        answer = ask(a, "  %s?" % (question[0].upper() + question[1:]), None)
         if answer not in (None, ""):
             values[name] = answer
 

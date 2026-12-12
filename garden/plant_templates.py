@@ -3,7 +3,7 @@
 Crops left out by your answers (perennials = no) are hidden; --all shows them with the reason. A window marked *
 suits how you start plants (start_from); ! lines are things to watch, such as a crop that needs a bigger bag than
 any you own."""
-from . import db, paths
+from . import codes, db, paths
 from .cli import OK
 
 TARGET, NAME, HELP = 'plant', 'templates', 'planting templates, per crop'
@@ -23,10 +23,10 @@ def run(a, out):
     choices = plant.template_choices(connection, preferences, delta)
 
     if not a.crop:
-        print_crop_list(out, choices, a.all)
+        print_crop_list(out, choices, a.all, codes.codes_by_name(connection, "variety"))
         return OK
 
-    crop = a.crop
+    crop = a.crop = codes.resolve_argument(connection, "variety", a.crop, out)
     if not any(choice["crop"] == crop for choice in choices):
         crop, how = plant.resolve(connection, a.crop, paths.crop_reference(root))
         out.info("%s: using the %s." % (a.crop, how))
@@ -36,7 +36,9 @@ def run(a, out):
     return OK
 
 
-def print_crop_list(out, choices, show_all):
+def print_crop_list(out, choices, show_all, variety_codes=None):
+    """One line per crop: its short code (#229), name, rows and windows."""
+    variety_codes = variety_codes or {}
     by_crop = {}
     for choice in choices:
         by_crop.setdefault(choice["crop"], []).append(choice)
@@ -49,7 +51,7 @@ def print_crop_list(out, choices, show_all):
         row_count = sum(len(choice["rows"]) for choice in crop_choices)
         windows = ", ".join("%s%s/%s" % ("*" if choice["preferred"] else "", choice["window"][0], choice["window"][1])
                             for choice in crop_choices)
-        out.info("%-48s %3d row(s): %s" % (crop, row_count, windows))
+        out.info("%-6s %-48s %3d row(s): %s" % (variety_codes.get(crop, ""), crop, row_count, windows))
         if not included:
             out.info("    left out: %s" % "; ".join(crop_choices[0]["reasons"]))
         for warning in sorted({warning for choice in crop_choices for warning in choice["warnings"]}):

@@ -18,7 +18,7 @@ import argparse
 import json
 import textwrap
 
-from . import db, identity, journal
+from . import codes, db, identity, journal
 from .cli import OK, ask
 
 TARGET = "log"          # its subcommands are SUBCOMMANDS, one per entry type (cli.command_modules)
@@ -72,6 +72,8 @@ class EntryCommand:
             return OK
         connection = db.connect(root)
         try:
+            for kind in ("variety", "planting"):              # a short code (#229) stands for the name
+                values[kind] = codes.resolve_argument(connection, kind, values.get(kind), out)
             supersedes = journal.find(connection, a.supersedes)["id"] if a.supersedes else None
             entry = journal.record(connection, self.kind.name, values, happened_on=a.date,
                                    recorded_by=a.by or identity.default_name(), supersedes=supersedes)

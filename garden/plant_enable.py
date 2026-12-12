@@ -1,6 +1,6 @@
 """`garden plant enable`: add a variety's plantings from the planting templates."""
 import csv, os, sqlite3, sys  # noqa: F401
-from . import schema, textio, db, imp_ods, check  # noqa: F401
+from . import schema, textio, db, imp_ods, check, codes  # noqa: F401
 from .db import GardenError  # noqa: F401
 from . import paths
 from .cli import OK, ERROR, USAGE, NOTHING, PROBLEMS, confirm, counts_table, print_changes, sheet_path, ask  # noqa: F401
@@ -9,7 +9,8 @@ TARGET, NAME, HELP = 'plant', 'enable', "add a variety's plantings from the plan
 
 
 def add_arguments(p):
-    p.add_argument("variety", metavar="VARIETY", help="a name from the varieties table, e.g. \"Arugula 'Wild Rocket'\"")
+    p.add_argument("variety", metavar="VARIETY", help="a name from the varieties table, e.g. \"Arugula 'Wild Rocket'\", "
+                                                     "or its code (s104: `garden find TEXT` shows them)")
     p.add_argument("--window", metavar="ANCHOR", help="e.g. LSF27 or FFF27")
     p.add_argument("--start-method", metavar="METHOD", help="direct, transplant, ... (when a window has several)")
     p.add_argument("--successions", type=int, metavar="N")
@@ -34,6 +35,7 @@ def run(a, out):
     from . import plant
     root = db.data_dir(a.data_dir)
     con = db.connect(root, readonly=a.dry_run)
+    a.variety = codes.resolve_argument(con, "variety", a.variety, out)
     crop, how = plant.resolve(con, a.variety, paths.crop_reference(root))
     if crop != a.variety:
         out.info("%s has no planting templates of its own; using the %s." % (a.variety, how))

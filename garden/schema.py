@@ -4,12 +4,14 @@ Bumping the schema: increase SCHEMA_VERSION, change the column lists below, and 
 database from the previous version to MIGRATIONS[new_version]. `garden data migrate` applies them in order.
 Text dumps carry their schema version in manifest.json; `load` accepts older text as long as it only lacks
 columns (they load as empty)."""
-SCHEMA_VERSION = 4
+SCHEMA_VERSION = 5
 
 # new_version -> list of SQL statements that upgrade a database from new_version - 1
 MIGRATIONS = {
     # v4: the garden log (#154): the journal, and the tables only some entry types need
     4: None,                                                    # filled in below, from the column lists
+    # v5: short codes for varieties and plantings (#229)
+    5: None,
     # v3: the vendor's product photos of a variety (#27), files kept in your garden's data/local
     3: ['CREATE TABLE IF NOT EXISTS variety_photos ("variety", "file", "source_url", "vendor", "retrieved", "credit", '
         'PRIMARY KEY ("variety", "file"))'],
@@ -62,6 +64,10 @@ RELATED_COLS = {
 }
 RELATED_KEYS = {"journal_readings": ["journal_id", "measure"]}
 
+# Short codes for varieties and plantings (#229, garden/codes.py): `s104` (system: what garden ships, the same in
+# every garden) and `u7` (user: what you add). A code, once given, is never given to anything else.
+CODE_COLS = ["kind", "number", "name"]
+
 # name -> (dump path under the data dir, columns, primary key or None, has a leading "ord" column)
 TABLES = {
     "varieties":          ("crops/varieties.csv",              VARIETY_COLS,     ["variety"], True),
@@ -76,6 +82,8 @@ TABLES = {
     "local_data":         ("local/plan/local_data.csv",        LOCAL_COLS,       None, True),
     "variety_photos":     ("local/plan/variety_photos.csv",    PHOTO_COLS,       ["variety", "file"], False),
     "journal":            ("local/journal/journal.csv",        JOURNAL_COLS,     ["recorded_at", "id"], False),
+    "system_codes":       ("crops/codes.csv",                  CODE_COLS,        ["kind", "number"], False),
+    "user_codes":         ("local/plan/codes.csv",             CODE_COLS,        ["kind", "number"], False),
 }
 for _table, _columns in RELATED_COLS.items():
     TABLES[_table] = ("local/journal/%s.csv" % _table[len("journal_"):], _columns,
@@ -91,7 +99,9 @@ TEXT_COLS = {"sku", "packet_label", "notes", "planting_id", "species_variety", "
     "retrieved", "credit",
     # the garden log (#154)
     "recorded_at", "id", "entry_type", "happened_on", "planting", "space", "from_space", "product", "unit", "note",
-    "next_season", "supersedes", "recorded_by", "journal_id", "item", "origin", "measure", "disposition"}
+    "next_season", "supersedes", "recorded_by", "journal_id", "item", "origin", "measure", "disposition",
+    # short codes (#229)
+    "kind", "name"}
 
 # Plantings status. seeded = sown indoors (start-indoors row); transplanted / direct-sown = in the bag or bed.
 STATUS_ORDER = ["new", "planned", "seeded", "transplanted", "direct-sown", "harvesting", "done"]
@@ -120,6 +130,9 @@ def _create_table(name):
 
 MIGRATIONS[4] = [_create_table(name).replace("CREATE TABLE ", "CREATE TABLE IF NOT EXISTS ", 1)
                  for name in ["journal"] + list(RELATED_COLS)]
+# v5: short codes (#229)
+MIGRATIONS[5] = [_create_table(name).replace("CREATE TABLE ", "CREATE TABLE IF NOT EXISTS ", 1)
+                 for name in ("system_codes", "user_codes")]
 
 
 def ddl():

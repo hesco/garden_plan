@@ -13,7 +13,7 @@ OK, ERROR, USAGE, NOTHING, PROBLEMS = 0, 1, 2, 3, 4
 TARGETS = {
     "data":   ("the database and its text form",
                ["data_dump", "data_load", "data_migrate", "data_check", "data_calculate", "data_import_ods",
-                "data_schema", "data_sql", "data_export_shared", "data_import_shared"]),
+                "data_schema", "data_sql", "data_export_shared", "data_import_shared", "data_codes"]),
     "sheet":  ("the workbook you plan in",
                ["sheet_template", "sheet_build", "sheet_pull", "sheet_status", "sheet_open"]),
     "plant":  ("decide what is in the plan",
@@ -36,6 +36,7 @@ TARGETS = {
     "gardens": ("your gardens: make one, list them, open one in this shell, which is in use",
                 ["gardens_list", "gardens_init", "gardens_open", "gardens_close", "gardens_which", "gardens_add",
                  "gardens_rename", "gardens_forget", "gardens_shell_init"]),
+    "find":   ("varieties and plantings by a few letters of their name, with short codes", ["find"]),
     "log":    ("the garden log: what you did, measured and harvested, as you do it (append-only)",
                ["log_list", "log_show", "log_totals", "log_types", "log_entry", "log_retract", "log_export",
                 "log_import"]),

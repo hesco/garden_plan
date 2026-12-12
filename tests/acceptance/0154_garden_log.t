@@ -21,7 +21,7 @@ g() { (cd "$garden_dir" && "$GARDEN" "$@" 2>&1 </dev/null); }
 g plant enable "Kale (variety TBD)" --bags 2 --yes >/dev/null
 kale='kale|NOW26|0|transplant'
 
-plan 24
+plan 25
 
 # ---------------------------------------------------------------- 1. where the log lives; import merges by id
 g log harvest 6 oz --variety Kale >/dev/null
@@ -142,5 +142,7 @@ printf 'date,type,item,category,cost,vendor,quantity,unit\n2026-03-01,purchase,1
 like "$( (g log import harvest "$tmp/harvests.csv"; g log import harvest "$tmp/harvests.csv"; g log import "$tmp/mixed.csv"; g log list --since 2026-03-01 --until 2026-05-31) | tr '\n' ' ' | tr -s ' ')" \
      "added 2 entries, skipped 0 .*added 0 entries, skipped 2 .*added 2 entries.*2026-03-01 purchase 15 gal grow bags \(containers\) \\\$23.96 at Lowe's.*2026-04-02 water 2 gal.*2026-05-02 harvest Kale; 6 oz .*\"first cut\".*2026-05-09 harvest Kale; 10 oz" \
      "(garden log import [TYPE] FILE.csv brings in a spreadsheet of transcribed notes, each on its own date, once)"
-like "$(g report spending | tr -s ' ' | tr '\n' ' ')" "containers \\\$ 47.92 2 purchases .*total" \
-     "(garden report spending is the same report as garden log spending)"
+like "$(g report log spending | tr -s ' ' | tr '\n' ' ')" "containers \\\$ 47.92 2 purchases .*total" \
+     "(garden report log spending is the same report as garden log spending)"
+is "$(g report log harvests --by species)" "$(g log totals --by species)" \
+   "(garden report log harvests is the same report as garden log totals)"

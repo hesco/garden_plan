@@ -226,9 +226,36 @@ def function_missing_advice(name, rc_files=(".bashrc", ".zshrc")):
                 "(or open a new terminal), then `garden gardens open %s` again. Or, in this shell only:\n  %s"
                 % (has_it[0], has_it[0], name, by_hand))
     return ("To open it in this shell, run:\n  %s\n"
-            "Or once, in ~/.bashrc (or ~/.zshrc), so `garden gardens open %s` does it and shows it in the prompt:\n"
-            '  eval "$(garden gardens shell-init)"\n'
+            "Or once, so `garden gardens open %s` does it and shows it in the prompt:\n"
+            "  garden gardens shell-init --install     (adds a line to your ~/.bashrc, asking first)\n"
             "then `source ~/.bashrc` (or open a new terminal)." % (by_hand, name))
+
+
+RC_LINE = 'eval "$(garden gardens shell-init)"'
+
+
+def rc_file(shell=None):
+    """The startup file for the user's shell: ~/.zshrc for zsh, else ~/.bashrc."""
+    shell = shell or os.environ.get("SHELL", "")
+    return os.path.join(paths.home(), ".zshrc" if os.path.basename(shell) == "zsh" else ".bashrc")
+
+
+def rc_has_line(path=None):
+    return "garden gardens shell-init" in read_text(path or rc_file())
+
+
+def install_rc_line(path=None):
+    """Add the shell-init line to the startup file, once. Returns (path, added: False when it was already there)."""
+    path = path or rc_file()
+    if rc_has_line(path):
+        return path, False
+    existing = read_text(path)
+    with open(path, "a", encoding="utf-8") as rc:
+        if existing and not existing.endswith("\n"):
+            rc.write("\n")
+        rc.write("# garden: `garden gardens open NAME` opens a garden in this shell, and the prompt names it (#211)\n")
+        rc.write(RC_LINE + "\n")
+    return path, True
 
 
 def read_text(path):

@@ -224,4 +224,8 @@ def run(a, out):
         check_link(a, out, fix=True if a.link else None)
     out.info("Next: cd %s, then `garden doctor`, `garden plant templates`, `garden plant enable VARIETY`, "
              "`garden sheet build`." % target)
+    from . import gardens
+    if len(gardens.all_gardens()) > 1 and not gardens.rc_has_line():
+        out.info("You have more than one garden now. To open one by name in a shell (and see it in the prompt): "
+                 "`garden gardens shell-init --install` (asks before it adds a line to %s)." % gardens.rc_file())
     return OK

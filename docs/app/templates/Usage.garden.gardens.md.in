@@ -35,6 +35,10 @@ small shell function. Add it once to `~/.bashrc` (or `~/.zshrc`):
 eval "$(garden gardens shell-init)"
 ```
 
+`garden gardens shell-init --install` adds that line for you (to `~/.zshrc` if your shell is zsh), asking first, and
+only once. `garden doctor` reminds you when you have more than one garden and the line is missing, and so does
+`garden init` when it makes your second. A `garden dev try` shell has it already.
+
 Then `garden gardens open backyard` sets `GARDEN_OPEN` (and `GARDEN_OPEN_NAME`) in that shell, and the prompt starts
 `(garden:backyard)`, as a virtualenv's does (`GARDEN_PROMPT=no` leaves the prompt alone). The prompt names the
 garden a command run there would use, worked out again at every prompt: `cd` into another garden's folder and it

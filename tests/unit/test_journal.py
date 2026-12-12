@@ -66,6 +66,14 @@ class UnitsTest(unittest.TestCase):
 class RecordTest(unittest.TestCase):
     def setUp(self):
         self.connection = fresh_database()
+        for order, variety in enumerate(["Kale", "Chard"], 1):
+            self.connection.execute("INSERT INTO varieties (ord, variety) VALUES (?, ?)", (order, variety))
+
+    def test_an_unknown_variety_is_kept_with_a_warning(self):
+        entry = journal.record(self.connection, "harvest", {"variety": "Kael", "quantity": 1, "unit": "lb"})
+        self.assertEqual(len(entry["warnings"]), 1)
+        self.assertIn("'Kael' isn't a variety in this garden", entry["warnings"][0])
+        self.assertEqual(self.connection.execute("SELECT variety FROM journal").fetchone(), ("Kael",))
 
     def test_a_harvest_is_one_journal_row_with_its_weight(self):
         entry = journal.record(self.connection, "harvest", {"variety": "Kale", "quantity": "1.5", "unit": "lb"},

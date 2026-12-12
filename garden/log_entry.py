@@ -88,7 +88,7 @@ class EntryCommand:
             out.info("ok    planting %s: status %s%s" % (moved["planting"], moved["status"],
                      ", planted %s" % moved["planted_date_actual"] if moved["planted_date_actual"] else ""))
         for warning in entry["warnings"]:
-            out.info("WARN  %s. Add it later: garden log %s ... --supersedes %s"
+            out.info("WARN  %s. To correct it: garden log %s ... --supersedes %s"
                      % (warning, entry["entry_type"], entry["id"][:8]))
         return OK
 

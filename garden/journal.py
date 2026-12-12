@@ -288,6 +288,7 @@ def record(connection, entry_type_name, values, happened_on=None, recorded_by=No
     _insert_entry(connection, entry, related)
 
     entry["warnings"] = ["no %s: %s" % (name, ask) for name, ask in missing_details(kind.name, values)]
+    entry["warnings"] += unknown_references(connection, entry)
     entry["related"] = related
     entry["planting_moved"] = _move_planting_along(connection, kind, entry) if move_plan else None
     return entry
@@ -342,6 +343,26 @@ def _insert_entry(connection, entry, related):
                                                                     ", ".join("?" * len(table_columns))),
                                [row.get(column) for column in table_columns])
     connection.commit()
+
+
+def unknown_references(connection, entry):
+    """Warnings for a variety or planting the garden doesn't know. The database doesn't enforce these links (yet:
+    a hosted Postgres might, #103), so the controller does, the gentle way (rule 9): the entry is kept as typed,
+    and the warning says how to fix it, so the log stays clean enough to report from."""
+    warnings = []
+    variety = entry.get("variety")
+    if variety and not connection.execute(
+            "SELECT 1 FROM varieties WHERE variety = ? UNION SELECT 1 FROM planting_templates WHERE crop = ? "
+            "UNION SELECT 1 FROM plantings WHERE species_variety = ? OR species_variety LIKE ?",
+            (variety, variety, variety, variety + " — %")).fetchone():
+        warnings.append("%r isn't a variety in this garden (kept as typed; `garden find %s` shows the names)"
+                        % (variety, variety.split()[0][:3].lower()))
+    planting = entry.get("planting")
+    if planting and not connection.execute(
+            "SELECT 1 FROM plantings WHERE planting_id = ? UNION SELECT 1 FROM planting_templates WHERE planting_id = ?",
+            (planting, planting)).fetchone():
+        warnings.append("%r isn't a planting in this garden (kept as typed; `garden plant list` shows them)" % planting)
+    return warnings
 
 
 def _move_planting_along(connection, kind, entry):

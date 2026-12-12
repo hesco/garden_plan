@@ -21,7 +21,7 @@ g() { (cd "$garden_dir" && "$GARDEN" "$@" 2>&1 </dev/null); }
 g plant enable "Kale (variety TBD)" --bags 2 --yes >/dev/null
 kale='kale|NOW26|0|transplant'
 
-plan 20
+plan 21
 
 # ---------------------------------------------------------------- 1. where the log lives; import merges by id
 g log harvest 6 oz --variety Kale >/dev/null
@@ -128,3 +128,8 @@ TODO=""
 # ---------------------------------------------------------------- the log survives a workbook import
 g -y -q data import-ods "$here/../fixtures/garden_plan_2027.ods" >/dev/null 2>&1
 like "$(g log list --type harvest | wc -l)" "^ *[1-9]" "(the log survives garden data import-ods: a workbook doesn't hold it, so the import keeps it)"
+
+# ---------------------------------------------------------------- the controller keeps references clean (the maintainer, 2026-12-12)
+like "$(g log harvest 1 lb --variety Kael --date 2026-06-14 | tr '\n' ' ')" \
+     "logged harvest, 2026-06-14: Kael.*WARN +'Kael' isn't a variety in this garden \(kept as typed; .garden find kae. shows the names\)" \
+     "(a variety or planting the garden doesn't know is kept as typed, with a warning that says how to find the right one; --date backdates)"

@@ -161,7 +161,9 @@ class InitTest(unittest.TestCase):
         self.assertEqual(code, 0, out + err)
         data = os.path.join(target, "data")
         self.assertEqual(self.q(data, "SELECT COUNT(*) FROM plantings")[0][0], 239)
-        self.assertFalse(os.path.exists(paths.user_config_file()), "--no-default")
+        remembered = config.read(paths.user_config_file())
+        self.assertNotIn("workspace", remembered.get("default", {}), "--no-default: not the default")
+        self.assertEqual(remembered["gardens"], {"fromods": target}, "but in your list of gardens (#211)")
 
 
 if __name__ == "__main__":

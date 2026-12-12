@@ -13,7 +13,7 @@ positional arguments:
   SUBCOMMAND
     dump           write sorted CSV/JSON text from the database
     load           rebuild garden.sqlite from the text
-    migrate        apply schema migrations (backs up first)
+    migrate        apply schema migrations (backs up first); --to N to go back
     check          integrity checks; exit 4 on errors
     calculate      calculate dates, yields, Weekly and Budget; keep the results
     import-ods     import a garden_plan .ods workbook
@@ -80,9 +80,13 @@ options:
 
 ```text
 $ garden data migrate --help
-usage: garden data migrate [-h] [--data-dir DIR] [--dry-run] [-y] [-v] [-q] [--no-color]
+usage: garden data migrate [-h] [--data-dir DIR] [--dry-run] [-y] [-v] [-q] [--no-color] [--to N]
 
-`garden data migrate`: apply schema migrations (backs up first; dataops.migrate_database).
+`garden data migrate`: apply schema migrations (backs up first; dataops.migrate_database). `--to
+N` takes the database to schema version N, down as well as up: a revert drops what the newer
+versions added (the garden log's tables, say), data included, after a backup, and asks first. For
+going back to an older garden; the tests take every version down and up again
+(docs/CONTRIBUTING.md, "Changing the database schema").
 
 options:
   -h, --help      show this help message and exit
@@ -93,6 +97,7 @@ options:
   -v, --verbose
   -q, --quiet
   --no-color      plain output, no color (as NO_COLOR does)
+  --to N          schema version to go to (default: this garden's, v4); lower reverts
 ```
 
 ### `garden data check`

@@ -241,6 +241,8 @@ def migrate(connection, migrations=None, target=None):
     target = schema.SCHEMA_VERSION if target is None else target
     version = db.user_version(connection)
     done = []
+    if target < version:
+        return revert(connection, target)
     while version < target:
         steps = migrations.get(version + 1)
         if steps is None:
@@ -259,6 +261,25 @@ def migrate(connection, migrations=None, target=None):
     return done
 
 
+def revert(connection, target, reverts=None):
+    """Take the database back down to schema `target`, one version at a time (schema.REVERTS). What the newer
+    versions added is dropped, data included. Returns the versions reverted, newest first."""
+    reverts = schema.REVERTS if reverts is None else reverts
+    version = db.user_version(connection)
+    done = []
+    while version > target:
+        steps = reverts.get(version)
+        if steps is None:
+            raise GardenError("No revert from schema v%d to v%d." % (version, version - 1))
+        with connection:
+            for statement in steps:
+                connection.execute(statement)
+            connection.execute("PRAGMA user_version = %d" % (version - 1))
+        done.append(version)
+        version -= 1
+    return done
+
+
 def pending_migrations(root):
     """(current version, [versions to apply]); GardenError when the database is newer than this garden."""
     connection = db.connect(root, check_version=False)
@@ -271,15 +292,21 @@ def pending_migrations(root):
     return version, list(range(version + 1, schema.SCHEMA_VERSION + 1))
 
 
-def migrate_database(root):
-    """Back up, then migrate the garden's database to this garden's schema. Returns {"backup", "done"}."""
-    _, pending = pending_migrations(root)
-    if not pending:
-        return {"backup": None, "done": []}
-    backup = db.backup(db.db_path(root), root, "before-migrate")
+def migrate_database(root, target=None):
+    """Back up, then migrate the garden's database to this garden's schema (or to `target`, up or down).
+    Returns {"backup", "done"}: the versions migrated to (or, going down, reverted from)."""
+    target = schema.SCHEMA_VERSION if target is None else target
     connection = db.connect(root, check_version=False)
     try:
-        return {"backup": backup, "done": migrate(connection)}
+        version = db.user_version(connection)
+    finally:
+        connection.close()
+    if version == target:
+        return {"backup": None, "done": []}
+    backup = db.backup(db.db_path(root), root, "before-migrate" if target > version else "before-revert")
+    connection = db.connect(root, check_version=False)
+    try:
+        return {"backup": backup, "done": migrate(connection, target=target)}
     finally:
         connection.close()
 

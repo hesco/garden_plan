@@ -26,7 +26,7 @@ kale="Kale 'Dwarf Siberian'"
 
 plan 8
 
-like "$(g plant templates | head -1)" "^[A-Z].* row\(s\): " "planting templates, one per crop, keep the planting and succession research"
+like "$(g plant templates | head -1)" "^[su][0-9]+ +[A-Z].* row\(s\): " "planting templates, one per crop, keep the planting and succession research"
 enabled=$(g plant enable "$kale" -y)
 like "$enabled" "using the templates of 'Kale \(variety TBD\)'" "a variety without templates falls back to its crop's, and says so"
 like "$enabled" "Adding 1 row\(s\) \(bags 0, status \"new\"\)" "enable adds rows with status new and 0 bags"

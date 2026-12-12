@@ -17,7 +17,9 @@ def add_arguments(p):
 def run(a, out):
     from . import plant
     root = db.data_dir(a.data_dir)
-    connection = db.connect(root, readonly=True)
+    connection = db.connect(root, readonly=a.dry_run)
+    if not a.dry_run:
+        codes.ensure(connection)                 # so every crop shows a code (#229), yours included
     preferences = plant.growing_preferences(root)
     delta = plant.year_delta(connection)
     choices = plant.template_choices(connection, preferences, delta)

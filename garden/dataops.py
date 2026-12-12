@@ -169,8 +169,8 @@ def install_workbook_rows(root, rows, source_path):
     return {"path": path, "backup": backup}
 
 
-# What a workbook doesn't hold, and an import must not lose: the garden log (#154).
-KEPT_ACROSS_IMPORT = ["journal"] + list(schema.RELATED_COLS)
+# What a workbook doesn't hold, and an import must not lose: the garden log (#154) and the short codes (#229).
+KEPT_ACROSS_IMPORT = ["journal"] + list(schema.RELATED_COLS) + ["system_codes", "user_codes"]
 
 
 def kept_across_import(root, path, workbook_rows):

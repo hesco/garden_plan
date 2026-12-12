@@ -19,7 +19,7 @@ g() { "$GARDEN" "$@" 2>&1; }
 
 g init "$tmp/g" --non-interactive --no-default --no-link --year 2027 >/dev/null
 cd "$tmp/g" || exit 1
-code=$(g config paths | sed -n 's/^ *program (code) *//p')
+code=$(g config paths code)
 
 command -v script >/dev/null || { echo "1..0 # SKIP no \`script\` command (util-linux) to make a terminal"; exit 0; }
 page="$code/docs/app/colors.md"

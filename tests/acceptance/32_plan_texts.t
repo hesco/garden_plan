@@ -38,7 +38,7 @@ plan 5
 
 g init "$tmp/g2028" --year 2028 --postal 30303 --non-interactive --no-default --no-link >/dev/null
 cd "$tmp/g2028" || exit 1
-code=$(g config paths | sed -n 's/^ *program (code) *//p')
+code=$(g config paths code)
 like "$(g sheet build)" "Built $tmp/g2028/data/local/out/garden_plan_2028\.ods" "a 2028 garden's workbook builds"
 readme=$("$python" -c 'import sys; from garden.odsread import read_ods; print(read_ods(sys.argv[1])["Read me"][0][0][0])' data/local/out/garden_plan_2028.ods)
 like "$readme" "^2028 Grow-Bag Garden Plan \(zone " "Read me A1 reads '2028 Grow-Bag Garden Plan (zone …)'"

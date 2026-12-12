@@ -19,7 +19,7 @@ g() { "$GARDEN" "$@" 2>&1; }
 g init "$tmp/g" --non-interactive --no-default --no-link --year 2027 >/dev/null
 cd "$tmp/g" || exit 1
 g -y -q data import-ods "$fixture" >/dev/null
-code=$(g config paths | sed -n 's/^ *program (code) *//p')
+code=$(g config paths code)
 
 mkdir -p "$tmp/no-uno" "$tmp/no-lo-bin"
 printf 'raise ImportError("uno hidden by the acceptance test")\n' > "$tmp/no-uno/uno.py"

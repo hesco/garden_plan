@@ -28,6 +28,7 @@ positional arguments:
                   database, data
     docs          read the documentation; rebuild the Usage pages from this --help and their
                   templates
+    gardens       your gardens: make one, list them, open one in this shell, which is in use
     dev           for working on garden, from a git checkout: try a pull request, fill in its test
                   recipe
     upgrade       a newer version of garden: check for one, back up, download and install it
@@ -36,8 +37,8 @@ positional arguments:
 options:
   -h, --help      show this help message and exit
   --version       show program's version number and exit
-  --data-dir DIR  data folder (default: $GARDEN_HOME, the nearest garden.toml, or your default
-                  garden)
+  --data-dir DIR  data folder (default: $GARDEN_HOME, the nearest garden.toml, the garden open in
+                  this shell, or your default garden)
   --dry-run       show what would change; write nothing
   -y, --yes       apply without prompting
   -v, --verbose
@@ -64,6 +65,7 @@ One page per target, each beginning with its `--help`:
 - [`garden save`](Usage.garden.save.md): dump the text, commit the shared data, version or archive your plan
 - [`garden doctor`](Usage.garden.doctor.md): check this installation: Python environment, LibreOffice, report tools, database, data
 - [`garden docs`](Usage.garden.docs.md): read the documentation; rebuild the Usage pages from this --help and their templates
+- [`garden gardens`](Usage.garden.gardens.md): your gardens: make one, list them, open one in this shell, which is in use
 - [`garden dev`](Usage.garden.dev.md): for working on garden, from a git checkout: try a pull request, fill in its test recipe
 - [`garden upgrade`](Usage.garden.upgrade.md): a newer version of garden: check for one, back up, download and install it
 

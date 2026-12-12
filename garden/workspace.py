@@ -200,15 +200,20 @@ def create(target, answers, source=None, set_default=True, start=None, today=Non
                            "paths": "data: the data folder, relative to this file. code: the program that made it."})
 
     default = None
+    uc = paths.user_config_file()
+    try:
+        cur = config.read(uc) if os.path.exists(uc) else {}
+    except ValueError:
+        cur = {}
+    gardens = cur.setdefault("gardens", {})                # every garden made goes in your list (#211)
+    listed_as = paths.garden_slug(config.get(cfg, "garden.name") or os.path.basename(target))
+    if gardens.get(listed_as) not in (None, target):
+        listed_as = paths.garden_slug(os.path.basename(os.path.dirname(target)) + "_" + os.path.basename(target))
+    gardens[listed_as] = target
     if set_default:
-        uc = paths.user_config_file()
-        try:
-            cur = config.read(uc) if os.path.exists(uc) else {}
-        except ValueError:
-            cur = {}
         cur.setdefault("default", {})["workspace"] = target
-        config.write(uc, cur)
         default = uc
+    config.write(uc, cur)
     return {"garden": target, "garden_toml": toml, "data": data, "year": year, "start": start.isoformat(),
             "anchors": [(r["a"], r["b"]) for r in settings if ANCHOR.match(str(r.get("a") or ""))],
             "copied": len(copied), "kept": kept, "database": db_note, "default_file": default}

@@ -33,6 +33,9 @@ TARGETS = {
     "doctor": ("check this installation: Python environment, LibreOffice, report tools, database, data", ["doctor"]),
     "docs":   ("read the documentation; rebuild the Usage pages from this --help and their templates",
                ["docs_read", "docs_rebuild"]),
+    "gardens": ("your gardens: make one, list them, open one in this shell, which is in use",
+                ["gardens_list", "gardens_init", "gardens_open", "gardens_close", "gardens_which", "gardens_add",
+                 "gardens_rename", "gardens_forget", "gardens_shell_init"]),
     "dev":    ("for working on garden, from a git checkout: try a pull request, fill in its test recipe",
                ["dev_try", "dev_recipe"]),
     "upgrade": ("a newer version of garden: check for one, back up, download and install it", ["upgrade_check", "upgrade_backup", "upgrade_backups", "upgrade_download", "upgrade_install", "upgrade_refresh_shared"]),
@@ -145,8 +148,15 @@ def confirm(a, out, what):
     if not sys.stdin.isatty():
         out.err("%s: pass --yes to apply (or --dry-run to preview)." % what)
         return False
-    ans = input("%s? [y/N] " % what).strip().lower()
-    return ans in ("y", "yes")
+    question = "%s? [y/N] " % what
+    if sys.stdout.isatty():
+        ans = input(question)
+    else:
+        # stdout is captured (`eval "$(garden ...)"`): the question goes to the terminal, not into the capture
+        sys.stderr.write(question)
+        sys.stderr.flush()
+        ans = sys.stdin.readline()
+    return ans.strip().lower() in ("y", "yes")
 
 
 def ask(a, prompt, default, conv=str):
@@ -232,7 +242,7 @@ def print_changes(changes, out):
 def _global_opts(p, top):
     d = None if top else argparse.SUPPRESS
     p.add_argument("--data-dir", metavar="DIR", default=d,
-                   help="data folder (default: $GARDEN_HOME, the nearest garden.toml, or your default garden)")
+                   help="data folder (default: $GARDEN_HOME, the nearest garden.toml, the garden open in this shell, or your default garden)")
     p.add_argument("--dry-run", action="store_true", default=False if top else d, help="show what would change; write nothing")
     p.add_argument("-y", "--yes", action="store_true", default=False if top else d, help="apply without prompting")
     p.add_argument("-v", "--verbose", action="store_true", default=False if top else d)

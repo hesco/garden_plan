@@ -12,7 +12,8 @@ The try shell's prompt starts with (try #82); `exit` returns you to your own she
 checks that `garden` is the try's own (#161). Every try shell shares one history, ~/.garden_try_history, saved after
 each command and kept by --clean. The try you are in is never removed by --clean or --clean-all.
 Re-entering a try says which commit it is at and whether its pull request has moved on since (then
-`garden dev try N --new` gets the current code).
+`garden dev try N --new` gets the current code; or, inside the try, a plain `git pull` in its code folder, whose
+branch follows the pull request).
 
 Nothing of yours is touched: the PR's code is a git worktree, garden is installed into its own venv, and HOME is a
 fresh folder, so `garden init` cannot change your default garden and nothing reads your ~/.config/garden. Your git
@@ -150,6 +151,8 @@ def add_worktree(repo, folder, pr, ref):
         git(repo, "branch", branch, ref)
     else:
         git(repo, "fetch", "-q", "origin", "pull/%s/head:%s" % (pr, branch))
+        git(repo, "config", "branch.%s.remote" % branch, "origin")              # so a plain `git pull` in the try
+        git(repo, "config", "branch.%s.merge" % branch, "refs/pull/%s/head" % pr)  # brings the PR's newer commits
     git(repo, "worktree", "add", "-q", os.path.join(folder, "code"), branch)
 
 
@@ -226,6 +229,7 @@ export PLAYWRIGHT_BROWSERS_PATH="${{PLAYWRIGHT_BROWSERS_PATH:-{real_home}/.cache
 export VIRTUAL_ENV="{folder}/venv"
 export PATH="{folder}/venv/bin:$PATH"
 unset GARDEN_HOME
+eval "$(garden gardens shell-init 2>/dev/null)"           # garden gardens open works here, if this PR has it (#211)
 export GARDEN_TRY_PR="{pr}"                                  # this is a try shell (garden dev try warns before nesting)
 export GARDEN_TRY_FOLDER="{folder}"                          # --clean never removes the try you are in (#156)
 export GARDEN_TRY_YOUR_VENV="{yours}"                        # the venv it was made from, for a try made inside it

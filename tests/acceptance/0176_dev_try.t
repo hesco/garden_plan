@@ -31,7 +31,7 @@ outside_history() {   # tracked files that mention $1, apart from the project's 
         | xargs -r grep -L "replaced \`*scripts/\|ported from scripts/" | tr '\n' ' '
 }
 
-plan 12
+plan 13
 
 like "$(dev try 7 --no-shell)" "^Ready\. Open its shell with:  garden dev try 7" \
      "garden dev try N does what scripts/garden-try did: a worktree, venv, HOME and garden for PR N (0130_garden_try.t has the rest)"
@@ -57,5 +57,7 @@ git -C "$tmp/checkout" commit -qam "a new commit on the PR" && git -C "$tmp/chec
 like "$(dev try 7 --no-shell | tr '\n' ' ')" "#7 has new commits since this try: .*garden dev try 7 --new" \
      "re-entering a try whose pull request has moved on says so"
 folder=$(ls -d "$tmp"/tries/garden-try-7-* | head -1)
+pulled=$(cd "$folder/code" && git pull -q 2>&1; tail -1 README.md)
+is "$pulled" "# a new commit on the pull request" "and a plain git pull in the try brings those commits (its branch follows pull/N/head)"
 like "$(grep -c 'PS1="(try #7) \$PS1"' "$folder/env")" "^1$" "the try shell marks its prompt (try #N)"
 like "$(cat "$folder/env")" "which garden.*found" "and its first line checks that garden on PATH is the try's own"

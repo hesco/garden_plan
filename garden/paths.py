@@ -5,13 +5,13 @@ Two roots:
   workspace  one garden: garden.toml at its top, its data folder (default WORKSPACE/data, the same layout as the repo's
              data/: crops, seeds, templates, manifest.json, and local/ with the plan, the database, out/, backups).
 
-The data folder a command uses is, in order:
+The data folder a command uses is, in order (resolve(); first match wins):
   1. --data-dir DIR
   2. $GARDEN_HOME
   3. the nearest garden.toml at or above the current folder  -> its [paths] data (default "data")
-  4. ./data, when it exists (a checkout of this repository works as before)
-  5. the default workspace remembered in the user config file (written by `garden init`)
-  6. ./data (it does not exist: commands then say to run `garden init`)
+  4. the garden open in this shell: $GARDEN_OPEN, set by `garden gardens open NAME` (#211)
+  5. the default garden remembered in the user config file (`garden init`, `garden gardens open NAME --default`)
+  6. ./data, with a note that no garden was found (#209 decides what should happen here)
 
 Nothing here creates anything; `recommend()` only proposes locations for `garden init` and `garden config paths`."""
 import os, platform, sys
@@ -170,8 +170,8 @@ def workspace_data(ws):
 def resolve(arg=None, cwd=None):
     """(data folder, workspace or None, how it was chosen).
 
-    Order: --data-dir, $GARDEN_HOME, the nearest garden.toml at or above `cwd`, the default garden remembered in the
-    user config file. A bare ./data is not a garden: in the program's own folder it is the program's data (templates,
+    Order: --data-dir, $GARDEN_HOME, the nearest garden.toml at or above `cwd`, the garden open in this shell
+    ($GARDEN_OPEN, from `garden gardens open`: #211), the default garden remembered in the user config file. A bare ./data is not a garden: in the program's own folder it is the program's data (templates,
     crops, zones), never a user's. Nothing changes the current directory: the data folder comes back absolute, so a
     GUI or another process can use the same rule."""
     cwd = os.path.abspath(cwd or os.getcwd())
@@ -184,6 +184,11 @@ def resolve(arg=None, cwd=None):
     ws = find_workspace(cwd)
     if ws:
         return workspace_data(ws), ws, "garden.toml in %s" % ws
+    opened = os.environ.get("GARDEN_OPEN")               # `garden gardens open NAME`, in this shell (#211)
+    if opened and os.path.isfile(os.path.join(opened, CONFIG_NAME)):
+        ws = os.path.abspath(opened)
+        return workspace_data(ws), ws, "open in this shell (garden gardens open %s)" % (
+            os.environ.get("GARDEN_OPEN_NAME") or os.path.basename(ws))
     ws = default_workspace()
     if ws:
         return workspace_data(ws), ws, "default garden (%s)" % user_config_file()

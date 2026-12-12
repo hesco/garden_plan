@@ -44,6 +44,7 @@ def diagnose(data_dir=None, quick=False):
     _libreoffice(findings, quick)
     _report_tools(findings, quick)
     _docs_viewer(findings)
+    _shell_function(findings)
     _places(findings, data_dir)
     _data(findings, data_dir)
     _usage_pages(findings, quick)
@@ -173,6 +174,17 @@ def _report_tools(r, quick):
         except Exception as e:
             r.warn("Playwright cannot locate Chromium (%s)" % str(e).splitlines()[0][:120],
                    "python3 -m playwright install chromium")
+
+
+def _shell_function(r):
+    """`garden gardens open` per shell (#211): ok when the shell's startup file has shell-init; a WARN, with the fix,
+    when it doesn't and there's more than one garden to open. Nothing to say for one garden."""
+    from . import gardens
+    if gardens.rc_has_line():
+        r.ok("garden gardens open: set up in %s" % gardens.rc_file())
+    elif len(gardens.all_gardens()) > 1:
+        r.warn("garden gardens open isn't set up in %s: opening a garden per shell, and the prompt naming it, need it"
+               % gardens.rc_file(), 'eval "$(garden gardens shell-init --install)"')
 
 
 def _docs_viewer(r):

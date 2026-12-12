@@ -150,6 +150,8 @@ def add_worktree(repo, folder, pr, ref):
         git(repo, "branch", branch, ref)
     else:
         git(repo, "fetch", "-q", "origin", "pull/%s/head:%s" % (pr, branch))
+        git(repo, "config", "branch.%s.remote" % branch, "origin")              # so a plain `git pull` in the try
+        git(repo, "config", "branch.%s.merge" % branch, "refs/pull/%s/head" % pr)  # brings the PR's newer commits
     git(repo, "worktree", "add", "-q", os.path.join(folder, "code"), branch)
 
 

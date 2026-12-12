@@ -8,8 +8,8 @@ Pages: [Usage](Usage.md) · [options](Usage.options.md) · [data](Usage.garden.d
 ```text
 options:
   -h, --help      show this help message and exit
-  --data-dir DIR  data folder (default: $GARDEN_HOME, the nearest garden.toml, or your default
-                  garden)
+  --data-dir DIR  data folder (default: $GARDEN_HOME, the nearest garden.toml, the garden open in
+                  this shell, or your default garden)
   --dry-run       show what would change; write nothing
   -y, --yes       apply without prompting
   -v, --verbose
@@ -26,7 +26,7 @@ garden --help        garden <target> --help        garden <target> <subcommand> 
 
 | Switch | Meaning |
 |---|---|
-| `--data-dir DIR` | The data folder. Without it garden uses, in order: `$GARDEN_HOME`; the nearest `garden.toml` at or above the current folder (its `[paths] data`, default `data`); the default garden remembered by `garden init`. A bare `./data` is never used: in the program's own folder it is the program's data, not a garden (use `--data-dir data` to work on it deliberately). `garden config paths` shows which one is in use. |
+| `--data-dir DIR` | The data folder. Without it garden uses, in order: `$GARDEN_HOME`; the nearest `garden.toml` at or above the current folder (its `[paths] data`, default `data`); the garden open in this shell (`garden gardens open NAME`, #211); the default garden (`garden gardens open NAME --default`, or the last `garden init`). A bare `./data` is never used: in the program's own folder it is the program's data, not a garden (use `--data-dir data` to work on it deliberately). `garden config paths` shows which one is in use. |
 | `--dry-run` | Show what would change; write nothing. Default for anything that deletes or rewrites. |
 | `--yes`, `-y` | Apply without prompting. Required in non-interactive runs. |
 | `--verbose`, `-v` / `--quiet`, `-q` | Output level. |

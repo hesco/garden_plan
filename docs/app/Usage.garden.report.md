@@ -15,8 +15,8 @@ positional arguments:
 
 options:
   -h, --help      show this help message and exit
-  --data-dir DIR  data folder (default: $GARDEN_HOME, the nearest garden.toml, or your default
-                  garden)
+  --data-dir DIR  data folder (default: $GARDEN_HOME, the nearest garden.toml, the garden open in
+                  this shell, or your default garden)
   --dry-run       show what would change; write nothing
   -y, --yes       apply without prompting
   -v, --verbose
@@ -40,8 +40,8 @@ scripts/build_report.py) was deprecated in 0.29.0 and removed after it (#56 phas
 
 options:
   -h, --help          show this help message and exit
-  --data-dir DIR      data folder (default: $GARDEN_HOME, the nearest garden.toml, or your default
-                      garden)
+  --data-dir DIR      data folder (default: $GARDEN_HOME, the nearest garden.toml, the garden open
+                      in this shell, or your default garden)
   --dry-run           show what would change; write nothing
   -y, --yes           apply without prompting
   -v, --verbose

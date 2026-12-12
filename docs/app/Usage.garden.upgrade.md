@@ -20,8 +20,8 @@ positional arguments:
 
 options:
   -h, --help        show this help message and exit
-  --data-dir DIR    data folder (default: $GARDEN_HOME, the nearest garden.toml, or your default
-                    garden)
+  --data-dir DIR    data folder (default: $GARDEN_HOME, the nearest garden.toml, the garden open
+                    in this shell, or your default garden)
   --dry-run         show what would change; write nothing
   -y, --yes         apply without prompting
   -v, --verbose
@@ -42,8 +42,8 @@ of a network.
 
 options:
   -h, --help            show this help message and exit
-  --data-dir DIR        data folder (default: $GARDEN_HOME, the nearest garden.toml, or your
-                        default garden)
+  --data-dir DIR        data folder (default: $GARDEN_HOME, the nearest garden.toml, the garden
+                        open in this shell, or your default garden)
   --dry-run             show what would change; write nothing
   -y, --yes             apply without prompting
   -v, --verbose
@@ -73,8 +73,8 @@ version and schema they hold (#151 Q4).
 
 options:
   -h, --help        show this help message and exit
-  --data-dir DIR    data folder (default: $GARDEN_HOME, the nearest garden.toml, or your default
-                    garden)
+  --data-dir DIR    data folder (default: $GARDEN_HOME, the nearest garden.toml, the garden open
+                    in this shell, or your default garden)
   --dry-run         show what would change; write nothing
   -y, --yes         apply without prompting
   -v, --verbose
@@ -99,8 +99,8 @@ asking; files garden didn't name are never touched.
 
 options:
   -h, --help        show this help message and exit
-  --data-dir DIR    data folder (default: $GARDEN_HOME, the nearest garden.toml, or your default
-                    garden)
+  --data-dir DIR    data folder (default: $GARDEN_HOME, the nearest garden.toml, the garden open
+                    in this shell, or your default garden)
   --dry-run         show what would change; write nothing
   -y, --yes         apply without prompting
   -v, --verbose
@@ -127,8 +127,8 @@ package's upgrades are apt's.
 
 options:
   -h, --help            show this help message and exit
-  --data-dir DIR        data folder (default: $GARDEN_HOME, the nearest garden.toml, or your
-                        default garden)
+  --data-dir DIR        data folder (default: $GARDEN_HOME, the nearest garden.toml, the garden
+                        open in this shell, or your default garden)
   --dry-run             show what would change; write nothing
   -y, --yes             apply without prompting
   -v, --verbose
@@ -154,8 +154,8 @@ another branch is left alone, with a git recipe (#151 Q5); a Debian package is a
 
 options:
   -h, --help            show this help message and exit
-  --data-dir DIR        data folder (default: $GARDEN_HOME, the nearest garden.toml, or your
-                        default garden)
+  --data-dir DIR        data folder (default: $GARDEN_HOME, the nearest garden.toml, the garden
+                        open in this shell, or your default garden)
   --dry-run             show what would change; write nothing
   -y, --yes             apply without prompting
   -v, --verbose
@@ -182,8 +182,8 @@ install` runs this, then `garden data load`; run by hand, follow it with `garden
 
 options:
   -h, --help      show this help message and exit
-  --data-dir DIR  data folder (default: $GARDEN_HOME, the nearest garden.toml, or your default
-                  garden)
+  --data-dir DIR  data folder (default: $GARDEN_HOME, the nearest garden.toml, the garden open in
+                  this shell, or your default garden)
   --dry-run       show what would change; write nothing
   -y, --yes       apply without prompting
   -v, --verbose

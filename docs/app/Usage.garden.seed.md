@@ -19,8 +19,8 @@ positional arguments:
 
 options:
   -h, --help      show this help message and exit
-  --data-dir DIR  data folder (default: $GARDEN_HOME, the nearest garden.toml, or your default
-                  garden)
+  --data-dir DIR  data folder (default: $GARDEN_HOME, the nearest garden.toml, the garden open in
+                  this shell, or your default garden)
   --dry-run       show what would change; write nothing
   -y, --yes       apply without prompting
   -v, --verbose
@@ -52,8 +52,8 @@ positional arguments:
 
 options:
   -h, --help       show this help message and exit
-  --data-dir DIR   data folder (default: $GARDEN_HOME, the nearest garden.toml, or your default
-                   garden)
+  --data-dir DIR   data folder (default: $GARDEN_HOME, the nearest garden.toml, the garden open in
+                   this shell, or your default garden)
   --dry-run        show what would change; write nothing
   -y, --yes        apply without prompting
   -v, --verbose
@@ -88,8 +88,8 @@ positional arguments:
 
 options:
   -h, --help      show this help message and exit
-  --data-dir DIR  data folder (default: $GARDEN_HOME, the nearest garden.toml, or your default
-                  garden)
+  --data-dir DIR  data folder (default: $GARDEN_HOME, the nearest garden.toml, the garden open in
+                  this shell, or your default garden)
   --dry-run       show what would change; write nothing
   -y, --yes       apply without prompting
   -v, --verbose
@@ -117,8 +117,8 @@ positional arguments:
 
 options:
   -h, --help       show this help message and exit
-  --data-dir DIR   data folder (default: $GARDEN_HOME, the nearest garden.toml, or your default
-                   garden)
+  --data-dir DIR   data folder (default: $GARDEN_HOME, the nearest garden.toml, the garden open in
+                   this shell, or your default garden)
   --dry-run        show what would change; write nothing
   -y, --yes        apply without prompting
   -v, --verbose
@@ -149,8 +149,8 @@ every row made from a vendor listing; --all-rows for all.
 
 options:
   -h, --help      show this help message and exit
-  --data-dir DIR  data folder (default: $GARDEN_HOME, the nearest garden.toml, or your default
-                  garden)
+  --data-dir DIR  data folder (default: $GARDEN_HOME, the nearest garden.toml, the garden open in
+                  this shell, or your default garden)
   --dry-run       show what would change; write nothing
   -y, --yes       apply without prompting
   -v, --verbose
@@ -176,8 +176,8 @@ positional arguments:
 
 options:
   -h, --help      show this help message and exit
-  --data-dir DIR  data folder (default: $GARDEN_HOME, the nearest garden.toml, or your default
-                  garden)
+  --data-dir DIR  data folder (default: $GARDEN_HOME, the nearest garden.toml, the garden open in
+                  this shell, or your default garden)
   --dry-run       show what would change; write nothing
   -y, --yes       apply without prompting
   -v, --verbose

@@ -24,8 +24,8 @@ positional arguments:
 
 options:
   -h, --help       show this help message and exit
-  --data-dir DIR   data folder (default: $GARDEN_HOME, the nearest garden.toml, or your default
-                   garden)
+  --data-dir DIR   data folder (default: $GARDEN_HOME, the nearest garden.toml, the garden open in
+                   this shell, or your default garden)
   --dry-run        show what would change; write nothing
   -y, --yes        apply without prompting
   -v, --verbose
@@ -43,8 +43,8 @@ usage: garden data dump [-h] [--data-dir DIR] [--dry-run] [-y] [-v] [-q] [--no-c
 
 options:
   -h, --help      show this help message and exit
-  --data-dir DIR  data folder (default: $GARDEN_HOME, the nearest garden.toml, or your default
-                  garden)
+  --data-dir DIR  data folder (default: $GARDEN_HOME, the nearest garden.toml, the garden open in
+                  this shell, or your default garden)
   --dry-run       show what would change; write nothing
   -y, --yes       apply without prompting
   -v, --verbose
@@ -64,8 +64,8 @@ usage: garden data load [-h] [--data-dir DIR] [--dry-run] [-y] [-v] [-q] [--no-c
 
 options:
   -h, --help      show this help message and exit
-  --data-dir DIR  data folder (default: $GARDEN_HOME, the nearest garden.toml, or your default
-                  garden)
+  --data-dir DIR  data folder (default: $GARDEN_HOME, the nearest garden.toml, the garden open in
+                  this shell, or your default garden)
   --dry-run       show what would change; write nothing
   -y, --yes       apply without prompting
   -v, --verbose
@@ -85,8 +85,8 @@ usage: garden data migrate [-h] [--data-dir DIR] [--dry-run] [-y] [-v] [-q] [--n
 
 options:
   -h, --help      show this help message and exit
-  --data-dir DIR  data folder (default: $GARDEN_HOME, the nearest garden.toml, or your default
-                  garden)
+  --data-dir DIR  data folder (default: $GARDEN_HOME, the nearest garden.toml, the garden open in
+                  this shell, or your default garden)
   --dry-run       show what would change; write nothing
   -y, --yes       apply without prompting
   -v, --verbose
@@ -104,8 +104,8 @@ usage: garden data check [-h] [--data-dir DIR] [--dry-run] [-y] [-v] [-q] [--no-
 
 options:
   -h, --help      show this help message and exit
-  --data-dir DIR  data folder (default: $GARDEN_HOME, the nearest garden.toml, or your default
-                  garden)
+  --data-dir DIR  data folder (default: $GARDEN_HOME, the nearest garden.toml, the garden open in
+                  this shell, or your default garden)
   --dry-run       show what would change; write nothing
   -y, --yes       apply without prompting
   -v, --verbose
@@ -127,8 +127,8 @@ always). `garden data dump` and `garden save` do this too.
 
 options:
   -h, --help      show this help message and exit
-  --data-dir DIR  data folder (default: $GARDEN_HOME, the nearest garden.toml, or your default
-                  garden)
+  --data-dir DIR  data folder (default: $GARDEN_HOME, the nearest garden.toml, the garden open in
+                  this shell, or your default garden)
   --dry-run       show what would change; write nothing
   -y, --yes       apply without prompting
   -v, --verbose
@@ -151,8 +151,8 @@ positional arguments:
 
 options:
   -h, --help      show this help message and exit
-  --data-dir DIR  data folder (default: $GARDEN_HOME, the nearest garden.toml, or your default
-                  garden)
+  --data-dir DIR  data folder (default: $GARDEN_HOME, the nearest garden.toml, the garden open in
+                  this shell, or your default garden)
   --dry-run       show what would change; write nothing
   -y, --yes       apply without prompting
   -v, --verbose
@@ -170,8 +170,8 @@ usage: garden data schema [-h] [--data-dir DIR] [--dry-run] [-y] [-v] [-q] [--no
 
 options:
   -h, --help      show this help message and exit
-  --data-dir DIR  data folder (default: $GARDEN_HOME, the nearest garden.toml, or your default
-                  garden)
+  --data-dir DIR  data folder (default: $GARDEN_HOME, the nearest garden.toml, the garden open in
+                  this shell, or your default garden)
   --dry-run       show what would change; write nothing
   -y, --yes       apply without prompting
   -v, --verbose
@@ -195,8 +195,8 @@ positional arguments:
 
 options:
   -h, --help      show this help message and exit
-  --data-dir DIR  data folder (default: $GARDEN_HOME, the nearest garden.toml, or your default
-                  garden)
+  --data-dir DIR  data folder (default: $GARDEN_HOME, the nearest garden.toml, the garden open in
+                  this shell, or your default garden)
   --dry-run       show what would change; write nothing
   -y, --yes       apply without prompting
   -v, --verbose
@@ -219,8 +219,8 @@ checkout. Rows still marked "estimated" are flagged.
 
 options:
   -h, --help         show this help message and exit
-  --data-dir DIR     data folder (default: $GARDEN_HOME, the nearest garden.toml, or your default
-                     garden)
+  --data-dir DIR     data folder (default: $GARDEN_HOME, the nearest garden.toml, the garden open
+                     in this shell, or your default garden)
   --dry-run          show what would change; write nothing
   -y, --yes          apply without prompting
   -v, --verbose
@@ -248,8 +248,8 @@ positional arguments:
 
 options:
   -h, --help      show this help message and exit
-  --data-dir DIR  data folder (default: $GARDEN_HOME, the nearest garden.toml, or your default
-                  garden)
+  --data-dir DIR  data folder (default: $GARDEN_HOME, the nearest garden.toml, the garden open in
+                  this shell, or your default garden)
   --dry-run       show what would change; write nothing
   -y, --yes       apply without prompting
   -v, --verbose

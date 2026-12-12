@@ -16,8 +16,8 @@ positional arguments:
 
 options:
   -h, --help      show this help message and exit
-  --data-dir DIR  data folder (default: $GARDEN_HOME, the nearest garden.toml, or your default
-                  garden)
+  --data-dir DIR  data folder (default: $GARDEN_HOME, the nearest garden.toml, the garden open in
+                  this shell, or your default garden)
   --dry-run       show what would change; write nothing
   -y, --yes       apply without prompting
   -v, --verbose
@@ -41,8 +41,8 @@ positional arguments:
 
 options:
   -h, --help         show this help message and exit
-  --data-dir DIR     data folder (default: $GARDEN_HOME, the nearest garden.toml, or your default
-                     garden)
+  --data-dir DIR     data folder (default: $GARDEN_HOME, the nearest garden.toml, the garden open
+                     in this shell, or your default garden)
   --dry-run          show what would change; write nothing
   -y, --yes          apply without prompting
   -v, --verbose
@@ -69,8 +69,8 @@ gitignored: a release builds it and ships it in the package (docs/dev/Package.md
 
 options:
   -h, --help            show this help message and exit
-  --data-dir DIR        data folder (default: $GARDEN_HOME, the nearest garden.toml, or your
-                        default garden)
+  --data-dir DIR        data folder (default: $GARDEN_HOME, the nearest garden.toml, the garden
+                        open in this shell, or your default garden)
   --dry-run             show what would change; write nothing
   -y, --yes             apply without prompting
   -v, --verbose

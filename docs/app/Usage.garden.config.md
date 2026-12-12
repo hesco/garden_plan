@@ -19,8 +19,8 @@ positional arguments:
 
 options:
   -h, --help      show this help message and exit
-  --data-dir DIR  data folder (default: $GARDEN_HOME, the nearest garden.toml, or your default
-                  garden)
+  --data-dir DIR  data folder (default: $GARDEN_HOME, the nearest garden.toml, the garden open in
+                  this shell, or your default garden)
   --dry-run       show what would change; write nothing
   -y, --yes       apply without prompting
   -v, --verbose
@@ -39,8 +39,8 @@ also lists the settings garden knows that the file leaves at their defaults.
 
 options:
   -h, --help      show this help message and exit
-  --data-dir DIR  data folder (default: $GARDEN_HOME, the nearest garden.toml, or your default
-                  garden)
+  --data-dir DIR  data folder (default: $GARDEN_HOME, the nearest garden.toml, the garden open in
+                  this shell, or your default garden)
   --dry-run       show what would change; write nothing
   -y, --yes       apply without prompting
   -v, --verbose
@@ -62,8 +62,8 @@ positional arguments:
 
 options:
   -h, --help      show this help message and exit
-  --data-dir DIR  data folder (default: $GARDEN_HOME, the nearest garden.toml, or your default
-                  garden)
+  --data-dir DIR  data folder (default: $GARDEN_HOME, the nearest garden.toml, the garden open in
+                  this shell, or your default garden)
   --dry-run       show what would change; write nothing
   -y, --yes       apply without prompting
   -v, --verbose
@@ -89,8 +89,8 @@ positional arguments:
 
 options:
   -h, --help      show this help message and exit
-  --data-dir DIR  data folder (default: $GARDEN_HOME, the nearest garden.toml, or your default
-                  garden)
+  --data-dir DIR  data folder (default: $GARDEN_HOME, the nearest garden.toml, the garden open in
+                  this shell, or your default garden)
   --dry-run       show what would change; write nothing
   -y, --yes       apply without prompting
   -v, --verbose
@@ -114,8 +114,8 @@ Farmer's Almanac uses (default); 10 = the most cautious. New frost dates move th
 
 options:
   -h, --help         show this help message and exit
-  --data-dir DIR     data folder (default: $GARDEN_HOME, the nearest garden.toml, or your default
-                     garden)
+  --data-dir DIR     data folder (default: $GARDEN_HOME, the nearest garden.toml, the garden open
+                     in this shell, or your default garden)
   --dry-run          show what would change; write nothing
   -y, --yes          apply without prompting
   -v, --verbose
@@ -152,8 +152,8 @@ positional arguments:
 
 options:
   -h, --help            show this help message and exit
-  --data-dir DIR        data folder (default: $GARDEN_HOME, the nearest garden.toml, or your
-                        default garden)
+  --data-dir DIR        data folder (default: $GARDEN_HOME, the nearest garden.toml, the garden
+                        open in this shell, or your default garden)
   --dry-run             show what would change; write nothing
   -y, --yes             apply without prompting
   -v, --verbose

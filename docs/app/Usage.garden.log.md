@@ -1260,10 +1260,13 @@ usage: garden log import [-h] [--data-dir DIR] [--dry-run] [-y] [-v] [-q] [--no-
 `garden log import FILE`: merge entries made elsewhere (a phone, another computer: `garden log
 export`) into this garden's log (#154). Entries already here, by id, are skipped, so importing a
 file twice changes nothing (Q4, Q6); each entry keeps the source it was made on (or, if it has
-none, the file's name).
+none, the file's name). A .csv file in the layout of docs/ag_science/soil_temp.md (date, time,
+where, depth_in, temperature, unit, note: the readings kept by hand before garden took them) comes
+in as soil-temp and air-temp entries.
 
 positional arguments:
-  FILE            a garden log export (JSON)
+  FILE            a garden log export (JSON), or temperature readings (.csv,
+                  docs/ag_science/soil_temp.md's layout)
 
 options:
   -h, --help      show this help message and exit

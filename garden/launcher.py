@@ -1,6 +1,6 @@
 """The `garden` command on PATH: a link to the installed program's entry point (#36).
 
-No prompts here (CLAUDE.md, #25): `garden init`, `garden doctor` and a future installer (#23) call these and decide
+No prompts here (.claude/CLAUDE.md, #25): `garden init`, `garden doctor` and a future installer (#23) call these and decide
 what to ask. Linux and macOS use a symbolic link; Windows has none (the Scripts folder goes on PATH instead)."""
 import os, shutil, sys
 from . import paths

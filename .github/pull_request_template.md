@@ -51,7 +51,7 @@ garden dev try --clean        # remove this checkout's try folders, their worktr
 <!-- how-to-test: end -->
 
 ## Tests
-<!-- tests/acceptance/NN_<topic>.t: the ticket's acceptance tests, one TAP line per checkbox (CLAUDE.md, "Acceptance
+<!-- tests/acceptance/NN_<topic>.t: the ticket's acceptance tests, one TAP line per checkbox (.claude/CLAUDE.md, "Acceptance
      tests live in the code"); then new and changed unit tests; "full suite OK". Rule 2: the before/after comparison,
      if the report or sheet changed. -->
 - Acceptance: `tests/acceptance/NN_<topic>.t` (`prove -v tests/acceptance/NN_<topic>.t`)

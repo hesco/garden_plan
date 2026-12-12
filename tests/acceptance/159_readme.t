@@ -30,4 +30,4 @@ is "$(for topic in 'Install garden' 'Development principles' 'Try garden out for
           grep -cF "| $topic |" "$readme"; done | tr -d '\n')" 1111111111 \
    "the topics: install, principles, first try, usage, architecture, winter (#179), contributing, feedback, funding, the library (#193)"
 TODO="#163: a way to support garden financially"
-like "$(cat "$code/docs/funding.md")" "Sponsor|Liberapay|Open Collective|Ko-fi" "the funding page says how to give"
+like "$(cat "$code/docs/app/funding.md")" "Sponsor|Liberapay|Open Collective|Ko-fi" "the funding page says how to give"

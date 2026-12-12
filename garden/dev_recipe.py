@@ -3,7 +3,7 @@
 
 PRs opened through the API skip .github/pull_request_template.md, as API issues skip the issue forms. This puts the
 template's how-to-test section into the PR's description, with this PR's number and its own parts filled in: CHECKS.md,
-the checks (commands, each followed by the output to expect; CLAUDE.md, "Pull requests"), and STEPS.md, the issue's
+the checks (commands, each followed by the output to expect; .claude/CLAUDE.md, "Pull requests"), and STEPS.md, the issue's
 steps to reproduce on master, as step 0 (left out without it). It replaces an earlier recipe between the how-to-test
 markers, or goes before the "Generated with" footer. Through `gh` when it's signed in, else GITHUB_TOKEN (#178).
 """

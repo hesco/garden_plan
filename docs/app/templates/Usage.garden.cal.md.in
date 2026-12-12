@@ -1,0 +1,37 @@
+# `garden cal` — the plan in your calendar (#14)
+
+{{nav}}
+> **Where this page's narrative and the built-in `--help` disagree, trust the `--help`:** it is printed by the code that runs the command, and the narrative is more likely to be out of date.
+
+{{help: garden cal}}
+{{subcommands: garden cal}}
+## About `garden cal`
+
+```
+garden cal [-o FILE] [--with-harvest | --harvest-only] [--each] [--from YYYY-MM-DD]
+```
+
+Writes the enabled plantings as an iCalendar file (default `data/local/out/garden_plan_YEAR.ics`) for any calendar
+app. **By default, one all-day event a week**, on the Monday of each week with something to do, with a reminder at 8
+in the morning. Its title says what to do that week ("Garden this week: start indoors Basil · sow French sorrel,
+Mustard greens · transplant Collards, Kale"). Its description lists every task under its action, each with its own
+date, bags and quantity. `--each` gives one event per task instead, on its own date; to make that your default, run
+`garden config set calendar.events each`.
+
+**Harvests are left out**: walking the garden shows when a crop is ready. `--with-harvest` adds the day each harvest
+should begin; `--harvest-only` gives only those, for whoever in the household preserves the food.
+
+Plantings marked `done` are left out. Every event keeps a stable UID (the week and calendar, or the planting's key),
+so importing a newer file updates the events instead of duplicating them. The API is `garden/calendar_ics.py`
+(`calendar_events`, `weekly_events`, `ics_text`). Later kinds of task, such as feeding (#100) or measuring each
+space's sun at the equinoxes (#124), will join the same weekly events.
+
+## Through the cold months
+
+The cold season runs from six weeks before the first fall frost to six weeks after the last spring frost
+(`calendar.soil_temperature_margin_weeks`, 0 to 26; #189). When the garden keeps growing through the cold months
+(`garden config set growing.winter yes`, or the question `garden init` asks), each of its weeks gets a task: "measure
+soil temperature in bags and beds", saying how. Otherwise, the weeks when an enabled planting is in the ground, or
+goes in within the margin, get it, naming the planting. Why the readings matter and how to keep them: [Measuring soil temperature](../ag_science/soil_temp.md) and [Growing through winter](../ag_science/winter.md).
+`garden cal` says how many it added; `--no-soil-temperature` leaves them out for one run, and
+`garden config set calendar.soil_temperature no` for good.

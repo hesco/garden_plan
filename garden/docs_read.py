@@ -28,7 +28,12 @@ DEFAULT = True                                           # `garden docs` alone o
 SECTIONS = ("app", "ag_science", "dev", "claude")        # the parts; `index` (and read) open the whole index
 
 INDEX = os.path.join("docs", "INDEX.md")
-SECTION_HEADINGS = {"ag_science": "## Growing science", "dev": "## Developing garden", "claude": "## Claude"}
+SECTION_INDEXES = {"app": os.path.join("docs", "app", "README.md"),
+                   "ag_science": os.path.join("docs", "ag_science", "README.md"),
+                   "dev": os.path.join("docs", "dev", "README.md"),
+                   "claude": os.path.join(".claude", "index.md")}
+LIBRARY_FOLDERS = ("docs", ".claude")                  # where the library's pages live, besides README.md
+NOT_PAGES = (os.path.join("docs", "dev", "issues"), os.path.join("docs", "app", "templates"))
 LINK = re.compile(r"\[([^\]]+)\]\(([^)#\s]+\.md)(#[^)]*)?\)")
 
 
@@ -42,15 +47,12 @@ def code_root():
 
 
 def page_for(section, root=None):
-    """(path, heading to open at or None) for a part of the library. app: README.md, which indexes the app's docs;
-    claude: .claude/index.md once #175 makes it, else CLAUDE.md; the others: their part of docs/INDEX.md."""
+    """(path, heading to open at or None) for a part of the library: each part's own index (docs/app/README.md,
+    docs/ag_science/README.md, docs/dev/README.md, .claude/index.md: #175, #184), or docs/INDEX.md for the whole."""
     root = root or code_root()
-    if section == "app":
-        return os.path.join(root, "README.md"), None
-    if section == "claude":
-        index = os.path.join(root, ".claude", "index.md")
-        return (index if os.path.exists(index) else os.path.join(root, "CLAUDE.md")), None
-    return os.path.join(root, INDEX), SECTION_HEADINGS.get(section)
+    if section in SECTION_INDEXES:
+        return os.path.join(root, SECTION_INDEXES[section]), None
+    return os.path.join(root, INDEX), None
 
 
 def library(root=None):
@@ -72,7 +74,7 @@ def library(root=None):
 
 def unreachable_and_broken(root=None):
     """(pages nothing reaches from docs/INDEX.md, links whose target is missing): a library whose every page is
-    found, and every link goes somewhere. Generated per-command pages count as reached through Usage.md."""
+    found, and every link goes somewhere. Generated per-command pages count as reached through docs/app/Usage.md."""
     root = root or code_root()
     seen, broken = set(), []
     waiting = [INDEX]
@@ -96,10 +98,14 @@ def unreachable_and_broken(root=None):
 
 
 def markdown_pages(root):
-    """The library's pages: the Markdown at the root and in docs/ (not docs/issues/'s design records, which the
-    development history links as a folder, nor the Usage templates)."""
+    """The library's pages: README.md and the Markdown under docs/ and .claude/ (not docs/dev/issues/'s design
+    records, which the development history links as a folder, nor the Usage templates)."""
     pages = [name for name in os.listdir(root) if name.endswith(".md")]
-    pages += [os.path.join("docs", name) for name in os.listdir(os.path.join(root, "docs")) if name.endswith(".md")]
+    for folder in LIBRARY_FOLDERS:
+        for here, folders, files in os.walk(os.path.join(root, folder)):
+            relative = os.path.relpath(here, root)
+            folders[:] = [name for name in folders if os.path.join(relative, name) not in NOT_PAGES]
+            pages += [os.path.join(relative, name) for name in files if name.endswith(".md")]
     return sorted(pages)
 
 

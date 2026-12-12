@@ -37,13 +37,13 @@ Each page in this folder, or to read on GitHub:
 
 | Topic | In this folder | On GitHub |
 |---|---|---|
-| Install garden | [docs/install.md](docs/install.md) | [read on GitHub](https://github.com/hesco/garden_plan/blob/master/docs/install.md) |
-| Development principles | [docs/principles.md](docs/principles.md) | [read on GitHub](https://github.com/hesco/garden_plan/blob/master/docs/principles.md) |
-| Try garden out for the first time | [docs/getting_started.md](docs/getting_started.md) | [read on GitHub](https://github.com/hesco/garden_plan/blob/master/docs/getting_started.md) |
-| Command line usage | [Usage.md](Usage.md) | [read on GitHub](https://github.com/hesco/garden_plan/blob/master/Usage.md) |
-| Architecture and file layout | [docs/architecture.md](docs/architecture.md) | [read on GitHub](https://github.com/hesco/garden_plan/blob/master/docs/architecture.md) |
-| Growing through winter: why plants slow down, and how garden models it | [docs/winter.md](docs/winter.md) | [read on GitHub](https://github.com/hesco/garden_plan/blob/master/docs/winter.md) |
-| Contributing to development and testing | [CONTRIBUTING.md](CONTRIBUTING.md) | [read on GitHub](https://github.com/hesco/garden_plan/blob/master/CONTRIBUTING.md) |
-| Offering feedback | [docs/feedback.md](docs/feedback.md) | [read on GitHub](https://github.com/hesco/garden_plan/blob/master/docs/feedback.md) |
-| Contributing financially | [docs/funding.md](docs/funding.md) | [read on GitHub](https://github.com/hesco/garden_plan/blob/master/docs/funding.md) |
+| Install garden | [docs/app/install.md](docs/app/install.md) | [read on GitHub](https://github.com/hesco/garden_plan/blob/master/docs/app/install.md) |
+| Development principles | [docs/dev/principles.md](docs/dev/principles.md) | [read on GitHub](https://github.com/hesco/garden_plan/blob/master/docs/dev/principles.md) |
+| Try garden out for the first time | [docs/app/getting_started.md](docs/app/getting_started.md) | [read on GitHub](https://github.com/hesco/garden_plan/blob/master/docs/app/getting_started.md) |
+| Command line usage | [docs/app/Usage.md](docs/app/Usage.md) | [read on GitHub](https://github.com/hesco/garden_plan/blob/master/docs/app/Usage.md) |
+| Architecture and file layout | [docs/dev/architecture.md](docs/dev/architecture.md) | [read on GitHub](https://github.com/hesco/garden_plan/blob/master/docs/dev/architecture.md) |
+| Growing through winter: why plants slow down, and how garden models it | [docs/ag_science/winter.md](docs/ag_science/winter.md) | [read on GitHub](https://github.com/hesco/garden_plan/blob/master/docs/ag_science/winter.md) |
+| Contributing to development and testing | [docs/CONTRIBUTING.md](docs/CONTRIBUTING.md) | [read on GitHub](https://github.com/hesco/garden_plan/blob/master/docs/CONTRIBUTING.md) |
+| Offering feedback | [docs/app/feedback.md](docs/app/feedback.md) | [read on GitHub](https://github.com/hesco/garden_plan/blob/master/docs/app/feedback.md) |
+| Contributing financially | [docs/app/funding.md](docs/app/funding.md) | [read on GitHub](https://github.com/hesco/garden_plan/blob/master/docs/app/funding.md) |
 | The whole library, by audience (`garden docs` opens it) | [docs/INDEX.md](docs/INDEX.md) | [read on GitHub](https://github.com/hesco/garden_plan/blob/master/docs/INDEX.md) |

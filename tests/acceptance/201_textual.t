@@ -42,7 +42,7 @@ with open("pyproject.toml", "rb") as project:
     print(" ".join(tomllib.load(project)["project"]["dependencies"]))
 EOF
 )
-like "$dependencies" "(^| )textual>=1\.0( |$)" "Textual is one of garden's dependencies, so pip install -e . (docs/install.md) installs it"
+like "$dependencies" "(^| )textual>=1\.0( |$)" "Textual is one of garden's dependencies, so pip install -e . (docs/app/install.md) installs it"
 
 if "$python" -c "from textual.widgets import MarkdownViewer" 2>/dev/null; then
     like "$(g doctor --quick)" "ok +docs viewer: Textual [0-9][^ ]* \(garden docs opens rendered pages\)" \
@@ -61,10 +61,10 @@ like "$(too_old doctor --quick)" "WARN +docs viewer: Textual 0\.1\.13 is too old
 
 if command -v script >/dev/null; then
     aged=$(cd "$tmp" && PYTHONPATH="$tmp/old${PYTHONPATH:+:$PYTHONPATH}" PAGER=cat script -qec "'$GARDEN' docs dev" /dev/null 2>&1 | tr -d '\r')
-    like "$(printf '%s' "$aged" | tr '\n' ' ')" "too old to have its Markdown viewer, so the page is shown as text.*## Developing garden" \
+    like "$(printf '%s' "$aged" | tr '\n' ' ')" "too old to have its Markdown viewer, so the page is shown as text.*# Developing garden" \
          "and garden docs falls back to the pager instead of crashing"
     hidden=$(cd "$tmp" && PYTHONPATH="$tmp/hidden${PYTHONPATH:+:$PYTHONPATH}" PAGER=cat script -qec "'$GARDEN' docs dev" /dev/null 2>&1 | tr -d '\r')
-    like "$(printf '%s' "$hidden" | tr '\n' ' ')" "Textual is not installed, so the page is shown as text.*## Developing garden" \
+    like "$(printf '%s' "$hidden" | tr '\n' ' ')" "Textual is not installed, so the page is shown as text.*# Developing garden" \
          "without Textual: garden docs says why and how to install it, then shows the page (#193's fallback, kept)"
 else
     skip "no 'script' command to give garden a terminal"

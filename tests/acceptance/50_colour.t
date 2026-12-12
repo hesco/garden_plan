@@ -5,7 +5,7 @@
 # (GARDEN=/path/to/garden to choose one) in a throwaway HOME; never your own garden.
 #   prove tests/acceptance/50_colour.t      or   bash tests/acceptance/50_colour.t
 # By hand only (named here so the gap shows): whether the colors are easy to tell apart for your own eyes;
-# docs/colors.md has a printf that shows all three.
+# docs/app/colors.md has a printf that shows all three.
 here=$(cd "$(dirname "$0")" && pwd)
 . "$here/tap.sh"
 GARDEN=${GARDEN:-garden}

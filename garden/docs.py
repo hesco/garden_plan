@@ -1,16 +1,16 @@
 """The Usage pages, built from garden's own --help and a template per page (#172).
 
 One source of truth: what each command does, and its options, live in the module that implements it (HELP, its
-docstring, add_arguments), and `garden --help` prints them. The pages people read (Usage.md, docs/Usage.options.md,
-docs/Usage.garden.<target>.md) begin with that output, copied in by `garden docs rebuild`; the templates in
-docs/templates/ hold only what --help can't say: the narrative, examples and links.
+docstring, add_arguments), and `garden --help` prints them. The pages people read (docs/app/Usage.md, docs/app/Usage.options.md,
+docs/app/Usage.garden.<target>.md) begin with that output, copied in by `garden docs rebuild`; the templates in
+docs/app/templates/ hold only what --help can't say: the narrative, examples and links.
 
 A template is Markdown with markers, each on a line of its own:
 
     {{help: garden data}}           `garden data --help`, as a code block
     {{subcommands: garden data}}    each subcommand's --help (`garden data dump --help`, ...), under its own heading
     {{options}}                     the options every command takes, as --help prints them
-    {{pages}}                       links to every page (for Usage.md)
+    {{pages}}                       links to every page (for docs/app/Usage.md)
     {{nav}}                         one line of links to the other pages (for a page in docs/)
 
 argparse lays its help out differently from one Python version to the next (3.13 prints a metavar once, as
@@ -34,17 +34,26 @@ WARNING = ("Where this page's narrative and the built-in `--help` disagree, trus
 
 
 # ----------------------------------------------------------------------------------------------- the pages
+PAGES_FOLDER = ("docs", "app")                      # the Usage pages, with the application's docs (#184)
+TEMPLATES_FOLDER = ("docs", "app", "templates")
+
+
+def pages_folder(code_root):
+    return os.path.join(code_root, *PAGES_FOLDER)
+
+
+def templates_folder(code_root):
+    return os.path.join(code_root, *TEMPLATES_FOLDER)
+
+
 def page_list(code_root):
-    """[(name, template path, page path)]: Usage.md, docs/Usage.options.md, and one page per target."""
+    """[(name, template path, page path)]: docs/app/Usage.md, docs/app/Usage.options.md, and one page per target."""
     from . import cli
-    templates = os.path.join(code_root, "docs", "templates")
-    pages = [("Usage", os.path.join(templates, "Usage.md.in"), os.path.join(code_root, "Usage.md")),
-             ("options", os.path.join(templates, "Usage.options.md.in"),
-              os.path.join(code_root, "docs", "Usage.options.md"))]
-    for target in cli.TARGETS:
-        file_name = "Usage.garden.%s.md" % target
-        pages.append((target, os.path.join(templates, file_name + ".in"), os.path.join(code_root, "docs", file_name)))
-    return pages
+    templates, pages_in = templates_folder(code_root), pages_folder(code_root)
+    names = [("Usage", "Usage.md"), ("options", "Usage.options.md")]
+    names += [(target, "Usage.garden.%s.md" % target) for target in cli.TARGETS]
+    return [(name, os.path.join(templates, file_name + ".in"), os.path.join(pages_in, file_name))
+            for name, file_name in names]
 
 
 def python_version():
@@ -130,7 +139,7 @@ def pages_list(code_root, from_folder):
 
 def nav_line(code_root, current):
     """One line of links: Usage, the options, and every target page but this one."""
-    links = ["[Usage](../Usage.md)", "[options](Usage.options.md)"]
+    links = ["[Usage](Usage.md)", "[options](Usage.options.md)"]
     for name, _template, page in page_list(code_root)[2:]:
         if name != current:
             links.append("[%s](%s)" % (name, os.path.basename(page)))
@@ -140,7 +149,7 @@ def nav_line(code_root, current):
 # ----------------------------------------------------------------------------------------------- rendering
 def render(template_text, name, template_relative, code_root):
     """The page for this template: the generated header, then the template with every marker filled in."""
-    page_folder = code_root if name == "Usage" else os.path.join(code_root, "docs")
+    page_folder = pages_folder(code_root)
 
     def fill(match):
         kind, words = match.group(1), (match.group(2) or "").split()
@@ -164,7 +173,7 @@ def render(template_text, name, template_relative, code_root):
 def fallback_template(name):
     """For a target with no template yet: its --help alone, and the warning (rule 9: a page, not a refusal)."""
     return ("# `garden %s`\n\n{{nav}}\n> %s\n\n{{help: garden %s}}\n{{subcommands: garden %s}}\n"
-            "*No narrative yet: add docs/templates/Usage.garden.%s.md.in.*\n" % (name, WARNING, name, name, name))
+            "*No narrative yet: add docs/app/templates/Usage.garden.%s.md.in.*\n" % (name, WARNING, name, name, name))
 
 
 def rebuild(code_root, check=False):

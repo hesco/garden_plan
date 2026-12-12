@@ -11,7 +11,8 @@ license = { file = "LICENSE" }
 requires-python = ">=3.9"
 dependencies = [
     'tomli>=1.1; python_version < "3.11"',   # garden.toml reader; Python 3.11+ has tomllib
-    "textual>=1.0",                           # garden docs: rendered pages, links you can follow (#201)
+    "textual>=1.0",                           # garden docs: rendered pages, links you can follow (#201);
+                                              # tested with 8.2 only; its few needs likely met much earlier
 ]
 
 [project.scripts]

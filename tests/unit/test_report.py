@@ -211,7 +211,7 @@ class LegacyRemovedTest(unittest.TestCase):
 
 
 class MissingChromiumTest(unittest.TestCase):
-    """Playwright installed but its Chromium missing: a clear message, not a traceback (CLAUDE.md: optional at run time)."""
+    """Playwright installed but its Chromium missing: a clear message, not a traceback (.claude/CLAUDE.md: optional at run time)."""
 
     def test_says_how_to_install_it(self):
         from garden.db import GardenError

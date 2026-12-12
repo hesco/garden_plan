@@ -2,7 +2,7 @@
 # Acceptance for #49 (alpha readiness: README quick start, issue forms). Closed; checks the files.
 # Runs the real `garden` command (GARDEN=/path/to/garden to choose one), in a throwaway HOME; never your own garden.
 #   prove tests/acceptance/49_alpha_readiness.t      or   bash tests/acceptance/49_alpha_readiness.t
-# By hand: following docs/install.md and docs/getting_started.md (README "Try it" before #159) on a fresh Debian install gets to a report, each step printing what the README
+# By hand: following docs/app/install.md and docs/app/getting_started.md (README "Try it" before #159) on a fresh Debian install gets to a report, each step printing what the README
 # says. The forms' required fields are checked by GitHub.
 here=$(cd "$(dirname "$0")" && pwd)
 . "$here/tap.sh"
@@ -27,8 +27,8 @@ templates="$code/.github/ISSUE_TEMPLATE"
 plan 4
 
 # Since #159 the quick start is its own page, linked from the README's contents (changed on purpose, 2026-12-09).
-like "$(grep -c "^\*\*[0-9]\. " "$code/docs/getting_started.md") $(grep -c "docs/getting_started.md" "$code/README.md")" "^[4-9] 1$" \
-     "README has a Try it quick start (docs/getting_started.md, linked from the README)"
+like "$(grep -c "^\*\*[0-9]\. " "$code/docs/app/getting_started.md") $(grep -c "docs/app/getting_started.md" "$code/README.md")" "^[4-9] 1$" \
+     "README has a Try it quick start (docs/app/getting_started.md, linked from the README)"
 is "$(ls "$templates"/*.yml | grep -v config.yml | xargs -n1 basename | tr '\n' ' ')" "1_ticket.yml 2_something_broke.yml 3_wrong_for_my_area.yml " \
    "new issue offers three forms: Ticket, Something broke, Wrong for my area"
 like "$(cat "$templates/config.yml")" "^blank_issues_enabled: false" "blank issues are off"

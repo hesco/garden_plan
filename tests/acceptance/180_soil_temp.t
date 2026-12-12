@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Acceptance for #180: docs/soil_temp.md, the growing.winter setting, and a weekly soil-temperature reminder in
+# Acceptance for #180: docs/ag_science/soil_temp.md, the growing.winter setting, and a weekly soil-temperature reminder in
 # garden cal through each cold season (first fall frost to last spring frost).
 # Runs the real `garden` command (GARDEN=/path/to/garden to choose one) in a throwaway HOME; never your own garden.
 #   prove tests/acceptance/180_soil_temp.t      or   bash tests/acceptance/180_soil_temp.t
@@ -9,7 +9,7 @@ here=$(cd "$(dirname "$0")" && pwd)
 GARDEN=${GARDEN:-garden}
 command -v "$GARDEN" >/dev/null || { echo "1..0 # SKIP no garden command on PATH (activate the venv)"; exit 0; }
 code=$(cd "$here/../.." && pwd)
-page="$code/docs/soil_temp.md"
+page="$code/docs/ag_science/soil_temp.md"
 
 tmp=$(mktemp -d); trap 'rm -rf "$tmp"' EXIT
 export HOME="$tmp" XDG_CONFIG_HOME="$tmp/.config" XDG_CACHE_HOME="$tmp/.cache"
@@ -24,7 +24,7 @@ reminders() {     # how many weeks carry the soil-temperature task in the garden
 plan 14
 
 like "$(tr '\n' ' ' < "$page")" "soil thermometer.*early in the morning.*about 2 inches.*4 to 6 inches.*date,time,where,depth_in,temperature,unit,note" \
-     "docs/soil_temp.md: a soil thermometer, early morning, 2 in and 4-6 in, each bag size and bed, weekly, and a CSV layout for #181"
+     "docs/ag_science/soil_temp.md: a soil thermometer, early morning, 2 in and 4-6 in, each bag size and bed, weekly, and a CSV layout for #181"
 
 # The checks below count weeks between frosts, so the gardens state theirs (Mar 20 / Nov 15) rather than take the
 # example site's defaults, which can change (#169).
@@ -43,8 +43,8 @@ is "$(starts "$ics" | awk '$1 >= 20270801' | sort | head -1)" 20271004 \
    "in the fall it starts six weeks before the first frost, while the soil cools (Oct 4, for a frost on Nov 15)"
 (cd "$tmp/cold" && g config set calendar.soil_temperature_margin_weeks 0 >/dev/null && g cal >/dev/null)
 like "$(reminders "$tmp/cold")" "^3[0-9]$" "calendar.soil_temperature_margin_weeks 0 keeps it to first fall frost through last spring frost"
-like "$(tr -d '\r' < "$tmp/cold/data/local/out/garden_plan_2027.ics" | tr -d '\n ')" "Earlyinthemorning.*docs/soil_temp.md" \
-     "(saying how, and pointing to docs/soil_temp.md)"
+like "$(tr -d '\r' < "$tmp/cold/data/local/out/garden_plan_2027.ics" | tr -d '\n ')" "Earlyinthemorning.*docs/ag_science/soil_temp.md" \
+     "(saying how, and pointing to docs/ag_science/soil_temp.md)"
 
 out=$(cd "$tmp/warm" && g plant enable "Kale (variety TBD)" --window FFF27 --bags 1 -y >/dev/null && g cal)
 like "$(reminders "$tmp/warm")" "^[23][0-9]$" "with it no, but a planting in the ground in the cold season, the reminder is there for that season"

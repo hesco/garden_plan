@@ -22,7 +22,7 @@ cd "$tmp/g" || exit 1
 code=$(g config paths | sed -n 's/^ *program (code) *//p')
 
 command -v script >/dev/null || { echo "1..0 # SKIP no \`script\` command (util-linux) to make a terminal"; exit 0; }
-page="$code/docs/colors.md"
+page="$code/docs/app/colors.md"
 export TERM=xterm-256color COLORTERM=truecolor
 unset GARDEN_COLORS NO_COLOR
 ESC=$'\e'
@@ -33,8 +33,8 @@ plan 9
 
 like "$(cat "$page" 2>/dev/null | head -1)" "GARDEN_COLORS" "a page in docs/ on choosing your own colors"
 # Since #159 the README is a table of contents; the first-run page carries the link it had.
-like "$(grep -l 'colors.md' "$code/docs/getting_started.md" "$code/docs/Usage.options.md" | wc -l)" "^2$" \
-     "linked from the first-run page (README.md before #159) and from the --no-color line on the options page (Usage.md before #172)"
+like "$(grep -l 'colors.md' "$code/docs/app/getting_started.md" "$code/docs/app/Usage.options.md" | wc -l)" "^2$" \
+     "linked from the first-run page (README.md before #159) and from the --no-color line on the options page (docs/app/Usage.md before #172)"
 like "$(cat "$page")" "Okabe" "why these defaults: the Okabe-Ito palette"
 like "$(cat "$page")" "38;2;R;G;B" "the codes, in plain words"
 like "$(cat "$page")" "NO_COLOR=1" "ready-made choices, down to no color at all"

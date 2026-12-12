@@ -1,0 +1,22 @@
+# ### 5.x `garden site`: postal code to zone, latitude and frost dates
+
+{{nav}}
+> **Where this page's narrative and the built-in `--help` disagree, trust the `--help`:** it is printed by the code that runs the command, and the narrative is more likely to be out of date.
+
+{{help: garden site}}
+{{subcommands: garden site}}
+## About `garden site`
+
+```
+garden site lookup ZIP [--probability 10|30|50]   # what the tables say for a ZIP code; changes nothing
+garden site build [--cache DIR] [--out DIR] [--prism-dir DIR] [--gazetteer FILE] [--normals FILE]   # maintainers
+```
+
+`site build` downloads the three sources (about 60 MB) into your cache folder (`garden config paths`), honoring each
+site's robots.txt, reuses what is already there, writes `data/zones/` in the program folder (generated, gitignored; shipped in the package, see docs/dev/Package.md) and prints sample ZIP codes
+to check against planthardiness.ars.usda.gov before a release ships them.
+
+Each ZIP code gets the nearest NOAA station with frost data within 150 km, by distance alone. `site lookup` (and
+`init --postal`, `config zone`) also give that station's elevation (`station_elevation_m`, "… at 984 ft"). In hilly
+country, compare it with your own: a few hundred meters can move frost dates by weeks (#51). Tables built before this
+have no elevation; run `garden site build` again to add it.

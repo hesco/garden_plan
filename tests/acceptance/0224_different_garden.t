@@ -21,9 +21,9 @@ unset GARDEN_HOME PYTHONPATH VIRTUAL_ENV
 plan 6
 
 # ---------------------------------------------------------------- the page, and the install page's two checks
-links=$(grep -c 'different_garden_installed.md' "$code/docs/app/install.md" "$code/docs/app/README.md" "$code/docs/INDEX.md" | tr '\n' ' ')
-like "$([ -f "$page" ] && echo page) $links" "^page .*install.md:2 .*README.md:1 .*INDEX.md:1 $" \
-     "docs/app/different_garden_installed.md exists, linked from install.md (before and after the steps) and the docs indexes"
+links=$(cd "$code" && grep -c 'different_garden_installed.md' README.md docs/app/getting_started.md docs/app/install.md docs/app/README.md docs/INDEX.md | tr '\n' ' ')
+like "$([ -f "$page" ] && echo page) $links" "^page README.md:1 docs/app/getting_started.md:1 docs/app/install.md:3 docs/app/README.md:1 docs/INDEX.md:1 $" \
+     "docs/app/different_garden_installed.md exists, linked from the README's contents, getting_started.md, install.md (before and after the steps, and at the postal-code tables) and the docs indexes"
 runs=$(sed -n '/^```/,/^```/p' "$page" | grep -v '^#\|^```' | grep -E '^ *garden( |$)' | grep -v '^ *garden doctor' | wc -l)
 like "$(grep -c 'type -a garden' "$code/docs/app/install.md") $runs" "^2 0$" \
      "install.md checks with type -a garden before and after installing; the page's recipes never run an unknown garden"

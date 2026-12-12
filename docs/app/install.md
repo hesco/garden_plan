@@ -13,7 +13,7 @@ type -a garden
 #   bash: type: garden: not found          <- nothing else is called garden: go ahead
 ```
 
-If it lists a path, read [When a different garden is installed](different_garden_installed.md) first: it says how to
+If it lists a path, read [When another program is also called garden](different_garden_installed.md) first: it says how to
 tell which program that is, and how to keep both. This garden always answers to `garden-plan` too.
 
 **Install** (once):
@@ -40,9 +40,11 @@ type -a garden
 ```
 
 A `WARN` that names a different program, or another `garden` listed before `~/.local/bin/garden`: see
-[When a different garden is installed](different_garden_installed.md).
+[When another program is also called garden](different_garden_installed.md).
 
-**Postal-code tables** (once, needs internet, about 60 MB to download, a few minutes):
+**Postal-code tables** (once, needs internet, about 60 MB to download, a few minutes). In the same terminal, with
+the virtualenv still active, `garden` is this program; in a new terminal where another `garden` comes first, run
+`garden-plan site build` instead (and see [the page above](different_garden_installed.md)):
 
 ```
 garden site build

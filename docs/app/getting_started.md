@@ -5,6 +5,11 @@
 **Status: alpha.** The planting templates and crop estimates were made for zone 8b and are not yet checked
 elsewhere. A garden made without a postal code plans for [the example site](#the-example-site), Lawrence, KS. If something is wrong for your area, please [tell us](feedback.md).
 
+**Does `garden` run this program?** Other programs are called `garden` too. If `garden doctor` below doesn't answer
+as garden does, or `garden init` opens a game or talks about Kubernetes, see
+[when another program is also called garden](different_garden_installed.md); meanwhile every command here works as
+`garden-plan` (`garden-plan init backyard`).
+
 **1. Make your garden:**
 
 ```

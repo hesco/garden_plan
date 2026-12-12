@@ -68,7 +68,7 @@ class CalendarTest(unittest.TestCase):
         self.assertNotIn("\n", text.replace("\r\n", ""), "CRLF only")
 
     def test_escaping_and_folding(self):
-        self.assertEqual(calendar_ics.escape("a;b,c\nd\\"), "a\;b\\,c\\nd\\\\")
+        self.assertEqual(calendar_ics.escape("a;b,c\nd\\"), "a\\;b\\,c\\nd\\\\")
         long_line = "DESCRIPTION:" + "Kale — starts " * 10
         folded = calendar_ics.fold(long_line)
         self.assertTrue(all(len(part.encode("utf-8")) <= 75 for part in folded.split("\r\n")))

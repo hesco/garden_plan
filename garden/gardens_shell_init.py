@@ -16,5 +16,5 @@ def add_arguments(p):
 
 
 def run(a, out):
-    print(gardens.SHELL_FUNCTION, end="")
+    print(gardens.shell_function(), end="")
     return OK

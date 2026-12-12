@@ -170,8 +170,18 @@ def which(data_dir_arg=None):
             "display_name": display_name(workspace) if workspace else None, "chosen_by": how}
 
 
+PROMPT_LINES = [
+    # The open garden in the prompt, as a venv's is: (garden:backyard). GARDEN_PROMPT=no leaves the prompt alone.
+    "__garden_prompt() { [ -n \"$GARDEN_OPEN_NAME\" ] && [ \"$GARDEN_PROMPT\" != no ] && "
+    "printf '(garden:%s) ' \"$GARDEN_OPEN_NAME\"; }",
+    "[ -n \"$ZSH_VERSION\" ] && setopt PROMPT_SUBST",
+    "case \"$PS1\" in *__garden_prompt*) ;; *) PS1='$(__garden_prompt)'\"$PS1\" ;; esac",
+]
+
+
 def open_commands(name, shell="bash"):
-    """The shell lines that open a garden in this shell: GARDEN_OPEN, GARDEN_OPEN_NAME, and the prompt."""
+    """The shell lines that open a garden in this shell: GARDEN_OPEN, GARDEN_OPEN_NAME, and the prompt (so the
+    prompt shows it whether the lines come through shell-init's function or an `eval` by hand)."""
     garden = find(name)
     if not garden["exists"]:
         raise GardenError("%s is in your list, but its folder has no garden.toml: %s. Next: `garden gardens forget "
@@ -179,7 +189,7 @@ def open_commands(name, shell="bash"):
     return [
         "export %s=%s" % (OPEN_VARIABLE, shell_quote(garden["folder"])),
         "export %s=%s" % (OPEN_NAME_VARIABLE, shell_quote(garden["name"])),
-    ]
+    ] + PROMPT_LINES
 
 
 def close_commands():
@@ -188,6 +198,35 @@ def close_commands():
 
 def shell_quote(text):
     return "'" + text.replace("'", "'\"'\"'") + "'"
+
+
+def shell_function():
+    """What `garden gardens shell-init` prints: the function, and the prompt's setup."""
+    return SHELL_FUNCTION + "\n".join(PROMPT_LINES) + "\n"
+
+
+def function_missing_advice(name, rc_files=(".bashrc", ".zshrc")):
+    """What to say when `garden gardens open` runs in a shell without the function: the next step, depending on
+    whether a startup file already has it (then this shell started before it was added)."""
+    by_hand = 'eval "$(garden gardens open %s --shell)"' % name
+    has_it = [rc for rc in rc_files if "garden gardens shell-init" in read_text(os.path.join(paths.home(), rc))]
+    if has_it:
+        return ("Your ~/%s sets up `garden gardens open`, but this shell started before it was added. Run:\n"
+                "  source ~/%s\n"
+                "(or open a new terminal), then `garden gardens open %s` again. Or, in this shell only:\n  %s"
+                % (has_it[0], has_it[0], name, by_hand))
+    return ("To open it in this shell, run:\n  %s\n"
+            "Or once, in ~/.bashrc (or ~/.zshrc), so `garden gardens open %s` does it and shows it in the prompt:\n"
+            '  eval "$(garden gardens shell-init)"\n'
+            "then `source ~/.bashrc` (or open a new terminal)." % (by_hand, name))
+
+
+def read_text(path):
+    try:
+        with open(path, encoding="utf-8", errors="replace") as text:
+            return text.read()
+    except OSError:
+        return ""
 
 
 SHELL_FUNCTION = r'''# garden: open a garden in this shell (#211). Added by: eval "$(garden gardens shell-init)"
@@ -201,8 +240,5 @@ garden() {
         command garden "$@"
     fi
 }
-# The open garden in the prompt, as a venv's is: (garden:backyard). GARDEN_PROMPT=no leaves the prompt alone.
-__garden_prompt() { [ -n "$GARDEN_OPEN_NAME" ] && [ "$GARDEN_PROMPT" != no ] && printf '(garden:%s) ' "$GARDEN_OPEN_NAME"; }
-[ -n "$ZSH_VERSION" ] && setopt PROMPT_SUBST
-case "$PS1" in *__garden_prompt*) ;; *) PS1='$(__garden_prompt)'"$PS1" ;; esac
+export GARDEN_SHELL_FUNCTION=1     # so `garden gardens open` knows this shell has the function
 '''

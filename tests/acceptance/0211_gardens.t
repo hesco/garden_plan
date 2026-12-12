@@ -18,7 +18,7 @@ unset GARDEN_HOME
 g() { (cd "$tmp" && "$GARDEN" "$@" 2>&1); }
 gardens="$tmp/Documents/garden_plans"
 
-plan 13
+plan 15
 
 made=$(g init backyard --non-interactive --no-link)
 like "$made" "Creating a garden in $gardens/backyard" "garden init backyard makes Documents/garden_plans/backyard (the platform's gardens folder)"
@@ -52,6 +52,12 @@ is "$(cd "$tmp" && "$python" -c 'from garden import gardens; print(sorted(g["nam
    "the list and the open garden are an importable function's data (garden.gardens), for the GUI and the API (#25, #101, #103)"
 
 mkdir -p "$tmp/old" && cp "$gardens/backyard/garden.toml" "$tmp/old/" && sed -i '/^name = /d' "$tmp/old/garden.toml"
-like "$(g gardens add "$tmp/old" --name "Old plot") $(g gardens rename old_plot "Older plot") $(g -y gardens forget older_plot)" \
-     "old_plot is in your gardens.*renamed \"Older plot\"; in your list as older_plot.*older_plot is out of your list; its folder is untouched" \
+like "$(g gardens add "$tmp/old" --name "Old plot") $(g gardens rename old_plot "Older plot") $(g -y gardens forget older_plot) $(ls "$tmp/old")" \
+     "old_plot is in your gardens.*renamed \"Older plot\"; in your list as older_plot.*older_plot is out of your list; its folder is untouched.* garden\\.toml$" \
      "garden gardens add, rename and forget: a garden you already have into the list, a new name, out again (its folder stays)"
+
+by_hand=$(cd /tmp && PATH="$(dirname "$GARDEN"):$PATH" bash -c 'PS1="\$ "; eval "$(garden gardens open backyard --shell)"; eval echo "\"$PS1\""' 2>&1)
+like "$by_hand" "^\(garden:backyard\) \\\$ ?$" "opened by hand (eval \"\$(garden gardens open NAME --shell)\"), the prompt shows it too"
+echo 'eval "$(garden gardens shell-init)"' >> "$HOME/.bashrc"
+like "$(g gardens open backyard | tr '\n' ' ')" "Your ~/\.bashrc sets up \`garden gardens open\`, but this shell started before it was added\. Run: +source ~/\.bashrc" \
+     "in a shell started before ~/.bashrc had shell-init, garden gardens open says to source it"

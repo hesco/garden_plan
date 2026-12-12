@@ -27,7 +27,5 @@ def run(a, out):
     if a.shell:
         print("\n".join(lines))
         return OK
-    out.info("To open it in this shell, run:\n  eval \"$(garden gardens open %s --shell)\"\n"
-             "Or once, in ~/.bashrc (or ~/.zshrc), so `garden gardens open %s` does it and shows it in the prompt:\n"
-             "  eval \"$(garden gardens shell-init)\"" % (a.name, a.name))
+    out.info(gardens.function_missing_advice(a.name))
     return OK

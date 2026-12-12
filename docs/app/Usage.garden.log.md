@@ -48,7 +48,7 @@ positional arguments:
     note          a note: what you noticed, or (--next-season) what to do differently next time
     retract       withdraw an entry made in error (it stays in the history)
     export        the log as JSON, for garden log import elsewhere
-    import        merge entries from another device (ids already here are skipped)
+    import        entries from a spreadsheet (.csv) or another device (.json); repeats are skipped
 
 options:
   -h, --help      show this help message and exit
@@ -80,6 +80,9 @@ garden log show ID                                 # one entry in full; the firs
 garden log harvest 1.4 lb --variety Kale --supersedes ID    # a correction: replaces entry ID
 garden log retract ID                              # withdraw an entry made in error
 garden log export FILE / garden log import FILE    # move entries between devices or gardens
+garden log import harvest --columns                # the .csv columns for transcribing a kind of entry
+garden log import harvest harvests.csv             # notes typed into a spreadsheet, one entry per row
+garden log import notes.csv                        # several kinds at once: a `type` column says which
 ```
 
 **What it's for.** A plan says what you meant to do; the log says what you did: when you sowed and planted out, what
@@ -112,6 +115,13 @@ same file twice changes nothing.
 text is the record. Each entry says who made it (`--by`, by default you) and where (this computer, or the file it was
 imported from). The schema is one narrow `journal` table, with the details only some entries need in tables of their
 own (`readings`, `counts`, `purchases`, `seed_lots`, `uses`), linked by the entry's id.
+
+**Transcribing a year of notes.** Every entry takes `--date`, the day it happened: lists, totals and the plan go
+by that date, not by when you typed it (each entry keeps that too, as `recorded_at`). For more than a few, type them
+into a spreadsheet and import it: `garden log import harvest --columns` prints the columns for harvests (the date,
+then what a harvest asks for, then a note and who did it); leave out the ones you don't need. Without a TYPE, add a
+`type` column and mix kinds in one file. A row already imported is skipped, so keep adding to the same file and
+import it again. A variety or planting the garden doesn't know is kept as typed, with a warning.
 
 **Weights and counts.** A harvest's weight is kept as you entered it (`6 oz`) and in grams, so totals add up across
 units, shown in pounds; a count (`3 heads`) is kept as a count. (#154 Q2 is still open: harvests by count, and whether
@@ -1291,18 +1301,25 @@ options:
 
 ```text
 $ garden log import --help
-usage: garden log import [-h] [--data-dir DIR] [--dry-run] [-y] [-v] [-q] [--no-color] FILE
+usage: garden log import [-h] [--data-dir DIR] [--dry-run] [-y] [-v] [-q] [--no-color] [--columns]
+                         [[TYPE] FILE ...]
 
 `garden log import FILE`: merge entries made elsewhere (a phone, another computer: `garden log
 export`) into this garden's log (#154). Entries already here, by id, are skipped, so importing a
 file twice changes nothing (Q4, Q6); each entry keeps the source it was made on (or, if it has
-none, the file's name). A .csv file in the layout of docs/ag_science/soil_temp.md (date, time,
-where, depth_in, temperature, unit, note: the readings kept by hand before garden took them) comes
-in as soil-temp and air-temp entries.
+none, the file's name). Notes transcribed into a spreadsheet come in as a .csv file, one entry per
+row: `garden log import harvest harvests.csv` reads the columns `garden log import harvest
+--columns` prints (date, then that type's details, then note and by); without a TYPE, a `type`
+column says each row's kind. The date is the day it happened, so a year of notes typed in an
+afternoon still reads as a year. A row already imported is skipped, so the file can grow and be
+imported again. A .csv file in the layout of docs/ag_science/soil_temp.md (date, time, where,
+depth_in, temperature, unit, note: the readings kept by hand before garden took them) comes in as
+soil-temp and air-temp entries.
 
 positional arguments:
-  FILE            a garden log export (JSON), or temperature readings (.csv,
-                  docs/ag_science/soil_temp.md's layout)
+  [TYPE] FILE     a .csv of entries (with TYPE: all of that kind; without: a `type` column), a
+                  garden log export (.json), or temperature readings
+                  (docs/ag_science/soil_temp.md's layout)
 
 options:
   -h, --help      show this help message and exit
@@ -1313,4 +1330,5 @@ options:
   -v, --verbose
   -q, --quiet
   --no-color      plain output, no color (as NO_COLOR does)
+  --columns       print the .csv columns to use (for TYPE, or for all)
 ```

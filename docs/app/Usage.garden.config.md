@@ -129,13 +129,26 @@ options:
 
 ```text
 $ garden config paths --help
-usage: garden config paths [-h] [--data-dir DIR] [--dry-run] [-y] [-v] [-q] [--no-color]
+usage: garden config paths [-h] [--data-dir DIR] [--dry-run] [-y] [-v] [-q] [--no-color] [--json]
                            [--os {linux,macos,windows}]
+                           [NAME]
 
-`garden config paths`: where garden looks for things on this computer, and what it recommends.
-Shows the platform, the program (code) folder, the data folder in use and the rule that chose it,
-the garden (workspace) and its garden.toml, the per-user file that remembers your default garden,
-and the locations recommended for this platform (`garden init` proposes them).
+`garden config paths [NAME] [--json]`: where garden looks for things on this computer, and what it
+recommends. Without a name it shows the platform, the program (code) folder, the data folder in
+use and the rule that chose it, the garden (workspace) and its garden.toml, the per-user file that
+remembers your default garden, and the locations recommended for this platform (`garden init`
+proposes them). With a NAME it prints that one path and nothing else, so a script or a test never
+parses the layout above (#208): garden config paths data #
+/home/you/Documents/garden_plans/backyard/data garden config paths --json # every name and path,
+as one JSON object A path that doesn't exist yet is still printed, with a warning on stderr that
+says the next step. A name with no path at all here (workspace, when no garden is found) prints
+nothing, warns with the next step, and exits 3.
+
+positional arguments:
+  NAME                  print only this path: platform, code, data, data_local, workspace,
+                        gardens, user_config, cache, backups, recommended_gardens,
+                        recommended_workspace, recommended_code, recommended_launcher,
+                        recommended_user_config
 
 options:
   -h, --help            show this help message and exit
@@ -146,6 +159,7 @@ options:
   -v, --verbose
   -q, --quiet
   --no-color            plain output, no color (as NO_COLOR does)
+  --json                every name and its path, as one JSON object
   --os {linux,macos,windows}
                         show the recommendations for another platform
 ```
@@ -156,7 +170,7 @@ options:
 garden config show [--all]        # this garden's garden.toml; --all adds the settings left at defaults, with help
 garden config get KEY             # e.g. plan.year, site.zone, growing.bag_sizes
 garden config set KEY VALUE       # validated, e.g. site.last_spring_frost 04-02, growing.bag_sizes 5,7,10
-garden config paths [--os linux|macos|windows]
+garden config paths [NAME] [--json] [--os linux|macos|windows]   # NAME: one path alone, e.g. data, workspace, backups
 garden config zone [--postal CODE] [--probability 10|30|50]   # zone, latitude, frost dates from the postal code
 ```
 
@@ -184,11 +198,29 @@ Settings (`config show --all` lists them): `plan.year`; `site.postal_code`, `cou
 
 `config paths` shows the platform, the program folder, the data folder in use and the rule that chose it, the garden
 (the folder holding `garden.toml`), the per-user file that remembers your default garden, and the locations
-recommended for the platform (`garden init` proposes them):
+recommended for the platform (`garden init` proposes them).
+
+**One path alone, for scripts** (#208): `garden config paths NAME` prints that path and nothing else, so nothing has
+to parse the layout above, and `--json` prints every name and path as one object:
+
+```
+garden config paths data                 # /home/you/Documents/garden_plans/backyard/data
+cd "$(garden config paths workspace)"    # into your garden, from anywhere
+garden config paths --json               # {"platform": "linux", "code": "...", "data": "...", ...}
+```
+
+The names: `platform`, `code` (the program), `data` (the data folder in use), `data_local` (your own plan inside it),
+`workspace` (your garden's folder), `gardens` (where your gardens live, #211), `user_config`, `cache`, `backups`
+(where `garden upgrade backup` writes), and `recommended_gardens`, `recommended_workspace`, `recommended_code`, `recommended_launcher`, `recommended_user_config`. A path that doesn't
+exist yet is still printed, with a warning that says the next step (a backups folder: "the first backup makes it").
+A name with no path here at all (`workspace` with no garden found) prints nothing, warns with the next step, and
+exits 3; an unknown name lists the names and exits 2.
+
+The locations recommended:
 
 | | Linux | macOS | Windows |
 |---|---|---|---|
-| your garden | `~/Documents/garden_plan` (your Documents folder, per xdg-user-dirs) | `~/Documents/garden_plan` | `%USERPROFILE%\Documents\garden_plan` |
+| your gardens, one folder each | `~/Documents/garden_plans/NAME` (your Documents folder, per xdg-user-dirs) | `~/Documents/garden_plans/NAME` | `%USERPROFILE%\Documents\garden_plans\NAME` |
 | the program | `/usr/local/garden` (all users) or `~/.local/share/garden` | `~/Library/Application Support/garden/program` | `%LOCALAPPDATA%\Programs\garden` |
 | the command | link `/usr/local/bin/garden` to the program's `venv/bin/garden` | same | `...\venv\Scripts\garden.exe` (add to PATH) |
 | default garden file | `~/.config/garden/config.toml` | `~/Library/Application Support/garden/config.toml` | `%APPDATA%\garden\config.toml` |

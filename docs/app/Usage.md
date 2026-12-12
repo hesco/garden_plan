@@ -102,7 +102,7 @@ See [docs/app/install.md](install.md). In short: Python 3.9 or newer, git, a vir
 
 ## 3. Layout
 
-A garden is a folder (default `~/Documents/garden_plan/`, see `garden config paths`) holding `garden.toml` and a data
+A garden is a folder (`~/Documents/garden_plans/NAME/`, one per garden; see `garden config paths`) holding `garden.toml` and a data
 folder. This repository's own `data/` has the same layout, so a checkout works as a garden too.
 
 ```
@@ -159,8 +159,8 @@ then only a view. Use `--dry-run` first: it reports row counts per table and any
 
 ### 5.2 Day one: a new gardener
 ```
-garden init
-#  Creating a garden in /home/you/Documents/garden_plan
+garden init backyard
+#  Creating a garden in /home/you/Documents/garden_plans/backyard
 #    Plan year [2027]:
 #    Postal code []: 66044
 #    Frost dates use the 30 % probability date (site.frost_probability): 50 = the median date; 30 = the threshold
@@ -169,7 +169,7 @@ garden init
 #    Postal code 66044: zone 6b, latitude 39.0, last spring frost MM-DD / first fall frost MM-DD (30 %), from station ...
 #    Hardiness zone [6b]:
 #    ...
-cd ~/Documents/garden_plan
+cd ~/Documents/garden_plans/backyard
 garden doctor
 ```
 

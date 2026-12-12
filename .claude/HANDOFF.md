@@ -9,7 +9,7 @@ queue, and every decision waiting on the maintainer. **How to work** is [the pro
 
 What a new session also needs:
 - The maintainer reviews, merges, tags and pushes; Claude writes branches and PRs, each with a test recipe (`garden dev
-  recipe`) and its ticket's `tests/acceptance/NN_<topic>.t`.
+  recipe`) and its ticket's `tests/acceptance/NNNN_<topic>.t`.
 - Run the suites with `PYTHONUNBUFFERED` unset, as the maintainer's machine and Jenkins do: with it set, stdout and
   stderr can't come out of order, so a bug like #195's test 39 hides.
 - Tests that use git hide `XDG_CONFIG_HOME` and `GIT_CONFIG_GLOBAL` as well as `HOME`, so the maintainer's identity

@@ -61,7 +61,10 @@ def argparse_safe(label):
 
 
 def add_arguments(p):
-    p.add_argument("dir", metavar="DIR", nargs="?", help="where to create the garden (default: see garden config paths)")
+    p.add_argument("dir", metavar="NAME|DIR", nargs="?",
+                   help="a name (backyard, \"Mom's yard\"): the garden goes in your gardens folder "
+                        "(garden config paths gardens), named for it; or a folder (./here, ~/elsewhere)")
+    p.add_argument("--name", help="the garden's name as you'd write it, when DIR is a folder (default: the folder's)")
     for question in QUESTIONS:
         p.add_argument(question.flag, dest=flag_dest(question.key), metavar="VALUE", help=argparse_safe(question.label))
     p.add_argument("--start-date", metavar="YYYY-MM-DD", help="plan start (NOW anchor); default today, within the season")
@@ -167,9 +170,21 @@ def ask_until_valid(a, out, question, default, got):
             out.info("    " + str(error))
 
 
+def garden_target(argument, name=None, osname=None):
+    """(folder, display name) for `garden init NAME|DIR` (#211): a bare name goes in the gardens folder, under its
+    URL-safe form; a folder is used as given. With neither, the default name in the gardens folder."""
+    if argument is None or paths.is_garden_name(argument):
+        display = name or argument or paths.DEFAULT_GARDEN_NAME
+        return os.path.join(paths.gardens_dir(osname), paths.garden_slug(display)), display
+    folder = os.path.abspath(os.path.expanduser(argument))
+    return folder, name or os.path.basename(folder.rstrip(os.sep))
+
+
 def run(a, out):
-    target = a.dir or paths.recommend()["workspace"][0]
-    target = os.path.abspath(os.path.expanduser(target))
+    argument = a.dir
+    if argument is None and not (a.non_interactive or a.yes):
+        argument = ask(a, "Garden name (its folder goes in %s)" % paths.gardens_dir(), paths.DEFAULT_GARDEN_NAME)
+    target, display_name = garden_target(argument, a.name)
     if os.path.exists(os.path.join(target, paths.CONFIG_NAME)):
         raise GardenError("%s is already a garden; `garden config show` shows its settings" % target)
     start = None
@@ -178,8 +193,10 @@ def run(a, out):
             start = dt.date.fromisoformat(a.start_date)
         except ValueError:
             raise GardenError("--start-date must be YYYY-MM-DD")
-    out.info("Creating a garden in %s" % target)
+    shown = "\"%s\"" % display_name if display_name != os.path.basename(target) else "a garden"
+    out.info("Creating %s in %s" % (shown, target))
     got = answers(a, out)
+    got["garden.name"] = display_name
     if a.dry_run:
         out.info("Dry run: would create %s with:" % os.path.join(target, paths.CONFIG_NAME))
         for k, v in got.items():

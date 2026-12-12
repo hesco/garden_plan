@@ -10,7 +10,7 @@ expectations every change is reviewed against.
 1. **A ticket first.** Open an issue with the *Ticket* form: a **User story**, **Steps to reproduce** and
    **Anticipated acceptance tests** (all required). A decision only the maintainer can make goes in its **Questions on
    Design** section, one checkbox per question; the maintainer answers there.
-2. **A branch and a pull request** for the ticket. The PR adds or extends `tests/acceptance/NN_<topic>.t`, one test line
+2. **A branch and a pull request** for the ticket. The PR adds or extends `tests/acceptance/NNNN_<topic>.t`, one test line
    per acceptance checkbox (behavior not built yet is marked `TODO`, so it doesn't fail the run).
 3. **A test recipe in the PR**, between the `how-to-test` markers of the PR template: how to reproduce the problem on
    master, how to set up a try (`garden dev try N`), each check as a command with the output to expect, and how to
@@ -117,8 +117,8 @@ Variations:
 | To | Run |
 |---|---|
 | test another install of garden | `GARDEN=/path/to/venv/bin/garden prove tests/acceptance/` |
-| see the raw TAP of one file | `bash tests/acceptance/site_reanchor.t` |
-| without `prove` (macOS, Windows Git Bash) | `bash tests/acceptance/site_reanchor.t`; count the `not ok` lines that have no `# TODO` |
+| see the raw TAP of one file | `bash tests/acceptance/0214_site_reanchor.t` |
+| without `prove` (macOS, Windows Git Bash) | `bash tests/acceptance/0214_site_reanchor.t`; count the `not ok` lines that have no `# TODO` |
 
 `prove` exits 0 when everything passed (TODO and SKIP lines included), so `prove tests/acceptance/ && echo all good`
 works in scripts and in CI. If it says `no garden command on PATH`, the virtual environment is not active.
@@ -156,6 +156,6 @@ It uses its own home folder (`.ci-home/`) and virtualenvs (`.venv-ci*/`), so it 
   begin with garden's own `--help`, written in by `garden docs rebuild`; the narrative comes from a template per page
   in `docs/app/templates/`. To change a page, edit its template, or the command's help in its module (`HELP`, the
   docstring, `add_arguments`), then run `garden docs rebuild`. `garden docs rebuild --check` (in
-  `tests/acceptance/172_usage_pages.t`) fails when a page is out of date.
+  `tests/acceptance/0172_usage_pages.t`) fails when a page is out of date.
 
 - The workbook is a binary `.ods`: git cannot show readable diffs of it, and the Local data tab holds hand-entered research, so keep backups.

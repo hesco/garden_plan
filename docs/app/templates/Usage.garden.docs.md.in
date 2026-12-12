@@ -44,7 +44,7 @@ Markers in a template, each on a line of its own:
 | `{{nav}}` | one line of links to the other pages |
 
 `garden docs rebuild --check` compares the pages with a fresh build and changes nothing: exit 4 when one is out of
-date (CI runs it in `tests/acceptance/172_usage_pages.t`). argparse lays out its help differently from one Python
+date (CI runs it in `tests/acceptance/0172_usage_pages.t`). argparse lays out its help differently from one Python
 version to the next, so each page records the Python that built it; with another Python, `--check` warns instead.
 A target with no template still gets a page: its `--help` alone, and a warning to add one. Pages carry no garden
 version (#187): one that changed with every commit made every pair of pull requests conflict; `garden --version`

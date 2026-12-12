@@ -1,5 +1,5 @@
 """`garden dev try` (#176, ported from scripts/garden-try, #130): checked without making a try (that needs a venv and
-the PR's code; 176_dev_try.t makes one). It refuses a bad number with a message, says what an installed garden can't
+the PR's code; 0176_dev_try.t makes one). It refuses a bad number with a message, says what an installed garden can't
 do, re-enters a try made earlier, warns before nesting, reports a missing or broken env file, compares a try with its
 pull request's head, and --clean keeps the try you are in and the tries other checkouts made (#156)."""
 import argparse

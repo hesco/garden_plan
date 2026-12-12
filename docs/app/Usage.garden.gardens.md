@@ -272,12 +272,13 @@ options:
 ```text
 $ garden gardens shell-init --help
 usage: garden gardens shell-init [-h] [--data-dir DIR] [--dry-run] [-y] [-v] [-q] [--no-color]
+                                 [--install]
 
 `garden gardens shell-init`: the shell function that lets `garden gardens open NAME` open a garden
-in this shell (#211). Add once to ~/.bashrc or ~/.zshrc: eval "$(garden gardens shell-init)" Then
-`garden gardens open backyard` works on the backyard from any folder in that shell, and the prompt
-starts `(garden:backyard)` (GARDEN_PROMPT=no leaves the prompt alone). `garden gardens close`
-closes it.
+in this shell (#211). Add once to ~/.bashrc or ~/.zshrc: eval "$(garden gardens shell-init)"
+(`garden gardens shell-init --install` adds it for you, asking first.) Then `garden gardens open
+backyard` works on the backyard from any folder in that shell, and the prompt starts
+`(garden:backyard)` (GARDEN_PROMPT=no leaves the prompt alone). `garden gardens close` closes it.
 
 options:
   -h, --help      show this help message and exit
@@ -288,6 +289,7 @@ options:
   -v, --verbose
   -q, --quiet
   --no-color      plain output, no color (as NO_COLOR does)
+  --install       add the line to your ~/.bashrc (or ~/.zshrc, for zsh) once, asking first
 ```
 
 ## About `garden gardens`
@@ -319,6 +321,10 @@ small shell function. Add it once to `~/.bashrc` (or `~/.zshrc`):
 ```
 eval "$(garden gardens shell-init)"
 ```
+
+`garden gardens shell-init --install` adds that line for you (to `~/.zshrc` if your shell is zsh), asking first, and
+only once. `garden doctor` reminds you when you have more than one garden and the line is missing, and so does
+`garden init` when it makes your second. A `garden dev try` shell has it already.
 
 Then `garden gardens open backyard` sets `GARDEN_OPEN` (and `GARDEN_OPEN_NAME`) in that shell, and the prompt starts
 `(garden:backyard)`, as a virtualenv's does (`GARDEN_PROMPT=no` leaves the prompt alone). The prompt names the

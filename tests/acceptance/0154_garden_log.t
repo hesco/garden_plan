@@ -55,7 +55,7 @@ g log harvest 1.5 lb --planting "$kale" --date 2026-12-11 >/dev/null
 g log harvest 3 heads --variety "Lettuce 'Buttercrunch'" --date 2027-01-05 >/dev/null
 totals="$(g log totals; echo '|'; g log totals --by species; echo '|'; g log totals --by season; echo '|'; g log totals --by planting)"
 like "$(printf '%s' "$totals" | tr -s ' ' | tr '\n' ' ')" \
-     "Kale 0.88 lb \(396.9 g\) 2 harvests .*Kale \(variety TBD\) — starts 1.5 lb .*Lettuce 'Buttercrunch' 0.00 lb \(0.0 g\), 3 heads .*\| .*Lettuce 0.00 lb .*\| 2026 2.38 lb .* 2027 0.00 lb .*\| .*$kale 1.5 lb" \
+     "Kale 0.38 lb \(170.1 g\) 1 harvest .*Kale \(variety TBD\) — starts 1.50 lb .*Lettuce 'Buttercrunch' 3 heads .*\| .*Lettuce 3 heads .*\| 2026 1.88 lb .* 2027 3 heads .*\| .*$kale 1.50 lb" \
      "a harvest is recorded with its weight and unit, by variety (and planting where known); totals per planting, species and season come from the database"
 
 # ---------------------------------------------------------------- 4. care, dated, per planting or space

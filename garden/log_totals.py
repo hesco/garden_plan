@@ -32,7 +32,15 @@ def run(a, out):
         return NOTHING
     width = max(len(str(total["key"])) for total in totals)
     for total in totals:
-        counts = "".join(", %s %s" % (n, unit) for unit, n in sorted(total["counts"].items()))
-        out.info("%-*s  %7.2f lb  (%s g)%s   %d harvest%s" % (width, total["key"], total["pounds"], total["grams"],
-                                                           counts, total["entries"], "" if total["entries"] == 1 else "s"))
+        out.info("%-*s  %-28s %d harvest%s" % (width, total["key"], amounts(total), total["entries"],
+                                                "" if total["entries"] == 1 else "s"))
     return OK
+
+
+def amounts(total):
+    """"1.88 lb (850.5 g)", "3 heads", both, or "(no amount)" for harvests logged without one."""
+    parts = []
+    if total["grams"]:
+        parts.append("%.2f lb (%s g)" % (total["pounds"], total["grams"]))
+    parts.extend("%s %s" % (count, unit) for unit, count in sorted(total["counts"].items()))
+    return ", ".join(parts) or "(no amount)"

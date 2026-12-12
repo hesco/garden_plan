@@ -30,9 +30,10 @@ doctor=$(cd "$work" && HOME="$work" PYTHONPATH="$code" "$work/venv/bin/python" -
 like "$doctor" "WARN  the virtualenv cannot see system packages" "garden doctor warns, not fails, on a virtualenv without system packages"
 like "$(tr '\n' ' ' < "$code/docs/CONTRIBUTING.md")" "needs LibreOffice and python3-uno.*legacy_report_values_2027.json. \(needs Chromium and pdftotext\)" \
      "docs/CONTRIBUTING.md: acceptance_report.sh's sheet half needs LibreOffice, its report half Chromium and pdftotext"
-is "$(cd "$code" && git grep -l -i -E '\b(colours?|coloured|behaviours?|labelled|labelling|honou?red|honours?|centre|metres?|licences?|judgement|catalogues?|grey)\b' \
-        -- '*.md' '*.txt' '*.t' '.github/*' ':!.claude/HANDOFF.md' ':!docs/dev/issues' ':!tests/acceptance/0165_docs_as_it_is.t' | tr '\n' ' ')" "" \
-   "the docs and tests use US spellings (history files apart: .claude/HANDOFF.md, docs/dev/issues/)"
+is "$(cd "$code" && git grep -i -E '\b(colours?|coloured|behaviours?|labelled|labelling|honou?red|honours?|centre|metres?|licences?|judgement|catalogues?|grey)\b' \
+        -- '*.md' '*.txt' '*.t' '.github/*' ':!.claude/HANDOFF.md' ':!docs/dev/issues' ':!tests/acceptance/0165_docs_as_it_is.t' \
+        | grep -v -i 'garden.of.coloured.lights' | cut -d: -f1 | sort -u | tr '\n' ' ')" "" \
+   "the docs and tests use US spellings (history files apart: .claude/HANDOFF.md, docs/dev/issues/; a proper name, the game Garden of Coloured Lights (#224), as it is)"
 ok "$([ -f "$code/docs/app/colors.md" ] && [ ! -e "$code/docs/colours.md" ] && echo 0 || echo 1)" "the colors page is docs/app/colors.md"
 like "$(cat "$code/docs/app/getting_started.md")" "to disable or choose your own, see \[docs/app/colors.md\]" \
      "getting_started.md: to disable or choose your own colors, see docs/app/colors.md"

@@ -235,7 +235,7 @@ def print_changes(changes, out):
 def _global_opts(p, top):
     d = None if top else argparse.SUPPRESS
     p.add_argument("--data-dir", metavar="DIR", default=d,
-                   help="data folder (default: $GARDEN_HOME, the nearest garden.toml, or your default garden)")
+                   help="data folder (default: $GARDEN_HOME, the nearest garden.toml, the garden open in this shell, or your default garden)")
     p.add_argument("--dry-run", action="store_true", default=False if top else d, help="show what would change; write nothing")
     p.add_argument("-y", "--yes", action="store_true", default=False if top else d, help="apply without prompting")
     p.add_argument("-v", "--verbose", action="store_true", default=False if top else d)

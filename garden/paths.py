@@ -5,13 +5,13 @@ Two roots:
   workspace  one garden: garden.toml at its top, its data folder (default WORKSPACE/data, the same layout as the repo's
              data/: crops, seeds, templates, manifest.json, and local/ with the plan, the database, out/, backups).
 
-The data folder a command uses is, in order:
+The data folder a command uses is, in order (resolve(); first match wins):
   1. --data-dir DIR
   2. $GARDEN_HOME
   3. the nearest garden.toml at or above the current folder  -> its [paths] data (default "data")
-  4. ./data, when it exists (a checkout of this repository works as before)
-  5. the default workspace remembered in the user config file (written by `garden init`)
-  6. ./data (it does not exist: commands then say to run `garden init`)
+  4. the garden open in this shell: $GARDEN_OPEN, set by `garden gardens open NAME` (#211)
+  5. the default garden remembered in the user config file (`garden init`, `garden gardens open NAME --default`)
+  6. ./data, with a note that no garden was found (#209 decides what should happen here)
 
 Nothing here creates anything; `recommend()` only proposes locations for `garden init` and `garden config paths`."""
 import os, platform, sys

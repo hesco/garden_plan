@@ -80,6 +80,9 @@ should not make that harder:
   locations; the workspace may be anywhere (#23) and may be its own git repository (#24).
 - LibreOffice/UNO, Playwright/Chromium and git are optional at run time: fail with a clear message, or fall back.
 - SQLite: short transactions; another process (GUI, CLI) may have the database open.
+- A schema change ships with its revert (`schema.MIGRATIONS[N]` and `schema.REVERTS[N]`), and
+  `tests/unit/test_migrations.py` takes every version down and up again (docs/CONTRIBUTING.md, "Changing the
+  database schema"; Sqitch later: #230).
 
 ## Workbook facts
 - Plantings key: `species_variety|planting_id|row_type|planting_number` (unique). `variety` column (BC) keys into Varieties and Market Prices.

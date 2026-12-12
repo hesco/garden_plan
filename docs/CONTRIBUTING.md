@@ -150,6 +150,25 @@ It uses its own home folder (`.ci-home/`) and virtualenvs (`.venv-ci*/`), so it 
 - Lines with `ResourceWarning` are notices, not failures; only the final `OK` / `FAILED` line counts.
 
 
+## Changing the database schema
+
+The database's schema has a version (`garden/schema.py`, `SCHEMA_VERSION`). A change to it is a migration, and **every
+migration ships with its revert** (the maintainer, 2026-12-12):
+
+1. Raise `SCHEMA_VERSION` and change the column lists.
+2. Add `MIGRATIONS[N]`: the SQL that takes a database from version N-1 to N.
+3. Add `REVERTS[N]`: the SQL that takes it from N back to N-1. A revert drops what the migration added, data
+   included, so `garden data migrate --to N-1` backs up first and asks.
+4. The tests take every version down and up again (`tests/unit/test_migrations.py`): each revert must change the
+   schema, and migrating back up must give the same tables and columns as before. A migration without a revert, or a
+   revert that doesn't undo it, fails the tests.
+5. Text dumps carry their version in `manifest.json`; `garden data load` accepts older text that only lacks columns.
+
+`garden data migrate` takes a garden's database up to the code's version; `garden data migrate --to N` takes it to
+version N, down as well as up, for going back to an older garden. Reverting a released schema is for that, and for
+testing; in a garden you care about, the backup it makes is the safer way back. A tool built for this (Sqitch, with
+deploy, revert and verify scripts per change) is in the backlog: #230.
+
 ## Good to know
 
 - **The Usage pages are generated** (#172). `docs/app/Usage.md`, `docs/app/Usage.options.md` and `docs/app/Usage.garden.<target>.md`

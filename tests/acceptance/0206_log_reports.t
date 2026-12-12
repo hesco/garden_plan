@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Acceptance for #206: `garden report` subcommands that query the garden log (#154). A design note first; the
 # subcommands wait on the maintainer's choices and on the log itself, so their lines are TODO.
-#   prove tests/acceptance/206_log_reports.t      or   bash tests/acceptance/206_log_reports.t
+#   prove tests/acceptance/0206_log_reports.t      or   bash tests/acceptance/0206_log_reports.t
 # By hand: read docs/dev/log_reports.md and answer #206's Questions on Design.
 here=$(cd "$(dirname "$0")" && pwd)
 . "$here/tap.sh"

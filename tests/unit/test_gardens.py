@@ -64,8 +64,9 @@ class GardensTest(unittest.TestCase):
     def test_open_prints_shell_lines_quoted(self):
         folder = self.garden("it's here", "Odd")
         gardens.add(folder)
-        self.assertEqual(gardens.open_commands("odd"),
+        self.assertEqual(gardens.open_commands("odd")[:2],
                          ["export GARDEN_OPEN='%s'" % folder.replace("'", "'\"'\"'"), "export GARDEN_OPEN_NAME='odd'"])
+        self.assertEqual(gardens.open_commands("odd")[2:], gardens.PROMPT_LINES, "and the prompt, opened by hand too")
 
 
 if __name__ == "__main__":

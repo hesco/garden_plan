@@ -276,9 +276,12 @@ usage: garden gardens shell-init [-h] [--data-dir DIR] [--dry-run] [-y] [-v] [-q
 
 `garden gardens shell-init`: the shell function that lets `garden gardens open NAME` open a garden
 in this shell (#211). Add once to ~/.bashrc or ~/.zshrc: eval "$(garden gardens shell-init)"
-(`garden gardens shell-init --install` adds it for you, asking first.) Then `garden gardens open
-backyard` works on the backyard from any folder in that shell, and the prompt starts
-`(garden:backyard)` (GARDEN_PROMPT=no leaves the prompt alone). `garden gardens close` closes it.
+(`garden gardens shell-init --install` adds it for you, asking first; run as `eval "$(garden
+gardens shell-init --install)"` it also loads the function into the shell you're in, so there's no
+`source ~/.bashrc` step: a program can't change the shell that started it, but the shell can run
+what it prints.) Then `garden gardens open backyard` works on the backyard from any folder in that
+shell, and the prompt starts `(garden:backyard)` (GARDEN_PROMPT=no leaves the prompt alone).
+`garden gardens close` closes it.
 
 options:
   -h, --help      show this help message and exit
@@ -289,7 +292,8 @@ options:
   -v, --verbose
   -q, --quiet
   --no-color      plain output, no color (as NO_COLOR does)
-  --install       add the line to your ~/.bashrc (or ~/.zshrc, for zsh) once, asking first
+  --install       add the line to your ~/.bashrc (or ~/.zshrc, for zsh) once, asking first; as
+                  eval "$(garden gardens shell-init --install)" it loads it into this shell too
 ```
 
 ## About `garden gardens`
@@ -322,8 +326,15 @@ small shell function. Add it once to `~/.bashrc` (or `~/.zshrc`):
 eval "$(garden gardens shell-init)"
 ```
 
-`garden gardens shell-init --install` adds that line for you (to `~/.zshrc` if your shell is zsh), asking first, and
-only once. `garden doctor` reminds you when you have more than one garden and the line is missing, and so does
+Or let garden add it for you (to `~/.zshrc` if your shell is zsh), asking first, and only once:
+
+```
+eval "$(garden gardens shell-init --install)"
+```
+
+Run inside `eval "$(...)"` like this, it also loads the function into the shell you're in, so there's no
+`source ~/.bashrc` step. (Run plainly, `garden gardens shell-init --install` only adds the line, and says to
+`source ~/.bashrc`.) `garden doctor` reminds you when you have more than one garden and the line is missing, and so does
 `garden init` when it makes your second. A `garden dev try` shell has it already.
 
 Then `garden gardens open backyard` sets `GARDEN_OPEN` (and `GARDEN_OPEN_NAME`) in that shell, and the prompt starts

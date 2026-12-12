@@ -46,8 +46,8 @@ if git -C "$code" rev-parse --git-dir >/dev/null 2>&1; then
     up=$(gi -y upgrade install --source "$install"; gi --version)
     down=$(gi -y upgrade install --source "$install" --version 90.0.0; gi --version)
     like "$(printf '%s' "$up" | tail -1) / $(printf '%s' "$down" | tail -1)" "^garden 90\.1\.0-alpha-rc01 / garden 90\.0\.0$" \
-         "on the alpha channel, garden upgrade install takes 0.0-alpha-rc01 and goes back again, as between any two versions"
-    like "$(gi config set upgrade.channel stable >/dev/null; gi upgrade check --source "$install" --no-notes)" "latest|already" \
+         "on the alpha channel, garden upgrade install takes 90.1.0-alpha-rc01 and goes back again, as between any two versions"
+    like "$(gi config set upgrade.channel stable >/dev/null; gi upgrade check --source "$install" --no-notes | tail -1)" "^You have the latest version\.$" \
          "on the stable channel it isn't offered"
 else
     skip "not a git checkout: no clone to upgrade"

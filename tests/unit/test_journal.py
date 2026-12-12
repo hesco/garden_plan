@@ -179,7 +179,7 @@ class SchemaTest(unittest.TestCase):
     def test_a_v3_database_migrates_to_the_journal(self):
         from garden import dataops
         connection = fresh_database()
-        for table in ["journal"] + list(schema.RELATED_COLS):
+        for table in ["journal"] + list(schema.RELATED_COLS) + ["system_codes", "user_codes"]:
             connection.execute("DROP TABLE %s" % table)
         connection.execute("PRAGMA user_version = 3")
         self.assertEqual(dataops.migrate(connection)[0], 4)          # and on to the current version

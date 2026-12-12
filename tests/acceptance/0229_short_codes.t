@@ -18,7 +18,7 @@ garden_dir="$tmp/Documents/garden_plans/plot"
 g() { (cd "$garden_dir" && "$GARDEN" "$@" 2>&1 </dev/null); }
 (cd "$tmp" && "$GARDEN" init plot --non-interactive --no-link >/dev/null 2>&1)
 
-plan 8
+plan 9
 
 henry=$(g find "Good King Henry (variety TBD)" --varieties --json | python3 -c 'import json,sys; print(json.load(sys.stdin)[0]["code"])')
 like "$(g plant templates | grep "Good King Henry (variety TBD)")" "^$henry +Good King Henry \(variety TBD\) " \
@@ -61,3 +61,7 @@ like "$(g find hen | tr '\n' ' ' | tr -s ' ')" "Varieties: s[0-9]+ Good King Hen
 like "$(g find hen --json | python3 -c 'import json,sys; m=json.load(sys.stdin); print(len(m), sorted(m[0]))')" \
      "^[0-9]+ \['bags', 'code', 'in_plan', 'kind', 'name'\]" \
      "(--json gives the same list to a program: a GUI's autocomplete or pull-down, #25)"
+
+like "$(g log list --type harvest --json | python3 -c 'import json,sys; e=json.load(sys.stdin)[0]; print(e["planting"], e["planting_code"])')" \
+     "^gkh\|LSF27\|-28\|direct $planting$" \
+     "a log entry keeps the code of the variety and planting it names, beside the name (what a foreign key will hang on)"

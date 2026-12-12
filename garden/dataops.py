@@ -247,7 +247,12 @@ def migrate(connection, migrations=None, target=None):
             raise GardenError("No migration from schema v%d to v%d." % (version, version + 1))
         with connection:
             for statement in steps:
-                connection.execute(statement)
+                try:
+                    connection.execute(statement)
+                except sqlite3.OperationalError as error:
+                    # adding a column a table already has (made at the current version) is already done
+                    if not ("duplicate column name" in str(error) and " ADD COLUMN " in statement.upper()):
+                        raise
             connection.execute("PRAGMA user_version = %d" % (version + 1))
         version += 1
         done.append(version)

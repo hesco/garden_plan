@@ -126,7 +126,8 @@ class LauncherTest(unittest.TestCase):
                                   "#!/x/python\nfrom garden.cli import main\nsys.exit(main())\n")
         wrapper = self._script(os.path.join(self.tmp, "try", "garden"), "#!/bin/sh\nexec python -m garden \"$@\"\n")
         game = self._script(os.path.join(self.tmp, "usr", "games", "garden"), b"\x7fELF\0\0garden.cli", "wb")
-        devops = self._script(os.path.join(self.tmp, "home", ".garden", "bin", "garden"), "#!/bin/sh\ntouch ran\n")
+        devops = self._script(os.path.join(self.tmp, "home", ".garden", "bin", "garden"),
+                              "#!/bin/sh\necho 'not garden-plan, nor garden.cli'; touch ran\n")     # a mention isn't code
         os.chmod(self.cmd, 0o755)
         self.assertTrue(launcher.is_this_garden(self.cmd, self.cmd))
         self.assertTrue(launcher.is_this_garden(pip_script, self.cmd))

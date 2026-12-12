@@ -83,8 +83,10 @@ KNOWN_OTHERS = [
     ("linuxbrew", "a Homebrew garden (Garden.io's or the Rust one)"),
 ]
 
-# What this program's command looks like inside: pip's entry-point script, `garden-try`'s wrapper, or the launcher.
-OWN_MARKERS = (b"garden.cli", b"-m garden", b"garden-plan", b"garden_plan")
+# What this program's command looks like inside: pip's entry-point script (`from garden.cli import main`), or a
+# wrapper that starts the module (`python -m garden`, as `garden dev try` and the tests do). Code, not a mention of
+# the name: a different program's script might say "garden-plan" in a message.
+OWN_MARKERS = (b"from garden.cli import", b"-m garden ", b"-m garden\n", b'-m garden"')
 
 
 def is_this_garden(found, program_command=None):

@@ -38,7 +38,7 @@ if ! { "$python" -m venv --system-site-packages "$venv" && (cd "$src" && "$venv/
 fi
 other="$tmp/.garden/bin/garden"                          # where Garden.io's installer puts its garden
 mkdir -p "$(dirname "$other")"
-printf '#!/bin/sh\ntouch "%s/the-other-garden-ran"\n' "$tmp" > "$other" && chmod +x "$other"
+printf '#!/bin/sh\necho "not garden-plan"; touch "%s/the-other-garden-ran"\n' "$tmp" > "$other" && chmod +x "$other"
 base=/usr/bin:/bin
 
 mkdir -p "$tmp/.local/bin" && ln -s "$venv/bin/garden" "$tmp/.local/bin/garden"   # what doctor --fix-link makes

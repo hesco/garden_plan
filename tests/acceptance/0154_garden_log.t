@@ -151,6 +151,6 @@ is "$(g report log harvests --by species)" "$(g log totals --by species)" \
 plantings_before=$(g plant list | md5sum)
 reverted=$(g -y data migrate --to 3; g data sql 'SELECT COUNT(*) FROM journal'; g data migrate; g log list)
 like "$(printf '%s' "$reverted" | tr '\n' ' ')" \
-     "Reverting .* from v[0-9]+ to v3 \(undoing [v0-9, ]*v4\) drops what those versions added.*before-revert.*Reverted to v3.*v3, this garden needs v[0-9]+.*Migrated to v[0-9]+ \(v4[v0-9, ]*\).*No log entries yet" \
-     "the migration that adds the log's tables reverts (garden data migrate --to 3: a backup first, the tables gone), and migrates back"
+     "Reverting .* from v[0-9]+ to v3 \(undoing [v0-9, ]*v4\) drops what those versions added.*before-revert.*Reverted to v3.*v3, this garden needs v[0-9]+.*Migrated to v[0-9]+ \(v4[v0-9, ]*\).* harvest " \
+     "the migration that adds the log's tables reverts (garden data migrate --to 3: a backup first, the tables gone), and migrates back (what garden save wrote comes back from the text, #229)"
 is "$(g plant list | md5sum)" "$plantings_before" "(and the plan, which v3 has too, is untouched by going down and up)"

@@ -306,9 +306,33 @@ def migrate_database(root, target=None):
     backup = db.backup(db.db_path(root), root, "before-migrate" if target > version else "before-revert")
     connection = db.connect(root, check_version=False)
     try:
-        return {"backup": backup, "done": migrate(connection, target=target)}
+        done = migrate(connection, target=target)
+        if target > version:
+            refill_from_text(connection, root)
+        return {"backup": backup, "done": done}
     finally:
         connection.close()
+
+
+def refill_from_text(connection, root):
+    """A table a migration (re)created comes back empty: fill it from the garden's text, where there is some (the
+    shipped short codes, or a log saved before a revert). Tables with rows are left alone. Returns the tables filled."""
+    filled = []
+    present = {row[0] for row in connection.execute("SELECT name FROM sqlite_master WHERE type = 'table'")}
+    for name in schema.TABLES:
+        if name not in present or connection.execute("SELECT 1 FROM %s LIMIT 1" % name).fetchone():
+            continue
+        read = textio.read_table(name, root)
+        if not read or not read[1]:
+            continue
+        columns, rows = read
+        known = set(textio.table_cols(name)) | {"ord"}
+        keep = [index for index, column in enumerate(columns) if column in known]
+        with connection:
+            db.insert(connection, name, [[row[index] for index in keep] for row in rows],
+                      [columns[index] for index in keep])
+        filled.append(name)
+    return filled
 
 
 # ----------------------------------------------------------------------------------------------- query

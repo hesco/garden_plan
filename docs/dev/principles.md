@@ -72,5 +72,5 @@ package. Code written now shouldn't make them harder:
 
 Every ticket says what the user wants (**User story**), how to see the problem (**Steps to reproduce**) and how
 we'll know it's done (**Anticipated acceptance tests**), and those acceptance tests live in the code as
-`tests/acceptance/NN_<topic>.t`. A decision only the maintainer can make goes in the ticket's **Questions on Design**.
+`tests/acceptance/NNNN_<topic>.t`. A decision only the maintainer can make goes in the ticket's **Questions on Design**.
 Every pull request comes with a command-by-command test recipe. Details: [docs/CONTRIBUTING.md](../CONTRIBUTING.md).

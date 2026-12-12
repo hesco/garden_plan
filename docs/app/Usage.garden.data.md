@@ -97,7 +97,7 @@ options:
   -v, --verbose
   -q, --quiet
   --no-color      plain output, no color (as NO_COLOR does)
-  --to N          schema version to go to (default: this garden's, v4); lower reverts
+  --to N          schema version to go to (default: this garden's, v5); lower reverts
 ```
 
 ### `garden data check`

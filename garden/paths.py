@@ -170,8 +170,8 @@ def workspace_data(ws):
 def resolve(arg=None, cwd=None):
     """(data folder, workspace or None, how it was chosen).
 
-    Order: --data-dir, $GARDEN_HOME, the nearest garden.toml at or above `cwd`, the default garden remembered in the
-    user config file. A bare ./data is not a garden: in the program's own folder it is the program's data (templates,
+    Order: --data-dir, $GARDEN_HOME, the nearest garden.toml at or above `cwd`, the garden open in this shell
+    ($GARDEN_OPEN, from `garden gardens open`: #211), the default garden remembered in the user config file. A bare ./data is not a garden: in the program's own folder it is the program's data (templates,
     crops, zones), never a user's. Nothing changes the current directory: the data folder comes back absolute, so a
     GUI or another process can use the same rule."""
     cwd = os.path.abspath(cwd or os.getcwd())
@@ -184,6 +184,11 @@ def resolve(arg=None, cwd=None):
     ws = find_workspace(cwd)
     if ws:
         return workspace_data(ws), ws, "garden.toml in %s" % ws
+    opened = os.environ.get("GARDEN_OPEN")               # `garden gardens open NAME`, in this shell (#211)
+    if opened and os.path.isfile(os.path.join(opened, CONFIG_NAME)):
+        ws = os.path.abspath(opened)
+        return workspace_data(ws), ws, "open in this shell (garden gardens open %s)" % (
+            os.environ.get("GARDEN_OPEN_NAME") or os.path.basename(ws))
     ws = default_workspace()
     if ws:
         return workspace_data(ws), ws, "default garden (%s)" % user_config_file()

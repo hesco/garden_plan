@@ -322,6 +322,12 @@ class DataTest(unittest.TestCase):
         from garden.version import pep440, describe
         self.assertEqual(pep440("0.12.0"), "0.12.0")
         self.assertEqual(pep440("0.12.0-3-gb701399"), "0.12.0.post3+gb701399")
+        # pre-release tags (#216), in an order Python packaging agrees with
+        self.assertEqual(pep440("0.76.0-rc1"), "0.76.0rc1")
+        self.assertEqual(pep440("0.76.0-beta.2-1-gdeadbee"), "0.76.0b2.post1+gdeadbee")
+        self.assertEqual(pep440("0.76.0-alpha"), "0.76.0a0")
+        self.assertEqual(pep440("0.76.0-alpha-rc01"), "0.76.0a0.dev1")
+        self.assertEqual(pep440("0.76.0-alpha-rc01-3-gabc1234-dirty"), "0.76.0a0.dev1+3.gabc1234.dirty")
         self.assertEqual(pep440("v1.2-10-gabcdef0-dirty"), "1.2.post10+gabcdef0.dirty")
         self.assertEqual(pep440("b701399"), "0+gb701399")
         code, out, _ = run("--version")

@@ -50,6 +50,19 @@ class VersionTest(unittest.TestCase):
         self.assertEqual(sorted(tags, key=upgrade.version_key),
                          ["0.52.0", "0.53.0-alpha1", "0.53.0-beta.2", "0.53.0-rc1", "0.53.0", "0.54.0-rc1"])
 
+    def test_release_candidates_of_a_pre_release(self):
+        """#216: 0.76.0-alpha-rc01 is a candidate for the alpha: before it, after 0.75.0, on the alpha channel."""
+        self.assertEqual(upgrade.parse_tag("0.76.0-alpha-rc01"),
+                         {"numbers": (0, 76, 0), "stage": "alpha", "number": 0, "candidate": 1})
+        tags = ["0.76.0", "0.76.0-alpha", "0.76.0-alpha-rc02", "0.76.0-beta", "0.76.0-alpha1", "0.76.0-alpha-rc01",
+                "0.76.0-alpha1-rc1", "0.75.0", "0.76.0-rc1"]
+        self.assertEqual(sorted(tags, key=upgrade.version_key),
+                         ["0.75.0", "0.76.0-alpha-rc01", "0.76.0-alpha-rc02", "0.76.0-alpha", "0.76.0-alpha1-rc1",
+                          "0.76.0-alpha1", "0.76.0-beta", "0.76.0-rc1", "0.76.0"])
+        self.assertFalse(upgrade.in_channel("0.76.0-alpha-rc01", "stable"))
+        self.assertTrue(upgrade.in_channel("0.76.0-alpha-rc01", "alpha"))
+        self.assertEqual(upgrade.current_version("0.76.0-alpha-rc01-3-gabc1234-dirty"), "0.76.0-alpha-rc01")
+
     def test_each_channel_offers_its_stage_and_the_more_stable_ones(self):
         tags = ["0.53.0", "0.53.0-rc1", "0.53.0-beta1", "0.53.0-alpha1", "nightly"]
         offered = {channel: [tag for tag in tags if upgrade.in_channel(tag, channel)] for channel in upgrade.CHANNELS}

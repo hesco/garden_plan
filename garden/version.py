@@ -2,7 +2,9 @@
 
 describe()  what `garden --version` shows: the raw `git describe --tags --dirty`, e.g. 0.12.0-3-gb701399-dirty.
 pep440()    the same, in the form Python packaging needs (pyproject.toml reads garden.__version__):
-            0.12.0 -> 0.12.0, 0.12.0-3-gb701399 -> 0.12.0.post3+gb701399, ...-dirty -> ...+gb701399.dirty.
+            0.12.0 -> 0.12.0, 0.12.0-3-gb701399 -> 0.12.0.post3+gb701399, ...-dirty -> ...+gb701399.dirty;
+            pre-releases 0.76.0-rc1 -> 0.76.0rc1, -beta.2 -> b2, -alpha -> a0, and a release candidate of one,
+            0.76.0-alpha-rc01 -> 0.76.0a0.dev1 (a dev release sorts before its pre-release, as the candidate does).
 Outside a git checkout (an installed copy) both fall back to the version recorded at install time.
 
 The database/text schema version (schema.SCHEMA_VERSION, SQLite user_version) is a different thing: an integer
@@ -35,6 +37,17 @@ def pep440(desc=None):
     dirty = d.endswith("-dirty")
     if dirty:
         d = d[:-len("-dirty")]
+    pre = re.match(r"^v?(\d+(?:\.\d+)*)-(alpha|beta|rc)\.?(\d*)(?:-rc\.?(\d+))?(?:-(\d+)-g([0-9a-f]+))?$", d)
+    if pre:                                              # a pre-release tag (#216)
+        numbers, stage, number, candidate, commits, commit = pre.groups()
+        v = numbers + {"alpha": "a", "beta": "b", "rc": "rc"}[stage] + str(int(number or 0))
+        if candidate:
+            v += ".dev%d" % int(candidate)
+        elif commits:
+            v += ".post%s" % commits
+        local = ([commits] if candidate and commits else []) + (["g" + commit] if commit else []) \
+            + (["dirty"] if dirty else [])
+        return v + ("+" + ".".join(local) if local else "")
     m = re.match(r"^v?(\d+(?:\.\d+)*)(?:-(\d+)-g([0-9a-f]+))?$", d)
     if m:
         v = m.group(1) + (".post%s" % m.group(2) if m.group(2) else "")

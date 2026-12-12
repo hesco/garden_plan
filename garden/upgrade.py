@@ -42,8 +42,10 @@ GITHUB_API = "https://api.github.com"
 GITHUB_STATUS = "https://www.githubstatus.com/api/v2/status.json"
 USER_AGENT = "garden-upgrade-check (+%s)" % PROJECT_URL    # says who it is (rule 7)
 
-# A version tag: 0.53.0, v0.53.0, or a pre-release 0.53.0-rc1, 0.53.0-beta.2, 0.53.0-alpha1.
-VERSION_TAG = re.compile(r"^v?(?P<numbers>\d+(?:\.\d+)*)(?:-(?P<stage>rc|beta|alpha)\.?(?P<number>\d*))?$")
+# A version tag: 0.53.0, v0.53.0, a pre-release 0.53.0-rc1, 0.53.0-beta.2, 0.53.0-alpha1, or a release candidate of
+# one, 0.76.0-alpha-rc01, 0.76.0-beta2-rc1 (the candidate comes before the pre-release it's a candidate for: #216).
+VERSION_TAG = re.compile(r"^v?(?P<numbers>\d+(?:\.\d+)*)"
+                         r"(?:-(?P<stage>rc|beta|alpha)\.?(?P<number>\d*)(?:-rc\.?(?P<candidate>\d+))?)?$")
 STAGE_RANK = {"alpha": 0, "beta": 1, "rc": 2, "release": 3}  # a release sorts after its own pre-releases
 
 # #151 Q9: each channel offers its own stage and every stage more stable than it.
@@ -62,22 +64,26 @@ NOT_IN_TEXT_BACKUP = ("local/backup", "local/out", "local/calculated", "zones", 
 
 # ------------------------------------------------------------------ versions and channels
 def parse_tag(tag):
-    """{'numbers': (0, 53, 0), 'stage': 'rc', 'number': 1} for '0.53.0-rc1'; None for a tag that isn't a version."""
+    """{'numbers': (0, 53, 0), 'stage': 'rc', 'number': 1, 'candidate': None} for '0.53.0-rc1'; for
+    '0.76.0-alpha-rc01', stage 'alpha', number 0, candidate 1. None for a tag that isn't a version."""
     match = VERSION_TAG.match(tag.strip())
     if not match:
         return None
     return {"numbers": tuple(int(part) for part in match.group("numbers").split(".")),
             "stage": match.group("stage") or "release",
-            "number": int(match.group("number") or 0)}
+            "number": int(match.group("number") or 0),
+            "candidate": int(match.group("candidate")) if match.group("candidate") else None}
 
 
 def version_key(tag):
-    """A sort key: numbers, then stage (alpha < beta < rc < release), then the pre-release's number. None for a tag
-    that isn't a version."""
+    """A sort key: numbers, then stage (alpha < beta < rc < release), then the pre-release's number, then its release
+    candidates before it: 0.76.0-alpha-rc01 < -alpha-rc02 < -alpha < -alpha1-rc1 < -alpha1 < -beta < 0.76.0. None
+    for a tag that isn't a version."""
     parsed = parse_tag(tag)
     if parsed is None:
         return None
-    return parsed["numbers"] + (STAGE_RANK[parsed["stage"]], parsed["number"])
+    candidate = parsed["candidate"]
+    return parsed["numbers"] + (STAGE_RANK[parsed["stage"]], parsed["number"], 0 if candidate else 1, candidate or 0)
 
 
 def in_channel(tag, channel):

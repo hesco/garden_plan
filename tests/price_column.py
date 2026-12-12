@@ -1,4 +1,4 @@
-"""price_column.py FILE VARIETY [NEW]: print (or set) a variety's wholesale_price_usd in a market_prices.csv (151_upgrade.t)."""
+"""price_column.py FILE VARIETY [NEW]: print (or set) a variety's wholesale_price_usd in a market_prices.csv (0151_upgrade.t)."""
 import csv, io, sys
 path, variety = sys.argv[1], sys.argv[2]
 rows = list(csv.reader(open(path, newline="", encoding="utf-8")))

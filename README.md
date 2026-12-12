@@ -30,14 +30,13 @@ In between, edit the Settings, and on Plantings above all `bags_to_plant`: how m
 seed or for crowns, tubers, cuttings and the like. `sheet pull` also brings back your Varieties and Market Prices, and
 each planting's status, dates and notes. The report offers a wide range of insight to inform your planning.
 
-## Contents
-
-Each page in this folder, or to read on GitHub:
+## Contents: each page, in this folder or on GitHub
 
 | Topic | In this folder | On GitHub |
 |---|---|---|
 | Why this application? Why now? | [docs/app/why_garden_now.md](docs/app/why_garden_now.md) | [read on GitHub](https://github.com/hesco/garden_plan/blob/master/docs/app/why_garden_now.md) |
 | Install garden | [docs/app/install.md](docs/app/install.md) | [read on GitHub](https://github.com/hesco/garden_plan/blob/master/docs/app/install.md) |
+| When another program is also called garden | [docs/app/different_garden_installed.md](docs/app/different_garden_installed.md) | [read on GitHub](https://github.com/hesco/garden_plan/blob/master/docs/app/different_garden_installed.md) |
 | Development principles | [docs/dev/principles.md](docs/dev/principles.md) | [read on GitHub](https://github.com/hesco/garden_plan/blob/master/docs/dev/principles.md) |
 | Try garden out for the first time | [docs/app/getting_started.md](docs/app/getting_started.md) | [read on GitHub](https://github.com/hesco/garden_plan/blob/master/docs/app/getting_started.md) |
 | Command line usage | [docs/app/Usage.md](docs/app/Usage.md) | [read on GitHub](https://github.com/hesco/garden_plan/blob/master/docs/app/Usage.md) |

@@ -12,7 +12,7 @@ For gardeners: how to install garden, plan a garden with it, and read what it ma
 short version of this list.
 
 - [Why this application? Why now?](app/why_garden_now.md): the maintainer's own words
-- [Install garden](app/install.md)
+- [Install garden](app/install.md), and [when another program is also called garden](app/different_garden_installed.md)
 - [Try garden out for the first time](app/getting_started.md), including [the example site](app/getting_started.md#the-example-site)
 - [Command line usage](app/Usage.md), with a page for each command (`garden plant`, `garden report`, …) and
   [the options every command takes](app/Usage.options.md)

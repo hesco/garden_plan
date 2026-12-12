@@ -79,8 +79,9 @@ class PathsTest(unittest.TestCase):
     def test_recommendations_per_platform(self):
         for osname in ("linux", "macos", "windows"):
             r = paths.recommend(osname)
-            self.assertEqual(set(r), {"workspace", "code", "launcher", "user_config"})
-            self.assertTrue(r["workspace"][0].endswith(paths.WORKSPACE_NAME))
+            self.assertEqual(set(r), {"gardens", "workspace", "code", "launcher", "user_config"})
+            self.assertTrue(r["gardens"][0].endswith(paths.GARDENS_NAME))
+            self.assertEqual(os.path.dirname(r["workspace"][0]), r["gardens"][0])        # one folder per garden (#211)
         self.assertEqual(paths.recommend("linux")["code"][0], "/usr/local/garden")
         self.assertIn("Library", paths.recommend("macos")["user_config"][0])
         with mock.patch.dict(os.environ, {"APPDATA": os.path.join(self.tmp, "AppData", "Roaming")}):

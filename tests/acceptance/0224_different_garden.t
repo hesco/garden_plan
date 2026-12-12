@@ -18,7 +18,7 @@ tmp=$(mktemp -d); trap 'rm -rf "$tmp"' EXIT
 export HOME="$tmp" XDG_CONFIG_HOME="$tmp/.config" XDG_CACHE_HOME="$tmp/.cache" PIP_DISABLE_PIP_VERSION_CHECK=1
 unset GARDEN_HOME PYTHONPATH VIRTUAL_ENV
 
-plan 6
+plan 9
 
 # ---------------------------------------------------------------- the page, and the install page's two checks
 links=$(cd "$code" && grep -c 'different_garden_installed.md' README.md docs/app/getting_started.md docs/app/install.md docs/app/README.md docs/INDEX.md | tr '\n' ' ')
@@ -34,14 +34,30 @@ mkdir -p "$src" && (cd "$code" && tar cf - --exclude=.git --exclude=build --excl
     --exclude=data/local --exclude=data/zones garden data pyproject.toml README.md LICENSE) | (cd "$src" && tar xf -)
 venv="$tmp/venv"
 if ! { "$python" -m venv --system-site-packages "$venv" && (cd "$src" && "$venv/bin/pip" install -q --no-deps --no-build-isolation -e .); } >"$tmp/pip.log" 2>&1; then
-    for n in 1 2 3 4; do skip "could not make a virtualenv and pip install -e . here: $(tail -1 "$tmp/pip.log")"; done; exit 0
+    for n in 1 2 3 4 5 6 7; do skip "could not make a virtualenv and pip install -e . here: $(tail -1 "$tmp/pip.log")"; done; exit 0
 fi
 other="$tmp/.garden/bin/garden"                          # where Garden.io's installer puts its garden
 mkdir -p "$(dirname "$other")"
 printf '#!/bin/sh\necho "not garden-plan"; touch "%s/the-other-garden-ran"\n' "$tmp" > "$other" && chmod +x "$other"
 base=/usr/bin:/bin
 
-mkdir -p "$tmp/.local/bin" && ln -s "$venv/bin/garden" "$tmp/.local/bin/garden"   # what doctor --fix-link makes
+# ---------------------------------------------------------------- a wide berth (#220 Q2): garden is left to the other
+berth=$(cd "$tmp" && PATH="$venv/bin:$tmp/.local/bin:$tmp/.garden/bin:$base" "$venv/bin/garden" doctor --quick 2>&1 | grep 'the garden command')
+like "$berth" "ok +the garden command: .garden. is left to another program, $other \\(Garden.io's DevOps command\\); this garden answers to .garden-plan." \
+     "with someone else's garden installed, garden doctor leaves garden to it (ok), and this garden answers to garden-plan"
+if [ -w /usr/local/bin ]; then
+    skip "running as root: garden doctor --fix-link would link in /usr/local/bin, outside this test's HOME"
+else
+    (cd "$tmp" && PATH="$venv/bin:$tmp/.local/bin:$tmp/.garden/bin:$base" "$venv/bin/garden" doctor --fix-link --quick >/dev/null 2>&1)
+    is "$(ls "$tmp/.local/bin" 2>&1 | tr '\n' ' ')" "garden-plan " \
+       "garden doctor --fix-link then links only garden-plan into ~/.local/bin, never a garden of its own"
+fi
+functions=$(cd "$tmp" && PATH="$venv/bin:$tmp/.garden/bin:$base" bash -c 'eval "$(garden-plan gardens shell-init)"; echo "$(type -t garden-plan) $(type -t garden)"')
+is "$functions" "function file" \
+   "garden-plan gardens shell-init defines a garden-plan shell function, and leaves the other program's garden alone"
+
+rm -rf "$tmp/.local/bin"
+mkdir -p "$tmp/.local/bin" && ln -s "$venv/bin/garden" "$tmp/.local/bin/garden"   # a garden link of ours, from before the other arrived
 ours_first=$(cd "$tmp" && PATH="$venv/bin:$tmp/.local/bin:$tmp/.garden/bin:$base" "$venv/bin/garden" doctor --quick 2>&1 | grep 'the garden command')
 like "$ours_first" "ok +the garden command: \`garden\` on your PATH runs this program \($venv/bin/garden\)" \
      "garden doctor is ok when the first garden on PATH is this program, and names it"

@@ -147,7 +147,47 @@ def survey(program_command=None, env_path=None, system_link=SYSTEM_LINK, user=No
             "which_ok": bool(found_on_path) and os.path.realpath(found_on_path) == os.path.realpath(program_command),
             "which_is_garden": bool(found_on_path) and is_this_garden(found_on_path, program_command),
             "new_terminal_which": in_new_terminal,
-            "new_terminal_is_garden": bool(in_new_terminal) and is_this_garden(in_new_terminal, program_command)}
+            "new_terminal_is_garden": bool(in_new_terminal) and is_this_garden(in_new_terminal, program_command),
+            **_give_way(program_command, link, env_path)}
+
+
+def different_gardens(program_command, env_path=None):
+    """Every program called garden on PATH that isn't this garden (#224), in PATH order. Read, never run."""
+    found, seen = [], set()
+    for folder in (env_path if env_path is not None else os.environ.get("PATH", "")).split(os.pathsep):
+        candidate = os.path.join(folder, "garden") if folder else None
+        if not candidate or not (os.path.isfile(candidate) and os.access(candidate, os.X_OK)):
+            continue
+        real = os.path.realpath(candidate)
+        if real not in seen and not is_this_garden(candidate, program_command):
+            found.append(candidate)
+        seen.add(real)
+    return found
+
+
+def _give_way(program_command, link, env_path=None):
+    """When someone else's `garden` is installed, this garden gives it a wide berth (the maintainer on #220,
+    2026-12-12): no `garden` link of ours on PATH, only `garden-plan`, a link to this install's garden-plan. A
+    `garden` link already made to this program stays. Either way `garden-plan` gets its link beside `garden`'s."""
+    others = different_gardens(program_command, env_path)
+    plan_command = program_command + "-plan"
+    plan_link = os.path.join(os.path.dirname(link), os.path.basename(plan_command))
+    return {"different_gardens": others,
+            "give_way": bool(others) and state(link, program_command, "linux") != "ok",
+            "plan": {"command": plan_command, "link": plan_link, "state": state(plan_link, plan_command, "linux")}}
+
+
+def links_to_make(info):
+    """[(link, command)] that repair() would make or mend: garden's (unless it gives way) and garden-plan's."""
+    if info["state"] == "windows":
+        return []
+    wanted = []
+    if not info.get("give_way") and info["state"] in ("missing", "wrong", "dangling"):
+        wanted.append((info["link"], info["command"]))
+    plan = info.get("plan")
+    if plan and plan["state"] in ("missing", "wrong", "dangling") and os.path.exists(plan["command"]):
+        wanted.append((plan["link"], plan["command"]))
+    return wanted
 
 
 def on_path(folder, env_path=None):
@@ -203,6 +243,8 @@ def fix(link, program_command, osname=None):
 
 def findings(info):
     """[(level, text, how to fix or None)] for a survey(): level is "ok" or "warn". Used by init and doctor."""
+    if info.get("give_way"):
+        return _findings_giving_way(info)
     out = []
     program_command, link, link_state = info["command"], info["link"], info["state"]
     if link_state == "windows":
@@ -234,7 +276,35 @@ def findings(info):
             and os.path.realpath(new_terminal) != os.path.realpath(info["which"] or "")):
         out.append(_different_garden(new_terminal, "in a new terminal (without this virtualenv), `garden`",
                                      program_command))
+    out.extend(_plan_findings(info))
     return out
+
+
+def _findings_giving_way(info):
+    """Someone else's `garden` is installed: say so as fine (it is), and report garden-plan's link instead."""
+    other = info["different_gardens"][0]
+    name = known_other(other)
+    out = [("ok", "`garden` is left to another program, %s%s; this garden answers to `garden-plan` (%s)"
+            % (other, " (%s)" % name if name else "", DIFFERENT_GARDEN_PAGE), None)]
+    if info["which_ok"]:
+        out.append(("ok", "`garden` runs this program while its virtualenv is active (%s)" % info["which"], None))
+    return out + _plan_findings(info, required=True)
+
+
+def _plan_findings(info, required=False):
+    """garden-plan's link: ok, or a WARN with the fix. Only reported when it's there, or needed (giving way)."""
+    plan = info.get("plan")
+    if not plan or info["state"] == "windows":
+        return []
+    if plan["state"] == "ok":
+        return [("ok", "%s %s" % (plan["link"], STATES["ok"]), None)]
+    if not required and plan["state"] == "missing":
+        return [("warn", "%s: no command there, so `garden-plan` works only while the virtualenv is active"
+                 % plan["link"], "garden doctor --fix-link (or: ln -sfn %s %s)" % (plan["command"], plan["link"]))]
+    if plan["state"] == "not-a-link":
+        return [("warn", describe(plan["link"], plan["command"]), "move that file away, then: garden-plan doctor --fix-link")]
+    return [("warn", describe(plan["link"], plan["command"]),
+             "garden-plan doctor --fix-link (or: ln -sfn %s %s)" % (plan["command"], plan["link"]))]
 
 
 def _different_garden(found, where, program_command):
@@ -245,8 +315,9 @@ def _different_garden(found, where, program_command):
 
 
 def needs_repair(info):
-    """True when the survey found a link that garden can make or mend (missing, wrong, dangling)."""
-    return info["state"] not in ("ok", "windows", "not-a-link")
+    """True when the survey found a link that garden can make or mend (missing, wrong, dangling): garden's, unless
+    it gives way to another program called garden, and garden-plan's."""
+    return bool(links_to_make(info))
 
 
 def repair(info, dry_run=False):
@@ -255,24 +326,27 @@ def repair(info, dry_run=False):
     Returns {"action", "link", "command", "error", "link_folder_on_path", "survey"}; action is "nothing" (nothing to
     do), "would link" (dry run), "linked" or "failed" (error says why and what to run by hand); survey is the state
     after the repair."""
-    result = {"action": "nothing", "link": info["link"], "command": info["command"], "error": None,
+    wanted = links_to_make(info)
+    first_link, first_command = wanted[0] if wanted else (info["link"], info["command"])
+    result = {"action": "nothing", "link": first_link, "command": first_command, "links": wanted, "error": None,
               "link_folder_on_path": None, "survey": info}
-    if not needs_repair(info):
+    if not wanted:
         return result
 
     if dry_run:
         result["action"] = "would link"
         return result
 
-    try:
-        fix(info["link"], info["command"])
-    except GardenError as error:
-        result["action"] = "failed"
-        result["error"] = str(error)
-        return result
+    for link, program_command in wanted:
+        try:
+            fix(link, program_command)
+        except GardenError as error:
+            result["action"] = "failed"
+            result["error"] = str(error)
+            return result
 
     result["action"] = "linked"
-    result["link_folder_on_path"] = on_path(os.path.dirname(info["link"]))
+    result["link_folder_on_path"] = on_path(os.path.dirname(first_link))
     result["survey"] = survey(info["command"])
     return result
 

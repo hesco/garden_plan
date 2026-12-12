@@ -137,24 +137,39 @@ class LauncherTest(unittest.TestCase):
         self.assertEqual(launcher.known_other(devops), "Garden.io's DevOps command")
         self.assertIsNone(launcher.known_other(wrapper))
 
-        path = os.pathsep.join([os.path.dirname(devops), os.path.dirname(self.cmd)])
-        info = launcher.survey(self.cmd, path, os.path.join(self.tmp, "nosys", "garden"),
-                               os.path.join(self.tmp, "home", ".local", "bin", "garden"), "linux")
-        texts = [(level, text, how) for level, text, how in launcher.findings(info)]
-        different = [item for item in texts if "is a different program" in item[1]]
+        # someone else's garden is installed: give it a wide berth (#220 Q2): no `garden` link of ours, only garden-plan
+        plan_cmd = self._script(self.cmd + "-plan", "#!/x/python\nfrom garden.cli import main\n")
+        user = os.path.join(self.tmp, "home", ".local", "bin", "garden")
+        nosys = os.path.join(self.tmp, "nosys", "garden")
+        for order in ([devops, self.cmd], [self.cmd, devops]):           # whichever comes first
+            path = os.pathsep.join([os.path.dirname(order[0]), os.path.dirname(order[1]), os.path.dirname(user)])
+            info = launcher.survey(self.cmd, path, nosys, user, "linux")
+            self.assertTrue(info["give_way"])
+            self.assertEqual(info["different_gardens"], [devops])
+            self.assertEqual(launcher.links_to_make(info), [(user + "-plan", plan_cmd)])
+            texts = launcher.findings(info)
+            self.assertEqual(texts[0][0], "ok")
+            self.assertIn("left to another program, %s (Garden.io's DevOps command)" % devops, texts[0][1])
+            self.assertFalse(any("different program" in text for _, text, _ in texts))
+
+        result = launcher.repair(info)
+        self.assertEqual(result["action"], "linked")
+        self.assertFalse(os.path.lexists(user))                              # no `garden` of ours on PATH
+        self.assertEqual(os.path.realpath(user + "-plan"), os.path.realpath(plan_cmd))
+        self.assertTrue(any(level == "ok" and text.startswith(user + "-plan") for level, text, _ in
+                            launcher.findings(launcher.survey(self.cmd, path, nosys, user, "linux"))))
+
+        # a `garden` link of ours made before the other arrived stays; then the other first on PATH is reported
+        os.symlink(self.cmd, user)
+        path = os.pathsep.join([os.path.dirname(devops), os.path.dirname(user)])
+        info = launcher.survey(self.cmd, path, nosys, user, "linux")
+        self.assertFalse(info["give_way"])
+        different = [item for item in launcher.findings(info) if "is a different program" in item[1]]
         self.assertEqual(len(different), 1)                                   # said once, not again for a new terminal
         self.assertEqual(different[0][0], "warn")
         self.assertIn(devops, different[0][1])
         self.assertIn("different_garden_installed.md", different[0][2])
         self.assertIn("garden-plan", different[0][2])
-
-        # ours first while the venv is active, but a new terminal (without the venv's bin) finds the other one
-        path = os.pathsep.join([os.path.dirname(self.cmd), os.path.dirname(devops)])
-        info = launcher.survey(self.cmd, path, os.path.join(self.tmp, "nosys", "garden"),
-                               os.path.join(self.tmp, "home", ".local", "bin", "garden"), "linux")
-        texts = launcher.findings(info)
-        self.assertTrue(any(level == "ok" and "runs this program" in text for level, text, _ in texts))
-        self.assertTrue(any(level == "warn" and text.startswith("in a new terminal") for level, text, _ in texts))
         self.assertFalse(os.path.exists(os.path.join(os.getcwd(), "ran")))
 
     def test_check_link(self):

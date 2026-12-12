@@ -25,7 +25,7 @@ python3 -m venv --system-site-packages .venv          # --system-site-packages: 
 . .venv/bin/activate                                  # your prompt starts with (.venv)
 pip install -e .                                      # garden and its Python packages (Textual, for garden docs)
 pip install playwright && playwright install chromium # the report prints its pages with Chromium
-garden doctor --fix-link                              # puts `garden` on your PATH (~/.local/bin or /usr/local/bin)
+garden doctor --fix-link                              # puts `garden` and `garden-plan` on your PATH (~/.local/bin)
 ```
 
 `garden doctor` then lists what is installed: every line `ok`, or `WARN` with the fix. **Check that `garden` runs
@@ -39,8 +39,10 @@ type -a garden
 #   garden is /home/you/.local/bin/garden                  <- what a new terminal runs
 ```
 
-A `WARN` that names a different program, or another `garden` listed before `~/.local/bin/garden`: see
-[When another program is also called garden](different_garden_installed.md).
+If another program already owns `garden`, `--fix-link` leaves it alone and links only `garden-plan`, and `garden
+doctor` says so ("`garden` is left to another program"): use `garden-plan` in place of `garden`
+everywhere. That, a `WARN` that names a different program, or another `garden` listed before
+`~/.local/bin/garden`: see [When another program is also called garden](different_garden_installed.md).
 
 **Postal-code tables** (once, needs internet, about 60 MB to download, a few minutes). In the same terminal, with
 the virtualenv still active, `garden` is this program; in a new terminal where another `garden` comes first, run

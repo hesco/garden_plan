@@ -16,6 +16,8 @@ this shell, the default. So inside another garden's folder, that garden is used:
 On the hosted service (#103) the same list comes from the account, and the open garden from the session.
 """
 import os
+import sys
+import re
 
 from . import config, paths
 from .db import GardenError
@@ -210,28 +212,43 @@ def shell_quote(text):
     return "'" + text.replace("'", "'\"'\"'") + "'"
 
 
-def shell_function():
-    """What `garden gardens shell-init` prints: the function, and the prompt's setup."""
-    return SHELL_FUNCTION + "\n".join(PROMPT_LINES) + "\n"
+def command_name():
+    """The name this garden was run by: `garden`, or `garden-plan` where another program owns `garden` (#220, #224).
+    The shell function and the hints use the same name, so they never stand in for someone else's `garden`."""
+    invoked = os.path.basename(sys.argv[0] or "")
+    return "garden-plan" if invoked.startswith("garden-plan") else "garden"
+
+
+def shell_function(name=None):
+    """What `garden gardens shell-init` prints: the function, named for the command (`garden` or `garden-plan`),
+    and the prompt's setup."""
+    name = name or command_name()
+    return SHELL_FUNCTION.replace("__GARDEN__", name) + "\n".join(PROMPT_LINES) + "\n"
 
 
 def function_missing_advice(name, rc_files=(".bashrc", ".zshrc")):
     """What to say when `garden gardens open` runs in a shell without the function: the next step, depending on
     whether a startup file already has it (then this shell started before it was added)."""
-    by_hand = 'eval "$(garden gardens open %s --shell)"' % name
-    has_it = [rc for rc in rc_files if "garden gardens shell-init" in read_text(os.path.join(paths.home(), rc))]
+    command = command_name()
+    by_hand = 'eval "$(%s gardens open %s --shell)"' % (command, name)
+    has_it = [rc for rc in rc_files if rc_has_line(os.path.join(paths.home(), rc))]
     if has_it:
-        return ("Your ~/%s sets up `garden gardens open`, but this shell started before it was added. Run:\n"
+        return ("Your ~/%s sets up `%s gardens open`, but this shell started before it was added. Run:\n"
                 "  source ~/%s\n"
-                "(or open a new terminal), then `garden gardens open %s` again. Or, in this shell only:\n  %s"
-                % (has_it[0], has_it[0], name, by_hand))
+                "(or open a new terminal), then `%s gardens open %s` again. Or, in this shell only:\n  %s"
+                % (has_it[0], command, has_it[0], command, name, by_hand))
     return ("To open it in this shell, run:\n  %s\n"
-            "Or once, so `garden gardens open %s` does it and shows it in the prompt:\n"
-            '  eval "$(garden gardens shell-init --install)"\n'
-            "(adds a line to your ~/.bashrc, asking first, and loads it into this shell)." % (by_hand, name))
+            "Or once, so `%s gardens open %s` does it and shows it in the prompt:\n"
+            '  eval "$(%s gardens shell-init --install)"\n'
+            "(adds a line to your ~/.bashrc, asking first, and loads it into this shell)." % (by_hand, command, name, command))
 
 
-RC_LINE = 'eval "$(garden gardens shell-init)"'
+def rc_line(name=None):
+    return 'eval "$(%s gardens shell-init)"' % (name or command_name())
+
+
+RC_LINE = rc_line("garden")
+RC_PATTERN = re.compile(r"\bgarden(-plan)? gardens shell-init\b")
 
 
 def rc_file(shell=None):
@@ -241,7 +258,7 @@ def rc_file(shell=None):
 
 
 def rc_has_line(path=None):
-    return "garden gardens shell-init" in read_text(path or rc_file())
+    return bool(RC_PATTERN.search(read_text(path or rc_file())))
 
 
 def install_rc_line(path=None):
@@ -253,8 +270,9 @@ def install_rc_line(path=None):
     with open(path, "a", encoding="utf-8") as rc:
         if existing and not existing.endswith("\n"):
             rc.write("\n")
-        rc.write("# garden: `garden gardens open NAME` opens a garden in this shell, and the prompt names it (#211)\n")
-        rc.write(RC_LINE + "\n")
+        rc.write("# garden: `%s gardens open NAME` opens a garden in this shell, and the prompt names it (#211)\n"
+                 % command_name())
+        rc.write(rc_line() + "\n")
     return path, True
 
 
@@ -266,19 +284,19 @@ def read_text(path):
         return ""
 
 
-SHELL_FUNCTION = r'''# garden: open a garden in this shell (#211). Added by: eval "$(garden gardens shell-init)"
-garden() {
+SHELL_FUNCTION = r'''# garden: open a garden in this shell (#211). Added by: eval "$(__GARDEN__ gardens shell-init)"
+__GARDEN__() {
     local word passthrough=
     for word in "$@"; do                  # --shell, --default and --help print text, not shell lines: run as they are
         case "$word" in --shell|--default|-h|--help) passthrough=1 ;; esac
     done
     if [ -z "$passthrough" ] && [ "$1" = gardens ] && { { [ "$2" = open ] && [ -n "$3" ]; } || [ "$2" = close ]; }; then
         local lines
-        lines=$(command garden gardens "$2" "${@:3}" --shell) || return
+        lines=$(command __GARDEN__ gardens "$2" "${@:3}" --shell) || return
         eval "$lines"
         if [ "$2" = open ]; then echo "open in this shell: $GARDEN_OPEN_NAME ($GARDEN_OPEN)"; else echo "closed"; fi
     else
-        command garden "$@"
+        command __GARDEN__ "$@"
     fi
 }
 export GARDEN_SHELL_FUNCTION=1     # so `garden gardens open` knows this shell has the function

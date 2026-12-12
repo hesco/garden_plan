@@ -192,17 +192,21 @@ def check_link(a, out, fix=None, info=None):
         someone_is_there = not (getattr(a, "non_interactive", False) or a.yes) and sys.stdin.isatty()
         if not someone_is_there:
             return info
-        answer = ask(a, "  Point %s at %s? (yes/no)" % (info["link"], info["command"]), "yes")
+        answer = ask(a, "  Link %s? (yes/no)" % ", ".join("%s -> %s" % pair for pair in launcher.links_to_make(info)),
+                     "yes")
         if answer.strip().lower() not in ("y", "yes"):
             return info
 
     result = launcher.repair(info, dry_run=getattr(a, "dry_run", False))
+    links = result.get("links") or [(result["link"], result["command"])]
     if result["action"] == "would link":
-        out.info("                would link %s -> %s" % (result["link"], result["command"]))
+        for link, command in links:
+            out.info("                would link %s -> %s" % (link, command))
     elif result["action"] == "failed":
         out.info("                " + result["error"])
     elif result["action"] == "linked":
-        out.info("                linked %s -> %s" % (result["link"], result["command"]))
+        for link, command in links:
+            out.info("                linked %s -> %s" % (link, command))
         if not result["link_folder_on_path"]:
             out.info("                %s is not on your PATH; add it (e.g. in ~/.profile) or open a new login shell"
                      % os.path.dirname(result["link"]))

@@ -34,11 +34,11 @@ def run(a, out):
     if gardens.rc_has_line(path):
         say("ok    %s already has it." % path + (" Loaded in this shell too." if loading_here
                                                  else " In a shell started before it: source %s" % path))
-    elif confirm(a, out, "Add `%s` to %s" % (gardens.RC_LINE, path)):
+    elif confirm(a, out, "Add `%s` to %s" % (gardens.rc_line(), path)):
         gardens.install_rc_line(path)
-        say("ok    added to %s. " % path + ("Loaded in this shell too: garden gardens open NAME." if loading_here
-                                           else "Now: source %s (or open a new terminal), then garden gardens open NAME."
-                                           % path))
+        then = "%s gardens open NAME" % gardens.command_name()
+        say("ok    added to %s. " % path + ("Loaded in this shell too: %s." % then if loading_here
+                                           else "Now: source %s (or open a new terminal), then %s." % (path, then)))
     else:
         return NOTHING
 

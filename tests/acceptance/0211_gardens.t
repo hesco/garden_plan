@@ -18,7 +18,7 @@ unset GARDEN_HOME
 g() { (cd "$tmp" && "$GARDEN" "$@" 2>&1); }
 gardens="$tmp/Documents/garden_plans"
 
-plan 15
+plan 16
 
 made=$(g init backyard --non-interactive --no-link)
 like "$made" "Creating a garden in $gardens/backyard" "garden init backyard makes Documents/garden_plans/backyard (the platform's gardens folder)"
@@ -61,3 +61,9 @@ like "$by_hand" "^\(garden:backyard\) \\\$ ?$" "opened by hand (eval \"\$(garden
 echo 'eval "$(garden gardens shell-init)"' >> "$HOME/.bashrc"
 like "$(g gardens open backyard | tr '\n' ' ')" "Your ~/\.bashrc sets up \`garden gardens open\`, but this shell started before it was added\. Run: +source ~/\.bashrc" \
      "in a shell started before ~/.bashrc had shell-init, garden gardens open says to source it"
+
+followed=$(cd /tmp && PATH="$(dirname "$GARDEN"):$PATH" bash -c 'PS1="\$ "; eval "$(garden gardens shell-init)"
+    garden gardens open moms_yard >/dev/null; p() { eval echo "\"$PS1\""; }
+    cd "$1/backyard/data"; p; cd /; p' _ "$gardens" 2>&1 | tr '\n' '|')
+is "$followed" "(garden:backyard) \$ |(garden:moms_yard) \$ |" \
+   "the prompt follows cd: inside another garden's folder it names that garden (which is the one used), outside it the open one"

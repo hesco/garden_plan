@@ -171,9 +171,19 @@ def which(data_dir_arg=None):
 
 
 PROMPT_LINES = [
-    # The open garden in the prompt, as a venv's is: (garden:backyard). GARDEN_PROMPT=no leaves the prompt alone.
-    "__garden_prompt() { [ -n \"$GARDEN_OPEN_NAME\" ] && [ \"$GARDEN_PROMPT\" != no ] && "
-    "printf '(garden:%s) ' \"$GARDEN_OPEN_NAME\"; }",
+    # The garden a command run here would use, in the prompt, as a venv's is: (garden:backyard). Worked out again at
+    # every prompt, so it follows `cd`: the garden folder you're in, else the one open in this shell (the same order
+    # as paths.resolve; --data-dir and GARDEN_HOME aren't shown). GARDEN_PROMPT=no leaves the prompt alone.
+    r"""__garden_prompt() {
+    [ "$GARDEN_PROMPT" = no ] && return
+    local dir="$PWD"
+    while :; do
+        if [ -f "$dir/garden.toml" ]; then printf '(garden:%s) ' "${dir##*/}"; return; fi
+        [ -z "$dir" ] || [ "$dir" = / ] && break
+        dir="${dir%/*}"
+    done
+    [ -n "$GARDEN_OPEN_NAME" ] && printf '(garden:%s) ' "$GARDEN_OPEN_NAME"
+}""",
     "[ -n \"$ZSH_VERSION\" ] && setopt PROMPT_SUBST",
     "case \"$PS1\" in *__garden_prompt*) ;; *) PS1='$(__garden_prompt)'\"$PS1\" ;; esac",
 ]

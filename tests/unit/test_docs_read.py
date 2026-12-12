@@ -87,5 +87,43 @@ class ViewerStatusTest(unittest.TestCase):
         self.assertEqual(docs_read.viewer_status(), (False, "Textual is not installed"))
 
 
+class LinksTest(unittest.TestCase):
+    """#204: a clicked link opens its page in the viewer only; a web address goes to the browser."""
+
+    def test_which_links_belong_in_the_browser(self):
+        self.assertTrue(docs_read.is_web_address("https://github.com/hesco/garden_plan/issues/81"))
+        self.assertTrue(docs_read.is_web_address("mailto:someone@example.org"))
+        self.assertFalse(docs_read.is_web_address("principles.md"))
+        self.assertFalse(docs_read.is_web_address("../app/Usage.md#garden-docs"))
+
+    def test_a_click_stays_in_the_viewer_and_a_web_address_goes_to_the_browser(self):
+        try:
+            from textual.widgets import Markdown, MarkdownViewer
+        except ImportError:
+            self.skipTest("Textual isn't installed here")
+        import asyncio
+        index = os.path.join(ROOT, "docs", "INDEX.md")
+        app = docs_read.library_app(index)
+        opened = []
+        app.open_url = lambda url, **_: opened.append(url)
+
+        async def click_twice():
+            async with app.run_test() as pilot:
+                viewer = app.query_one(MarkdownViewer)
+                await pilot.pause()
+                viewer.document.post_message(Markdown.LinkClicked(viewer.document, "app/README.md"))
+                await pilot.pause()
+                await pilot.pause()
+                page = str(viewer.navigator.location)
+                viewer.document.post_message(Markdown.LinkClicked(viewer.document, "https://example.org/"))
+                await pilot.pause()
+                return page
+
+        page = asyncio.run(click_twice())
+
+        self.assertTrue(page.endswith(os.path.join("app", "README.md")), page)
+        self.assertEqual(opened, ["https://example.org/"], "only the web address opens in the browser")
+
+
 if __name__ == "__main__":
     unittest.main()

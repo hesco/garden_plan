@@ -21,7 +21,7 @@ g() { (cd "$garden_dir" && "$GARDEN" "$@" 2>&1 </dev/null); }
 g plant enable "Kale (variety TBD)" --bags 2 --yes >/dev/null
 kale='kale|NOW26|0|transplant'
 
-plan 21
+plan 24
 
 # ---------------------------------------------------------------- 1. where the log lives; import merges by id
 g log harvest 6 oz --variety Kale >/dev/null
@@ -133,3 +133,14 @@ like "$(g log list --type harvest | wc -l)" "^ *[1-9]" "(the log survives garden
 like "$(g log harvest 1 lb --variety Kael --date 2026-06-14 | tr '\n' ' ')" \
      "logged harvest, 2026-06-14: Kael.*WARN +'Kael' isn't a variety in this garden \(kept as typed; .garden find kae. shows the names\)" \
      "(a variety or planting the garden doesn't know is kept as typed, with a warning that says how to find the right one; --date backdates)"
+
+# ---------------------------------------------------------------- transcribing notes: garden log import [TYPE] FILE.csv (the maintainer, 2026-12-12)
+is "$(g log import harvest --columns)" "date,planting,variety,quantity,unit,note,by" \
+   "(garden log import TYPE --columns prints the spreadsheet columns for that kind of entry)"
+printf 'date,variety,quantity,unit,note\n2026-05-02,Kale,6,oz,first cut\n2026-05-09,Kale,10,oz,\n' > "$tmp/harvests.csv"
+printf 'date,type,item,category,cost,vendor,quantity,unit\n2026-03-01,purchase,15 gal grow bags,containers,23.96,Lowe'"'"'s,4,each\n2026-04-02,water,,,,,2,gal\n' > "$tmp/mixed.csv"
+like "$( (g log import harvest "$tmp/harvests.csv"; g log import harvest "$tmp/harvests.csv"; g log import "$tmp/mixed.csv"; g log list --since 2026-03-01 --until 2026-05-31) | tr '\n' ' ' | tr -s ' ')" \
+     "added 2 entries, skipped 0 .*added 0 entries, skipped 2 .*added 2 entries.*2026-03-01 purchase 15 gal grow bags \(containers\) \\\$23.96 at Lowe's.*2026-04-02 water 2 gal.*2026-05-02 harvest Kale; 6 oz .*\"first cut\".*2026-05-09 harvest Kale; 10 oz" \
+     "(garden log import [TYPE] FILE.csv brings in a spreadsheet of transcribed notes, each on its own date, once)"
+like "$(g report spending | tr -s ' ' | tr '\n' ' ')" "containers \\\$ 47.92 2 purchases .*total" \
+     "(garden report spending is the same report as garden log spending)"

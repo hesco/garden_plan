@@ -137,6 +137,27 @@ class RecordTest(unittest.TestCase):
         self.assertEqual(by_season, ["2026", "2027"])
 
 
+class TranscribeTest(unittest.TestCase):
+    def test_a_spreadsheet_of_notes_comes_in_once_each_on_its_own_date(self):
+        import tempfile
+        connection = fresh_database()
+        connection.execute("INSERT INTO varieties (ord, variety) VALUES (1, 'Kale')")
+        with tempfile.NamedTemporaryFile("w", suffix=".csv", delete=False) as sheet:
+            sheet.write("date,type,variety,quantity,unit,note\n2026-05-02,harvest,Kale,6,oz,first cut\n"
+                        "2026-05-03,wtaer,,,,oops\n")
+        self.addCleanup(os.remove, sheet.name)
+        first = journal.import_csv(connection, sheet.name)
+        again = journal.import_csv(connection, sheet.name)
+        self.assertEqual((first["added"], first["skipped"], again["added"], again["skipped"]), (1, 0, 0, 1))
+        self.assertIn("no entry type 'wtaer'", first["warnings"][0])
+        entry = journal.entries(connection)[0]
+        self.assertEqual((entry["happened_on"], entry["quantity_g"], entry["note"]), ("2026-05-02", 170.097, "first cut"))
+
+    def test_the_columns_for_a_type(self):
+        self.assertEqual(journal.csv_columns("harvest"), ["date", "planting", "variety", "quantity", "unit", "note", "by"])
+        self.assertEqual(journal.csv_columns()[:2], ["date", "type"])
+
+
 class MergeTest(unittest.TestCase):
     def test_importing_twice_adds_nothing_the_second_time(self):
         phone, laptop = fresh_database(), fresh_database()

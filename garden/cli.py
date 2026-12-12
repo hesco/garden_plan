@@ -28,7 +28,7 @@ TARGETS = {
     "cal":    ("the plan's planting actions as a calendar file (.ics)", ["cal"]),
     "shop":   ("what to buy for the plan: bags, soil, seed, plants", ["shop"]),
     "images": ("photos and charts of the varieties you grow", ["images_search", "images_add", "images_fetch", "images_charts"]),
-    "report": ("the PDF report", ["report_build"]),
+    "report": ("the PDF report, and reports from the garden log", ["report_build", "report_spending"]),
     "save":   ("dump the text, commit the shared data, version or archive your plan", ["save"]),
     "doctor": ("check this installation: Python environment, LibreOffice, report tools, database, data", ["doctor"]),
     "docs":   ("read the documentation; rebuild the Usage pages from this --help and their templates",

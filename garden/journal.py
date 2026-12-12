@@ -557,3 +557,45 @@ def _fahrenheit(value, unit):
     if (unit or "F").strip().upper() == "C":
         number = number * 9 / 5 + 32
     return round(number, 1)
+
+
+# ---------------------------------------------------------------------------------------------- transcribing notes
+def csv_columns(entry_type_name=None):
+    """The columns `garden log import [TYPE] FILE.csv` reads: the date, then the entry type's details, then the
+    note and who did it. Without a TYPE, a `type` column says each row's entry type (any detail columns of any type)."""
+    if entry_type_name:
+        details = [detail.name for detail in entry_type(entry_type_name).details]
+    else:
+        details = []
+        for kind in ENTRY_TYPES.values():
+            details.extend(detail.name for detail in kind.details if detail.name not in details)
+    lead = ["date"] if entry_type_name else ["date", "type"]
+    return lead + [name for name in details if name != "note"] + ["note", "by"]
+
+
+def import_csv(connection, path, entry_type_name=None, recorded_by=None):
+    """Entries transcribed into a spreadsheet: one row each, in csv_columns()'s layout (columns may come in any
+    order, and any may be left out). The date is when it happened; recorded_at is now. Each row's id comes from its
+    content, so a file imported again skips the rows already here. Returns {"added", "skipped", "warnings"}."""
+    added = skipped = 0
+    warnings = []
+    source = "file:%s" % path.rsplit("/", 1)[-1]
+    with open(path, newline="", encoding="utf-8-sig") as file:
+        reader = csv.DictReader(file)
+        rows = [{(key or "").strip().lower(): (value or "").strip() for key, value in row.items()} for row in reader]
+    for line_number, row in enumerate(rows, start=2):
+        type_name = entry_type_name or row.get("type")
+        if not type_name or type_name not in ENTRY_TYPES:
+            warnings.append("line %d: no entry type %r: skipped (garden log types lists them)" % (line_number, type_name))
+            continue
+        entry_id = str(uuid.uuid5(uuid.NAMESPACE_URL, "garden-log:csv:%s:%s" % (
+            type_name, "|".join("%s=%s" % (key, row[key]) for key in sorted(row) if row[key]))))
+        if connection.execute("SELECT 1 FROM journal WHERE id = ?", (entry_id,)).fetchone():
+            skipped += 1
+            continue
+        values = {name: value for name, value in row.items() if value not in ("",) and name not in ("date", "type", "by")}
+        entry = record(connection, type_name, values, happened_on=row.get("date") or None,
+                       recorded_by=row.get("by") or recorded_by, source=source, entry_id=entry_id)
+        warnings.extend("line %d: %s" % (line_number, warning) for warning in entry["warnings"])
+        added += 1
+    return {"added": added, "skipped": skipped, "warnings": warnings}

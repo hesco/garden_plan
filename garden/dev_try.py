@@ -12,7 +12,8 @@ The try shell's prompt starts with (try #82); `exit` returns you to your own she
 checks that `garden` is the try's own (#161). Every try shell shares one history, ~/.garden_try_history, saved after
 each command and kept by --clean. The try you are in is never removed by --clean or --clean-all.
 Re-entering a try says which commit it is at and whether its pull request has moved on since (then
-`garden dev try N --new` gets the current code).
+`garden dev try N --new` gets the current code; or, inside the try, a plain `git pull` in its code folder, whose
+branch follows the pull request).
 
 Nothing of yours is touched: the PR's code is a git worktree, garden is installed into its own venv, and HOME is a
 fresh folder, so `garden init` cannot change your default garden and nothing reads your ~/.config/garden. Your git

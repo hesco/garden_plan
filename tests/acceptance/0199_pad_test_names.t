@@ -19,7 +19,7 @@ ok "$([ -f "$here/0214_site_reanchor.t" ] && [ ! -e "$here/site_reanchor.t" ] &&
    "site_reanchor.t has a ticket of its own (#214, made for it) and its number: 0214_site_reanchor.t"
 
 old=$(cd "$code" && git grep -lE '(^|[^0-9A-Za-z_./])tests/acceptance/[0-9]{1,3}_[a-z0-9_]+\.t' -- \
-      ':!docs/dev/development_history.md' ':!docs/dev/issues' 2>/dev/null | tr '\n' ' ')
+      ':!docs/dev/development_history.md' ':!docs/dev/issues' ':!tests/pad_acceptance_names.py' ':!tests/acceptance/0199_pad_test_names.t' 2>/dev/null | tr '\n' ' ')
 is "$old" "" "no tracked file outside the history names an old, unpadded script (tests/acceptance/1_text_store.t and the like)"
 
 if git -C "$code" rev-parse --git-dir >/dev/null 2>&1; then

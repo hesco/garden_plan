@@ -6,7 +6,7 @@ recommended for this platform (`garden init` proposes them).
 
 With a NAME it prints that one path and nothing else, so a script or a test never parses the layout above (#208):
 
-    garden config paths data          # /home/you/Documents/garden_plan/data
+    garden config paths data          # /home/you/Documents/garden_plans/backyard/data
     garden config paths --json        # every name and path, as one JSON object
 
 A path that doesn't exist yet is still printed, with a warning on stderr that says the next step. A name with no
@@ -28,10 +28,12 @@ NAMES = {
     "data": "the data folder in use: your garden's data/",
     "data_local": "your own plan inside it: data/local/ (the database, and the plan's text)",
     "workspace": "your garden's folder: garden.toml, data/",
+    "gardens": "where your gardens live, one folder each (garden init NAME makes one there)",
     "user_config": "the file that remembers your default garden",
     "cache": "downloads garden can fetch again; safe to delete",
     "backups": "where garden upgrade backup writes (upgrade.backup_dir)",
-    "recommended_workspace": "where garden init proposes a garden",
+    "recommended_gardens": "where your gardens belong on this platform: Documents/garden_plans",
+    "recommended_workspace": "where garden init puts a garden you don't name",
     "recommended_code": "where an install puts the program",
     "recommended_launcher": "where an install puts the garden command",
     "recommended_user_config": "where the default-garden file belongs on this platform",
@@ -64,6 +66,8 @@ def named_paths(data_dir_arg=None, osname=None):
                        "it doesn't exist yet. Next: once there's a garden (`garden init`), your first `garden plant "
                        "enable` or `garden save` makes it"),
         "workspace": (workspace, None if workspace else no_garden),
+        "gardens": (paths.gardens_dir(), None if os.path.isdir(paths.gardens_dir()) else
+                    "it doesn't exist yet. Next: `garden init NAME` makes your first garden there"),
         "user_config": (user_config, None if os.path.exists(user_config) else
                         "it isn't written yet. Next: `garden init` writes it when it remembers your default garden"),
         "cache": (cache, None if os.path.isdir(cache) else

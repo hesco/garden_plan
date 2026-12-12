@@ -8,10 +8,15 @@ elsewhere. A garden made without a postal code plans for [the example site](#the
 **1. Make your garden:**
 
 ```
-garden init --postal 12345      # your ZIP code; answer the questions (Enter keeps the default)
-cd ~/Documents/garden_plan      # where it was made (`garden config paths` shows it)
-garden doctor                   # 0 failure(s)
+garden init backyard --postal 12345     # name it; your ZIP code; answer the questions (Enter keeps the default)
+cd ~/Documents/garden_plans/backyard    # where it was made (`garden config paths workspace` shows it)
+garden doctor                           # 0 failure(s)
 ```
+
+Each garden gets its own folder under `~/Documents/garden_plans/`: `garden init "Mom's yard"` makes
+`garden_plans/moms_yard`, keeping the name as you wrote it in its `garden.toml`. Folder names use only lowercase
+letters, digits, `_` and `-`, so they're safe in commands and web addresses. To put a garden somewhere else, give a
+folder instead of a name (`garden init ~/elsewhere/plot`).
 
 It prints the plan year and its anchor dates: `NOW26` (today), `LSF27` (last spring frost 2027), `FFF27` (first fall
 frost) ... Every planting date is counted from one of these.

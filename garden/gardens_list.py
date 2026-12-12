@@ -34,8 +34,22 @@ def run(a, out):
             notes.append("MISSING: no garden.toml there")
         print("%s %-*s  %s%s" % (marks, width, garden["name"], garden["folder"],
                                  "   (%s)" % ", ".join(notes) if notes else ""))
-    if any(garden["open"] for garden in found):
-        out.info("\n(* open in this shell; garden gardens close closes it.)")
+    opened = next((garden for garden in found if garden["open"]), None)
+    if opened:
+        out.info("\n(* open in this shell%s; garden gardens close closes it.)" % _used_here_instead(opened))
     else:
         out.info("\n(Open one in this shell: garden gardens open NAME.)")
     return OK
+
+
+def _used_here_instead(opened):
+    """When the folder you're in is another garden's, commands run here use that one, not the open one (the folder
+    you're in wins, and the prompt names it): say so, so the * and the prompt don't seem to disagree."""
+    try:
+        here = gardens.which()
+    except Exception:            # only a footnote: never let it stop the list
+        return ""
+    if not here["folder"] or here["folder"] == opened["folder"]:
+        return ""
+    name = here["name"] or here["folder"]
+    return "; here, inside %s's folder, commands use %s" % (name, name)

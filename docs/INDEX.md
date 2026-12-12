@@ -11,6 +11,7 @@ This part's own index: [docs/app/](app/README.md).
 For gardeners: how to install garden, plan a garden with it, and read what it makes. [README.md](../README.md) is the
 short version of this list.
 
+- [Why this application? Why now?](app/why_garden_now.md): the maintainer's own words
 - [Install garden](app/install.md)
 - [Try garden out for the first time](app/getting_started.md), including [the example site](app/getting_started.md#the-example-site)
 - [Command line usage](app/Usage.md), with a page for each command (`garden plant`, `garden report`, …) and

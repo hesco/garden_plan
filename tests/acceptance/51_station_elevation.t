@@ -19,7 +19,7 @@ g() { "$GARDEN" "$@" 2>&1; }
 plan 6
 
 lookup=$(g site lookup 66044)
-code=$(g config paths | sed -n 's/^ *program (code) *//p')       # the tables are in the program's data/zones
+code=$(g config paths code)       # the tables are in the program's data/zones
 stations="$code/data/zones/us_frost_stations.csv"
 if [ ! -f "$stations" ]; then
     for i in 1 2 3 4; do skip "no site tables: run garden site build"; done

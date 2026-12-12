@@ -32,7 +32,7 @@ bare() { PYTHONPATH="$tmp/no-uno${PYTHONPATH:+:$PYTHONPATH}" PATH="$tmp/no-lo-bi
 g init "$tmp/g" --non-interactive --no-default --no-link --year 2027 >/dev/null
 cd "$tmp/g" || exit 1
 g -y -q data import-ods "$fixture" >/dev/null
-code=$(g config paths | sed -n 's/^ *program (code) *//p')
+code=$(g config paths code)
 
 plan 9
 

@@ -20,7 +20,7 @@ g() { "$GARDEN" "$@" 2>&1; }
 
 g init "$tmp/g" --non-interactive --no-default --no-link --year 2027 >/dev/null
 cd "$tmp/g" || exit 1
-code=$(g config paths | sed -n 's/^ *program (code) *//p')
+code=$(g config paths code)
 
 plan 4
 

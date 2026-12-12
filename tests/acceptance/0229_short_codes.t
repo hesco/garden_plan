@@ -25,27 +25,27 @@ like "$(g plant templates | grep "Good King Henry (variety TBD)")" "^$henry +Goo
      "garden plant templates (and plant list) show each variety's code in the first column (plant list: each planting's, in its last)"
 
 g plant enable "$henry" --bags 2 --yes >/dev/null
-by_code=$(g plant list --enabled | cut -d, -f1-5)
-g plant disable "Good King Henry (variety TBD)" --yes >/dev/null
-g plant enable "Good King Henry (variety TBD)" --bags 2 --yes >/dev/null
-is "$by_code" "$(g plant list --enabled | cut -d, -f1-5)" \
-   "every command that takes a VARIETY accepts its code in place of the name (and the full name still works)"
+like "$(g plant list --enabled | sed 1d | cut -d, -f1) | $(diff <(g plant templates "$henry" | sed 1d) <(g plant templates "Good King Henry (variety TBD)") && echo same)" \
+     "^Good King Henry \(variety TBD\) — seed \| same$" \
+     "every command that takes a VARIETY accepts its code in place of the name (and the full name still works)"
 
 planting=$(g plant list --enabled | tail -1 | awk -F, '{print $NF}')
-like "$(g plant status "$planting" --set direct-sown --date 2027-03-01; g log harvest 1 lb --planting "$planting")" \
+like "$( (g plant status "$planting" --set direct-sown --date 2027-03-01; g log harvest 1 lb --planting "$planting") | tr '\n' ' ')" \
      "is gkh\|LSF27\|-28\|direct.*status new -> direct-sown, planted 2027-03-01.*logged harvest, .*gkh\|LSF27\|-28\|direct; 1 lb" \
      "plantings get codes too: garden plant status CODE, garden log harvest --planting CODE"
 
-g seed add "Kale 'Lacinato'" --yes >/dev/null 2>&1 || g data sql "INSERT INTO varieties (ord, variety) VALUES (9999, 'Kale ''Lacinato''')" >/dev/null
-like "$henry $(g find lacinato --varieties)" "^s[0-9]+ .*u[0-9]+ +Kale 'Lacinato'" \
+sql() { python3 -c 'import sqlite3, sys; c = sqlite3.connect(sys.argv[1]); c.execute(sys.argv[2]); c.commit()' \
+            "$garden_dir/data/local/garden.sqlite" "$1"; }
+sql "INSERT INTO varieties (ord, variety) VALUES (9999, 'Kale ''Lacinato''')"      # a variety of your own
+like "$henry $(g find lacinato --varieties | tr '\n' ' ')" "^s[0-9]+ .*u[0-9]+ +Kale 'Lacinato'" \
      "codes come in two spaces of 1-9999: s for what garden ships (the same in every garden), u for what you add"
 
 before=$(g data codes)
 g save --no-commit >/dev/null
 rm "$garden_dir/data/local/garden.sqlite"
 g data load >/dev/null
-g data sql "INSERT INTO varieties (ord, variety) VALUES (10000, 'Aaa first by name')" >/dev/null
-g data sql "DELETE FROM varieties WHERE variety = 'Kale ''Lacinato'''" >/dev/null
+sql "INSERT INTO varieties (ord, variety) VALUES (10000, 'Aaa first by name')"
+sql "DELETE FROM varieties WHERE variety = 'Kale ''Lacinato'''"
 g data codes --assign >/dev/null
 after=$(g data codes)
 lacinato=$(printf '%s\n' "$before" | grep "Kale 'Lacinato'" | awk '{print $1}')
@@ -56,7 +56,7 @@ like "$(diff <(printf '%s\n' "$before") <(printf '%s\n' "$after") | grep '^[<>]'
 like "$(g plant enable s9999)" "no variety has the code s9999\. .garden find TEXT. shows codes by name" \
      "a code that matches no variety says so, and how to find one by name; a name still works everywhere a code does"
 
-like "$(g find hen | tr -s ' ' | tr '\n' ' ')" "Varieties: s[0-9]+ Good King Henry s[0-9]+ Good King Henry \(variety TBD\) .*Plantings: s[0-9]+ gkh\|" \
+like "$(g find hen | tr '\n' ' ' | tr -s ' ')" "Varieties: s[0-9]+ Good King Henry s[0-9]+ Good King Henry \(variety TBD\) .*Plantings: s[0-9]+ gkh\|" \
      "a query tool: three characters (hen) give the varieties and plantings that match, each with its code"
 like "$(g find hen --json | python3 -c 'import json,sys; m=json.load(sys.stdin); print(len(m), sorted(m[0]))')" \
      "^[0-9]+ \['bags', 'code', 'in_plan', 'kind', 'name'\]" \

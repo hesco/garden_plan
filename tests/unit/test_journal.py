@@ -141,7 +141,7 @@ class SchemaTest(unittest.TestCase):
         for table in ["journal"] + list(schema.RELATED_COLS):
             connection.execute("DROP TABLE %s" % table)
         connection.execute("PRAGMA user_version = 3")
-        self.assertEqual(dataops.migrate(connection), [4])
+        self.assertEqual(dataops.migrate(connection)[0], 4)          # and on to the current version
         journal.record(connection, "water", {})
         self.assertEqual(connection.execute("SELECT COUNT(*) FROM journal").fetchone()[0], 1)
 

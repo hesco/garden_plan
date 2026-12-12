@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
-# Acceptance for #211: several gardens per grower. Before the alpha (Q6), only the folder design: gardens live one
+# Acceptance for #211: several gardens per grower. The folder design (Q6, for the alpha): gardens live one
 # folder each in Documents/garden_plans, named for the URL-safe form of the garden's name, which garden.toml keeps
-# as written (Q1). The `garden gardens` commands (Q2), per-shell opening (Q3) and the rest come after: TODO.
+# as written (Q1); then the `garden gardens` commands (Q2), a garden opened per shell (Q3).
 # Runs the real `garden` command (GARDEN=/path/to/garden to choose one), in a throwaway HOME; never your own garden.
 #   prove tests/acceptance/0211_gardens.t      or   bash tests/acceptance/0211_gardens.t
 here=$(cd "$(dirname "$0")" && pwd)
@@ -9,6 +9,8 @@ here=$(cd "$(dirname "$0")" && pwd)
 GARDEN=${GARDEN:-garden}
 command -v "$GARDEN" >/dev/null || { echo "1..0 # SKIP no garden command on PATH (activate the venv)"; exit 0; }
 GARDEN=$(command -v "$GARDEN")
+python=$(dirname "$GARDEN")/python3
+[ -x "$python" ] || python=python3
 
 tmp=$(mktemp -d); trap 'rm -rf "$tmp"' EXIT
 export HOME="$tmp" XDG_CONFIG_HOME="$tmp/.config" XDG_CACHE_HOME="$tmp/.cache" XDG_DOCUMENTS_DIR="$tmp/Documents"
@@ -16,7 +18,7 @@ unset GARDEN_HOME
 g() { (cd "$tmp" && "$GARDEN" "$@" 2>&1); }
 gardens="$tmp/Documents/garden_plans"
 
-plan 10
+plan 13
 
 made=$(g init backyard --non-interactive --no-link)
 like "$made" "Creating a garden in $gardens/backyard" "garden init backyard makes Documents/garden_plans/backyard (the platform's gardens folder)"
@@ -27,10 +29,29 @@ is "$(g config paths gardens 2>/dev/null)" "$gardens" "garden config paths garde
 like "$(g init "$tmp/elsewhere/plot" --name "East plot" --non-interactive --no-link --no-default)" "Creating \"East plot\" in $tmp/elsewhere/plot" \
      "a folder instead of a name puts the garden there, with --name for its name"
 
-TODO="#211 (after the alpha, Q6): garden gardens list|open|which (Q2), opened per shell (Q3)"
-ok 1 "garden gardens list shows your gardens, marking the open one, with each one's zone"
-ok 1 "garden gardens open NAME, in this shell only (GARDEN_HOME, and the prompt), works on that garden outside its folder"
-ok 1 "inside another garden's folder, or with --data-dir or GARDEN_HOME, that garden is used instead"
-ok 1 "garden gardens open NAME for a garden not in the list says which ones are, and how to make one (rule 9)"
-ok 1 "the list and the open garden are an importable function's data, with JSON routes (#25, #101, #103)"
-unset TODO
+# ---------------------------------------------------------------- garden gardens (Q2), opened per shell (Q3)
+listed=$(g gardens list)
+like "$(printf '%s' "$listed" | tr '\n' ' ')" "backyard +$gardens/backyard +\(zone 6b, default\) +moms_yard +$gardens/moms_yard +\(\"Mom's yard\", zone 6b\)" \
+     "garden gardens list shows your gardens, marking the default, with each one's zone"
+is "$(g gardens list --json | "$python" -c 'import json, sys; print(" ".join(g["name"] for g in json.load(sys.stdin)))')" \
+   "backyard moms_yard east_plot" "(and as JSON: every garden made is in the list)"
+
+opened=$(cd /tmp && PATH="$(dirname "$GARDEN"):$PATH" bash -c 'PS1="\$ "; eval "$(garden gardens shell-init)"
+    garden gardens open moms_yard >/dev/null; printf "%s|" "$(eval echo "\"$PS1\"")"; garden gardens which 2>&1 | tr "\n" " "
+    printf "|"; garden gardens list | grep "^\*"; garden gardens close >/dev/null; printf "|%s" "${GARDEN_OPEN:-closed}"' 2>&1)
+like "$opened" "^\(garden:moms_yard\) \\\$ \|moms_yard \(\"Mom's yard\"\) +$gardens/moms_yard +chosen by: open in this shell" \
+     "garden gardens open NAME, in this shell only (GARDEN_OPEN, and the prompt), works on that garden outside its folder"
+like "$(printf '%s' "$opened" | tr '\n' ' ')" "\|\* moms_yard .* \|closed$" "(the list marks it open with *; garden gardens close closes it)"
+like "$(cd "$gardens/backyard" && GARDEN_OPEN="$gardens/moms_yard" "$GARDEN" gardens which 2>&1 | tr '\n' ' ')" \
+     "^backyard +$gardens/backyard +chosen by: garden.toml in $gardens/backyard" \
+     "inside another garden's folder, or with --data-dir or GARDEN_HOME, that garden is used instead"
+missing=$(g gardens open nope; echo "exit $?")
+like "$(printf '%s' "$missing" | tr '\n' ' ')" "no garden called 'nope'\. Your gardens: backyard, east_plot, moms_yard\. Next: \`garden gardens init nope\` makes it.* exit 1" \
+     "garden gardens open NAME for a garden not in the list says which ones are, and how to make one (rule 9)"
+is "$(cd "$tmp" && "$python" -c 'from garden import gardens; print(sorted(g["name"] for g in gardens.all_gardens()))' 2>&1)" "['backyard', 'east_plot', 'moms_yard']" \
+   "the list and the open garden are an importable function's data (garden.gardens), for the GUI and the API (#25, #101, #103)"
+
+mkdir -p "$tmp/old" && cp "$gardens/backyard/garden.toml" "$tmp/old/" && sed -i '/^name = /d' "$tmp/old/garden.toml"
+like "$(g gardens add "$tmp/old" --name "Old plot") $(g gardens rename old_plot "Older plot") $(g -y gardens forget older_plot)" \
+     "old_plot is in your gardens.*renamed \"Older plot\"; in your list as older_plot.*older_plot is out of your list; its folder is untouched" \
+     "garden gardens add, rename and forget: a garden you already have into the list, a new name, out again (its folder stays)"

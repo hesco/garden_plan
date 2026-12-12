@@ -34,5 +34,5 @@ def run(a, out):
             notes.append("MISSING: no garden.toml there")
         print("%s %-*s  %s%s" % (marks, width, garden["name"], garden["folder"],
                                  "   (%s)" % ", ".join(notes) if notes else ""))
-    out.info("\n* open in this shell. Open another: garden gardens open NAME (garden gardens shell-init sets it up).")
+    out.info("\n(* open in this shell. Open another: garden gardens open NAME; garden gardens shell-init sets it up.)")
     return OK

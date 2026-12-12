@@ -1,9 +1,9 @@
 # garden_plan
 
 **garden** helps you plan a container garden of grow bags that feeds you: what to grow, when to start seed and
-transplant, how many grow bags to commit, how much soil and seed to buy, what it costs, and how many pounds of food
-it should give you, week by week. You plan in a spreadsheet; the `garden` command keeps the plan, does the
-calculations, and builds a PDF report to keep.
+transplant, how many grow bags to commit, how much soil and seed to buy, what it costs, and how many pounds of food it
+should give you, week by week. You plan in a spreadsheet; the `garden` command keeps the plan, does the calculations,
+and builds a PDF report to keep. Why it exists, and why now: [the maintainer's own words](docs/app/why_garden_now.md).
 
 It's a planning tool: it helps, it never blocks. Try an idea months ahead with details still undecided, and the plan
 gets more precise as you fill in the blanks. Your data is plain text you own, and every estimate is labeled as one.
@@ -26,10 +26,9 @@ garden sheet pull               # your changes, back into the database
 garden report build             # a PDF report of the garden you intend
 ```
 
-In between, edit the Settings, and on Plantings above all `bags_to_plant`: how many grow bags each planting gets,
-for seed or for crowns, tubers, cuttings and the like. `sheet pull` also brings back your Varieties and Market
-Prices, and each planting's status, dates and notes. The report offers a wide range of insight to inform your
-planning.
+In between, edit the Settings, and on Plantings above all `bags_to_plant`: how many grow bags each planting gets, for
+seed or for crowns, tubers, cuttings and the like. `sheet pull` also brings back your Varieties and Market Prices, and
+each planting's status, dates and notes. The report offers a wide range of insight to inform your planning.
 
 ## Contents
 
@@ -37,6 +36,7 @@ Each page in this folder, or to read on GitHub:
 
 | Topic | In this folder | On GitHub |
 |---|---|---|
+| Why this application? Why now? | [docs/app/why_garden_now.md](docs/app/why_garden_now.md) | [read on GitHub](https://github.com/hesco/garden_plan/blob/master/docs/app/why_garden_now.md) |
 | Install garden | [docs/app/install.md](docs/app/install.md) | [read on GitHub](https://github.com/hesco/garden_plan/blob/master/docs/app/install.md) |
 | Development principles | [docs/dev/principles.md](docs/dev/principles.md) | [read on GitHub](https://github.com/hesco/garden_plan/blob/master/docs/dev/principles.md) |
 | Try garden out for the first time | [docs/app/getting_started.md](docs/app/getting_started.md) | [read on GitHub](https://github.com/hesco/garden_plan/blob/master/docs/app/getting_started.md) |

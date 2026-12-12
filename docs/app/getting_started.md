@@ -1,6 +1,6 @@
 # Try garden out for the first time
 
-[Back to the README](../../README.md) · First: [install garden](install.md) (about 15 minutes, with the postal-code tables)
+[Back to the README](../../README.md) · First: [install garden](install.md) (about 15 minutes, with the postal-code tables) · Why: [why this application, and why now](why_garden_now.md)
 
 **Status: alpha.** The planting templates and crop estimates were made for zone 8b and are not yet checked
 elsewhere. A garden made without a postal code plans for [the example site](#the-example-site), Lawrence, KS. If something is wrong for your area, please [tell us](feedback.md).

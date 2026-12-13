@@ -14,7 +14,8 @@ positional arguments:
   SUBCOMMAND
     list          your gardens: the one open in this shell (*), the default, each one's zone
     init          make a garden (the same as garden init): garden gardens init backyard
-    open          work on this garden in this shell, from any folder (or --default: every shell)
+    open          work on this garden in this shell, from almost any folder (or --default: every
+                  shell)
     close         close the garden open in this shell
     which         the garden a command run here would use, and why
     add           put a garden folder you already have in your list
@@ -132,9 +133,10 @@ usage: garden gardens open [-h] [--data-dir DIR] [--dry-run] [-y] [-v] [-q] [--n
 `garden gardens open NAME`: open a garden in this shell (#211). A program can't change the shell
 that runs it, so opening goes through a small shell function: add `eval "$(garden gardens shell-
 init)"` to ~/.bashrc (or ~/.zshrc) once, and `garden gardens open backyard` then works on the
-backyard from any folder in that shell, with `(garden:backyard)` in the prompt. Without the
-function, this prints how to open it by hand. Inside another garden's folder, that garden is still
-used; so are --data-dir and GARDEN_HOME. `--default` makes it the default for every shell instead.
+backyard from almost any folder in that shell (`garden gardens which` says when another is used),
+with `(garden:backyard)` in the prompt. Without the function, this prints how to open it by hand.
+Inside another garden's folder, that garden is still used; so are --data-dir and GARDEN_HOME.
+`--default` makes it the default for every shell instead.
 
 positional arguments:
   NAME            a garden from garden gardens list
@@ -279,9 +281,9 @@ in this shell (#211). Add once to ~/.bashrc or ~/.zshrc: eval "$(garden gardens 
 (`garden gardens shell-init --install` adds it for you, asking first; run as `eval "$(garden
 gardens shell-init --install)"` it also loads the function into the shell you're in, so there's no
 `source ~/.bashrc` step: a program can't change the shell that started it, but the shell can run
-what it prints.) Then `garden gardens open backyard` works on the backyard from any folder in that
-shell, and the prompt starts `(garden:backyard)` (GARDEN_PROMPT=no leaves the prompt alone).
-`garden gardens close` closes it.
+what it prints.) Then `garden gardens open backyard` works on the backyard from almost any folder
+in that shell, and the prompt starts `(garden:backyard)` (GARDEN_PROMPT=no leaves the prompt
+alone). `garden gardens close` closes it.
 
 options:
   -h, --help      show this help message and exit

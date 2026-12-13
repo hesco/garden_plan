@@ -11,6 +11,11 @@ README. **Usage pages are generated** (#172): `docs/app/Usage.md`,
 `docs/app/templates/*.md.in`. Edit the template (or the command's HELP, docstring, add_arguments), then `garden docs
 rebuild`; never edit a page by hand. A new target gets a template too.
 
+**Writing for the maintainer's eyes** (tickets, the roadmap, PR descriptions; the maintainer, 2026-12-12): white
+space around each discrete thought. One item per line, under a short heading, not run-on paragraphs of `·`-joined
+items. GitHub turns a bare `#N` into the ticket's title with a status symbol, so a list of tickets is just `- #N`,
+with a few words in parentheses only where something isn't in the title (a PR number, "can close").
+
 ## Layout
 - `garden_plan_*.ods`, `garden_plan_*_report.pdf` at the repo root — the user's working copies; gitignored, not tracked
   (since #1). `garden sheet build` / `garden report build` write theirs to `data/local/out/`.

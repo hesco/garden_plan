@@ -156,8 +156,8 @@ Every PR's description has a **How to test this PR** section, between `<!-- how-
    check per block, under a bold line naming the acceptance test; one command per line and one thought per line (no
    `;` or `&&` chains); long commands and pipes continued with `\` on indented lines, one option or pipe stage per
    line; a blank line between commands. The copied block holds only commands: the output to expect goes on the page
-   right under it ("Expect:", then a ```text block), not as comments in what gets copied (@hesco,
-   2026-12-12). Prefer real names from the shipped data
+   right under it, not as comments in what gets copied (@hesco, 2026-12-12): "Expect:", then quoted lines of
+   inline code (`> `line`<br>`), which have no copy button, since GitHub puts one on every code block. Prefer real names from the shipped data
    (so the output has no incidental warnings) and capture ids in a named variable rather than "use your own id".
 3. **Clean up**: `exit`, `garden dev try --clean`.
 

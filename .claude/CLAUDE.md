@@ -168,3 +168,9 @@ work does not get lost, but we get to declutter the pinned #81."
   task, Waiting on you, the pile filters) are never archived.
 - **The `roadmap` label** marks the roadmap, the ticket audits @hesco asks for, and their archives: one filtered view
   of how the queue has been managed.
+- **Its top is @hesco's next actions** (@hesco, 2026-12-13: "regression in the formatting standards on the roadmap
+  page making it difficult to discover what I need to do next"). A short numbered list, in order, of what only @hesco
+  can do (review, merge, tag, answer), each with one line on why it's next. Nothing merged or closed stays there or
+  under "Waiting on you": remove it when it's done, rather than striking it through, and record a tag under "Tagged
+  since the last update". Claude's own work goes at the bottom ("Claude: working on now"), never mixed into @hesco's
+  list. Update the page at every merge, tag and new ticket.

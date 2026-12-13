@@ -9,7 +9,7 @@ Pages: [Usage](Usage.md) · [options](Usage.options.md) · [data](Usage.garden.d
 $ garden find --help
 usage: garden find [-h] [--data-dir DIR] [--dry-run] [-y] [-v] [-q] [--no-color] [--varieties]
                    [--plantings] [--in-plan] [--json]
-                   [TEXT]
+                   [TEXT ...]
 
 `garden find TEXT`: varieties and plantings whose name has every word of TEXT (any case, any
 order; each word matching the start of one in the name), each with its short code (#229), for the
@@ -19,7 +19,7 @@ and planting (`garden find s104`). --json gives the same list to a program: it's
 autocomplete or pull-down asks (#25). With no TEXT, every variety and planting, with its code.
 
 positional arguments:
-  TEXT            a few letters of any words of a name, in any order (or a code)
+  TEXT            a few letters of any words of a name, in any order, no quotes needed (or a code)
 
 options:
   -h, --help      show this help message and exit

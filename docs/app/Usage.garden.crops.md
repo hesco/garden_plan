@@ -56,7 +56,8 @@ options:
 
 ```text
 $ garden crops show --help
-usage: garden crops show [-h] [--data-dir DIR] [--dry-run] [-y] [-v] [-q] [--no-color] CROP
+usage: garden crops show [-h] [--data-dir DIR] [--dry-run] [-y] [-v] [-q] [--no-color]
+                         CROP [CROP ...]
 
 `garden crops show CROP`: one variety's values, each with its provenance and source (#28).
 

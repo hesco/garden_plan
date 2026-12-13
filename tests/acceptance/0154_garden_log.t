@@ -94,7 +94,7 @@ g log purchase "potting mix, 2 cu ft" 3 bags --category soil --vendor "Lowe's" -
 like "$(g log list --type purchase | tr '\n' ' '; g log spending | tr -s ' ' | tr '\n' ' ')" \
      "seed packet \(seed\) \\\$4.25 at Baker Creek.*15 gal grow bags \(containers\) \\\$23.96 at Lowe's; 4 each.*containers \\\$ 23.96 1 purchase seed \\\$ 4.25 1 purchase soil \\\$ 38.97 1 purchase total \\\$ 67.18" \
      "garden log purchase records anything bought (seed, soil, bags, tools ...): what, from whom, for how much; garden log spending adds it up by category"
-TODO="#154: the report's budget against what was bought (garden shop)"
+TODO="#206: the report's budget against what was bought (garden shop)"
 ok 1 "the report's budget compares spending with the plan's"
 TODO=""
 
@@ -104,7 +104,7 @@ like "$(g log export - | grep -c "\"id\": \"$id\"") $(g log import "$tmp/phone.j
      "an entry made offline (with its own id) and loaded later merges with the rest, without duplicates"
 
 # ---------------------------------------------------------------- 11. next season
-TODO="#87: rollover shows these notes when next year's plan is made"
+TODO="#14: rollover (PR #87) shows these notes when next year's plan is made"
 like "$(g log note "start kale two weeks earlier" --next-season >/dev/null; g log list --next-season)" "start kale two weeks earlier" \
      "an insight for next season is kept, and shown again when next year's plan is made (rollover)"
 TODO=""

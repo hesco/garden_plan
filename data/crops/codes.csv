@@ -1,0 +1,278 @@
+kind,number,name
+planting,1,arugula|FFF27|-22|direct
+planting,2,arugula|FFF27|-36|direct
+planting,3,arugula|FFF27|-50|direct
+planting,4,arugula|FFF27|-8|direct
+planting,5,arugula|LSF27|-14|direct
+planting,6,arugula|LSF27|-28|direct
+planting,7,arugula|LSF27|-42|direct
+planting,8,arugula|LSF28|-42|direct
+planting,9,arugula|NOW26|0|direct
+planting,10,arugula|NOW26|14|direct
+planting,11,asparagus_crown|LSF27|-35|crown
+planting,12,basil|LSF27|105|direct
+planting,13,basil|LSF27|21|transplant
+planting,14,basil|LSF27|49|direct
+planting,15,basil|LSF27|77|direct
+planting,16,beets|FFF27|-39|direct
+planting,17,beets|FFF27|-60|direct
+planting,18,beets|LSF27|-28|direct
+planting,19,beets|LSF27|-7|direct
+planting,20,beets|LSF27|14|direct
+planting,21,beets|NOW26|0|direct
+planting,22,bokchoy|FFF27|-19|direct
+planting,23,bokchoy|FFF27|-33|direct
+planting,24,bokchoy|FFF27|-47|direct
+planting,25,bokchoy|FFF27|-61|direct
+planting,26,bokchoy|LSF27|-14|transplant
+planting,27,bokchoy|LSF27|-28|transplant
+planting,28,bokchoy|NOW26|0|direct
+planting,29,burdock|FFF27|-30|direct
+planting,30,burdock|LSF27|-14|direct
+planting,31,carrots|FFF27|-33|direct
+planting,32,carrots|FFF27|-54|direct
+planting,33,carrots|FFF27|-75|direct
+planting,34,carrots|LSF27|-14|direct
+planting,35,carrots|LSF27|-35|direct
+planting,36,carrots|LSF27|7|direct
+planting,37,carrots|NOW26|0|direct
+planting,38,cilantrosummer|FFF27|-90|direct
+planting,39,cilantrosummer|LSF27|49|direct
+planting,40,cilantrosummer|LSF27|77|direct
+planting,41,cilantro|FFF27|-18|direct
+planting,42,cilantro|FFF27|-32|direct
+planting,43,cilantro|FFF27|-46|direct
+planting,44,cilantro|FFF27|-60|direct
+planting,45,cilantro|LSF27|-14|direct
+planting,46,cilantro|LSF27|0|direct
+planting,47,cilantro|LSF28|-14|direct
+planting,48,cilantro|NOW26|0|direct
+planting,49,cilantro|NOW26|42|direct
+planting,50,claytonia|FFF27|-17|direct
+planting,51,claytonia|FFF27|-45|direct
+planting,52,claytonia|LSF27|-42|direct
+planting,53,claytonia|NOW26|0|direct
+planting,54,collards|FFF27|-61|transplant
+planting,55,collards|LSF27|-21|transplant
+planting,56,collards|NOW26|0|transplant
+planting,57,comfrey|LSF27|-14|cutting
+planting,58,cucumber|FFF27|-85|direct
+planting,59,cucumber|LSF27|14|direct
+planting,60,cucumber|LSF27|42|direct
+planting,61,daikon|FFF27|-35|direct
+planting,62,daikon|FFF27|-60|direct
+planting,63,daikon|LSF27|-28|direct
+planting,64,daikon|NOW26|0|direct
+planting,65,dandelion|FFF27|-45|direct
+planting,66,dandelion|LSF27|-28|direct
+planting,67,elephantgarlic|FFF27|-30|tuber
+planting,68,elephantgarlic|NOW26|0|tuber
+planting,69,fenugreek|FFF27|-25|direct
+planting,70,fenugreek|FFF27|-46|direct
+planting,71,fenugreek|LSF27|0|direct
+planting,72,fenugreek|LSF27|14|direct
+planting,73,garlicchives|FFF27|-45|direct
+planting,74,garlicchives|LSF27|-14|direct
+planting,75,gkh|FFF27|-30|direct
+planting,76,gkh|LSF27|-28|direct
+planting,77,horseradish|FFF27|-30|tuber
+planting,78,horseradish|LSF27|-35|tuber
+planting,79,jalapeno|LSF27|14|transplant
+planting,80,kale|FFF27|-40|transplant
+planting,81,kale|FFF27|-61|transplant
+planting,82,kale|LSF27|-21|transplant
+planting,83,kale|LSF27|0|transplant
+planting,84,kale|LSF28|-21|transplant
+planting,85,kale|NOW26|0|transplant
+planting,86,kohlrabi|FFF27|-40|transplant
+planting,87,kohlrabi|FFF27|-61|transplant
+planting,88,kohlrabi|LSF27|-14|transplant
+planting,89,kohlrabi|LSF27|-35|transplant
+planting,90,lettuce|FFF27|-22|transplant
+planting,91,lettuce|FFF27|-36|transplant
+planting,92,lettuce|FFF27|-50|transplant
+planting,93,lettuce|FFF27|-8|transplant
+planting,94,lettuce|LSF27|-14|transplant
+planting,95,lettuce|LSF27|-28|transplant
+planting,96,lettuce|LSF27|-42|transplant
+planting,97,lettuce|LSF27|-56|transplant
+planting,98,lettuce|LSF27|0|transplant
+planting,99,lettuce|LSF27|14|transplant
+planting,100,lettuce|LSF28|-28|transplant
+planting,101,lettuce|LSF28|-42|transplant
+planting,102,lettuce|LSF28|-56|transplant
+planting,103,lettuce|NOW26|0|transplant
+planting,104,lettuce|NOW26|14|transplant
+planting,105,marigold|LSF27|14|direct
+planting,106,marigold|LSF27|75|direct
+planting,107,mustard|FFF27|-19|direct
+planting,108,mustard|FFF27|-40|direct
+planting,109,mustard|FFF27|-61|direct
+planting,110,mustard|LSF27|-21|direct
+planting,111,mustard|LSF27|-42|direct
+planting,112,mustard|LSF27|0|direct
+planting,113,mustard|NOW26|0|direct
+planting,114,napa|FFF27|-39|transplant
+planting,115,napa|FFF27|-60|transplant
+planting,116,napa|LSF27|-28|transplant
+planting,117,nasturtium|FFF27|-60|direct
+planting,118,nasturtium|LSF27|14|direct
+planting,119,okra|LSF27|35|direct
+planting,120,okra|LSF27|63|direct
+planting,121,onionbulb|FFF27|-5|transplant
+planting,122,onionbulb|LSF27|-35|transplant
+planting,123,onion|FFF27|-32|direct
+planting,124,onion|FFF27|-4|direct
+planting,125,onion|FFF27|-60|direct
+planting,126,onion|LSF27|-35|direct
+planting,127,onion|LSF27|-7|direct
+planting,128,onion|LSF27|21|direct
+planting,129,onion|NOW26|0|direct
+planting,130,oregano|FFF27|-45|transplant
+planting,131,oregano|LSF27|0|transplant
+planting,132,pepperanaheim|LSF27|21|transplant
+planting,133,pepperserrano|LSF27|21|transplant
+planting,134,purslane|LSF27|105|direct
+planting,135,purslane|LSF27|133|direct
+planting,136,purslane|LSF27|21|direct
+planting,137,purslane|LSF27|49|direct
+planting,138,purslane|LSF27|77|direct
+planting,139,rosemary|FFF27|-45|transplant
+planting,140,rosemary|LSF27|7|transplant
+planting,141,salsify|FFF27|-45|direct
+planting,142,salsify|LSF27|-14|direct
+planting,143,seakale|FFF27|-30|direct
+planting,144,seakale|LSF27|-21|direct
+planting,145,seedpotato|FFF27|-90|tuber
+planting,146,seedpotato|LSF27|-35|tuber
+planting,147,softneckgarlic|FFF27|-30|tuber
+planting,148,softneckgarlic|NOW26|0|tuber
+planting,149,sorrel|FFF27|-45|direct
+planting,150,sorrel|LSF27|-21|direct
+planting,151,spinach|FFF27|-17|direct
+planting,152,spinach|FFF27|-31|direct
+planting,153,spinach|FFF27|-45|direct
+planting,154,spinach|LSF27|-35|direct
+planting,155,spinach|LSF27|-49|direct
+planting,156,spinach|LSF28|-49|direct
+planting,157,spinach|NOW26|0|direct
+planting,158,spinach|NOW26|21|direct
+planting,159,strawberry|FFF27|-45|transplant
+planting,160,strawberry|LSF27|-7|transplant
+planting,161,summersquash|FFF27|-95|direct
+planting,162,summersquash|LSF27|14|direct
+planting,163,summersquash|LSF27|42|direct
+planting,164,summersquash|LSF27|70|direct
+planting,165,sunchoke|LSF27|-14|tuber
+planting,166,sunchoke|NOW26|0|tuber
+planting,167,sunflower|LSF27|14|direct
+planting,168,sunflower|LSF27|35|direct
+planting,169,sunflower|LSF27|56|direct
+planting,170,sweetcorn|LSF27|21|direct
+planting,171,sweetcorn|LSF27|49|direct
+planting,172,sweetcorn|LSF27|77|direct
+planting,173,sweetpotato|LSF27|50|slip
+planting,174,tatsoi|FFF27|-22|direct
+planting,175,tatsoi|FFF27|-36|direct
+planting,176,tatsoi|FFF27|-50|direct
+planting,177,tatsoi|LSF27|-28|direct
+planting,178,tatsoi|LSF27|-42|direct
+planting,179,tatsoi|NOW26|0|direct
+planting,180,tomatosalsa|LSF27|16|transplant
+planting,181,tomatosalsa|LSF27|37|transplant
+planting,182,tomato|FFF27|-105|transplant
+planting,183,tomato|LSF27|10|transplant
+planting,184,treecollards|FFF27|-60|cutting
+planting,185,treecollards|LSF27|7|cutting
+planting,186,treekale|FFF27|-45|cutting
+planting,187,treekale|LSF27|-7|cutting
+planting,188,watercress|FFF27|-45|direct
+planting,189,watercress|LSF27|-14|direct
+planting,190,watermelon|LSF27|35|transplant
+planting,191,yacon|LSF27|21|crown
+planting,192,zucchini|FFF27|-90|direct
+planting,193,zucchini|LSF27|21|direct
+planting,194,zucchini|LSF27|49|direct
+planting,195,zucchini|LSF27|77|direct
+variety,1,Alpine strawberry 'Regina'
+variety,2,Arugula 'Wild Rocket'
+variety,3,Arugula (variety TBD)
+variety,4,Asparagus crowns
+variety,5,Basil (variety TBD)
+variety,6,Beets (variety TBD)
+variety,7,Bok choy (variety TBD)
+variety,8,Brussels Sprouts 'Long Island Improved'
+variety,9,Burdock root / gobo (variety TBD)
+variety,10,Cabbage 'Sapporo Giant #4'
+variety,11,Carrots (variety TBD)
+variety,12,Cilantro 'Slo-Bolt'
+variety,13,"Cilantro (slow-bolt, summer, variety TBD)"
+variety,14,Cilantro (variety TBD)
+variety,15,Claytonia / miner's lettuce
+variety,16,Collards (variety TBD)
+variety,17,"Comfrey (Bocking 14, root cuttings)"
+variety,18,Corn Salad 'Green Full Heart'
+variety,19,Cucumber (variety TBD)
+variety,20,Daikon (variety TBD)
+variety,21,"Dandelion greens (cultivated, variety TBD)"
+variety,22,Elephant garlic (cloves)
+variety,23,Fenugreek (variety TBD)
+variety,24,French sorrel (variety TBD)
+variety,25,Garlic chives (variety TBD)
+variety,26,Giant Winter Spinach
+variety,27,Good King Henry
+variety,28,Good King Henry (variety TBD)
+variety,29,Green 'Joi Choi'
+variety,30,Green 'Vit'
+variety,31,Horseradish (root pieces)
+variety,32,Jalapeno (variety TBD)
+variety,33,January King #3 Cabbage
+variety,34,Kale 'Dwarf Siberian'
+variety,35,Kale (variety TBD)
+variety,36,Kohlrabi (variety TBD)
+variety,37,"Lettuce (leaf, variety TBD)"
+variety,38,Marigold (variety TBD)
+variety,39,Mint 'Hairy Mountain'
+variety,40,Mizuna 'Early'
+variety,41,Mizuna Asian Green
+variety,42,Mustard 'Japanese Giant Red'
+variety,43,Mustard greens (variety TBD)
+variety,44,Napa cabbage (variety TBD)
+variety,45,Napoli
+variety,46,Nasturtium (variety TBD)
+variety,47,Okra (variety TBD)
+variety,48,Onion 'Texas Early Grano 502 PRR'
+variety,49,Onion greens / bunching onion (variety TBD)
+variety,50,"Onion, bulb (short-day, variety TBD)"
+variety,51,Oregano (variety TBD)
+variety,52,Pea 'Oregon Giant'
+variety,53,Pea 'Sugar Daddy Snap'
+variety,54,"Pepper, Anaheim (mild chile, variety TBD)"
+variety,55,"Pepper, serrano (hot, variety TBD)"
+variety,56,Purslane 'Green'
+variety,57,Purslane (variety TBD)
+variety,58,Radish 'French Breakfast'
+variety,59,Rosemary 'Rosy'
+variety,60,Rosemary (variety TBD)
+variety,61,Salsify (variety TBD)
+variety,62,Sea kale (variety TBD)
+variety,63,Seed potato (variety TBD)
+variety,64,"Soft-neck garlic (cloves, variety TBD)"
+variety,65,Spinach 'Green Malabar'
+variety,66,Spinach (variety TBD)
+variety,67,Strawberry 'Alexandria Alpine'
+variety,68,"Summer squash (bush, variety TBD)"
+variety,69,Sunchoke / Jerusalem artichoke
+variety,70,Sunflower (variety TBD)
+variety,71,Sweet corn (variety TBD)
+variety,72,"Sweet potato (slips, variety TBD)"
+variety,73,Tatsoi (variety TBD)
+variety,74,"Tomato (indeterminate, variety TBD)"
+variety,75,"Tomato (paste/salsa, determinate, variety TBD)"
+variety,76,Tree collards (variety TBD)
+variety,77,Tree kale (assumed perennial cutting-grown kale)
+variety,78,Turnip 'Hakurei'
+variety,79,Watercress (variety TBD)
+variety,80,"Watermelon (icebox type, variety TBD)"
+variety,81,Yacon (crown divisions)
+variety,82,"Zucchini (bush, variety TBD)"

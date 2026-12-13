@@ -18,7 +18,7 @@ import argparse
 import json
 import textwrap
 
-from . import db, identity, journal
+from . import codes, db, identity, journal
 from .cli import OK, ask
 
 TARGET = "log"          # its subcommands are SUBCOMMANDS, one per entry type (cli.command_modules)
@@ -72,6 +72,8 @@ class EntryCommand:
             return OK
         connection = db.connect(root)
         try:
+            for kind in ("variety", "planting"):              # a short code (#229) stands for the name
+                values[kind] = codes.resolve_argument(connection, kind, values.get(kind), out)
             supersedes = journal.find(connection, a.supersedes)["id"] if a.supersedes else None
             entry = journal.record(connection, self.kind.name, values, happened_on=a.date,
                                    recorded_by=a.by or identity.default_name(), supersedes=supersedes)
@@ -144,9 +146,36 @@ def ask_for_missing(kind, values, a):
     """When someone is at the terminal, ask for each detail this entry type can't do without (Q7: the controller
     prompts for exactly what the model says it needs). Otherwise leave them: record() warns."""
     for name, question in journal.missing_details(kind.name, values):
+        if name in kind.needs_one_of and len(kind.needs_one_of) > 1:
+            ask_which_reference(kind, values, a)
+            continue
         answer = ask(a, "  %s?" % (question[0].upper() + question[1:]), None)
         if answer not in (None, ""):
             values[name] = answer
+
+
+def ask_which_reference(kind, values, a):
+    """An entry about "a planting or a variety" asks which kind first, then which one (#232).
+
+    The answer lands in the planting or the variety column, so the entry says which table it refers to, and a short
+    code is looked up among that kind only: s1 the variety is not s1 the planting."""
+    reference_kind = ask(a, "  A %s? (%s)" % (" or a ".join(kind.needs_one_of), "/".join(kind.needs_one_of)),
+                         None, conv=lambda answer: _one_of(answer, kind.needs_one_of))
+    if reference_kind is None:
+        return
+
+    question = journal.REFERENCE_QUESTIONS[reference_kind]
+    answer = ask(a, "  %s?" % (question[0].upper() + question[1:]), None)
+    if answer not in (None, ""):
+        values[reference_kind] = answer
+
+
+def _one_of(answer, names):
+    """The name `answer` stands for: the whole word or its first letters (p, var). ValueError asks again."""
+    matches = [name for name in names if name.startswith(answer.strip().lower())]
+    if len(matches) != 1:
+        raise ValueError(answer)
+    return matches[0]
 
 
 def describe_values(values):

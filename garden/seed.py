@@ -755,6 +755,8 @@ def rename_variety(connection, old_name, new_name):
         changed["local_data"] = connection.execute(
             "UPDATE local_data SET key = ? WHERE key = ? AND sheet = 'Varieties'", (new_name, old_name)).rowcount
         changed["plantings"] = rename_plantings(connection, old_name, new_name)
+        from . import codes
+        codes.rename(connection, "variety", old_name, new_name)          # it keeps its short code (#229)
     return changed
 
 

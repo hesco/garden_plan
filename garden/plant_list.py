@@ -5,7 +5,7 @@ its harvest window."""
 import csv
 import sys
 
-from . import db, model, textio
+from . import codes, db, model, textio
 from .cli import OK, NOTHING
 
 TARGET, NAME, HELP = "plant", "list", "list plantings (CSV)"
@@ -64,18 +64,23 @@ def list_plantings(connection, enabled=False, draft=False, status=None, variety=
 
 def run(args, out):
     data_folder = db.data_dir(args.data_dir)
-    connection = db.connect(data_folder, readonly=not args.dates)
+    connection = db.connect(data_folder)
     try:
+        args.variety = codes.resolve(connection, "variety", args.variety)
         plantings = list_plantings(connection, args.enabled, args.draft, args.status, args.variety, args.dates)
+        codes.ensure(connection)
+        planting_codes = codes.codes_by_name(connection, "planting")
     finally:
         connection.close()
 
-    headings = [heading for heading, _ in BASE_COLUMNS] + (DATE_COLUMNS if args.dates else [])
+    # each planting's short code goes last (#229), so the columns before it stay where scripts expect them
+    headings = [heading for heading, _ in BASE_COLUMNS] + (DATE_COLUMNS if args.dates else []) + ["code"]
     columns = [column for _, column in BASE_COLUMNS] + (DATE_COLUMNS if args.dates else [])
     writer = csv.writer(sys.stdout, lineterminator="\n")
     writer.writerow(headings)
     for planting in plantings:
-        writer.writerow([textio.fmt(planting[column]) for column in columns])
+        writer.writerow([textio.fmt(planting[column]) for column in columns]
+                        + [planting_codes.get(planting["planting_id"], "")])
 
     if sys.stdout.isatty():
         out.info("%d row(s)" % len(plantings))

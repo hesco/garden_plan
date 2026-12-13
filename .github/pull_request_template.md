@@ -39,7 +39,8 @@ same try without setup.
      - One command per line, one thought per line: no `;` or `&&` chains. A long command or pipe continues on
        indented lines with `\`, one option or one pipe stage per line.
      - The code block holds only what to copy. The output to expect goes on the page right under it ("Expect:",
-       then a ```text block), from a real run, not in the copied block as comments.
+       then quoted lines of inline code, `> `line`<br>`: GitHub puts a copy button on every code block, and
+       expected output is for reading, not copying), from a real run, not in the copied block as comments.
      - Mark any step that could not be run where the PR was written (no network, no LibreOffice) and why. -->
 **Acceptance test 1: what it checks**
 ```sh
@@ -49,9 +50,9 @@ garden … \
 ```
 
 Expect:
-```text
-the output to expect
-```
+
+> `the output to expect`<br>
+> `one line each`
 
 **Automated** (from `../code`):
 ```

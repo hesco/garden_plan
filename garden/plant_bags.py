@@ -3,7 +3,7 @@
 `plant enable` adds a variety's plantings; this changes one that is already there, such as a disabled planting that
 would fill a hungry gap (`garden plant gaps`). Both rows of a start-indoors + transplant pair get the same number, as
 the workbook's pair auto-balance does. 0 disables it again (rule 3)."""
-from . import db
+from . import codes, db
 from .cli import OK, confirm
 from .db import GardenError
 
@@ -11,7 +11,7 @@ TARGET, NAME, HELP = "plant", "bags", "set the bags of a planting already in the
 
 
 def add_arguments(parser):
-    parser.add_argument("planting", metavar="PLANTING_ID")
+    parser.add_argument("planting", metavar="PLANTING_ID", help="its planting_id, or its code (garden find TEXT)")
     parser.add_argument("bags", type=float, metavar="N")
     parser.add_argument("--number", type=int, metavar="N", help="only this planting_number (a succession)")
 
@@ -48,6 +48,7 @@ def run(args, out):
     data_folder = db.data_dir(args.data_dir)
     connection = db.connect(data_folder, readonly=args.dry_run)
     try:
+        args.planting = codes.resolve_argument(connection, "planting", args.planting, out)
         for variety, row_type, number, bags in rows_for(connection, args.planting, args.number):
             out.info("  %-45s %-14s #%s  bags %s -> %g" % (variety, row_type, number, bags or 0, args.bags))
         if args.dry_run or not confirm(args, out, "Set these bags"):

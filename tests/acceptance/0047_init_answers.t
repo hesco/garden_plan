@@ -39,7 +39,7 @@ is "$(g plant templates | grep -c Tree)" 2 "(with perennials on, the default, th
 g config set growing.perennials no >/dev/null
 is "$(g plant templates | grep -c Tree)" 0 "with perennials = no, perennial windows are hidden"
 is "$(g plant templates --all | grep -c Tree)" 2 "and listed by --all"
-like "$(g plant templates --all | grep -A1 '^Tree collards')" "left out: perennial \(garden.toml: perennials = no\)" \
+like "$(g plant templates --all | grep -A1 '^[su][0-9]* *Tree collards')" "left out: perennial \(garden.toml: perennials = no\)" \
      "as left out, with that reason"
 
 transplant_with_both=$(starred transplant)
@@ -47,7 +47,7 @@ direct_with_both=$(starred direct)
 g config set growing.start_from seed >/dev/null
 is "$(starred transplant)" "$((transplant_with_both - 2))" \
    "with start_from = seed, direct-sow windows come first: 2 transplant windows lose their * (where direct sowing is offered)"
-like "$(g plant templates | grep '^Bok choy')" "\*NOW26/direct, LSF27/transplant, \*FFF27/direct" "(Bok choy's LSF27 transplant among them)"
+like "$(g plant templates | grep '^[su][0-9]* *Bok choy')" "\*NOW26/direct, LSF27/transplant, \*FFF27/direct" "(Bok choy's LSF27 transplant among them)"
 g config set growing.start_from starts >/dev/null
 is "$(starred direct)" "$((direct_with_both - 3))" "with start_from = starts, the other way round: 3 direct windows lose theirs"
 g config set growing.start_from seed >/dev/null

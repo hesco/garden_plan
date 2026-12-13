@@ -6,12 +6,14 @@ database from the previous version to MIGRATIONS[new_version], and the SQL that 
 every version down and up again). `garden data migrate` applies them in order; `--to N` goes back to version N.
 Text dumps carry their schema version in manifest.json; `load` accepts older text as long as it only lacks
 columns (they load as empty)."""
-SCHEMA_VERSION = 4
+SCHEMA_VERSION = 5
 
 # new_version -> list of SQL statements that upgrade a database from new_version - 1
 MIGRATIONS = {
     # v4: the garden log (#154): the journal, and the tables only some entry types need
     4: None,                                                    # filled in below, from the column lists
+    # v5: short codes for varieties and plantings (#229)
+    5: None,
     # v3: the vendor's product photos of a variety (#27), files kept in your garden's data/local
     3: ['CREATE TABLE IF NOT EXISTS variety_photos ("variety", "file", "source_url", "vendor", "retrieved", "credit", '
         'PRIMARY KEY ("variety", "file"))'],
@@ -25,6 +27,7 @@ MIGRATIONS = {
 # new_version -> list of SQL statements that take a database from new_version back to new_version - 1. A revert
 # drops what the migration added, data included: `garden data migrate --to N` backs up first, and asks.
 REVERTS = {
+    5: None,                                                    # short codes (#229): set below
     4: None,                                                    # filled in below, from the column lists
     3: ["DROP TABLE IF EXISTS variety_photos"],
     2: ["ALTER TABLE seed_costs DROP COLUMN ord", "ALTER TABLE local_data DROP COLUMN ord"],
@@ -62,7 +65,7 @@ PHOTO_COLS = ["variety", "file", "source_url", "vendor", "retrieved", "credit"]
 # (so a new entry is one added line in the text); and the tables only some entry types need, linked by journal_id.
 JOURNAL_COLS = ["recorded_at", "id", "entry_type", "happened_on", "planting", "variety", "space", "from_space",
                 "product", "quantity", "unit", "quantity_g", "note", "next_season", "supersedes", "recorded_by",
-                "source"]
+                "source", "variety_code", "planting_code"]
 RELATED_COLS = {
     "journal_purchases": ["journal_id", "item", "category", "vendor", "cost_usd"],
     "journal_seed_lots": ["journal_id", "variety", "origin", "quantity", "unit"],
@@ -71,6 +74,10 @@ RELATED_COLS = {
     "journal_uses":      ["journal_id", "disposition", "price_usd"],
 }
 RELATED_KEYS = {"journal_readings": ["journal_id", "measure"]}
+
+# Short codes for varieties and plantings (#229, garden/codes.py): `s104` (system: what garden ships, the same in
+# every garden) and `u7` (user: what you add). A code, once given, is never given to anything else.
+CODE_COLS = ["kind", "number", "name"]
 
 # name -> (dump path under the data dir, columns, primary key or None, has a leading "ord" column)
 TABLES = {
@@ -86,6 +93,8 @@ TABLES = {
     "local_data":         ("local/plan/local_data.csv",        LOCAL_COLS,       None, True),
     "variety_photos":     ("local/plan/variety_photos.csv",    PHOTO_COLS,       ["variety", "file"], False),
     "journal":            ("local/journal/journal.csv",        JOURNAL_COLS,     ["recorded_at", "id"], False),
+    "system_codes":       ("crops/codes.csv",                  CODE_COLS,        ["kind", "number"], False),
+    "user_codes":         ("local/plan/codes.csv",             CODE_COLS,        ["kind", "number"], False),
 }
 for _table, _columns in RELATED_COLS.items():
     TABLES[_table] = ("local/journal/%s.csv" % _table[len("journal_"):], _columns,
@@ -101,7 +110,9 @@ TEXT_COLS = {"sku", "packet_label", "notes", "planting_id", "species_variety", "
     "retrieved", "credit",
     # the garden log (#154)
     "recorded_at", "id", "entry_type", "happened_on", "planting", "space", "from_space", "product", "unit", "note",
-    "next_season", "supersedes", "recorded_by", "journal_id", "item", "category", "origin", "measure", "disposition"}
+    "next_season", "supersedes", "recorded_by", "journal_id", "item", "category", "origin", "measure", "disposition",
+    # short codes (#229)
+    "kind", "name", "variety_code", "planting_code"}
 
 # Plantings status. seeded = sown indoors (start-indoors row); transplanted / direct-sown = in the bag or bed.
 STATUS_ORDER = ["new", "planned", "seeded", "transplanted", "direct-sown", "harvesting", "done"]
@@ -129,8 +140,17 @@ def _create_table(name):
 
 
 MIGRATIONS[4] = [_create_table(name).replace("CREATE TABLE ", "CREATE TABLE IF NOT EXISTS ", 1)
+                 .replace(', "variety_code", "planting_code"', "")       # v4's journal had no codes; v5 adds them
                  for name in ["journal"] + list(RELATED_COLS)]
 REVERTS[4] = ["DROP TABLE IF EXISTS %s" % name for name in list(RELATED_COLS) + ["journal"]]
+# v5: short codes (#229)
+MIGRATIONS[5] = [_create_table(name).replace("CREATE TABLE ", "CREATE TABLE IF NOT EXISTS ", 1)
+                 for name in ("system_codes", "user_codes")] + [
+    # a log entry keeps the code of the variety and planting it names, beside the name as typed: what a foreign key
+    # will hang on (Postgres, #103), and what survives a rename
+    'ALTER TABLE journal ADD COLUMN "variety_code"', 'ALTER TABLE journal ADD COLUMN "planting_code"']
+REVERTS[5] = ['ALTER TABLE journal DROP COLUMN "planting_code"', 'ALTER TABLE journal DROP COLUMN "variety_code"',
+              "DROP TABLE IF EXISTS user_codes", "DROP TABLE IF EXISTS system_codes"]
 
 
 def ddl():

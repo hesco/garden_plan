@@ -2,7 +2,8 @@
 "Claytonia / miner's lettuce" or 'kale|NOW26|0|transplant'.
 
 **How codes are made** (the maintainer, 2026-12-12 15:31): a number, given once and kept with the variety or planting,
-never given to anything else (Q1). Two spaces of 1-9999, each with a letter (Q3):
+never given to anything else (Q1). Two spaces of 1-9999, each with a letter (Q3), written with four digits (Q5,
+@hesco, 2026-12-12), so codes sort the same as text and as numbers; typed, the zeros are optional (s28 is s0028):
 
     s   system: what garden ships (the templates' varieties and plantings), the same in every garden;
         kept in crops/codes.csv, shipped with the rest of the reference data
@@ -24,15 +25,25 @@ from .db import GardenError
 SPACES = {"s": "system_codes", "u": "user_codes"}
 KINDS = ("variety", "planting")
 MAX_NUMBER = 9999
-CODE_PATTERN = re.compile(r"^([su]?)(\d{1,4})$", re.IGNORECASE)
+DIGITS = 4                  # codes are written with four digits, s0028, so they sort as text too (#229 Q5)
+CODE_PATTERN = re.compile(r"^([su]?)0*(\d{1,4})$", re.IGNORECASE)     # typed: s28, S0028, 0028 or 28
 
 
 def code_text(space, number):
-    return "%s%d" % (space, int(number))
+    """The code as garden writes it, shows it and stores it beside a log entry: s0028, u0007."""
+    return "%s%0*d" % (space, DIGITS, int(number))
 
 
 def is_code(text):
     return bool(text) and bool(CODE_PATTERN.match(text.strip()))
+
+
+def cleaned(text):
+    """A typed code as garden writes it: "S28 " and "28" in the system space are s0028. Not a code: unchanged."""
+    if not is_code(text):
+        return text
+    space, number = CODE_PATTERN.match(text.strip()).groups()
+    return code_text(space.lower(), number) if space else text.strip()
 
 
 # ---------------------------------------------------------------------------------------------- what has a code
@@ -112,8 +123,8 @@ def resolve(connection, kind, text):
     if len(matches) == 1:
         return matches[0][1]
     if len(matches) > 1:
-        raise GardenError("%s is two %ss: %s. Say which, with its letter."
-                          % (text, kind, "; ".join("%s %s" % match for match in matches)))
+        raise GardenError("%s is two %s: %s. Say which, with its letter."
+                          % (text, {"variety": "varieties", "planting": "plantings"}[kind], "; ".join("%s %s" % match for match in matches)))
     raise GardenError("no %s has the code %s. `garden find TEXT` shows codes by name (three letters will do)"
                       % (kind, text))
 

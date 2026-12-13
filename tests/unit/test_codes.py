@@ -28,10 +28,10 @@ class CodesTest(unittest.TestCase):
     def test_shipped_things_get_system_codes_and_yours_get_user_codes(self):
         self.add_variety("Kale 'Lacinato'")
         given = codes.ensure(self.connection)
-        self.assertEqual(given, [{"code": "u1", "kind": "variety", "name": "Kale 'Lacinato'"}])
+        self.assertEqual(given, [{"code": "u0001", "kind": "variety", "name": "Kale 'Lacinato'"}])
         by_name = codes.codes_by_name(self.connection, "variety")
-        self.assertEqual(by_name, {"Good King Henry": "s1", "Kale (variety TBD)": "s2", "Kale 'Lacinato'": "u1"})
-        self.assertEqual(codes.codes_by_name(self.connection, "planting"), {"kale|NOW26|0|transplant": "s1"})
+        self.assertEqual(by_name, {"Good King Henry": "s0001", "Kale (variety TBD)": "s0002", "Kale 'Lacinato'": "u0001"})
+        self.assertEqual(codes.codes_by_name(self.connection, "planting"), {"kale|NOW26|0|transplant": "s0001"})
 
     def test_a_code_is_never_given_twice(self):
         self.add_variety("Kale 'Lacinato'")
@@ -53,8 +53,8 @@ class CodesTest(unittest.TestCase):
         codes.ensure(self.connection)
         with self.assertRaises(GardenError) as caught:                     # s1 and u1 both exist now
             codes.resolve(self.connection, "variety", "1")
-        self.assertIn("s1 Good King Henry", str(caught.exception))
-        self.assertIn("u1 Kale 'Lacinato'", str(caught.exception))
+        self.assertIn("s0001 Good King Henry", str(caught.exception))
+        self.assertIn("u0001 Kale 'Lacinato'", str(caught.exception))
 
     def test_an_unknown_code_points_to_find(self):
         with self.assertRaises(GardenError) as caught:
@@ -63,14 +63,26 @@ class CodesTest(unittest.TestCase):
 
     def test_search_by_a_few_letters_and_by_a_plantings_variety(self):
         found = codes.search(self.connection, "hen")
-        self.assertEqual([(match["code"], match["name"]) for match in found], [("s1", "Good King Henry")])
+        self.assertEqual([(match["code"], match["name"]) for match in found], [("s0001", "Good King Henry")])
         plantings = codes.search(self.connection, "kale", "planting")
         self.assertEqual(plantings[0]["name"], "kale|NOW26|0|transplant")
-        self.assertEqual(codes.search(self.connection, "s1", "planting")[0]["code"], "s1")
+        self.assertEqual(codes.search(self.connection, "s1", "planting")[0]["code"], "s0001")
 
     def test_a_renamed_variety_keeps_its_code(self):
         codes.rename(self.connection, "variety", "Good King Henry", "Good King Henry 'Royal'")
         self.assertEqual(codes.resolve(self.connection, "variety", "s1"), "Good King Henry 'Royal'")
+
+
+    def test_codes_are_written_with_four_digits_and_typed_without(self):
+        """@hesco, 2026-12-12 (#229 Q5): padded, so they sort as text; the zeros are optional when typed."""
+        self.assertEqual(codes.code_text("s", 28), "s0028")
+        for typed in ("s28", "S28", "s0028", " s028 ", "28", "0028"):
+            self.assertTrue(codes.is_code(typed), typed)
+        self.assertEqual(codes.cleaned("S28 "), "s0028")
+        self.assertEqual(codes.cleaned("Kale 'Lacinato'"), "Kale 'Lacinato'")
+        self.assertEqual(sorted(["s0028", "s0003", "s0195"]), ["s0003", "s0028", "s0195"])
+        for typed in ("s1", "S0001", "s01"):
+            self.assertEqual(codes.resolve(self.connection, "planting", typed), "kale|NOW26|0|transplant")
 
 
 if __name__ == "__main__":

@@ -30,8 +30,8 @@ at_terminal() {
 }
 
 # The shipped short codes (#229): s1 is a variety (Alpine strawberry 'Regina') and also a planting (arugula).
-variety_s1=$(g find "Regina" --varieties --json | python3 -c 'import json,sys; print([r["name"] for r in json.load(sys.stdin) if r["code"] == "s1"][0])')
-planting_s1=$(g find arugula --plantings --json | python3 -c 'import json,sys; print([r["name"] for r in json.load(sys.stdin) if r["code"] == "s1"][0])')
+variety_s1=$(g find "Regina" --varieties --json | python3 -c 'import json,sys; print([r["name"] for r in json.load(sys.stdin) if r["code"] == "s0001"][0])')
+planting_s1=$(g find arugula --plantings --json | python3 -c 'import json,sys; print([r["name"] for r in json.load(sys.stdin) if r["code"] == "s0001"][0])')
 
 last_entry() {      # last_entry TYPE FIELD...: the newest entry of TYPE, those fields joined by |
     local entry_type=$1
@@ -69,7 +69,7 @@ at_terminal 'x\nv\ns1\n' log fail 'frost got it' >/dev/null
 as_variety=$(last_entry fail variety variety_code planting)
 at_terminal 'planting\ns1\n' log fail 'bolted' >/dev/null
 as_planting=$(last_entry fail planting planting_code variety)
-is "$as_variety / $as_planting" "$variety_s1|s1|None / $planting_s1|s1|None" \
+is "$as_variety / $as_planting" "$variety_s1|s0001|None / $planting_s1|s0001|None" \
    "An entry about \"a planting or a variety\" asks which kind first (planting/variety, or p/v), then which one. A code is looked up among that kind only (s1 the variety is not s1 the planting), and the entry keeps it in that kind's column, with its code"
 
 out=$(at_terminal '\n' log thin)
@@ -77,7 +77,7 @@ like "$(printf '%s' "$out" | grep -c '\[\]') $(printf '%s' "$out" | grep -c 'A p
      "A prompt with no default shows no empty []"
 
 g log germinate 24 18 --planting s1 --supersedes "$germinate_id" >/dev/null
-like "$(last_entry germinate supersedes planting_code)" "^$germinate_id[0-9a-f-]*\|s1$" \
+like "$(last_entry germinate supersedes planting_code)" "^$germinate_id[0-9a-f-]*\|s0001$" \
      "--supersedes ID corrects an entry that was missing details"
 
 retract_id=$(last_entry harvest id)

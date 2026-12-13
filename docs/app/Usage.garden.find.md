@@ -11,15 +11,15 @@ usage: garden find [-h] [--data-dir DIR] [--dry-run] [-y] [-v] [-q] [--no-color]
                    [--plantings] [--in-plan] [--json]
                    [TEXT]
 
-`garden find TEXT`: varieties and plantings whose name has TEXT in it (any case), each with its
-short code (#229), for the next command: `garden find hen` -> `s12 Hen of the woods ...` ->
-`garden plant enable s12`. Three characters are usually enough; fewer works too, with a longer
-list. A code finds its own variety and planting (`garden find s104`). --json gives the same list
-to a program: it's what a GUI's autocomplete or pull-down asks (#25). With no TEXT, every variety
-and planting, with its code.
+`garden find TEXT`: varieties and plantings whose name has every word of TEXT (any case, any
+order; each word matching the start of one in the name), each with its short code (#229), for the
+next command: `garden find hen` -> `s12 Hen of the woods ...` -> `garden plant enable s12`. Three
+characters are usually enough; fewer works too, with a longer list. A code finds its own variety
+and planting (`garden find s104`). --json gives the same list to a program: it's what a GUI's
+autocomplete or pull-down asks (#25). With no TEXT, every variety and planting, with its code.
 
 positional arguments:
-  TEXT            a few letters of a name (or a code)
+  TEXT            a few letters of any words of a name, in any order (or a code)
 
 options:
   -h, --help      show this help message and exit
@@ -41,6 +41,7 @@ options:
 
 ```
 garden find hen                       # can't remember if King Henry was good, old or royal? three letters will do
+garden find king good                 # any words, in any order, any case
 #   Varieties:
 #     s0027  Good King Henry
 #     s0028  Good King Henry (variety TBD)

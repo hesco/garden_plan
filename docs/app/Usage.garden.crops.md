@@ -61,7 +61,8 @@ usage: garden crops show [-h] [--data-dir DIR] [--dry-run] [-y] [-v] [-q] [--no-
 `garden crops show CROP`: one variety's values, each with its provenance and source (#28).
 
 positional arguments:
-  CROP            variety name (or the start of it), or its short code (s0028)
+  CROP            any words of its name, in any order and any case ("henry good"), or its short
+                  code (s0028)
 
 options:
   -h, --help      show this help message and exit
@@ -159,7 +160,12 @@ your research to-do list.
 
 **`set`** changes one value and records "user", with `--source` naming where you found it (a packet, a catalog page,
 your notes). That's the same provenance an edit pulled from the workbook gets (`garden sheet pull`). It needs the exact
-variety name; `show` also takes the start of a name.
+variety name or its code, so a change can't land on a variety you didn't mean. When it isn't exact, it lists the
+varieties you might mean, each with its code to type next.
+
+**Finding a variety** (`show`, and `garden find`): any words of its name, in any order and any case. Each word matches
+the start of a word in the name, so `henry`, `KING good` and `good king hen` all find Good King Henry, while `king`
+doesn't find Comfrey's "Bocking". When more than one variety matches, garden lists them with their codes.
 
 CROP may also be a **generic crop** of `crop_reference.json` (`turnip`, `kale` ...). The value and its source are then
 written there, for the varieties that inherit from it later (#41).

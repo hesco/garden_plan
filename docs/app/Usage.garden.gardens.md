@@ -133,10 +133,10 @@ usage: garden gardens open [-h] [--data-dir DIR] [--dry-run] [-y] [-v] [-q] [--n
 `garden gardens open NAME`: open a garden in this shell (#211). A program can't change the shell
 that runs it, so opening goes through a small shell function: add `eval "$(garden gardens shell-
 init)"` to ~/.bashrc (or ~/.zshrc) once, and `garden gardens open backyard` then works on the
-backyard from almost any folder in that shell (`garden gardens which` says when another is used),
-with `(garden:backyard)` in the prompt. Without the function, this prints how to open it by hand.
-Inside another garden's folder, that garden is still used; so are --data-dir and GARDEN_HOME.
-`--default` makes it the default for every shell instead.
+backyard from almost any folder in that shell, with `(garden:backyard)` in the prompt. The
+exceptions: inside another garden's folder, that garden is still used; so are --data-dir and
+GARDEN_HOME (`garden gardens which` says which garden, and why). Without the function, this prints
+how to open it by hand. `--default` makes it the default for every shell instead.
 
 positional arguments:
   NAME            a garden from garden gardens list

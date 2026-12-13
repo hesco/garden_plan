@@ -168,7 +168,12 @@ def ask(a, prompt, default, conv=str):
     if a.yes or not sys.stdin.isatty():
         return default
     while True:
-        ans = input("%s [%s]: " % (prompt, "" if default is None else default)).strip()
+        shown_default = "" if default in (None, "") else " [%s]" % default     # no empty [] when there's no default
+        try:
+            ans = input("%s%s: " % (prompt, shown_default)).strip()
+        except EOFError:                # input ran out (Ctrl-D): the same as pressing Enter
+            print()
+            return default
         if not ans:
             return default
         try:

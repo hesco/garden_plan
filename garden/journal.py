@@ -86,12 +86,19 @@ class Detail:
         self.choices = choices
 
 
+# What to ask for a planting or a variety; the controller asks which kind first, when an entry takes either.
+REFERENCE_QUESTIONS = {
+    "planting": "which planting (its short code or planting_id, from `garden plant list`)",
+    "variety": "which variety (its short code or name, from `garden find`)",
+}
+
+
 def _planting(required=False):
-    return Detail("planting", "which planting (its planting_id, from `garden plant list`)", required)
+    return Detail("planting", REFERENCE_QUESTIONS["planting"], required)
 
 
 def _variety(required=False):
-    return Detail("variety", "which variety", required)
+    return Detail("variety", REFERENCE_QUESTIONS["variety"], required)
 
 
 def _space(required=False, ask="where (a growing space: a bag size, a bed, the open ground)"):

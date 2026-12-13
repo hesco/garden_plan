@@ -38,14 +38,19 @@ same try without setup.
      - One check per block: a bold line saying what it checks (the acceptance test it covers), then a code block.
      - One command per line, one thought per line: no `;` or `&&` chains. A long command or pipe continues on
        indented lines with `\`, one option or one pipe stage per line.
-     - A blank line between commands; each followed by the output to expect, as "#   …" lines, from a real run.
+     - The code block holds only what to copy. The output to expect goes on the page right under it ("Expect:",
+       then a ```text block), from a real run, not in the copied block as comments.
      - Mark any step that could not be run where the PR was written (no network, no LibreOffice) and why. -->
 **Acceptance test 1: what it checks**
-```
+```sh
 garden … \
     --option value \
     | tail -1
-#   expected output
+```
+
+Expect:
+```text
+the output to expect
 ```
 
 **Automated** (from `../code`):

@@ -145,7 +145,9 @@ Every PR's description has a **How to test this PR** section, between `<!-- how-
    **Laid out for reading** (the maintainer, 2026-12-12: "This is code I have to evaluate before I apply it"): one
    check per block, under a bold line naming the acceptance test; one command per line and one thought per line (no
    `;` or `&&` chains); long commands and pipes continued with `\` on indented lines, one option or pipe stage per
-   line; a blank line between commands; expected output right under each. Prefer real names from the shipped data
+   line; a blank line between commands. The copied block holds only commands: the output to expect goes on the page
+   right under it ("Expect:", then a ```text block), not as comments in what gets copied (the maintainer,
+   2026-12-12). Prefer real names from the shipped data
    (so the output has no incidental warnings) and capture ids in a named variable rather than "use your own id".
 3. **Clean up**: `exit`, `garden dev try --clean`.
 

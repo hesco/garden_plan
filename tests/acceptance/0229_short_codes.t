@@ -18,7 +18,7 @@ garden_dir="$tmp/Documents/garden_plans/plot"
 g() { (cd "$garden_dir" && "$GARDEN" "$@" 2>&1 </dev/null); }
 (cd "$tmp" && "$GARDEN" init plot --non-interactive --no-link >/dev/null 2>&1)
 
-plan 12
+plan 13
 
 henry=$(g find "Good King Henry (variety TBD)" --varieties --json | python3 -c 'import json,sys; print(json.load(sys.stdin)[0]["code"])')
 like "$(g plant templates | grep "Good King Henry (variety TBD)")" "^$henry +Good King Henry \(variety TBD\) " \
@@ -28,6 +28,9 @@ g plant enable "$henry" --bags 2 --yes >/dev/null
 like "$(g plant list --enabled | sed 1d | cut -d, -f1) | $(diff <(g plant templates "$henry" | sed 1d) <(g plant templates "Good King Henry (variety TBD)") && echo same)" \
      "^Good King Henry \(variety TBD\) — seed \| same$" \
      "every command that takes a VARIETY accepts its code in place of the name (and the full name still works)"
+
+like "$(g find king good --varieties | tr '\n' ' ')" "^Varieties: +s[0-9]{4} +Good King Henry +$henry +Good King Henry \(variety TBD\)" \
+     "(and garden find takes any words of a name, unquoted, in any order: garden find king good, #238)"
 
 like "$(g crops list | grep "Good King Henry (variety TBD)")" "^$henry +Good King Henry \(variety TBD\) " \
      "(and garden crops list shows each variety's code in the first column, #238)"

@@ -16,7 +16,7 @@ g init "$tmp/g" --non-interactive --no-default --no-link --year 2027 >/dev/null
 cd "$tmp/g" || exit 1
 kale="Kale 'Dwarf Siberian'"
 
-plan 9
+plan 11
 
 like "$(g crops list | head -1)" "^code +variety +on +researched +estimated +user +unsourced" "crops list counts each variety's values by provenance"
 show=$(g crops show "$kale")
@@ -46,4 +46,11 @@ like "$(g plant templates "Lacinato 'Nero di Toscana'")" "No planting templates"
 like "$(g crops alias "Kale (variety TBD)" lacinato -y)" "'lacinato' now finds Kale \(variety TBD\)" "crops alias adds a second name"
 like "$(g plant enable "Lacinato 'Nero di Toscana'" --bags 1 -y)" "using the templates of 'Kale \(variety TBD\)' \(alias 'lacinato'\)" \
      "plant enable accepts a variety named by the alias"
+# @hesco, reviewing #238 (2026-12-13): "please un-anchor that search ... a case insensitive search", and the words unquoted.
+like "$(g crops show siberian DWARF | head -1) | $(g crops show "kale 'dwarf" | head -1)" \
+     "^$kale  \(.*\| $kale  \(" \
+     "crops show finds a variety by any words of its name, in any order and any case"
+like "$(g crops show king good tbd | head -1) | $(g crops show henry 2>&1)" \
+     "^Good King Henry \(variety TBD\)  \(.*\| garden: 'henry' matches 2 varieties; give the code of the one you mean: s[0-9]{4} Good King Henry" \
+     "the words need no quotes, and several matches are listed with their codes"
 # Unit tests: tests/unit/test_crops.py

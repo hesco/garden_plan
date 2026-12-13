@@ -12,8 +12,8 @@ README. **Usage pages are generated** (#172): `docs/app/Usage.md`,
 rebuild`; never edit a page by hand. A new target gets a template too.
 
 **Who's who.** In everything written for the project (tickets, comments, PRs, commit messages, docs), the
-maintainer is **@hesco**, his handle on GitHub and elsewhere, not "the maintainer" (@hesco, 2026-12-12). Quoted
-answers say so: "@hesco, in chat, 2026-12-12 15:31". On GitHub a written `@hesco` notifies him, which is the point.
+maintainer is **@hesco**, the handle used on GitHub and elsewhere, not "the maintainer" (@hesco, 2026-12-12). Quoted
+answers say so: "@hesco, in chat, 2026-12-12 15:31". On GitHub a written `@hesco` sends a notification, which is the point.
 
 **Writing for @hesco's eyes** (tickets, the roadmap, PR descriptions; @hesco, 2026-12-12): white
 space around each discrete thought. One item per line, under a short heading, not run-on paragraphs of `·`-joined

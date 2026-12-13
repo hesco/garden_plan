@@ -6,10 +6,11 @@ TARGET, NAME, HELP = "crops", "show", "one variety's values and their sources"
 
 
 def add_arguments(parser):
-    parser.add_argument("crop", metavar="CROP", help="any words of its name, in any order and any case (\"henry good\"), or its short code (s0028)")
+    parser.add_argument("crop", metavar="CROP", nargs="+", help="any words of its name, in any order and any case (\"henry good\"), or its short code (s0028)")
 
 
 def run(a, out):
+    a.crop = " ".join(a.crop)              # garden crops show king good: the words, unquoted
     connection = db.connect(db.data_dir(a.data_dir), readonly=True)
     try:
         a.crop = codes.resolve_argument(connection, "variety", a.crop, out)     # s0028 is ... (#229)

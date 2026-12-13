@@ -61,7 +61,7 @@ usage: garden crops show [-h] [--data-dir DIR] [--dry-run] [-y] [-v] [-q] [--no-
 `garden crops show CROP`: one variety's values, each with its provenance and source (#28).
 
 positional arguments:
-  CROP            variety name (or the start of it)
+  CROP            variety name (or the start of it), or its short code (s0028)
 
 options:
   -h, --help      show this help message and exit
@@ -90,7 +90,7 @@ those; see Usage.md 5.5): the value is changed there, for the varieties that inh
 (#41).
 
 positional arguments:
-  CROP
+  CROP            variety name, or its short code (s0028)
   FIELD
   VALUE
 
@@ -121,7 +121,7 @@ for blanks (seed ingest). CROP is a Varieties row (usually a '(variety TBD)' one
 crop of crop_reference.json.
 
 positional arguments:
-  CROP
+  CROP            variety name, or its short code (s0028)
   ALIAS
 
 options:
@@ -150,6 +150,9 @@ Every value on the Varieties table has a **provenance**:
 - **researched**, with its source;
 - **estimated**: inherited from a generic profile and not yet checked, shown orange italic in the workbook (rule 8);
 - **user**: a value you set.
+
+CROP may be a variety's **short code** (`s0034`, #229): `garden crops list` shows each one in its first column, and
+`garden find TEXT` finds them by name.
 
 **`list`** counts them per variety. `list --missing FIELD` lists the varieties whose FIELD is blank or still estimated:
 your research to-do list.

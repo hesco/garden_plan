@@ -9,7 +9,7 @@
 
 ```
 garden crops list [--enabled] [--missing FIELD]
-garden crops show CROP [-v]                        # -v: each value's source
+garden crops show CROP... [-v]                     # any words of its name, no quotes needed; -v: each value's source
 garden crops set CROP FIELD VALUE [--source TEXT]  # records provenance "user"; VALUE "" clears it
 garden crops alias CROP ALIAS [--replace]
 ```
@@ -31,7 +31,9 @@ your notes). That's the same provenance an edit pulled from the workbook gets (`
 variety name or its code, so a change can't land on a variety you didn't mean. When it isn't exact, it lists the
 varieties you might mean, each with its code to type next.
 
-**Finding a variety** (`show`, and `garden find`): any words of its name, in any order and any case. Each word matches
+**Finding a variety** (`show`, and `garden find`): any words of its name, in any order and any case, with or
+without quotes: `garden crops show king good tbd` and `garden crops show "Good King Henry (variety TBD)"` find the
+same variety. Each word matches
 the start of a word in the name, so `henry`, `KING good` and `good king hen` all find Good King Henry, while `king`
 doesn't find Comfrey's "Bocking". When more than one variety matches, garden lists them with their codes.
 

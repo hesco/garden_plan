@@ -133,7 +133,7 @@ def resolve_argument(connection, kind, text, out=None):
     """resolve(), saying what a code stood for, so the next lines make sense."""
     name = resolve(connection, kind, text)
     if out is not None and name != text:
-        out.info("%s is %s" % (text, name))
+        out.info("%s is %s" % (cleaned(text), name))      # s28 is shown as s0028: how garden writes it
     return name
 
 

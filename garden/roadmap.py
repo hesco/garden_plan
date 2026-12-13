@@ -176,7 +176,7 @@ def set_issue_body(number, body):
 
 
 def new_archive_ticket(title, body):
-    """A closed ticket labelled `roadmap`, holding the archive. Returns its number."""
+    """A closed ticket labeled `roadmap`, holding the archive. Returns its number."""
     created = github.request("POST", "repos/%s/issues" % github.REPOSITORY,
                              {"title": title, "body": body, "labels": [LABEL]})
     github.request("PATCH", "repos/%s/issues/%d" % (github.REPOSITORY, created["number"]),

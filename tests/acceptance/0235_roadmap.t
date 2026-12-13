@@ -65,7 +65,7 @@ like "$(tr '\n' ' ' < "$workflow" 2>/dev/null)" "issues:.*closed.*pull_request_t
 archived=$(g dev roadmap --body "$tmp/roadmap.md" archive "Open tickets" --number 236)
 like "$(printf '%s' "$archived" | tr '\n' ' ') | $(printf '%s' "$archived" | grep -c '#154')" \
      "Your next task.*\*\*🗂️ Open tickets by kind \(audit, 2026-12-12\)\*\*: archived to #236 on [0-9-]+\. +## Later .* \| 0$" \
-     "garden dev roadmap archive \"HEADING\" moves that section of #81 to a new audit ticket (labelled roadmap, closed, the section as it was); the section on #81 becomes one line pointing to it"
+     "garden dev roadmap archive \"HEADING\" moves that section of #81 to a new audit ticket (labeled roadmap, closed, the section as it was); the section on #81 becomes one line pointing to it"
 # By hand: `garden dev roadmap archive HEADING` for real makes the ticket; see #235's recipe.
 
 like "$(g dev roadmap --body "$tmp/roadmap.md" archive "Open tickets" --to 142)" "archived to #142 on " \

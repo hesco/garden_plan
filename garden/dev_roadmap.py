@@ -6,7 +6,7 @@
     garden dev roadmap archive "Ticket audit" --to 142    # ... or into an existing ticket, as a comment
 
 `strike` also runs by itself whenever a ticket or pull request closes (.github/workflows/roadmap.yml). `archive` is
-for when an audit's responses are all in and @hesco says so: the section moves, whole, to the audit ticket (labelled
+for when an audit's responses are all in and @hesco says so: the section moves, whole, to the audit ticket (labeled
 `roadmap`), and the roadmap keeps one line pointing to it. Through `gh` when it's signed in, else GITHUB_TOKEN.
 `--body FILE` works on a saved copy instead of #81, offline (with `--closed N,N` for strike), and prints the result.
 """
@@ -73,7 +73,7 @@ def archive(a, out, body):
         return OK
     if a.dry_run:
         out.info("Would move \"%s\" (%d lines) from #%d to %s." % (title, section.count("\n") + 1, a.issue,
-                 "#%d, as a comment" % a.to if a.to else "a new audit ticket, closed and labelled roadmap"))
+                 "#%d, as a comment" % a.to if a.to else "a new audit ticket, closed and labeled roadmap"))
         return OK
 
     if a.to:

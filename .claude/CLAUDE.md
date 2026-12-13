@@ -163,7 +163,7 @@ work does not get lost, but we get to declutter the pinned #81."
 - **Struck through as they close.** `.github/workflows/roadmap.yml` runs `garden dev roadmap strike` whenever a
   ticket or PR closes. Run it yourself after editing the roadmap, so what you just wrote is current too.
 - **Archived when finished.** When an audit's responses are complete and @hesco says so, `garden dev roadmap archive
-  "HEADING"` moves that section to a new audit ticket (closed, labelled `roadmap`; `--to N` adds it to an existing
+  "HEADING"` moves that section to a new audit ticket (closed, labeled `roadmap`; `--to N` adds it to an existing
   one), and the roadmap keeps one line pointing to it. Ask before archiving; the roadmap's standing sections (Your next
   task, Waiting on you, the pile filters) are never archived.
 - **The `roadmap` label** marks the roadmap, the ticket audits @hesco asks for, and their archives: one filtered view

@@ -130,7 +130,7 @@ usage: garden dev roadmap [-h] [--data-dir DIR] [--dry-run] [-y] [-v] [-q] [--no
     garden dev roadmap archive "Ticket audit" --to 142    # ... or into an existing ticket, as a comment
 
 `strike` also runs by itself whenever a ticket or pull request closes (.github/workflows/roadmap.yml). `archive` is
-for when an audit's responses are all in and @hesco says so: the section moves, whole, to the audit ticket (labelled
+for when an audit's responses are all in and @hesco says so: the section moves, whole, to the audit ticket (labeled
 `roadmap`), and the roadmap keeps one line pointing to it. Through `gh` when it's signed in, else GITHUB_TOKEN.
 `--body FILE` works on a saved copy instead of #81, offline (with `--closed N,N` for strike), and prints the result.
 
@@ -188,7 +188,7 @@ Keeps the pinned roadmap (#81) current (#235).
   open ones alone, along with ones already struck and `#N` inside code or a link's address, so running it again
   changes nothing. It runs by itself whenever a ticket or pull request closes (`.github/workflows/roadmap.yml`).
 - **`archive "HEADING"`** is for an audit whose responses are all in. It moves that section of the roadmap, whole, to
-  a new audit ticket: closed, labelled `roadmap`, with the date and a link back. The roadmap keeps one line pointing
+  a new audit ticket: closed, labeled `roadmap`, with the date and a link back. The roadmap keeps one line pointing
   to it. `--to N` adds the section to ticket N as a comment instead. A heading's start will do, any case, without its
   emoji.
 

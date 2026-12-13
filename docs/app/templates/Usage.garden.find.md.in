@@ -1,0 +1,39 @@
+# `garden find`: varieties and plantings by a few letters, with their short codes (#229)
+
+{{nav}}
+> **Where this page's narrative and the built-in `--help` disagree, trust the `--help`:** it is printed by the code that runs the command, and the narrative is more likely to be out of date.
+
+{{help: garden find}}
+{{subcommands: garden find}}
+## About `garden find`
+
+```
+garden find hen                       # can't remember if King Henry was good, old or royal? three letters will do
+#   Varieties:
+#     s0027  Good King Henry
+#     s0028  Good King Henry (variety TBD)
+#   Plantings:
+#     s0075  gkh|FFF27|-30|direct             Good King Henry (variety TBD) — seed   (not in the plan)
+#     s0076  gkh|LSF27|-28|direct             Good King Henry (variety TBD) — seed   (not in the plan)
+garden plant enable s28 --bags 2      # the code, where the command wants the variety's name (s0028: the zeros are optional)
+garden plant status s76 --set direct-sown --date 2027-03-01   # a planting's code, where it wants a planting id
+garden log harvest 1 lb --variety s28
+garden find --plantings --in-plan     # what's in the plan, with codes
+garden find hen --json                # the same list for a program (a GUI's autocomplete or pull-down, #25)
+```
+
+**Short codes.** Every variety and every planting has a short code: a letter and four digits (`s0028`), so codes
+sort the same as text and as numbers. Typed, the zeros are optional: `s28`, `S0028` and `s0028` are the same code. A
+code is given once and never given to anything else, so `s28` means the same thing tomorrow, after `garden save` and
+`garden data load`, and after other varieties come and go.
+
+- **`s` codes** (system) belong to what garden ships: the planting templates' varieties and plantings. They are the
+  same in every garden, so a help page, or an answer to your question, can say `garden plant enable s28`.
+- **`u` codes** (user) belong to what you add: your own varieties (`garden seed add`), and the plantings of them.
+  Each garden numbers its own, from `u0001`.
+
+A command knows whether it wants a variety or a planting, so the same code reads as the one it needs. A bare number
+(`28`) works when only one of `s28` and `u28` exists. The full name, quoted, still works everywhere a code does.
+
+Codes show in `garden plant templates` (the first column), `garden plant list` (the last column, `code`) and here;
+`garden data codes` lists them all.

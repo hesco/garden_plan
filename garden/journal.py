@@ -86,12 +86,19 @@ class Detail:
         self.choices = choices
 
 
+# What to ask for a planting or a variety; the controller asks which kind first, when an entry takes either.
+REFERENCE_QUESTIONS = {
+    "planting": "which planting (its short code or planting_id, from `garden plant list`)",
+    "variety": "which variety (its short code or name, from `garden find`)",
+}
+
+
 def _planting(required=False):
-    return Detail("planting", "which planting (its planting_id, from `garden plant list`)", required)
+    return Detail("planting", REFERENCE_QUESTIONS["planting"], required)
 
 
 def _variety(required=False):
-    return Detail("variety", "which variety", required)
+    return Detail("variety", REFERENCE_QUESTIONS["variety"], required)
 
 
 def _space(required=False, ask="where (a growing space: a bag size, a bed, the open ground)"):
@@ -283,6 +290,7 @@ def record(connection, entry_type_name, values, happened_on=None, recorded_by=No
     entry["quantity"] = _number(values.get("quantity"))
     entry["unit"] = unit_name(values.get("unit"))
     entry["quantity_g"] = in_grams(entry["quantity"], entry["unit"])
+    entry["variety_code"], entry["planting_code"] = codes_of(connection, entry.get("variety"), entry.get("planting"))
 
     related = _related_rows(kind, entry["id"], values)
     _insert_entry(connection, entry, related)
@@ -343,6 +351,17 @@ def _insert_entry(connection, entry, related):
                                                                     ", ".join("?" * len(table_columns))),
                                [row.get(column) for column in table_columns])
     connection.commit()
+
+
+def codes_of(connection, variety, planting):
+    """The short codes (#229) of the variety and planting an entry names, kept beside the names as typed."""
+    from . import codes
+    if not (variety or planting):
+        return None, None
+    codes.ensure(connection)
+    variety_code = codes.codes_by_name(connection, "variety").get(variety) if variety else None
+    planting_code = codes.codes_by_name(connection, "planting").get(planting) if planting else None
+    return variety_code, planting_code
 
 
 def unknown_references(connection, entry):

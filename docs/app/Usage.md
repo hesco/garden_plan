@@ -30,6 +30,7 @@ positional arguments:
     docs          read the documentation; rebuild the Usage pages from this --help and their
                   templates
     gardens       your gardens: make one, list them, open one in this shell, which is in use
+    find          varieties and plantings by a few letters of their name, with short codes
     log           the garden log: what you did, measured and harvested, as you do it (append-only)
     dev           for working on garden, from a git checkout: try a pull request, fill in its test
                   recipe
@@ -68,6 +69,7 @@ One page per target, each beginning with its `--help`:
 - [`garden doctor`](Usage.garden.doctor.md): check this installation: Python environment, LibreOffice, report tools, database, data
 - [`garden docs`](Usage.garden.docs.md): read the documentation; rebuild the Usage pages from this --help and their templates
 - [`garden gardens`](Usage.garden.gardens.md): your gardens: make one, list them, open one in this shell, which is in use
+- [`garden find`](Usage.garden.find.md): varieties and plantings by a few letters of their name, with short codes
 - [`garden log`](Usage.garden.log.md): the garden log: what you did, measured and harvested, as you do it (append-only)
 - [`garden dev`](Usage.garden.dev.md): for working on garden, from a git checkout: try a pull request, fill in its test recipe
 - [`garden upgrade`](Usage.garden.upgrade.md): a newer version of garden: check for one, back up, download and install it
@@ -157,7 +159,7 @@ then only a view. Use `--dry-run` first: it reports row counts per table and any
 garden init backyard
 #  Creating a garden in /home/you/Documents/garden_plans/backyard
 #    Plan year [2027]:
-#    Postal code []: 66044
+#    Postal code: 66044
 #    Frost dates use the 30 % probability date (site.frost_probability): 50 = the median date; 30 = the threshold
 #    the Old Farmer's Almanac uses (default); 10 = the most cautious. Change it: garden config set ...
 #    Frost-date probability, % (50/30/10) [30]:

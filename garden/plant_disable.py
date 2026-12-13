@@ -1,12 +1,12 @@
 """`garden plant disable`: set a variety's rows to 0 bags (dry run without --yes; plant.disable_variety)."""
-from . import db, plant
+from . import codes, db, plant
 from .cli import OK, NOTHING
 
 TARGET, NAME, HELP = 'plant', 'disable', "set a variety's rows to 0 bags (dry run without --yes)"
 
 
 def add_arguments(p):
-    p.add_argument("variety", metavar="VARIETY")
+    p.add_argument("variety", metavar="VARIETY", help="its name, or its code (garden find TEXT)")
 
 
 def run(a, out):
@@ -14,6 +14,7 @@ def run(a, out):
     applying = a.yes and not a.dry_run
     connection = db.connect(root, readonly=not applying)
     try:
+        a.variety = codes.resolve_argument(connection, "variety", a.variety, out)
         rows = plant.enabled_rows(connection, a.variety)
         for row in rows:
             out.info("  %-45s %-14s #%s %s bags %s -> 0" % row)

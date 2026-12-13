@@ -36,7 +36,7 @@ def run(a, out):
         out.info("Nothing matches %r. Try fewer letters, or another part of the name." % a.text)
         return NOTHING
     if 0 < len(a.text.strip()) < 3:
-        out.info("(%d matches for %r; three letters narrow it down)" % (len(found), a.text))
+        out.info("(%d %s for %r; three letters narrow it down)" % (len(found), "match" if len(found) == 1 else "matches", a.text))
     for kind, title in (("variety", "Varieties"), ("planting", "Plantings")):
         matches = [match for match in found if match["kind"] == kind]
         if not matches:

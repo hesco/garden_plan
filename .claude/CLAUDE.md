@@ -155,3 +155,16 @@ The browser's "New pull request" form fills in the template; PRs opened through 
 checks to a file and run `garden dev recipe N CHECKS.md --reproduce STEPS.md` (`--dry-run` to preview), which fills the template's
 section in and puts it into the PR's description, replacing an earlier one. Update the recipe when the PR changes.
 The linked issue gets a one-line comment pointing to the PR's recipe.
+
+## The roadmap (#81) and audits (#235)
+@hesco, 2026-12-12: "Can we set up the roadmap so its updated by overstriking tickets and pull requests as they are
+closed. Then when an audit's responses have been completed, I want to archive that work on an audit ticket where that
+work does not get lost, but we get to declutter the pinned #81."
+- **Struck through as they close.** `.github/workflows/roadmap.yml` runs `garden dev roadmap strike` whenever a
+  ticket or PR closes. Run it yourself after editing the roadmap, so what you just wrote is current too.
+- **Archived when finished.** When an audit's responses are complete and @hesco says so, `garden dev roadmap archive
+  "HEADING"` moves that section to a new audit ticket (closed, labelled `roadmap`; `--to N` adds it to an existing
+  one), and the roadmap keeps one line pointing to it. Ask before archiving; the roadmap's standing sections (Your next
+  task, Waiting on you, the pile filters) are never archived.
+- **The `roadmap` label** marks the roadmap, the ticket audits @hesco asks for, and their archives: one filtered view
+  of how the queue has been managed.

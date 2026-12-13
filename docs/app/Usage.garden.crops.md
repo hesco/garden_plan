@@ -83,8 +83,8 @@ usage: garden crops set [-h] [--data-dir DIR] [--dry-run] [-y] [-v] [-q] [--no-c
                         CROP FIELD VALUE
 
 `garden crops set CROP FIELD VALUE [--source TEXT]`: change one value of a variety (#28). The
-value's provenance becomes "user", with --source (a packet, a catalogue page, your own records) or
-a note to add one, the same as an edit pulled from the workbook. An empty VALUE ("") clears the
+value's provenance becomes "user", with --source (a packet, a catalog page, your own records) or a
+note to add one, the same as an edit pulled from the workbook. An empty VALUE ("") clears the
 field. CROP may also be a generic crop of crop_reference.json (`garden crops show` does not list
 those; see Usage.md 5.5): the value is changed there, for the varieties that inherit from it later
 (#41).

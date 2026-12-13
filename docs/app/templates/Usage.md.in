@@ -68,16 +68,6 @@ data/local/                gitignored: your garden
 
 ## 4. Planned targets
 
-### `garden crops` — the varieties table *(planned)*
-
-```
-garden crops list [--enabled] [--missing FIELD]
-garden crops show CROP
-garden crops set CROP FIELD VALUE      # records provenance "user"
-garden crops alias CROP ALIAS
-```
-
-
 ### Backlog targets *(backlog)*
 
 `garden beds` (in-ground beds: size, cold frames, units in plants or beds), `garden prices` (market price placeholders by region),

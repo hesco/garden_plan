@@ -19,6 +19,8 @@ TARGETS = {
     "plant":  ("decide what is in the plan",
                ["plant_enable", "plant_disable", "plant_cleanup", "plant_list", "plant_templates", "plant_status",
                 "plant_gaps", "plant_bags"]),
+    "crops":  ("the varieties table: values and where they come from",
+               ["crops_list", "crops_show", "crops_set", "crops_alias"]),
     "init":   ("create a garden: settings, reference data, database (no plantings)", ["init"]),
     "config": ("this garden's settings (garden.toml) and where things live", ["config_show", "config_get", "config_set",
                                                                              "config_zone", "config_paths"]),
@@ -43,7 +45,7 @@ TARGETS = {
                ["dev_try", "dev_recipe"]),
     "upgrade": ("a newer version of garden: check for one, back up, download and install it", ["upgrade_check", "upgrade_backup", "upgrade_backups", "upgrade_download", "upgrade_install", "upgrade_refresh_shared"]),
 }
-PLANNED = ["crops"]          # built in #76 (garden crops)
+PLANNED = []
 
 
 # The Okabe-Ito palette (Okabe & Ito, "Color Universal Design", 2002), the colour-blind-safe set colour-vision

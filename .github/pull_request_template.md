@@ -34,13 +34,25 @@ same try without setup.
 
 **2. Check**
 
-<!-- One command per line, each followed by the output to expect, as "#   …" comments. Real output from a
-     run, not a guess. Say what each check proves (the issue's acceptance test it covers). Mark any step
-     that could not be run where the PR was written (no network, no LibreOffice) and why. -->
+<!-- Code the maintainer reads before running it, so make it easy to read (the maintainer, 2026-12-12):
+     - One check per block: a bold line saying what it checks (the acceptance test it covers), then a code block.
+     - One command per line, one thought per line: no `;` or `&&` chains. A long command or pipe continues on
+       indented lines with `\`, one option or one pipe stage per line.
+     - A blank line between commands; each followed by the output to expect, as "#   …" lines, from a real run.
+     - Mark any step that could not be run where the PR was written (no network, no LibreOffice) and why. -->
+**Acceptance test 1: what it checks**
 ```
-garden …
+garden … \
+    --option value \
+    | tail -1
 #   expected output
-cd ../code && python3 -m unittest tests.unit.test_…     # OK
+```
+
+**Automated** (from `../code`):
+```
+prove -v tests/acceptance/NNNN_<topic>.t
+python3 -m unittest tests.unit.test_…
+#   OK
 ```
 
 **3. Clean up:**

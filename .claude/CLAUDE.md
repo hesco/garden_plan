@@ -142,6 +142,11 @@ Every PR's description has a **How to test this PR** section, between `<!-- how-
    to run from `../code`. A step that could not run where the PR was written (no network, no LibreOffice, Docker)
    says so and why. The same checks go into `tests/acceptance/NNNN_<topic>.t` (above). A stacked PR says "merge #M first". Anything odd found while running it goes in a short
    "Notes from running this" list, or gets fixed on the branch before the recipe is posted.
+   **Laid out for reading** (the maintainer, 2026-12-12: "This is code I have to evaluate before I apply it"): one
+   check per block, under a bold line naming the acceptance test; one command per line and one thought per line (no
+   `;` or `&&` chains); long commands and pipes continued with `\` on indented lines, one option or pipe stage per
+   line; a blank line between commands; expected output right under each. Prefer real names from the shipped data
+   (so the output has no incidental warnings) and capture ids in a named variable rather than "use your own id".
 3. **Clean up**: `exit`, `garden dev try --clean`.
 
 The browser's "New pull request" form fills in the template; PRs opened through the API skip it, so write the

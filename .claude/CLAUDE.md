@@ -166,6 +166,12 @@ work does not get lost, but we get to declutter the pinned #81."
   "HEADING"` moves that section to a new audit ticket (closed, labeled `roadmap`; `--to N` adds it to an existing
   one), and the roadmap keeps one line pointing to it. Ask before archiving; the roadmap's standing sections (Your next
   task, Waiting on you, the pile filters) are never archived.
+- **When nothing for the next release is waiting, keep going** (@hesco, 2026-12-13: "any time you are not working
+  on a ticket prioritized by its inclusion in the next release, you are encouraged to process towards implementation,
+  pausing with questions as necessary, anything in the roadmap / scaffolding queues"). First the tickets the roadmap
+  lists for the next release; then anything in its queues, toward implementation. A decision only @hesco can make goes
+  on the ticket as a Question on Design; meanwhile, build what doesn't depend on it, and say on the ticket what was
+  assumed.
 - **The `roadmap` label** marks the roadmap, the ticket audits @hesco asks for, and their archives: one filtered view
   of how the queue has been managed.
 - **Its top is @hesco's next actions** (@hesco, 2026-12-13: "regression in the formatting standards on the roadmap

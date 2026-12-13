@@ -11,7 +11,11 @@ README. **Usage pages are generated** (#172): `docs/app/Usage.md`,
 `docs/app/templates/*.md.in`. Edit the template (or the command's HELP, docstring, add_arguments), then `garden docs
 rebuild`; never edit a page by hand. A new target gets a template too.
 
-**Writing for the maintainer's eyes** (tickets, the roadmap, PR descriptions; the maintainer, 2026-12-12): white
+**Who's who.** In everything written for the project (tickets, comments, PRs, commit messages, docs), the
+maintainer is **@hesco**, his handle on GitHub and elsewhere, not "the maintainer" (@hesco, 2026-12-12). Quoted
+answers say so: "@hesco, in chat, 2026-12-12 15:31". On GitHub a written `@hesco` notifies him, which is the point.
+
+**Writing for @hesco's eyes** (tickets, the roadmap, PR descriptions; @hesco, 2026-12-12): white
 space around each discrete thought. One item per line, under a short heading, not run-on paragraphs of `·`-joined
 items. GitHub turns a bare `#N` into the ticket's title with a status symbol, so a list of tickets is just `- #N`,
 with a few words in parentheses only where something isn't in the title (a PR number, "can close").
@@ -105,25 +109,25 @@ Issues: every ticket has the sections **User story**, **Steps to reproduce** and
 (`.github/ISSUE_TEMPLATE/`, required on the web form). Tickets made through the API (`gh api .../issues`) skip the
 form, so write those three headings into the body yourself.
 
-**Questions on Design.** A decision only the maintainer can make goes in the ticket's **Questions on Design**
+**Questions on Design.** A decision only @hesco can make goes in the ticket's **Questions on Design**
 section, one checkbox each (`- [ ] **Q1.** the question, with the options`), never only in chat or a PR comment. A PR
 that needs one says "See #NN" in its own section. While any box is unchecked:
-- the ticket is assigned to the maintainer (`hesco`), and the roadmap (#81) lists it under "Waiting on you";
+- the ticket is assigned to @hesco, and the roadmap (#81) lists it under "Waiting on you";
 - Claude goes on with work that doesn't depend on the answer, and says on the ticket what was assumed meanwhile.
 
-The answer goes in a comment: the maintainer's own, or Claude's quoting the maintainer's words from chat, with the
+The answer goes in a comment: @hesco's own, or Claude's quoting @hesco's words from chat, with the
 date. Then the box is checked and links to that comment (`- [x] **Q1.** … **Answered:** <link>`). When every box is
-checked, the maintainer is unassigned and the ticket goes back for implementation. Only the maintainer, or Claude
-recording the maintainer's answer, checks a box.
+checked, @hesco is unassigned and the ticket goes back for implementation. Only @hesco, or Claude
+recording @hesco's answer, checks a box.
 
 ## Acceptance tests live in the code, not only in tickets
-A ticket's **Anticipated acceptance tests** are a promise the test suite keeps (the maintainer, 2026-12-09):
+A ticket's **Anticipated acceptance tests** are a promise the test suite keeps (@hesco, 2026-12-09):
 - **Every PR** that builds or fixes ticket #NN adds or extends `tests/acceptance/NNNN_<topic>.t`. These are bash scripts
   reporting TAP (`tests/acceptance/tap.sh`) that run the real `garden` command in a throwaway HOME: one test line per
   checkbox in the ticket's acceptance tests, worded as the box is. Behavior belongs here; unit tests (`tests/test_*.py`)
   still cover the code underneath.
 - **The same commands, twice:** the PR's test recipe (step 2) and the `.t` file check the same things. The recipe shows
-  the maintainer by hand; the `.t` file keeps checking it on every push (Jenkins runs `ci/run_tests.sh acceptance`).
+  @hesco by hand; the `.t` file keeps checking it on every push (Jenkins runs `ci/run_tests.sh acceptance`).
 - **Not built yet:** write the test anyway, marked `TODO="#NN …"` (it shows as `not ok … # TODO`, which doesn't fail the
   run). The ticket is done when its TODO markers are gone and the tests pass.
 - **Can't run here** (network, LibreOffice, a hosted service): `skip` with the reason, as `0214_site_reanchor.t` does for the
@@ -147,11 +151,11 @@ Every PR's description has a **How to test this PR** section, between `<!-- how-
    to run from `../code`. A step that could not run where the PR was written (no network, no LibreOffice, Docker)
    says so and why. The same checks go into `tests/acceptance/NNNN_<topic>.t` (above). A stacked PR says "merge #M first". Anything odd found while running it goes in a short
    "Notes from running this" list, or gets fixed on the branch before the recipe is posted.
-   **Laid out for reading** (the maintainer, 2026-12-12: "This is code I have to evaluate before I apply it"): one
+   **Laid out for reading** (@hesco, 2026-12-12: "This is code I have to evaluate before I apply it"): one
    check per block, under a bold line naming the acceptance test; one command per line and one thought per line (no
    `;` or `&&` chains); long commands and pipes continued with `\` on indented lines, one option or pipe stage per
    line; a blank line between commands. The copied block holds only commands: the output to expect goes on the page
-   right under it ("Expect:", then a ```text block), not as comments in what gets copied (the maintainer,
+   right under it ("Expect:", then a ```text block), not as comments in what gets copied (@hesco,
    2026-12-12). Prefer real names from the shipped data
    (so the output has no incidental warnings) and capture ids in a named variable rather than "use your own id".
 3. **Clean up**: `exit`, `garden dev try --clean`.

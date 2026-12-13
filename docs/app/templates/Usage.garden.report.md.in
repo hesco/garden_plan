@@ -1,4 +1,4 @@
-# `garden report` — the PDF report
+# `garden report` — the PDF report, and reports from the garden log
 
 {{nav}}
 > **Where this page's narrative and the built-in `--help` disagree, trust the `--help`:** it is printed by the code that runs the command, and the narrative is more likely to be out of date.
@@ -9,7 +9,16 @@
 
 ```
 garden report build [-o DIR] [--photos DIR] [--no-vendor-photos] [--force]
+garden report log harvests [--by variety|planting|species|season] [--since DATE] [--until DATE] [--json]
+garden report log spending [--by category|vendor|month] [--since DATE] [--until DATE] [--json]
 ```
+
+`report log` makes reports from the garden log (#154). `harvests` adds up what you've harvested, weights in
+pounds (and grams) and counts as counts, by variety, planting, species or season; a harvest names a variety or a
+planting, whichever you knew, and both group together. `spending` adds up what the log's purchases cost, by
+category (seed, plants, soil, amendments, containers, tools, supplies, water, other), vendor or month. They are the
+same reports as `garden log totals` and `garden log spending`: `garden log` is where entries go in, `garden report`
+is where what they add up to comes out (more to come: #206).
 
 `report build` makes the PDF from the database and the Python model (`garden/report`, #56) into
 `data/local/out/report/` (`-o DIR`; `-v` lists the sections and their pages): cover, contents, Budget with its

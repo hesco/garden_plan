@@ -28,7 +28,7 @@ TARGETS = {
     "cal":    ("the plan's planting actions as a calendar file (.ics)", ["cal"]),
     "shop":   ("what to buy for the plan: bags, soil, seed, plants", ["shop"]),
     "images": ("photos and charts of the varieties you grow", ["images_search", "images_add", "images_fetch", "images_charts"]),
-    "report": ("the PDF report", ["report_build"]),
+    "report": ("the PDF report, and reports from the garden log", ["report_build", "report_log"]),
     "save":   ("dump the text, commit the shared data, version or archive your plan", ["save"]),
     "doctor": ("check this installation: Python environment, LibreOffice, report tools, database, data", ["doctor"]),
     "docs":   ("read the documentation; rebuild the Usage pages from this --help and their templates",
@@ -36,6 +36,9 @@ TARGETS = {
     "gardens": ("your gardens: make one, list them, open one in this shell, which is in use",
                 ["gardens_list", "gardens_init", "gardens_open", "gardens_close", "gardens_which", "gardens_add",
                  "gardens_rename", "gardens_forget", "gardens_shell_init"]),
+    "log":    ("the garden log: what you did, measured and harvested, as you do it (append-only)",
+               ["log_list", "log_show", "log_totals", "log_spending", "log_types", "log_entry", "log_retract",
+                "log_export", "log_import"]),
     "dev":    ("for working on garden, from a git checkout: try a pull request, fill in its test recipe",
                ["dev_try", "dev_recipe"]),
     "upgrade": ("a newer version of garden: check for one, back up, download and install it", ["upgrade_check", "upgrade_backup", "upgrade_backups", "upgrade_download", "upgrade_install", "upgrade_refresh_shared"]),
@@ -278,6 +281,17 @@ def _command(sub, common, mod):
     p.set_defaults(func=mod.run, **getattr(mod, "DEFAULTS", {}))
 
 
+def command_modules(module_names):
+    """The command modules of a target, in order. A module may stand for several subcommands made from data (its
+    SUBCOMMANDS list, e.g. one `garden log TYPE` per entry type, #154): each item has what a module has (NAME,
+    HELP, __doc__, add_arguments, run)."""
+    found = []
+    for module_name in module_names:
+        module = importlib.import_module("." + module_name, __package__)
+        found.extend(getattr(module, "SUBCOMMANDS", None) or [module])
+    return found
+
+
 def build_parser():
     common = argparse.ArgumentParser(add_help=False)
     _global_opts(common, top=False)
@@ -288,7 +302,7 @@ def build_parser():
     tg = p.add_subparsers(dest="target", metavar="TARGET")
     tg.required = True
     for target, (help_, modules) in TARGETS.items():
-        mods = [importlib.import_module("." + m, __package__) for m in modules]
+        mods = command_modules(modules)
         if len(mods) == 1 and mods[0].NAME is None:          # e.g. `garden doctor`
             t = tg.add_parser(target, parents=[common], help=help_, description=mods[0].__doc__)
             mods[0].add_arguments(t)

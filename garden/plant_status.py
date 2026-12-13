@@ -1,6 +1,6 @@
 """`garden plant status`: record progress: planned, seeded, transplanted, direct-sown, harvesting, done
 (plant.set_status)."""
-from . import db, plant
+from . import db, identity, journal, plant
 from .cli import OK
 
 TARGET, NAME, HELP = 'plant', 'status', 'record progress: planned, seeded, transplanted, direct-sown, harvesting, done'
@@ -25,6 +25,19 @@ def run(a, out):
             out.info("  %-45s %-14s #%s  status %s -> %s%s" % (row + (new_status, planted)))
         if not a.dry_run:
             plant.set_status(connection, a.planting, a.set, a.date, a.row_type, a.number)
+            logged = log_the_step(connection, a.planting, a.set, a.date)
+            if logged:
+                out.info("  logged %s (garden log list)   (id %s)" % (logged["entry_type"], logged["id"][:8]))
     finally:
         connection.close()
     return OK
+
+
+def log_the_step(connection, planting_id, status, date):
+    """Seeded, direct-sown and transplanted are steps in the garden log too (#154): one dated entry, so the log
+    holds what was done and when even after the status moves on. Other statuses only change the plan."""
+    entry_type = journal.ENTRY_TYPE_OF_STATUS.get(status)
+    if not entry_type:
+        return None
+    return journal.record(connection, entry_type, {"planting": planting_id}, happened_on=date,
+                          recorded_by=identity.default_name(), move_plan=False)

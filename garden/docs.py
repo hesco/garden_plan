@@ -95,13 +95,7 @@ def help_block(words):
 def subcommands(target):
     """The subcommand names of a target, in the order garden lists them ([] for one like `garden doctor`)."""
     from . import cli
-    import importlib
-    names = []
-    for module_name in cli.TARGETS[target][1]:
-        module = importlib.import_module("garden." + module_name)
-        if module.NAME:
-            names.append(module.NAME)
-    return names
+    return [module.NAME for module in cli.command_modules(cli.TARGETS[target][1]) if module.NAME]
 
 
 def subcommand_blocks(target):

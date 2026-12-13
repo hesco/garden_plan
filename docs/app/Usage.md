@@ -22,13 +22,14 @@ positional arguments:
     cal           the plan's planting actions as a calendar file (.ics)
     shop          what to buy for the plan: bags, soil, seed, plants
     images        photos and charts of the varieties you grow
-    report        the PDF report
+    report        the PDF report, and reports from the garden log
     save          dump the text, commit the shared data, version or archive your plan
     doctor        check this installation: Python environment, LibreOffice, report tools,
                   database, data
     docs          read the documentation; rebuild the Usage pages from this --help and their
                   templates
     gardens       your gardens: make one, list them, open one in this shell, which is in use
+    log           the garden log: what you did, measured and harvested, as you do it (append-only)
     dev           for working on garden, from a git checkout: try a pull request, fill in its test
                   recipe
     upgrade       a newer version of garden: check for one, back up, download and install it
@@ -61,11 +62,12 @@ One page per target, each beginning with its `--help`:
 - [`garden cal`](Usage.garden.cal.md): the plan's planting actions as a calendar file (.ics)
 - [`garden shop`](Usage.garden.shop.md): what to buy for the plan: bags, soil, seed, plants
 - [`garden images`](Usage.garden.images.md): photos and charts of the varieties you grow
-- [`garden report`](Usage.garden.report.md): the PDF report
+- [`garden report`](Usage.garden.report.md): the PDF report, and reports from the garden log
 - [`garden save`](Usage.garden.save.md): dump the text, commit the shared data, version or archive your plan
 - [`garden doctor`](Usage.garden.doctor.md): check this installation: Python environment, LibreOffice, report tools, database, data
 - [`garden docs`](Usage.garden.docs.md): read the documentation; rebuild the Usage pages from this --help and their templates
 - [`garden gardens`](Usage.garden.gardens.md): your gardens: make one, list them, open one in this shell, which is in use
+- [`garden log`](Usage.garden.log.md): the garden log: what you did, measured and harvested, as you do it (append-only)
 - [`garden dev`](Usage.garden.dev.md): for working on garden, from a git checkout: try a pull request, fill in its test recipe
 - [`garden upgrade`](Usage.garden.upgrade.md): a newer version of garden: check for one, back up, download and install it
 

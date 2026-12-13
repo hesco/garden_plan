@@ -152,10 +152,14 @@ def install_workbook_rows(root, rows, source_path):
     """Replace the database with a workbook's rows (read_workbook), in one step. Returns {"path", "backup"}."""
     path = db.db_path(root)
     backup = db.backup(path, root, "before-import") if os.path.exists(path) else None
+    kept = kept_across_import(root, path, rows)
     connection, temporary = db.new_db_file(root)
     try:
         for name, table_rows in rows.items():
-            db.insert(connection, name, table_rows)
+            if name not in kept:
+                db.insert(connection, name, table_rows)
+        for name, (columns, table_rows) in kept.items():
+            db.insert(connection, name, table_rows, columns)
         connection.execute("INSERT INTO meta VALUES ('imported_from', ?)", (os.path.abspath(source_path),))
     except Exception:
         connection.close()
@@ -163,6 +167,37 @@ def install_workbook_rows(root, rows, source_path):
         raise
     db.install_db_file(connection, temporary, root)
     return {"path": path, "backup": backup}
+
+
+# What a workbook doesn't hold, and an import must not lose: the garden log (#154).
+KEPT_ACROSS_IMPORT = ["journal"] + list(schema.RELATED_COLS)
+
+
+def kept_across_import(root, path, workbook_rows):
+    """{table: (columns, rows)} to carry into the new database: from the old one, or (a new garden) from its text."""
+    kept = {}
+    old = db.connect(root, readonly=True) if os.path.exists(path) else None
+    try:
+        for name in KEPT_ACROSS_IMPORT:
+            if workbook_rows.get(name):              # a workbook that does carry it wins
+                continue
+            if old is not None:
+                try:
+                    columns = textio.table_cols(name)
+                    table_rows = old.execute("SELECT %s FROM %s" % (", ".join('"%s"' % c for c in columns),
+                                                                    name)).fetchall()
+                except sqlite3.Error:                  # an older database without the table
+                    continue
+            else:
+                read = textio.read_table(name, root)
+                if read is None:
+                    continue
+                columns, table_rows = read
+            kept[name] = (columns, table_rows)
+    finally:
+        if old is not None:
+            old.close()
+    return kept
 
 
 # ----------------------------------------------------------------------------------------------- dump
@@ -206,6 +241,8 @@ def migrate(connection, migrations=None, target=None):
     target = schema.SCHEMA_VERSION if target is None else target
     version = db.user_version(connection)
     done = []
+    if target < version:
+        return revert(connection, target)
     while version < target:
         steps = migrations.get(version + 1)
         if steps is None:
@@ -216,6 +253,25 @@ def migrate(connection, migrations=None, target=None):
             connection.execute("PRAGMA user_version = %d" % (version + 1))
         version += 1
         done.append(version)
+    return done
+
+
+def revert(connection, target, reverts=None):
+    """Take the database back down to schema `target`, one version at a time (schema.REVERTS). What the newer
+    versions added is dropped, data included. Returns the versions reverted, newest first."""
+    reverts = schema.REVERTS if reverts is None else reverts
+    version = db.user_version(connection)
+    done = []
+    while version > target:
+        steps = reverts.get(version)
+        if steps is None:
+            raise GardenError("No revert from schema v%d to v%d." % (version, version - 1))
+        with connection:
+            for statement in steps:
+                connection.execute(statement)
+            connection.execute("PRAGMA user_version = %d" % (version - 1))
+        done.append(version)
+        version -= 1
     return done
 
 
@@ -231,15 +287,21 @@ def pending_migrations(root):
     return version, list(range(version + 1, schema.SCHEMA_VERSION + 1))
 
 
-def migrate_database(root):
-    """Back up, then migrate the garden's database to this garden's schema. Returns {"backup", "done"}."""
-    _, pending = pending_migrations(root)
-    if not pending:
-        return {"backup": None, "done": []}
-    backup = db.backup(db.db_path(root), root, "before-migrate")
+def migrate_database(root, target=None):
+    """Back up, then migrate the garden's database to this garden's schema (or to `target`, up or down).
+    Returns {"backup", "done"}: the versions migrated to (or, going down, reverted from)."""
+    target = schema.SCHEMA_VERSION if target is None else target
     connection = db.connect(root, check_version=False)
     try:
-        return {"backup": backup, "done": migrate(connection)}
+        version = db.user_version(connection)
+    finally:
+        connection.close()
+    if version == target:
+        return {"backup": None, "done": []}
+    backup = db.backup(db.db_path(root), root, "before-migrate" if target > version else "before-revert")
+    connection = db.connect(root, check_version=False)
+    try:
+        return {"backup": backup, "done": migrate(connection, target=target)}
     finally:
         connection.close()
 

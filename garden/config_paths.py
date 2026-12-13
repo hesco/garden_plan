@@ -27,6 +27,7 @@ NAMES = {
     "code": "the program's folder (a checkout, or an install)",
     "data": "the data folder in use: your garden's data/",
     "data_local": "your own plan inside it: data/local/ (the database, and the plan's text)",
+    "journal": "the garden log's text: data/local/journal/ (garden save writes it, #154)",
     "workspace": "your garden's folder: garden.toml, data/",
     "gardens": "where your gardens live, one folder each (garden init NAME makes one there)",
     "user_config": "the file that remembers your default garden",
@@ -65,6 +66,9 @@ def named_paths(data_dir_arg=None, osname=None):
         "data_local": (local, None if os.path.isdir(local) else
                        "it doesn't exist yet. Next: once there's a garden (`garden init`), your first `garden plant "
                        "enable` or `garden save` makes it"),
+        "journal": (os.path.join(local, "journal"), None if os.path.isdir(os.path.join(local, "journal")) else
+                    "it doesn't exist yet. Next: `garden log TYPE` records an entry, and `garden save` writes the "
+                    "log's text there"),
         "workspace": (workspace, None if workspace else no_garden),
         "gardens": (paths.gardens_dir(), None if os.path.isdir(paths.gardens_dir()) else
                     "it doesn't exist yet. Next: `garden init NAME` makes your first garden there"),

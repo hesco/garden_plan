@@ -55,6 +55,11 @@ garden site lookup 30291        # zone 8a, latitude 33.6, last spring frost 03-2
 
 Without them, `garden init` asks for zone and frost dates instead (defaults: [the example site](getting_started.md#the-example-site), Lawrence, KS, 66044).
 
+**Tell us how it went.** Whether garden works on your computer or not, please say so with the
+[Works on my platform](https://github.com/hesco/garden_plan/issues/new?template=4_works_on_my_platform.yml) form: your
+platform, the versions (`garden --version` and `garden doctor` among them), and any troubles. Each report lets us say
+honestly where garden runs: the command line now, and the desktop and phone apps when they come.
+
 **Upgrading later:** `garden upgrade check` says whether a newer version is out, and `garden upgrade backup` saves your
 garden first (#151).
 

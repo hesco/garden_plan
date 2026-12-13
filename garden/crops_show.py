@@ -1,17 +1,18 @@
 """`garden crops show CROP`: one variety's values, each with its provenance and source (#28)."""
-from . import crops, db
+from . import codes, crops, db
 from .cli import OK
 
 TARGET, NAME, HELP = "crops", "show", "one variety's values and their sources"
 
 
 def add_arguments(parser):
-    parser.add_argument("crop", metavar="CROP", help="variety name (or the start of it)")
+    parser.add_argument("crop", metavar="CROP", help="variety name (or the start of it), or its short code (s0028)")
 
 
 def run(a, out):
     connection = db.connect(db.data_dir(a.data_dir), readonly=True)
     try:
+        a.crop = codes.resolve_argument(connection, "variety", a.crop, out)     # s0028 is ... (#229)
         shown = crops.show_variety(connection, a.crop)
     finally:
         connection.close()

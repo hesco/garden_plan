@@ -18,7 +18,7 @@ kale="Kale 'Dwarf Siberian'"
 
 plan 9
 
-like "$(g crops list | head -1)" "variety +on +researched +estimated +user +unsourced" "crops list counts each variety's values by provenance"
+like "$(g crops list | head -1)" "^code +variety +on +researched +estimated +user +unsourced" "crops list counts each variety's values by provenance"
 show=$(g crops show "$kale")
 like "$show" "^ +days_to_harvest +[0-9]+ +(researched|estimated)" "crops show lists every value with its provenance"
 like "$(g crops show "$kale" -v)" "^ +source: https://www\\.rareseeds\\.com/" "and, with -v, its source"

@@ -20,6 +20,9 @@ Every value on the Varieties table has a **provenance**:
 - **estimated**: inherited from a generic profile and not yet checked, shown orange italic in the workbook (rule 8);
 - **user**: a value you set.
 
+CROP may be a variety's **short code** (`s0034`, #229): `garden crops list` shows each one in its first column, and
+`garden find TEXT` finds them by name.
+
 **`list`** counts them per variety. `list --missing FIELD` lists the varieties whose FIELD is blank or still estimated:
 your research to-do list.
 

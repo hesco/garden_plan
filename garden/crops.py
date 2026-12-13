@@ -10,7 +10,7 @@ import datetime
 import json
 import os
 
-from . import paths, schema
+from . import codes, paths, schema
 from .db import GardenError
 
 PROVENANCE_KINDS = ("researched", "estimated", "user")
@@ -41,7 +41,9 @@ def enabled_varieties(connection):
 
 def resolve_variety(connection, name, allow_prefix=True):
     """The varieties row NAME means: exact, else the one whose name matches ignoring case, else (allow_prefix) the
-    only one that starts with it. GardenError, listing candidates, when it is ambiguous or unknown."""
+    only one that starts with it. GardenError, listing candidates, when it is ambiguous or unknown.
+    A short code (s0028, #229) stands for its variety's exact name."""
+    name = codes.resolve(connection, "variety", name)
     names = [variety for (variety,) in connection.execute("SELECT variety FROM varieties ORDER BY ord")]
     if name in names:
         return name
@@ -59,13 +61,14 @@ def resolve_variety(connection, name, allow_prefix=True):
 
 
 def list_varieties(connection, enabled_only=False, missing=None):
-    """[{"variety", "enabled", "annual_perennial", "researched", "estimated", "user", "unsourced", "value"}] in table
+    """[{"code", "variety", "enabled", "annual_perennial", "researched", "estimated", "user", "unsourced", "value"}] in table
     order. missing=FIELD keeps the varieties whose FIELD is blank or still estimated: the research to-do list."""
     columns = variety_columns(connection)
     if missing is not None and missing not in columns:
         raise GardenError("no field %r on Varieties (fields: %s)" % (missing, ", ".join(columns[1:])))
     enabled = enabled_varieties(connection)
     provenance = provenance_of(connection)
+    variety_codes = codes.codes_by_name(connection, "variety")
     rows = connection.execute("SELECT * FROM varieties ORDER BY ord").fetchall()
     names = [description[0] for description in connection.execute("SELECT * FROM varieties LIMIT 0").description]
 
@@ -77,7 +80,9 @@ def list_varieties(connection, enabled_only=False, missing=None):
             continue
         if missing is not None and not needs_research(row.get(missing), provenance.get((variety, missing))):
             continue
-        listed.append(variety_summary(row, columns, provenance, variety in enabled, missing))
+        summary = variety_summary(row, columns, provenance, variety in enabled, missing)
+        summary["code"] = variety_codes.get(variety, "")
+        listed.append(summary)
     return listed
 
 

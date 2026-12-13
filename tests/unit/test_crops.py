@@ -10,7 +10,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)
 sys.path.insert(0, ROOT)
 sys.path.insert(0, os.path.join(ROOT, "tests"))                   # helpers: model_expected, seed_fixture
 sys.path.insert(0, os.path.join(ROOT, "tests", "unit"))           # other unit tests: test_data
-from garden import cli, crops, db, seed                     # noqa: E402
+from garden import codes, cli, crops, db, seed                     # noqa: E402
 from test_data import run, ODS                              # noqa: E402
 
 KALE = "Kale (variety TBD)"
@@ -48,6 +48,18 @@ class CropsTest(unittest.TestCase):
         enabled = crops.list_varieties(self.connection, enabled_only=True)
         self.assertTrue(enabled and all(item["enabled"] for item in enabled))
         self.assertLess(len(enabled), len(everything))
+
+    def test_a_short_code_stands_for_its_variety(self):
+        """#229, with #238: the list gives each variety's code, and show and set take one in place of the name."""
+        codes.ensure(self.connection)
+        kale_code = codes.codes_by_name(self.connection, "variety")[KALE]
+
+        listed = {item["variety"]: item["code"] for item in crops.list_varieties(self.connection)}
+        self.assertEqual(listed[KALE], kale_code)
+        self.assertEqual(crops.resolve_variety(self.connection, kale_code), KALE)
+        self.assertEqual(crops.resolve_variety(self.connection, kale_code.upper()), KALE)
+        self.assertEqual(crops.show_variety(self.connection, kale_code)["variety"], KALE)
+        self.assertEqual(crops.set_value(self.connection, kale_code, "days_to_harvest", "57")["variety"], KALE)
 
     def test_missing_is_the_research_to_do_list(self):
         to_research = [item["variety"] for item in crops.list_varieties(self.connection, missing="days_to_harvest")]

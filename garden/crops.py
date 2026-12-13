@@ -40,24 +40,41 @@ def enabled_varieties(connection):
 
 
 def resolve_variety(connection, name, allow_prefix=True):
-    """The varieties row NAME means: exact, else the one whose name matches ignoring case, else (allow_prefix) the
-    only one that starts with it. GardenError, listing candidates, when it is ambiguous or unknown.
-    A short code (s0028, #229) stands for its variety's exact name."""
+    """The varieties row NAME means: its short code (s0028, #229), else the exact name, else the name in any case,
+    else (allow_prefix) the only variety that has every word of NAME, in any order and any case (codes.matches:
+    "henry" and "KING good" find Good King Henry). GardenError when it's ambiguous or unknown, listing the
+    candidates with their codes, so the next try can be the code.
+
+    allow_prefix=False (crops set) takes only a code or the exact name, so a change can't land on a variety the
+    grower didn't mean; the candidates are still offered."""
     name = codes.resolve(connection, "variety", name)
     names = [variety for (variety,) in connection.execute("SELECT variety FROM varieties ORDER BY ord")]
     if name in names:
         return name
+
     same_ignoring_case = [variety for variety in names if variety.lower() == name.lower()]
     if len(same_ignoring_case) == 1:
         return same_ignoring_case[0]
-    starting = [variety for variety in names if variety.lower().startswith(name.lower())]
-    if not allow_prefix and starting:
-        raise GardenError("no variety named exactly %r; did you mean: %s" % (name, "; ".join(starting[:8])))
-    if len(starting) == 1:
-        return starting[0]
-    if starting:
-        raise GardenError("%r matches %d varieties: %s" % (name, len(starting), "; ".join(starting[:8])))
-    raise GardenError("no variety %r (garden crops list shows them)" % name)
+
+    matching = [variety for variety in names if codes.matches(variety, name)]
+    if not allow_prefix and matching:
+        raise GardenError("no variety named exactly %r; give the name or the code of: %s"
+                          % (name, _with_codes(connection, matching)))
+    if len(matching) == 1:
+        return matching[0]
+    if matching:
+        raise GardenError("%r matches %d varieties; give the code of the one you mean: %s"
+                          % (name, len(matching), _with_codes(connection, matching)))
+    raise GardenError("no variety %r (garden find %s, or garden crops list, shows them)" % (name, name))
+
+
+def _with_codes(connection, varieties, most=8):
+    """"s0027 Good King Henry; s0028 Good King Henry (variety TBD)": candidates, each with its code to type next."""
+    variety_codes = codes.codes_by_name(connection, "variety")
+    listed = ["%s %s" % (variety_codes[variety], variety) if variety_codes.get(variety) else variety
+              for variety in varieties[:most]]
+    more = " (and %d more)" % (len(varieties) - most) if len(varieties) > most else ""
+    return "; ".join(listed) + more
 
 
 def list_varieties(connection, enabled_only=False, missing=None):

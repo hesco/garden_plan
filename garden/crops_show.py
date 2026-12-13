@@ -6,7 +6,7 @@ TARGET, NAME, HELP = "crops", "show", "one variety's values and their sources"
 
 
 def add_arguments(parser):
-    parser.add_argument("crop", metavar="CROP", help="variety name (or the start of it), or its short code (s0028)")
+    parser.add_argument("crop", metavar="CROP", help="any words of its name, in any order and any case (\"henry good\"), or its short code (s0028)")
 
 
 def run(a, out):

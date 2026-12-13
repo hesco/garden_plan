@@ -26,7 +26,7 @@ like "$(g crops show "$kale" -v)" "^ +source: https://www\\.rareseeds\\.com/" "a
 g crops set "$kale" days_to_harvest 50 --source "my notes" -y >/dev/null
 like "$(g crops show "$kale" | grep 'days_to_harvest')" "^ +days_to_harvest +50 +user" "crops set records provenance 'user'"
 out=$(g crops set kale days_to_harvest 50 --source x -y); status=$?
-like "$out" "no variety named exactly 'kale'; did you mean: Kale \(variety TBD\); $kale" "a prefix matching several varieties is refused, naming them"
+like "$out" "no variety named exactly 'kale'; give the name or the code of: s[0-9]{4} Kale \(variety TBD\); .*s[0-9]{4} $kale" "a prefix matching several varieties is refused, naming them"
 is "$status" 1 "with exit 1"
 
 # A variety added later whose name starts with the alias borrows the aliased crop's planting templates.

@@ -61,6 +61,24 @@ class CropsTest(unittest.TestCase):
         self.assertEqual(crops.show_variety(self.connection, kale_code)["variety"], KALE)
         self.assertEqual(crops.set_value(self.connection, kale_code, "days_to_harvest", "57")["variety"], KALE)
 
+    def test_show_finds_a_variety_by_any_of_its_words(self):
+        """@hesco, 2026-12-13: un-anchored, any case, any order; "should not have to remember whether henry was good
+        or old to find the king"."""
+        dwarf_siberian = "Kale 'Dwarf Siberian'"
+        for typed in ("dwarf siberian", "SIBERIAN", "sib kale", "Kale 'Dwarf"):
+            self.assertEqual(crops.resolve_variety(self.connection, typed), dwarf_siberian, typed)
+
+        codes.ensure(self.connection)
+        with self.assertRaisesRegex(Exception, "matches [0-9]+ varieties; give the code of the one you mean: [su][0-9]{4} "):
+            crops.resolve_variety(self.connection, "kale")
+        with self.assertRaisesRegex(Exception, "no variety 'zzz'"):
+            crops.resolve_variety(self.connection, "zzz")
+
+    def test_a_word_matches_from_its_start(self):
+        self.assertTrue(codes.matches("Good King Henry (variety TBD)", "henry good"))
+        self.assertTrue(codes.matches("Kale 'Dwarf Siberian'", "sib"))
+        self.assertFalse(codes.matches("Comfrey (Bocking 14, root cuttings)", "king"))
+
     def test_missing_is_the_research_to_do_list(self):
         to_research = [item["variety"] for item in crops.list_varieties(self.connection, missing="days_to_harvest")]
         self.assertIn(KALE, to_research)
@@ -81,7 +99,7 @@ class CropsTest(unittest.TestCase):
         self.assertEqual((field["value"], field["provenance"]), (None, None))
 
     def test_set_needs_the_exact_name_and_a_real_field(self):
-        with self.assertRaisesRegex(Exception, "did you mean"):
+        with self.assertRaisesRegex(Exception, "give the name or the code of"):
             crops.set_value(self.connection, "Kale", "days_to_harvest", "50")
         with self.assertRaisesRegex(Exception, "no field"):
             crops.set_value(self.connection, KALE, "days_to_heaven", "50")

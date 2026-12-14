@@ -1,0 +1,108 @@
+#!/bin/bash
+# Code coverage of the unit and acceptance tests (#253), with coverage.py (Debian: python3-coverage).
+#
+#   ci/coverage.sh --python VENV/bin/python --out DIR [--unit] [--acceptance] [--tests FILE.t ...]
+#
+# Runs the chosen suites (both by default) with every Python process measuring itself, then combines the data and
+# writes DIR/report.txt (lines and branches per module in garden/), DIR/total.txt (one number) and DIR/html/.
+# ci/run_tests.sh coverage calls it with the CI virtualenv; you can too, with your own.
+#
+# Why a .pth file: the acceptance tests run `garden` in new processes from bash, so `coverage run` around them would
+# measure nothing of garden. A line in the virtualenv's site-packages starts coverage in every Python process that
+# virtualenv runs, while COVERAGE_PROCESS_START is set (coverage.py's process_startup, in every version Debian ships).
+# The line is there only during the run, and only in the virtualenv given: never the system Python.
+#
+# Exit status: 0 all ran and passed; 1 a suite failed (the report is still written); 2 can't run (no coverage.py, no
+# virtualenv). Off unless asked: nothing here changes a normal test run.
+set -uo pipefail
+
+ROOT=$(cd "$(dirname "$0")/.." && pwd)
+python=""
+out=""
+suites=()
+acceptance_tests=()
+
+while [ $# -gt 0 ]; do
+    case "$1" in
+        --python) python=$2; shift 2 ;;
+        --out) out=$2; shift 2 ;;
+        --unit) suites+=(unit); shift ;;
+        --acceptance) suites+=(acceptance); shift ;;
+        --tests) shift; while [ $# -gt 0 ] && [ "${1#--}" = "$1" ]; do acceptance_tests+=("$1"); shift; done ;;
+        -h|--help) sed -n '2,16p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+        *) echo "coverage.sh: unknown option $1 (see --help)" >&2; exit 2 ;;
+    esac
+done
+[ ${#suites[@]} -eq 0 ] && suites=(unit acceptance)
+[ ${#acceptance_tests[@]} -eq 0 ] && acceptance_tests=("$ROOT"/tests/acceptance/*.t)
+
+if [ -z "$python" ] || [ -z "$out" ]; then
+    echo "coverage.sh: needs --python VENV/bin/python and --out DIR (see --help)" >&2
+    exit 2
+fi
+if ! "$python" -c "import coverage" 2>/dev/null; then
+    echo "coverage.sh: coverage.py isn't installed for $python." >&2
+    echo "  On Debian: sudo apt install python3-coverage (a virtualenv made with --system-site-packages sees it)," >&2
+    echo "  or in the virtualenv: $(dirname "$python")/pip install coverage. Then run this again." >&2
+    exit 2
+fi
+if ! "$python" -c "import sys; sys.exit(sys.prefix == sys.base_prefix)"; then
+    echo "coverage.sh: $python is not a virtualenv's Python; coverage needs one (it adds a file to its site-packages)." >&2
+    exit 2
+fi
+
+site_packages=$("$python" -c "import sysconfig; print(sysconfig.get_paths()['purelib'])")
+startup_line="$site_packages/garden-coverage.pth"
+garden_command=$(dirname "$python")/garden
+[ -x "$garden_command" ] || garden_command=""
+
+stop_measuring() {
+    rm -f "$startup_line"
+}
+trap stop_measuring EXIT
+
+rm -rf "$out"
+mkdir -p "$out"
+out=$(cd "$out" && pwd)
+echo "import coverage; coverage.process_startup()" > "$startup_line"
+
+export COVERAGE_PROCESS_START="$ROOT/.coveragerc"    # every Python of this virtualenv measures itself ...
+export COVERAGE_FILE="$out/.coverage"                # ... into its own file here (parallel = true)
+export GARDEN_TEST_COVERAGE=1                        # tests can tell they are being measured (#253 Q2)
+
+status=0
+for suite in "${suites[@]}"; do
+    case "$suite" in
+        unit)
+            echo "=== coverage: unit tests"
+            (cd "$ROOT" && "$python" -m unittest discover -s tests) > "$out/unit.txt" 2>&1 || status=1
+            tail -3 "$out/unit.txt"
+            ;;
+        acceptance)
+            echo "=== coverage: acceptance tests (${#acceptance_tests[@]} files)"
+            if [ -z "$garden_command" ]; then
+                garden_command="$out/garden"
+                printf '#!/bin/sh\nexec "%s" -m garden "$@"\n' "$python" > "$garden_command"
+                chmod +x "$garden_command"
+                printf '#!/bin/sh\nexec "%s" "$@"\n' "$python" > "$out/python3"   # tests find garden's Python here;
+                chmod +x "$out/python3"                      # a script, not a link, so the virtualenv still applies
+            fi
+            (cd "$ROOT" && PATH="$(dirname "$python"):$PATH" GARDEN="$garden_command" prove "${acceptance_tests[@]}") \
+                > "$out/acceptance.txt" 2>&1 || status=1
+            tail -2 "$out/acceptance.txt"
+            ;;
+    esac
+done
+
+stop_measuring
+unset COVERAGE_PROCESS_START
+
+cd "$out" || exit 2
+"$python" -m coverage combine --rcfile="$ROOT/.coveragerc" --quiet 2>/dev/null \
+    || "$python" -m coverage combine --rcfile="$ROOT/.coveragerc"
+"$python" -m coverage report --rcfile="$ROOT/.coveragerc" > report.txt
+"$python" -m coverage html --rcfile="$ROOT/.coveragerc" --directory "$out/html" --quiet 2>/dev/null \
+    || "$python" -m coverage html --rcfile="$ROOT/.coveragerc" --directory "$out/html"
+tail -1 report.txt | awk '{print $NF}' > total.txt
+echo "=== coverage: $(cat total.txt) of garden/ (lines and branches); report: $out/report.txt, html: $out/html/index.html"
+exit $status

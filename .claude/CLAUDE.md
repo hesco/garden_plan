@@ -63,6 +63,9 @@ Write for a human reviewer (McConnell, *Code Complete*): descriptive names (`in_
 function, small functions named for what they do, a docstring that says why. `garden/model/` is the reference style.
 Comments go on their own line, just before the code they explain, never at the end of a line of code: shorter lines
 are quicker to take in (@hesco, 2026-12-14). This holds in every language: Python, bash, Puppet, SQL.
+Paths document themselves too: a file that gets installed somewhere sits in the source tree at the path it is
+installed to (a Puppet template for /etc/forgejo/app.ini is `templates/etc/forgejo/app.ini.erb`), as a command's
+module is named after the command (@hesco, 2026-12-14).
 
 ## Rules (the user's standing expectations)
 1. Every change is a reproducible script applied in place. No hand-edited outputs.

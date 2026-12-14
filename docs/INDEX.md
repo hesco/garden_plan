@@ -38,7 +38,7 @@ For contributors and reviewers: how garden is built, and why.
 - [Contributing to development and testing](CONTRIBUTING.md)
 - [Development principles](dev/principles.md), including [what we know, and what we don't](dev/principles.md#what-we-know-and-what-we-dont)
 - [Architecture and file layout](dev/architecture.md)
-- Design notes: [growing spaces](dev/growing_spaces.md), [growing units](dev/growing_units.md),
+- Design notes: [garden location](dev/garden_location.md) (what depends on where you garden), [growing spaces](dev/growing_spaces.md), [growing units](dev/growing_units.md),
   [writing the workbook without LibreOffice](dev/odfpy_workbook.md), [packaging](dev/Package.md)
 - [Development history](dev/development_history.md), and the [design records](dev/issues/) it refers to
 

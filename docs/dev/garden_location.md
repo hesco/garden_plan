@@ -1,4 +1,6 @@
-# What depends on where you garden (#41)
+# Design note: garden location (#41)
+
+What depends on where you garden: which values follow your site, which don't yet, and where each comes from.
 
 garden's estimates were first made for one garden of grow bags in metro Atlanta (USDA zone 8b, latitude 33.5); the
 example site is now Lawrence, KS (66044, #169). `garden init` and `garden config zone` look up a US postal code's

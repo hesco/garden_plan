@@ -1,16 +1,16 @@
 #!/usr/bin/env bash
-# Acceptance for #41 (what depends on where you garden; PR #76): the site-dependence page, and every generic crop
+# Acceptance for #41 (what depends on where you garden; PR #76): the design note "garden location", and every generic crop
 # value with a provenance and a source (rule 8). Reads the checkout's files; no garden command needed.
-#   prove tests/acceptance/0041_site_dependence.t      or   bash tests/acceptance/0041_site_dependence.t
+#   prove tests/acceptance/0041_garden_location.t      or   bash tests/acceptance/0041_garden_location.t
 # By hand: estimates show orange italic in the workbook and the report (rule 8).
 here=$(cd "$(dirname "$0")" && pwd)
 . "$here/tap.sh"
 code=$(cd "$here/../.." && pwd)
-page="$code/docs/ag_science/site_dependence.md"
+page="$code/docs/dev/garden_location.md"     # the design note "garden location" (@hesco, 2026-12-13)
 
 plan 8
 
-ok $([ -f "$page" ]; echo $?) "docs/ag_science/site_dependence.md exists"
+ok $([ -f "$page" ]; echo $?) "docs/dev/garden_location.md exists (the design note on what depends on where you garden)"
 for field in "Frost and anchor dates" "Latitude" "Cold hardiness" "Whether perennials overwinter" "Market prices"; do
     like "$(cat "$page" 2>/dev/null)" "^\| $field" "it lists: $field"
 done

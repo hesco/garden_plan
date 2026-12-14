@@ -58,31 +58,37 @@ def resolve_variety(connection, name, allow_prefix=True):
 
     matching = [variety for variety in names if codes.matches(variety, name)]
     if not allow_prefix and matching:
-        raise GardenError("no variety named exactly %r; give the name or the code of: %s"
+        raise GardenError("no variety named exactly %r; give the name or the code of the one you mean:\n%s"
                           % (name, _with_codes(connection, matching)))
     if len(matching) == 1:
         return matching[0]
     if matching:
-        raise GardenError("%r matches %d varieties; give the code of the one you mean: %s"
+        raise GardenError("%r matches %d varieties; give the code of the one you mean:\n%s"
                           % (name, len(matching), _with_codes(connection, matching)))
     raise GardenError("no variety %r (garden find %s, or garden crops list, shows them)" % (name, name))
 
 
 def _with_codes(connection, varieties, most=8):
-    """"s0027 Good King Henry; s0028 Good King Henry (variety TBD)": candidates, each with its code to type next."""
+    """The candidates, one a line, code first, so the next try can be the code (@hesco, 2026-12-13):
+        s0027 Good King Henry
+        s0028 Good King Henry (variety TBD)"""
     variety_codes = codes.codes_by_name(connection, "variety")
-    listed = ["%s %s" % (variety_codes[variety], variety) if variety_codes.get(variety) else variety
-              for variety in varieties[:most]]
-    more = " (and %d more)" % (len(varieties) - most) if len(varieties) > most else ""
-    return "; ".join(listed) + more
+    listed = ["  %s %s" % (variety_codes[variety], variety) if variety_codes.get(variety) else "  " + variety
+              for variety in sorted(varieties[:most], key=lambda variety: variety_codes.get(variety) or variety)]
+    if len(varieties) > most:
+        listed.append("  (and %d more: garden find shows them all)" % (len(varieties) - most))
+    return "\n".join(listed)
 
 
-def list_varieties(connection, enabled_only=False, missing=None):
+def list_varieties(connection, enabled_only=False, unresearched=None, blank=None):
     """[{"code", "variety", "enabled", "annual_perennial", "researched", "estimated", "user", "unsourced", "value"}] in table
-    order. missing=FIELD keeps the varieties whose FIELD is blank or still estimated: the research to-do list."""
+    order. unresearched=FIELD keeps the varieties whose FIELD isn't researched yet: blank, or estimated (inherited
+    from a generic profile, unchecked): the research to-do list. blank=FIELD keeps only those with no value at all."""
     columns = variety_columns(connection)
-    if missing is not None and missing not in columns:
-        raise GardenError("no field %r on Varieties (fields: %s)" % (missing, ", ".join(columns[1:])))
+    for field in (unresearched, blank):
+        if field is not None and field not in columns:
+            raise GardenError("no field %r on Varieties (fields: %s)" % (field, ", ".join(columns[1:])))
+    field = unresearched if unresearched is not None else blank
     enabled = enabled_varieties(connection)
     provenance = provenance_of(connection)
     variety_codes = codes.codes_by_name(connection, "variety")
@@ -95,9 +101,11 @@ def list_varieties(connection, enabled_only=False, missing=None):
         variety = row[KEY_COLUMN]
         if enabled_only and variety not in enabled:
             continue
-        if missing is not None and not needs_research(row.get(missing), provenance.get((variety, missing))):
+        if unresearched is not None and not needs_research(row.get(field), provenance.get((variety, field))):
             continue
-        summary = variety_summary(row, columns, provenance, variety in enabled, missing)
+        if blank is not None and row.get(field) not in (None, ""):
+            continue
+        summary = variety_summary(row, columns, provenance, variety in enabled, field)
         summary["code"] = variety_codes.get(variety, "")
         listed.append(summary)
     return listed
@@ -107,7 +115,7 @@ def needs_research(value, provenance):
     return value in (None, "") or (provenance is not None and provenance[0] == "estimated")
 
 
-def variety_summary(row, columns, provenance, enabled, missing):
+def variety_summary(row, columns, provenance, enabled, field):
     variety = row[KEY_COLUMN]
     counts = dict.fromkeys(PROVENANCE_KINDS + ("unsourced",), 0)
     for column in columns[1:]:
@@ -117,28 +125,47 @@ def variety_summary(row, columns, provenance, enabled, missing):
         counts[kind if kind in counts else "unsourced"] += 1
     summary = {"variety": variety, "enabled": enabled, "annual_perennial": row.get("annual_perennial")}
     summary.update(counts)
-    if missing is not None:
-        summary["value"] = row.get(missing)
-        summary["provenance"] = provenance.get((variety, missing), (None, None))[0]
+    if field is not None:
+        summary["value"] = row.get(field)
+        summary["provenance"] = provenance.get((variety, field), (None, None))[0]
     return summary
 
 
-def show_variety(connection, name):
-    """{"variety", "enabled", "plantings": n, "fields": [{"field", "value", "provenance", "source"}]}."""
+def show_variety(connection, name, fields=None):
+    """{"code", "variety", "enabled", "plantings": n, "fields": [{"field", "value", "provenance", "source"}]}.
+    fields=[...] keeps only those (garden crops show kale days_to_harvest); GardenError names the fields there are."""
     variety = resolve_variety(connection, name)
     columns = variety_columns(connection)
+    unknown = [field for field in fields or () if field not in columns[1:]]
+    if unknown:
+        raise GardenError("no field %s on Varieties (fields: %s)" % (", ".join(map(repr, unknown)),
+                                                                   ", ".join(columns[1:])))
     row = dict(zip(columns, connection.execute(
         "SELECT %s FROM varieties WHERE variety = ?" % ", ".join('"%s"' % column for column in columns),
         (variety,)).fetchone()))
     provenance = provenance_of(connection, variety)
     plantings = connection.execute("SELECT COUNT(*) FROM plantings WHERE species_variety = ? OR species_variety LIKE ?",
                                    (variety, variety + " — %")).fetchone()[0]
-    fields = []
-    for column in columns[1:]:
+    shown = []
+    for column in fields or columns[1:]:
         kind, source = provenance.get((variety, column), (None, None))
-        fields.append({"field": column, "value": row[column], "provenance": kind, "source": source})
-    return {"variety": variety, "enabled": variety in enabled_varieties(connection), "plantings": plantings,
-            "fields": fields}
+        shown.append({"field": column, "value": row[column], "provenance": kind, "source": source})
+    return {"code": codes.codes_by_name(connection, "variety").get(variety, ""), "variety": variety,
+            "enabled": variety in enabled_varieties(connection), "plantings": plantings, "fields": shown}
+
+
+def split_fields(connection, words):
+    """(the variety's words, the field names at the end): `kale dwarf days_to_harvest` -> (kale dwarf, [days_to_harvest]).
+    Trailing words that are a Varieties field are fields; the rest name the variety."""
+    ordered = variety_columns(connection)[1:]
+    columns = set(ordered)
+    words = list(words)
+    fields = []
+    while len(words) > 1 and (words[-1] in columns or "_" in words[-1]):
+        if words[-1] not in columns:        # field-shaped (days_to_harvst), so not part of a name: say what there is
+            raise GardenError("no field %r on Varieties (fields: %s)" % (words[-1], ", ".join(ordered)))
+        fields.insert(0, words.pop())
+    return words, fields
 
 
 # ----------------------------------------------------------------------------------------------- changing

@@ -1,8 +1,9 @@
-"""`garden crops list [--enabled] [--missing FIELD]`: the varieties and where their values come from (#28).
+"""`garden crops list [--enabled] [--unresearched FIELD | --blank FIELD]`: the varieties and where their values come
+from (#28).
 
 Each line counts the variety's values by provenance: researched, estimated (inherited, unverified), user (you set
-it) and unsourced. --missing FIELD lists the varieties whose FIELD is blank or still estimated: the research to-do
-list."""
+it) and unsourced. --unresearched FIELD lists the varieties whose FIELD isn't researched yet, blank or estimated: the
+research to-do list. --blank FIELD lists only those with no value at all."""
 from . import codes, crops, db
 from .cli import OK, NOTHING
 
@@ -11,7 +12,10 @@ TARGET, NAME, HELP = "crops", "list", "the varieties, with where their values co
 
 def add_arguments(parser):
     parser.add_argument("--enabled", action="store_true", help="only varieties with a planting enabled")
-    parser.add_argument("--missing", metavar="FIELD", help="only those whose FIELD is blank or still estimated")
+    which = parser.add_mutually_exclusive_group()
+    which.add_argument("--unresearched", metavar="FIELD",
+                       help="only those whose FIELD isn't researched yet: blank, or estimated (the research to-do list)")
+    which.add_argument("--blank", metavar="FIELD", help="only those whose FIELD has no value at all")
 
 
 def run(a, out):
@@ -19,15 +23,16 @@ def run(a, out):
     try:
         codes.ensure(connection)                 # so every variety shows a code (#229), yours included
         connection.commit()
-        listed = crops.list_varieties(connection, enabled_only=a.enabled, missing=a.missing)
+        listed = crops.list_varieties(connection, enabled_only=a.enabled, unresearched=a.unresearched, blank=a.blank)
     finally:
         connection.close()
     if not listed:
         out.info("No varieties match.")
         return NOTHING
 
-    if a.missing:
-        out.info("%-6s %-46s %-12s %s" % ("code", "variety", a.missing[:12], "provenance"))
+    field = a.unresearched or a.blank
+    if field:
+        out.info("%-6s %-46s %-12s %s" % ("code", "variety", field[:12], "provenance"))
         for item in listed:
             value = "" if item["value"] is None else item["value"]
             out.info("%-6s %-46s %-12s %s" % (item["code"], item["variety"][:46], str(value)[:12],

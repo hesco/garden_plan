@@ -41,14 +41,18 @@ reference's source.
 
 ## Do the planting templates need zone profiles?
 
-Not yet. The templates are offsets from the frost anchors, so they already move with your frost dates. Two cases do
-not follow:
+**Decided (2026-12-14): no** (#41 Q1, option (b), @hesco). The templates stay offsets from each garden's own frost
+anchors (LSF, FFF), which is how extension services publish planting dates, and which already move with location.
+Why, with the sources: [When to plant](../ag_science/planting_windows.md).
 
-- **Long or short seasons.** Zone 6 has a short gap between frosts. A fall window offset from FFF can land before a
-  spring window's harvest ends, and zone 10 may have no winter stall at all.
-- **Hot summers.** Zones 9-10 need a mid-summer gap for cool-season crops that zone 8b does not.
+Two cases the frost dates don't settle alone. Each is to be solved with the garden's own data, not with zone bands:
 
-When the alpha testers outside zone 8b report what is wrong (they are the first source of corrections), the proposal is
-per-zone overrides in `data/crops/template_zones.csv` (crop, window, zone range, offset change or "skip"), applied by
-`plant enable`. That keeps one template and records only the differences. `data/zones/` is not the place: it holds the
-generated postal-code tables.
+- **Long or short seasons.** Where the gap between frosts is short, a fall window counted from FFF can land before a
+  spring window's harvest ends. Where winters are mild, the winter slow-down may hardly apply. The remedies:
+  - a season-length warning, from NOAA's growing-season normals or the garden's own frost dates (planned, not built);
+  - a winter window that moves with latitude (an open choice on the roadmap).
+- **Hot summers.** Cool-season crops need a mid-summer gap where summers run hot. That follows summer temperatures and
+  each crop's `heat_tolerance_F`, not the winter low a zone measures (#183's temperature data).
+
+Testers outside zone 8b are still the first source of corrections. They go in as changes to the templates' offsets,
+or to the frost and winter inputs, not as a per-zone table.

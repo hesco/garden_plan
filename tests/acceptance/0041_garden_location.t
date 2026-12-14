@@ -25,6 +25,4 @@ PY
 )
 is "$missing" "0 " "every crop in crop_reference.json has a provenance and a source (its own or provenance_default)"
 
-TODO="#41 Q1: a decision on zone profiles for the planting templates"
 like "$(cat "$page" 2>/dev/null)" "Decided \([0-9-]+\)" "the decision on zone profiles is recorded"
-TODO=

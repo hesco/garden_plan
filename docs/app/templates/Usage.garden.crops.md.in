@@ -1,0 +1,53 @@
+# `garden crops` — the varieties table: values and where they come from (#28)
+
+{{nav}}
+> **Where this page's narrative and the built-in `--help` disagree, trust the `--help`:** it is printed by the code that runs the command, and the narrative is more likely to be out of date.
+
+{{help: garden crops}}
+{{subcommands: garden crops}}
+## About `garden crops`
+
+```
+garden crops list [--enabled] [--unresearched FIELD | --blank FIELD]
+garden crops show CROP... [FIELD ...] [-v]         # any words of its name, no quotes needed; FIELDs: only those; -v: sources
+garden crops set CROP FIELD VALUE [--source TEXT]  # records provenance "user"; VALUE "" clears it
+garden crops alias CROP ALIAS [--replace]
+```
+
+Every value on the Varieties table has a **provenance**:
+
+- **researched**, with its source;
+- **estimated**: inherited from a generic profile and not yet checked, shown orange italic in the workbook (rule 8);
+- **user**: a value you set.
+
+CROP may be a variety's **short code** (`s0034`, #229): `garden crops list` shows each one in its first column, and
+`garden find TEXT` finds them by name.
+
+**`list`** counts them per variety. `list --unresearched FIELD` lists the varieties whose FIELD isn't researched yet,
+because it's blank or only estimated: your research to-do list. `list --blank FIELD` lists only those with no value
+at all.
+
+**`show`** prints the variety's code and name, then every value with its provenance. Name fields after the variety to
+see only those: `garden crops show kale dwarf days_to_harvest spacing_in`. A word with an underscore that isn't a
+field gets the list of fields there are.
+
+**`set`** changes one value and records "user", with `--source` naming where you found it (a packet, a catalog page,
+your notes). That's the same provenance an edit pulled from the workbook gets (`garden sheet pull`). It needs the exact
+variety name or its code, so a change can't land on a variety you didn't mean. When it isn't exact, it lists the
+varieties you might mean, each with its code to type next.
+
+**Finding a variety** (`show`, and `garden find`): any words of its name, in any order and any case, with or
+without quotes: `garden crops show king good tbd` and `garden crops show "Good King Henry (variety TBD)"` find the
+same variety. Each word matches
+the start of a word in the name, so `henry`, `KING good` and `good king hen` all find Good King Henry, while `king`
+doesn't find Comfrey's "Bocking". When more than one variety matches, garden lists them, one a line, each
+starting with its code to type next.
+
+CROP may also be a **generic crop** of `crop_reference.json` (`turnip`, `kale` ...). The value and its source are then
+written there, for the varieties that inherit from it later (#41).
+
+**`alias`** writes the garden's `crop_reference.json`. A variety whose name contains ALIAS (say "Kale 'Lacinato'" for
+the alias `lacinato`) borrows CROP's planting templates, and CROP's values for its blanks.
+
+The API is `garden/crops.py` (`list_varieties`, `show_variety`, `set_value`, `add_alias`). What depends on your site,
+and where the generic profiles' values come from: the design note [garden location](../dev/garden_location.md).

@@ -21,8 +21,7 @@ mkdir -p "$copy"
 (cd "$code" && tar cf - --exclude=.git --exclude='__pycache__' --exclude='data/local' --exclude='data/zones' \
     garden docs .claude README.md) | (cd "$copy" && tar xf -)
 g() { (cd "$tmp" && PYTHONPATH="$copy" "$python" -m garden "$@" 2>&1); }
-targets=$(g --help | sed -n '/^positional arguments:/,/^options:/p' | grep -oE '^    [a-z]+' | tr -d ' ' \
-          | grep -vxE 'crops')
+targets=$(g --help | sed -n '/^positional arguments:/,/^options:/p' | grep -oE '^    [a-z]+' | tr -d ' ')
 
 plan 15
 

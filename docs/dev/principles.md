@@ -39,6 +39,22 @@ model to predict the interplay of such complex mechanisms. A grower's own observ
 projection garden makes, which is why it asks for them ([Measuring soil temperature](../ag_science/soil_temp.md)), and why each
 season's records can make the next season's projections better.
 
+### The stand-ins, listed
+
+Each simplification the model makes today, and where it is explained. Each is labeled an estimate or assumption where
+it appears (rule 8: orange italic in the workbook and report), and the grower can edit it.
+
+| Stand-in | What it simplifies | Explained in |
+|---|---|---|
+| Planting templates' offsets | set for one garden at about 33.5° N (zone 8b); fixed days, not scaled by a variety's own days to maturity | [When to plant](../ag_science/planting_windows.md), [garden location](garden_location.md) |
+| The winter slow-down window (Nov 22 to Feb 1) and `winter_growth_factor` (30 %) | day length, light and cold together, as two fixed dates and one pace, the same for every crop | [Growing through winter](../ag_science/winter.md#6-how-garden-models-it-today) |
+| Germination multipliers by month | soil temperature, as a monthly multiplier rather than a reading | [Growing through winter](../ag_science/winter.md#6-how-garden-models-it-today) |
+| Frost dates | the nearest NOAA station's normals, at the chosen probability; the station may be miles away, or higher or lower | [When to plant](../ag_science/planting_windows.md#2-frost-dates-are-probabilities), [garden location](garden_location.md) |
+| Generic crop profiles | a variety's blanks filled from its crop in general, marked **estimated** until researched | `garden crops list --unresearched FIELD` (Usage) |
+| Yields per plant, harvest windows | estimates until a grower's own harvests replace them | the garden log (#154) |
+| Budget figures (`seed_overage_factor` 2.5, soil top-up 25 %, soil and bag prices) | placeholders and assumptions, labeled as such on Settings | Settings |
+| No season-length check | a window is offered even where the frost-free season may be too short for it | [When to plant](../ag_science/planting_windows.md#5-what-it-doesnt-do-yet) |
+
 ## How the code is kept
 
 7. **Every change is a reproducible script, applied in place.** No hand-edited outputs.

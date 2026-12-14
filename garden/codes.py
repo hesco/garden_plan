@@ -138,9 +138,22 @@ def resolve_argument(connection, kind, text, out=None):
 
 
 # ---------------------------------------------------------------------------------------------- the query
+def words(text):
+    """The words of a name or a search, for matching: any case, without quotes or punctuation."""
+    return re.findall(r"[0-9a-z]+", (text or "").lower())
+
+
+def matches(name, text):
+    """Whether every word of `text` is in `name`, in any order and any case (@hesco, 2026-12-13: "should not have to
+    remember whether henry was good or old to find the king"). A word may be the start of one: "sib" finds Siberian,
+    and "king" finds King but not Bocking."""
+    name_words = words(name)
+    return all(any(name_word.startswith(word) for name_word in name_words) for word in words(text))
+
+
 def search(connection, text, kind=None, limit=None):
-    """[{code, kind, name, ...}]: the varieties and plantings whose name contains `text` (any case), or whose code
-    it is. A planting also says its variety, bags and status in the plan; a variety, whether it's in the plan."""
+    """[{code, kind, name, ...}]: the varieties and plantings whose name has every word of `text` (any case, any
+    order: `matches`), or whose code it is. A planting also says its variety, bags and status in the plan; a variety, whether it's in the plan."""
     ensure(connection)
     wanted = (text or "").strip().lower()
     found = []
@@ -154,8 +167,8 @@ def search(connection, text, kind=None, limit=None):
                 resolved = None
         for name in names_of(connection, one_kind):
             details = _details(connection, one_kind, name)
-            searched = (name + " " + (details.get("variety") or "")).lower()     # a planting: by its variety too
-            if wanted and wanted not in searched and name != resolved:
+            searched = name + " " + (details.get("variety") or "")       # a planting: by its variety too
+            if wanted and not matches(searched, wanted) and name != resolved:
                 continue
             found.append(dict({"code": codes.get(name), "kind": one_kind, "name": name}, **details))
     found.sort(key=lambda match: (KINDS.index(match["kind"]), match["name"].lower()))

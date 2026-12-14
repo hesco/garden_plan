@@ -18,7 +18,7 @@ tmp=$(mktemp -d); trap 'rm -rf "$tmp"' EXIT
 export HOME="$tmp" XDG_CONFIG_HOME="$tmp/.config" XDG_CACHE_HOME="$tmp/.cache"
 unset GARDEN_HOME COVERAGE_PROCESS_START COVERAGE_FILE
 
-plan 7
+plan 8
 
 # A Python that can't import coverage, whatever is installed: a stand-in module that refuses to load.
 mkdir -p "$tmp/no-coverage"
@@ -40,7 +40,7 @@ site_packages=$("$venv/bin/python" -c "import sysconfig; print(sysconfig.get_pat
 [ -n "$site_packages" ] && echo "$code" > "$site_packages/garden-source.pth"
 
 if ! "$venv/bin/python" -c "import coverage" 2>/dev/null; then
-    for reason in "a combined report" "garden's own processes counted" "the HTML report" "the run cleans up" \
+    for reason in "a combined report" "garden's own processes counted" "the HTML report" "no start-up error" "the run cleans up" \
                   "the CI stage"; do
         skip "$reason: needs coverage.py (sudo apt install python3-coverage)"
     done
@@ -65,6 +65,9 @@ like "$(grep -E '^garden/cli\.py' "$tmp/results/report.txt" 2>/dev/null)" "[1-9]
 
 ok "$([ -f "$tmp/results/html/index.html" ] && [ -s "$tmp/results/total.txt" ]; echo $?)" \
     "An HTML report is written to a folder outside the checkout's tracked files (the --out folder)"
+
+unlike "$(cat "$tmp/results/acceptance.txt" 2>/dev/null) $ran" "Error processing line" \
+    "No Python process prints a start-up error while it is measured (the virtualenv sees the system's coverage.py)"
 
 ok "$([ ! -e "$site_packages/garden-coverage.pth" ]; echo $?)" \
     "After the run the virtualenv is as it was: the line that starts coverage is gone"

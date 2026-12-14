@@ -11,6 +11,9 @@
 # measure nothing of garden. A line in the virtualenv's site-packages starts coverage in every Python process that
 # virtualenv runs, while COVERAGE_PROCESS_START is set (coverage.py's process_startup, in every version Debian ships).
 # The line is there only during the run, and only in the virtualenv given: never the system Python.
+# The file names coverage.py's own folder before it imports coverage: Python reads a virtualenv's .pth files before it
+# adds the system's packages (Debian's /usr/lib/python3/dist-packages, where python3-coverage lives), so an import
+# alone fails in every process (#253, found in the first run on @hesco's Debian, 2026-12-14).
 #
 # Exit status: 0 all ran and passed; 1 a suite failed (the report is still written); 2 can't run (no coverage.py, no
 # virtualenv). Off unless asked: nothing here changes a normal test run.
@@ -52,6 +55,7 @@ if ! "$python" -c "import sys; sys.exit(sys.prefix == sys.base_prefix)"; then
 fi
 
 site_packages=$("$python" -c "import sysconfig; print(sysconfig.get_paths()['purelib'])")
+coverage_folder=$("$python" -c "import coverage, os; print(os.path.dirname(os.path.dirname(coverage.__file__)))")
 startup_line="$site_packages/garden-coverage.pth"
 garden_command=$(dirname "$python")/garden
 [ -x "$garden_command" ] || garden_command=""
@@ -64,9 +68,24 @@ trap stop_measuring EXIT
 rm -rf "$out"
 mkdir -p "$out"
 out=$(cd "$out" && pwd)
-echo "import coverage; coverage.process_startup()" > "$startup_line"
+printf '%s\n%s\n' "$coverage_folder" "import coverage; coverage.process_startup()" > "$startup_line"
 
 export COVERAGE_PROCESS_START="$ROOT/.coveragerc"    # every Python of this virtualenv measures itself ...
+
+# Before any test runs: a fresh Python of this virtualenv starts measuring, and says nothing on its way in. Otherwise
+# every test would run with a start-up error in its output, and measure nothing.
+check_folder="$out/startup-check"
+mkdir -p "$check_folder"
+startup_said=$(cd "$check_folder" && COVERAGE_FILE="$check_folder/.coverage" "$python" -c \
+    "import coverage, sys; sys.exit(0 if coverage.Coverage.current() is not None else 1)" 2>&1)
+startup_status=$?
+rm -rf "$check_folder"
+if [ "$startup_status" -ne 0 ] || [ -n "$startup_said" ]; then
+    echo "coverage.sh: a new Python process of $python doesn't start coverage; nothing was run." >&2
+    [ -n "$startup_said" ] && printf '%s\n' "$startup_said" | sed 's/^/  /' >&2
+    exit 2
+fi
+
 export COVERAGE_FILE="$out/.coverage"                # ... into its own file here (parallel = true)
 export GARDEN_TEST_COVERAGE=1                        # tests can tell they are being measured (#253 Q2)
 

@@ -12,7 +12,7 @@ usage: garden crops [-h] [--data-dir DIR] [--dry-run] [-y] [-v] [-q] [--no-color
 positional arguments:
   SUBCOMMAND
     list          the varieties, with where their values come from
-    show          one variety's values and their sources
+    show          one variety's values and their sources, or only the fields named
     set           change one value of a variety (provenance: user)
     alias         let varieties with another name borrow a crop's templates and values
 
@@ -32,24 +32,27 @@ options:
 ```text
 $ garden crops list --help
 usage: garden crops list [-h] [--data-dir DIR] [--dry-run] [-y] [-v] [-q] [--no-color] [--enabled]
-                         [--missing FIELD]
+                         [--unresearched FIELD | --blank FIELD]
 
-`garden crops list [--enabled] [--missing FIELD]`: the varieties and where their values come from
-(#28). Each line counts the variety's values by provenance: researched, estimated (inherited,
-unverified), user (you set it) and unsourced. --missing FIELD lists the varieties whose FIELD is
-blank or still estimated: the research to-do list.
+`garden crops list [--enabled] [--unresearched FIELD | --blank FIELD]`: the varieties and where
+their values come from (#28). Each line counts the variety's values by provenance: researched,
+estimated (inherited, unverified), user (you set it) and unsourced. --unresearched FIELD lists the
+varieties whose FIELD isn't researched yet, blank or estimated: the research to-do list. --blank
+FIELD lists only those with no value at all.
 
 options:
-  -h, --help       show this help message and exit
-  --data-dir DIR   data folder (default: $GARDEN_HOME, the nearest garden.toml, the garden open in
-                   this shell, or your default garden)
-  --dry-run        show what would change; write nothing
-  -y, --yes        apply without prompting
+  -h, --help            show this help message and exit
+  --data-dir DIR        data folder (default: $GARDEN_HOME, the nearest garden.toml, the garden
+                        open in this shell, or your default garden)
+  --dry-run             show what would change; write nothing
+  -y, --yes             apply without prompting
   -v, --verbose
   -q, --quiet
-  --no-color       plain output, no color (as NO_COLOR does)
-  --enabled        only varieties with a planting enabled
-  --missing FIELD  only those whose FIELD is blank or still estimated
+  --no-color            plain output, no color (as NO_COLOR does)
+  --enabled             only varieties with a planting enabled
+  --unresearched FIELD  only those whose FIELD isn't researched yet: blank, or estimated (the
+                        research to-do list)
+  --blank FIELD         only those whose FIELD has no value at all
 ```
 
 ### `garden crops show`
@@ -59,11 +62,13 @@ $ garden crops show --help
 usage: garden crops show [-h] [--data-dir DIR] [--dry-run] [-y] [-v] [-q] [--no-color]
                          CROP [CROP ...]
 
-`garden crops show CROP`: one variety's values, each with its provenance and source (#28).
+`garden crops show CROP [FIELD ...]`: one variety's values, each with its provenance and source
+(#28); with FIELDs, only those (`garden crops show kale dwarf days_to_harvest`).
 
 positional arguments:
   CROP            any words of its name, in any order and any case ("henry good"), or its short
-                  code (s0028)
+                  code (s0028); then, optionally, field names (days_to_harvest ...) to show only
+                  those
 
 options:
   -h, --help      show this help message and exit
@@ -141,8 +146,8 @@ options:
 ## About `garden crops`
 
 ```
-garden crops list [--enabled] [--missing FIELD]
-garden crops show CROP... [-v]                     # any words of its name, no quotes needed; -v: each value's source
+garden crops list [--enabled] [--unresearched FIELD | --blank FIELD]
+garden crops show CROP... [FIELD ...] [-v]         # any words of its name, no quotes needed; FIELDs: only those; -v: sources
 garden crops set CROP FIELD VALUE [--source TEXT]  # records provenance "user"; VALUE "" clears it
 garden crops alias CROP ALIAS [--replace]
 ```
@@ -156,8 +161,13 @@ Every value on the Varieties table has a **provenance**:
 CROP may be a variety's **short code** (`s0034`, #229): `garden crops list` shows each one in its first column, and
 `garden find TEXT` finds them by name.
 
-**`list`** counts them per variety. `list --missing FIELD` lists the varieties whose FIELD is blank or still estimated:
-your research to-do list.
+**`list`** counts them per variety. `list --unresearched FIELD` lists the varieties whose FIELD isn't researched yet,
+because it's blank or only estimated: your research to-do list. `list --blank FIELD` lists only those with no value
+at all.
+
+**`show`** prints the variety's code and name, then every value with its provenance. Name fields after the variety to
+see only those: `garden crops show kale dwarf days_to_harvest spacing_in`. A word with an underscore that isn't a
+field gets the list of fields there are.
 
 **`set`** changes one value and records "user", with `--source` naming where you found it (a packet, a catalog page,
 your notes). That's the same provenance an edit pulled from the workbook gets (`garden sheet pull`). It needs the exact
@@ -168,7 +178,8 @@ varieties you might mean, each with its code to type next.
 without quotes: `garden crops show king good tbd` and `garden crops show "Good King Henry (variety TBD)"` find the
 same variety. Each word matches
 the start of a word in the name, so `henry`, `KING good` and `good king hen` all find Good King Henry, while `king`
-doesn't find Comfrey's "Bocking". When more than one variety matches, garden lists them with their codes.
+doesn't find Comfrey's "Bocking". When more than one variety matches, garden lists them, one a line, each
+starting with its code to type next.
 
 CROP may also be a **generic crop** of `crop_reference.json` (`turnip`, `kale` ...). The value and its source are then
 written there, for the varieties that inherit from it later (#41).
@@ -177,4 +188,4 @@ written there, for the varieties that inherit from it later (#41).
 the alias `lacinato`) borrows CROP's planting templates, and CROP's values for its blanks.
 
 The API is `garden/crops.py` (`list_varieties`, `show_variety`, `set_value`, `add_alias`). What depends on your site,
-and where the generic profiles' values come from: [What depends on where you garden](../ag_science/site_dependence.md).
+and where the generic profiles' values come from: the design note [garden location](../dev/garden_location.md).

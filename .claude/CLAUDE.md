@@ -61,6 +61,8 @@ with a few words in parentheses only where something isn't in the title (a PR nu
 Write for a human reviewer (McConnell, *Code Complete*): descriptive names (`in_bag_date`, `harvest_window_end`, not
 `ib`, `hwe`; no one-letter names outside a short comprehension), one idea per line, blank lines between the steps of a
 function, small functions named for what they do, a docstring that says why. `garden/model/` is the reference style.
+Comments go on their own line, just before the code they explain, never at the end of a line of code: shorter lines
+are quicker to take in (@hesco, 2026-12-14). This holds in every language: Python, bash, Puppet, SQL.
 
 ## Rules (the user's standing expectations)
 1. Every change is a reproducible script applied in place. No hand-edited outputs.

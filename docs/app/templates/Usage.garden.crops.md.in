@@ -8,8 +8,8 @@
 ## About `garden crops`
 
 ```
-garden crops list [--enabled] [--missing FIELD]
-garden crops show CROP... [-v]                     # any words of its name, no quotes needed; -v: each value's source
+garden crops list [--enabled] [--unresearched FIELD | --blank FIELD]
+garden crops show CROP... [FIELD ...] [-v]         # any words of its name, no quotes needed; FIELDs: only those; -v: sources
 garden crops set CROP FIELD VALUE [--source TEXT]  # records provenance "user"; VALUE "" clears it
 garden crops alias CROP ALIAS [--replace]
 ```
@@ -23,8 +23,13 @@ Every value on the Varieties table has a **provenance**:
 CROP may be a variety's **short code** (`s0034`, #229): `garden crops list` shows each one in its first column, and
 `garden find TEXT` finds them by name.
 
-**`list`** counts them per variety. `list --missing FIELD` lists the varieties whose FIELD is blank or still estimated:
-your research to-do list.
+**`list`** counts them per variety. `list --unresearched FIELD` lists the varieties whose FIELD isn't researched yet,
+because it's blank or only estimated: your research to-do list. `list --blank FIELD` lists only those with no value
+at all.
+
+**`show`** prints the variety's code and name, then every value with its provenance. Name fields after the variety to
+see only those: `garden crops show kale dwarf days_to_harvest spacing_in`. A word with an underscore that isn't a
+field gets the list of fields there are.
 
 **`set`** changes one value and records "user", with `--source` naming where you found it (a packet, a catalog page,
 your notes). That's the same provenance an edit pulled from the workbook gets (`garden sheet pull`). It needs the exact
@@ -35,7 +40,8 @@ varieties you might mean, each with its code to type next.
 without quotes: `garden crops show king good tbd` and `garden crops show "Good King Henry (variety TBD)"` find the
 same variety. Each word matches
 the start of a word in the name, so `henry`, `KING good` and `good king hen` all find Good King Henry, while `king`
-doesn't find Comfrey's "Bocking". When more than one variety matches, garden lists them with their codes.
+doesn't find Comfrey's "Bocking". When more than one variety matches, garden lists them, one a line, each
+starting with its code to type next.
 
 CROP may also be a **generic crop** of `crop_reference.json` (`turnip`, `kale` ...). The value and its source are then
 written there, for the varieties that inherit from it later (#41).
@@ -44,4 +50,4 @@ written there, for the varieties that inherit from it later (#41).
 the alias `lacinato`) borrows CROP's planting templates, and CROP's values for its blanks.
 
 The API is `garden/crops.py` (`list_varieties`, `show_variety`, `set_value`, `add_alias`). What depends on your site,
-and where the generic profiles' values come from: [What depends on where you garden](../ag_science/site_dependence.md).
+and where the generic profiles' values come from: the design note [garden location](../dev/garden_location.md).

@@ -2,6 +2,10 @@
 
 [Back to the README](../../README.md) · [Growing through winter](winter.md)
 
+> **Not yet reviewed by the maintainer.** Claude gathered these sources and wrote this summary. The maintainer means
+> to read the published science before defending it in public. Until then, treat each statement as a pointer to its
+> source, and read the source before quoting it.
+
 How fast a planting grows in winter depends on how cold its soil gets, and soil in a grow bag behaves differently from
 soil in the ground: it warms faster on a sunny afternoon and gets colder on a still night. garden's winter model uses
 estimates for one climate ([Growing through winter](winter.md), section 6). Weekly readings from your own bags and beds

@@ -2,6 +2,10 @@
 
 [Back to the growing science](README.md)
 
+> **Not yet reviewed by the maintainer.** Claude gathered these sources and wrote this summary. The maintainer means
+> to read the published science before defending it in public. Until then, treat each statement as a pointer to its
+> source, and read the source before quoting it.
+
 garden times each planting from the garden's own **last spring frost** and **first fall frost**. It doesn't use the
 hardiness zone. This page explains why, with the published guidance it follows. It then walks through the code that
 does it, and lists what it doesn't do yet. It is the background for #41's Question 1: do the planting templates need

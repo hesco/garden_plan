@@ -2,6 +2,10 @@
 
 [Back to the README](../../README.md)
 
+> **Not yet reviewed by the maintainer.** Claude gathered these sources and wrote this summary. The maintainer means
+> to read the published science before defending it in public. Until then, treat each statement as a pointer to its
+> source, and read the source before quoting it.
+
 Seed packets give "days to maturity" for a crop sown into warm soil in long days. A planting that grows through late
 fall and winter takes longer, sometimes much longer, and garden stretches its harvest dates to account for that. This
 page explains why plants slow down in winter, what the research says about it, how garden approximates it today, and

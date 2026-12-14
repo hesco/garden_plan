@@ -110,6 +110,10 @@ Issues: every ticket has the sections **User story**, **Steps to reproduce** and
 (`.github/ISSUE_TEMPLATE/`, required on the web form). Tickets made through the API (`gh api .../issues`) skip the
 form, so write those three headings into the body yourself.
 
+**Keeping the roadmap current** (@hesco, 2026-12-14): Claude updates the roadmap (#81), with its "Last updated"
+time, every time @hesco reports merging a PR, and every time Claude moves a ticket toward resolution (filed, answered,
+built, in a PR, closed). The PR or ticket and the roadmap change in the same sitting, not later.
+
 **Questions on Design.** A decision only @hesco can make goes in the ticket's **Questions on Design**
 section, one checkbox each (`- [ ] **Q1.** the question, with the options`), never only in chat or a PR comment. A PR
 that needs one says "See #NN" in its own section. While any box is unchecked:

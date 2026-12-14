@@ -32,7 +32,9 @@ folder=$(ls -d "$tmp"/tries/garden-try-7-* 2>/dev/null | head -1)
 like "$made" "^Ready\. Open its shell with:  garden dev try 7" "garden dev try N sets up a try for pull request N"
 is "$(cd "$folder" && ls | tr '\n' ' ')" "code env garden home repository venv " \
    "its own worktree of the PR's code, venv, HOME and garden"
-is "$(env -u PYTHONPATH "$folder/venv/bin/garden" --version | sed 's/.*-g//')" "$(git -C "$code" rev-parse --short=7 HEAD)" \
+# The version names a commit either way: a bare tag on a tagged commit, or TAG-N-gHASH past one (#256).
+try_version=$(env -u PYTHONPATH "$folder/venv/bin/garden" --version | sed 's/^garden //; s/-dirty$//')
+is "$(git -C "$code" rev-parse --short=7 "$try_version^{commit}" 2>&1)" "$(git -C "$code" rev-parse --short=7 HEAD)" \
    "and the try's garden runs the PR's code"
 ok "$([ -f "$folder/garden/data/local/garden.sqlite" ]; echo $?)" "the 2027 fixture garden is loaded"
 like "$(dev try 7 --no-shell)" "the try for #7 made earlier: $folder" "garden dev try N again re-enters it, without setup"

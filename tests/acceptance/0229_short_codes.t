@@ -35,7 +35,7 @@ like "$(g find king good --varieties | tr '\n' ' ')" "^Varieties: +s[0-9]{4} +Go
 like "$(g crops list | grep "Good King Henry (variety TBD)")" "^$henry +Good King Henry \(variety TBD\) " \
      "(and garden crops list shows each variety's code in the first column, #238)"
 like "$(g crops show "$henry" | sed -n 2p) | $(g crops set "$henry" days_to_harvest 61 --source "my notes" -y | sed -n 2p)" \
-     "^Good King Henry \(variety TBD\) .*\| Set Good King Henry \(variety TBD\) days_to_harvest: .* -> 61 \(provenance user\)" \
+     "^s[0-9]{4}  Good King Henry \(variety TBD\) .*\| Set Good King Henry \(variety TBD\) days_to_harvest: .* -> 61 \(provenance user\)" \
      "(and garden crops show, set and alias take a code, #238)"
 
 planting=$(g plant list --enabled | tail -1 | awk -F, '{print $NF}')

@@ -28,6 +28,7 @@ What garden's projections rest on: the research, what it says, and what we don't
 
 - [Growing through winter](ag_science/winter.md): day length, light, temperature and soil, and how garden models them
 - [Measuring soil temperature](ag_science/soil_temp.md): what to record, and why it matters
+- [When to plant](ag_science/planting_windows.md): dates counted from your frost dates, not zone profiles (#41)
 
 ## Developing garden
 

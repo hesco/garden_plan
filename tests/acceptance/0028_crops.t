@@ -16,7 +16,7 @@ g init "$tmp/g" --non-interactive --no-default --no-link --year 2027 >/dev/null
 cd "$tmp/g" || exit 1
 kale="Kale 'Dwarf Siberian'"
 
-plan 11
+plan 16
 
 like "$(g crops list | head -1)" "^code +variety +on +researched +estimated +user +unsourced" "crops list counts each variety's values by provenance"
 show=$(g crops show "$kale")
@@ -26,7 +26,9 @@ like "$(g crops show "$kale" -v)" "^ +source: https://www\\.rareseeds\\.com/" "a
 g crops set "$kale" days_to_harvest 50 --source "my notes" -y >/dev/null
 like "$(g crops show "$kale" | grep 'days_to_harvest')" "^ +days_to_harvest +50 +user" "crops set records provenance 'user'"
 out=$(g crops set kale days_to_harvest 50 --source x -y); status=$?
-like "$out" "no variety named exactly 'kale'; give the name or the code of: s[0-9]{4} Kale \(variety TBD\); .*s[0-9]{4} $kale" "a prefix matching several varieties is refused, naming them"
+is "$(printf '%s\n' "$out" | sed -n '1,2p' | sed -E 's/s[0-9]{4}/sNNNN/')" \
+   "garden: no variety named exactly 'kale'; give the name or the code of the one you mean:
+  sNNNN $kale" "a prefix matching several varieties is refused, naming them, one a line"
 is "$status" 1 "with exit 1"
 
 # A variety added later whose name starts with the alias borrows the aliased crop's planting templates.
@@ -48,9 +50,22 @@ like "$(g plant enable "Lacinato 'Nero di Toscana'" --bags 1 -y)" "using the tem
      "plant enable accepts a variety named by the alias"
 # @hesco, reviewing #238 (2026-12-13): "please un-anchor that search ... a case insensitive search", and the words unquoted.
 like "$(g crops show siberian DWARF | head -1) | $(g crops show "kale 'dwarf" | head -1)" \
-     "^$kale  \(.*\| $kale  \(" \
+     "^s[0-9]{4}  $kale  \(.*\| s[0-9]{4}  $kale  \(" \
      "crops show finds a variety by any words of its name, in any order and any case"
-like "$(g crops show king good tbd | head -1) | $(g crops show henry 2>&1)" \
-     "^Good King Henry \(variety TBD\)  \(.*\| garden: 'henry' matches 2 varieties; give the code of the one you mean: s[0-9]{4} Good King Henry" \
-     "the words need no quotes, and several matches are listed with their codes"
+like "$(g crops show king good tbd | head -1)" "^s[0-9]{4}  Good King Henry \(variety TBD\)  \(" \
+     "the words need no quotes"
+# @hesco, reviewing #238 (2026-12-13): the code shown; fields asked for by name; the matches one a line, code first.
+is "$(g crops show henry | sed -E 's/s[0-9]{4}/sNNNN/')" \
+   "garden: 'henry' matches 2 varieties; give the code of the one you mean:
+  sNNNN Good King Henry
+  sNNNN Good King Henry (variety TBD)" \
+   "several matches are listed one a line, each starting with its code"
+like "$(g crops show "$kale" | head -1)" "^s[0-9]{4}  $kale  \(" "crops show starts with the variety's four-digit code"
+is "$(g crops show "$kale" days_to_harvest spacing_in | sed 1d | awk '{print $1}' | tr '\n' ' ')" "days_to_harvest spacing_in " \
+   "crops show CROP FIELD ... shows only the fields named"
+like "$(g crops show kale dwarf days_to_harvst)" "no field 'days_to_harvst' on Varieties \(fields: .*days_to_harvest" \
+     "a misspelled field gets the list of fields there are"
+like "$(g crops list --unresearched days_to_harvest | head -1) | $(g crops list --blank harvest_type | tail -1)" \
+     "^code +variety +days_to_harv +provenance \| " \
+     "crops list --unresearched FIELD is the research to-do list (blank or estimated); --blank FIELD only the empty values"
 # Unit tests: tests/unit/test_crops.py

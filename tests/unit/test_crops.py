@@ -69,7 +69,7 @@ class CropsTest(unittest.TestCase):
             self.assertEqual(crops.resolve_variety(self.connection, typed), dwarf_siberian, typed)
 
         codes.ensure(self.connection)
-        with self.assertRaisesRegex(Exception, "matches [0-9]+ varieties; give the code of the one you mean: [su][0-9]{4} "):
+        with self.assertRaisesRegex(Exception, "matches [0-9]+ varieties; give the code of the one you mean:\n  [su][0-9]{4} "):
             crops.resolve_variety(self.connection, "kale")
         with self.assertRaisesRegex(Exception, "no variety 'zzz'"):
             crops.resolve_variety(self.connection, "zzz")
@@ -79,12 +79,34 @@ class CropsTest(unittest.TestCase):
         self.assertTrue(codes.matches("Kale 'Dwarf Siberian'", "sib"))
         self.assertFalse(codes.matches("Comfrey (Bocking 14, root cuttings)", "king"))
 
-    def test_missing_is_the_research_to_do_list(self):
-        to_research = [item["variety"] for item in crops.list_varieties(self.connection, missing="days_to_harvest")]
+    def test_unresearched_is_the_research_to_do_list(self):
+        to_research = [item["variety"] for item in crops.list_varieties(self.connection, unresearched="days_to_harvest")]
         self.assertIn(KALE, to_research)
         crops.set_value(self.connection, KALE, "days_to_harvest", "55", source="packet")
-        to_research = [item["variety"] for item in crops.list_varieties(self.connection, missing="days_to_harvest")]
+        to_research = [item["variety"] for item in crops.list_varieties(self.connection, unresearched="days_to_harvest")]
         self.assertNotIn(KALE, to_research, "a value with a source is no longer to research")
+
+    def test_blank_lists_only_the_empty_values(self):
+        """@hesco, 2026-12-13: --missing listed estimated values that were there. --blank lists only empty ones."""
+        self.assertNotIn(KALE, [item["variety"] for item in crops.list_varieties(self.connection, blank="days_to_harvest")])
+        crops.set_value(self.connection, KALE, "days_to_harvest", "")
+        self.assertIn(KALE, [item["variety"] for item in crops.list_varieties(self.connection, blank="days_to_harvest")])
+
+    def test_show_gives_the_code_and_only_the_fields_asked_for(self):
+        codes.ensure(self.connection)            # as garden crops show does
+        shown = crops.show_variety(self.connection, KALE, fields=["days_to_harvest", "spacing_in"])
+        self.assertRegex(shown["code"], "^[su][0-9]{4}$")
+        self.assertEqual([field["field"] for field in shown["fields"]], ["days_to_harvest", "spacing_in"])
+        with self.assertRaisesRegex(Exception, "no field 'days_to_harvst'"):
+            crops.show_variety(self.connection, KALE, fields=["days_to_harvst"])
+
+    def test_field_names_at_the_end_are_fields(self):
+        self.assertEqual(crops.split_fields(self.connection, ["kale", "dwarf", "days_to_harvest", "spacing_in"]),
+                         (["kale", "dwarf"], ["days_to_harvest", "spacing_in"]))
+        self.assertEqual(crops.split_fields(self.connection, ["days_to_harvest"]), (["days_to_harvest"], []),
+                         "a lone word is always the variety")
+        with self.assertRaisesRegex(Exception, "no field 'spacing_'.*fields: "):
+            crops.split_fields(self.connection, ["kale", "spacing_"])
 
     def test_set_records_user_provenance_like_a_workbook_edit(self):
         change = crops.set_value(self.connection, KALE, "days_to_harvest", "55", source="Johnny's packet 2026")
@@ -148,7 +170,7 @@ class CropsTest(unittest.TestCase):
 
     def test_commands_are_built(self):
         self.assertNotIn("crops", cli.PLANNED)
-        code, out, _ = self.garden("crops", "list", "--missing", "days_to_harvest")
+        code, out, _ = self.garden("crops", "list", "--unresearched", "days_to_harvest")
         self.assertEqual(code, 0)
         self.assertIn(KALE, out)
 

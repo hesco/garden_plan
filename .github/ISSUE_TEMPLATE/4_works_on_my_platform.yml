@@ -7,68 +7,27 @@ body:
     attributes:
       value: |
         Thank you for trying garden. Every report, good or bad, lets us say honestly where garden runs. A short one
-        is fine: pick your platform, paste the versions, and say how it went.
-  - type: dropdown
-    id: platform
-    attributes:
-      label: Platform
-      description: Your operating system and its version. The list was researched on 2026-12-13; if yours isn't in it, pick "Other" and say which under Versions.
-      options:
-        - Debian 13 (trixie)
-        - Debian 12 (bookworm)
-        - Ubuntu 26.04 LTS
-        - Ubuntu 26.10
-        - Ubuntu 24.04 LTS
-        - Linux Mint, Pop!_OS or another Ubuntu-based Linux
-        - Fedora 45
-        - Fedora 44
-        - Raspberry Pi OS
-        - Arch Linux, Manjaro or another rolling Linux
-        - openSUSE Tumbleweed or Leap
-        - macOS 27 Golden Gate
-        - macOS 26 Tahoe
-        - An older macOS
-        - Windows 11, with WSL (garden runs in Linux inside it)
-        - Windows 11, without WSL
-        - ChromeOS, in its Linux development environment
-        - Other (say which under Versions)
-    validations:
-      required: true
-  - type: dropdown
-    id: client
-    attributes:
-      label: Which garden
-      options:
-        - The command line (garden)
-        - The desktop app (when there is one)
-        - The phone app (when there is one)
-    validations:
-      required: true
-  - type: dropdown
-    id: installed_from
-    attributes:
-      label: Installed from
-      options:
-        - A git clone
-        - A release's source tarball
-        - Something else (say how under Other notes)
-    validations:
-      required: true
+        is fine: paste what `garden doctor --report` prints, and say how it went.
   - type: textarea
-    id: versions
+    id: doctor_report
     attributes:
-      label: Versions
+      label: garden doctor --report
       description: |
-        Paste what these print. Linux (and Raspberry Pi OS, and ChromeOS's Linux): `cat /etc/os-release` and `uname -m`.
-        macOS: `sw_vers` and `uname -m`. Windows: run `winver` and give its version, then the Linux commands inside WSL.
-        Everywhere: `python3 --version`, `garden --version` and `garden doctor`.
+        Run `garden doctor --report` and paste all of what it prints. It says what the rest of this form would ask:
+        your operating system and machine, every version garden depends on, how garden was installed, the checks,
+        and what you've tried here. Your home folder shows as ~, so your user name stays out of the issue.
+        If garden won't run at all, paste what it printed instead, with your system's version
+        (Linux: `cat /etc/os-release`; macOS: `sw_vers`; Windows: `winver`) and `python3 --version`.
       placeholder: |
-        PRETTY_NAME="Debian GNU/Linux 13 (trixie)"
-        x86_64
-        Python 3.13.5
-        garden 0.84.0
-        garden doctor:
-        ok    ...
+        garden doctor --report, 2026-12-15
+        == Installed from
+              a git clone (~/garden_plan)
+        == Versions
+        ok    operating system: Debian GNU/Linux 13 (trixie)
+        ...
+        == Tried here
+              garden init: a garden at ~/gardens/backyard
+              ...
       render: text
     validations:
       required: true
@@ -82,21 +41,11 @@ body:
         - It didn't work (below)
     validations:
       required: true
-  - type: checkboxes
-    id: tried
-    attributes:
-      label: What you tried
-      options:
-        - label: garden init
-        - label: garden site build (the postal-code tables)
-        - label: garden report build (the PDF)
-        - label: garden sheet build (the workbook)
-        - label: garden upgrade check
   - type: textarea
     id: troubles_encountered
     attributes:
       label: Troubles encountered
-      description: Anything that went wrong or was hard, the commands you ran, and what they printed. Leave empty if none.
+      description: Anything that went wrong or was hard, the commands you ran, and what they printed. Leave empty if none. If you installed some other way than a git clone or a release's tarball, say how here.
       render: text
     validations:
       required: false
@@ -121,7 +70,7 @@ body:
       label: Steps to reproduce
       description: Written for you. If you installed it another way, say how.
       value: |
-        Followed docs/app/install.md on the platform above, then ran the commands ticked under What you tried.
+        Followed docs/app/install.md on this platform, then ran `garden doctor --report` (above).
     validations:
       required: true
   - type: textarea
@@ -130,7 +79,7 @@ body:
       label: Anticipated acceptance tests
       description: Written for you.
       value: |
-        - [ ] garden doctor reports no problems on this platform.
-        - [ ] The commands ticked under What you tried work as the docs say.
+        - [ ] garden doctor --report shows no failures on this platform.
+        - [ ] The commands under "Tried here" work as the docs say.
     validations:
       required: true

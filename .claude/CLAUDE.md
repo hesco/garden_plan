@@ -61,6 +61,19 @@ with a few words in parentheses only where something isn't in the title (a PR nu
 Write for a human reviewer (McConnell, *Code Complete*): descriptive names (`in_bag_date`, `harvest_window_end`, not
 `ib`, `hwe`; no one-letter names outside a short comprehension), one idea per line, blank lines between the steps of a
 function, small functions named for what they do, a docstring that says why. `garden/model/` is the reference style.
+Comments go on their own line, just before the code they explain, never at the end of a line of code: shorter lines
+are quicker to take in (@hesco, 2026-12-14). This holds in every language: Python, bash, Puppet, SQL.
+Paths document themselves too: a file that gets installed somewhere sits in the source tree at the path it is
+installed to (a Puppet template for /etc/forgejo/app.ini is `templates/etc/forgejo/app.ini.erb`), as a command's
+module is named after the command (@hesco, 2026-12-14).
+Code first, documentation last (@hesco, 2026-12-15: "far mo betta"; "code at the top, comments at the bottom"):
+a file opens with its code (one line of context above it is welcome), so the code under review is never hidden
+behind a wall of text. Where a file needs more than the odd short comment,
+its documentation goes in one comment block at the bottom, after the closing brace (Puppet) or the last
+definition: a one-line summary, then an entry per value, resource or step, headed by its name. A parameters class or
+any block of settings holds only its assignments, aligned. Conventions that tools read in place are kept (Python
+docstrings, which help() and viewers render, stay at the top of a module or function): only discussion beyond them
+moves to the end.
 
 ## Rules (the user's standing expectations)
 1. Every change is a reproducible script applied in place. No hand-edited outputs.
@@ -109,6 +122,10 @@ Remote `hesco/garden_plan`, default branch master; the user tags releases (`git 
 Issues: every ticket has the sections **User story**, **Steps to reproduce** and **Anticipated acceptance tests**
 (`.github/ISSUE_TEMPLATE/`, required on the web form). Tickets made through the API (`gh api .../issues`) skip the
 form, so write those three headings into the body yourself.
+
+**Keeping the roadmap current** (@hesco, 2026-12-14): Claude updates the roadmap (#81), with its "Last updated"
+time, every time @hesco reports merging a PR, and every time Claude moves a ticket toward resolution (filed, answered,
+built, in a PR, closed). The PR or ticket and the roadmap change in the same sitting, not later.
 
 **Questions on Design.** A decision only @hesco can make goes in the ticket's **Questions on Design**
 section, one checkbox each (`- [ ] **Q1.** the question, with the options`), never only in chat or a PR comment. A PR

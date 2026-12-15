@@ -14,7 +14,8 @@ positional arguments:
   SUBCOMMAND
     list          your gardens: the one open in this shell (*), the default, each one's zone
     init          make a garden (the same as garden init): garden gardens init backyard
-    open          work on this garden in this shell, from any folder (or --default: every shell)
+    open          work on this garden in this shell, from almost any folder (or --default: every
+                  shell)
     close         close the garden open in this shell
     which         the garden a command run here would use, and why
     add           put a garden folder you already have in your list
@@ -132,9 +133,10 @@ usage: garden gardens open [-h] [--data-dir DIR] [--dry-run] [-y] [-v] [-q] [--n
 `garden gardens open NAME`: open a garden in this shell (#211). A program can't change the shell
 that runs it, so opening goes through a small shell function: add `eval "$(garden gardens shell-
 init)"` to ~/.bashrc (or ~/.zshrc) once, and `garden gardens open backyard` then works on the
-backyard from any folder in that shell, with `(garden:backyard)` in the prompt. Without the
-function, this prints how to open it by hand. Inside another garden's folder, that garden is still
-used; so are --data-dir and GARDEN_HOME. `--default` makes it the default for every shell instead.
+backyard from almost any folder in that shell, with `(garden:backyard)` in the prompt. The
+exceptions: inside another garden's folder, that garden is still used; so are --data-dir and
+GARDEN_HOME (`garden gardens which` says which garden, and why). Without the function, this prints
+how to open it by hand. `--default` makes it the default for every shell instead.
 
 positional arguments:
   NAME            a garden from garden gardens list
@@ -279,9 +281,9 @@ in this shell (#211). Add once to ~/.bashrc or ~/.zshrc: eval "$(garden gardens 
 (`garden gardens shell-init --install` adds it for you, asking first; run as `eval "$(garden
 gardens shell-init --install)"` it also loads the function into the shell you're in, so there's no
 `source ~/.bashrc` step: a program can't change the shell that started it, but the shell can run
-what it prints.) Then `garden gardens open backyard` works on the backyard from any folder in that
-shell, and the prompt starts `(garden:backyard)` (GARDEN_PROMPT=no leaves the prompt alone).
-`garden gardens close` closes it.
+what it prints.) Then `garden gardens open backyard` works on the backyard from almost any folder
+in that shell, and the prompt starts `(garden:backyard)` (GARDEN_PROMPT=no leaves the prompt
+alone). `garden gardens close` closes it.
 
 options:
   -h, --help      show this help message and exit
@@ -302,7 +304,7 @@ options:
 garden gardens                          # the list (the same as garden gardens list)
 garden gardens init backyard            # make a garden (the same as garden init): Documents/garden_plans/backyard
 garden gardens list [--json]            # your gardens: * open in this shell, the default, each one's zone
-garden gardens open moms_yard           # work on it in this shell, from any folder
+garden gardens open moms_yard           # work on it in this shell, from almost any folder (see Exceptions)
 garden gardens open moms_yard --default # or make it the default for every shell
 garden gardens close                    # close the one open in this shell
 garden gardens which [--json]           # the garden a command run here would use, and why
@@ -312,13 +314,17 @@ garden gardens forget moms_yard         # out of the list; its folder and plan s
 garden gardens shell-init               # the shell function behind open and close (for ~/.bashrc)
 ```
 
-**Several gardens.** A grower may plan the backyard, Mom's yard, a community garden plot and a neighbor's. Each is a
+### Several gardens
+
+A grower may plan the backyard, Mom's yard, a community garden plot and a neighbor's. Each is a
 folder of its own in `~/Documents/garden_plans/` (`garden config paths gardens`), named for the URL-safe form of the
 garden's name: `garden gardens init "Mom's yard"` makes `garden_plans/moms_yard`, and its `garden.toml` keeps "Mom's
 yard". Every garden made goes in your list, kept in `~/.config/garden/config.toml` (`[gardens]`). A garden made
 elsewhere, or by an earlier garden, goes in with `garden gardens add FOLDER`.
 
-**Opening a garden, per shell.** Work on the backyard in this terminal and the community garden in the next: an open
+### Opening a garden, per shell
+
+Work on the backyard in this terminal and the community garden in the next: an open
 garden belongs to the shell it was opened in. A program can't change the shell that runs it, so opening goes through a
 small shell function. Add it once to `~/.bashrc` (or `~/.zshrc`):
 
@@ -344,10 +350,28 @@ names that one, since that's the garden used there; `cd` out and it names the op
 closes it. Without the function, `garden gardens open NAME` says how to open it by hand:
 `eval "$(garden gardens open NAME --shell)"`.
 
-**Which garden a command uses**, first match wins: `--data-dir`; `GARDEN_HOME`; the garden folder you're in (or above);
-the garden open in this shell; the default (`garden gardens open NAME --default`, or the last `garden init` without
-`--no-default`). So inside another garden's folder, that garden is used: opening one never gets in the way.
-`garden gardens which` says which one, and why.
+### Exceptions
 
-**On the hosted service** (#103), the list comes from your account and the open garden from your session; the same
+**You opened a garden, but a command used another one?** `garden gardens open` makes a garden the one this shell uses
+from almost any folder. Three things come first, in this order:
+
+1. **`--data-dir DIR`** on the command: that folder, for that one command.
+2. **`GARDEN_HOME`**, when it's set in your shell (`echo $GARDEN_HOME` shows it; `unset GARDEN_HOME` clears it).
+3. **Another garden's folder.** Inside a garden's folder (or a folder below it), that garden is used, so the open one
+   never gets in the way of the garden you're standing in. The prompt says so: it names the garden a command there
+   would use. `cd` out, and the open garden is used again.
+
+**To check:** `garden gardens which` says which garden a command run here would use, and why.
+
+The whole order, first match wins:
+
+1. `--data-dir`
+2. `GARDEN_HOME`
+3. the garden folder you're in, or above
+4. the garden open in this shell (`garden gardens open NAME`)
+5. the default garden (`garden gardens open NAME --default`, or the last `garden init` without `--no-default`)
+
+### On the hosted service
+
+On the hosted service (#103), the list comes from your account and the open garden from your session; the same
 calls are in the API (#101). `list --json` and `which --json` give the same data here.

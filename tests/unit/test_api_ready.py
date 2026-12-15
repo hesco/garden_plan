@@ -32,7 +32,6 @@ KNOWN_EXCEPTIONS = {
     "config_paths": "#145: print_one takes the namespace and calls print()",
     "seed_fetch": "#145: fetch() takes the namespace and writes through out as it goes",
     "seed_apply": "#145: apply() takes the namespace and writes through out as it goes",
-    "log_import": "#145: run() queries the journal; the import functions take the namespace and the output",
     "dev_try": "#145: a developer tool for trying a pull request, not for a GUI; stays",
 }
 

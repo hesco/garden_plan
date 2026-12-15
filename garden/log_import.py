@@ -15,7 +15,7 @@ import json
 import os
 
 from . import db, identity, journal
-from .cli import ERROR, NOTHING, OK
+from .cli import NOTHING, OK
 from .db import GardenError
 
 TARGET, NAME, HELP = "log", "import", "entries from a spreadsheet (.csv) or another device (.json); repeats are skipped"
@@ -29,30 +29,17 @@ def add_arguments(p):
 
 
 def run(a, out):
-    entry_type_name, a.file = parse_words(a.words, a.columns)
+    entry_type_name, path = parse_words(a.words, a.columns)
     if a.columns:
         print(",".join(journal.csv_columns(entry_type_name)))
         return OK
-    if a.file.lower().endswith(".csv"):
-        with open(a.file, newline="", encoding="utf-8-sig") as file:
-            header = [column.strip() for column in next(csv.reader(file), [])]
-        if header == journal.READINGS_CSV_HEADER and not entry_type_name:
-            return import_readings(a, out)
-        return import_entries_csv(a, out, entry_type_name)
-    with open(a.file, encoding="utf-8") as file:
-        document = json.load(file)
-    connection = db.connect(db.data_dir(a.data_dir), readonly=a.dry_run)
-    try:
-        if a.dry_run:
-            known = {row[0] for row in connection.execute("SELECT id FROM journal")}
-            new = [entry for entry in document.get("entries", []) if entry["id"] not in known]
-            out.info("Would add %d entries, skip %d already here." % (len(new), len(document.get("entries", [])) - len(new)))
-            return OK
-        merged = journal.import_entries(connection, document, source="file:%s" % os.path.basename(a.file))
-    finally:
-        connection.close()
-    out.info("ok    added %d entries, skipped %d already here" % (merged["added"], merged["skipped"]))
-    return OK if merged["added"] else NOTHING
+
+    summary = import_file(db.data_dir(a.data_dir), path, entry_type_name, dry_run=a.dry_run)
+    print_summary(summary, out)
+
+    if a.dry_run or summary["added"]:
+        return OK
+    return NOTHING
 
 
 def parse_words(words, columns_only):
@@ -70,37 +57,79 @@ def parse_words(words, columns_only):
     raise GardenError("garden log import [TYPE] FILE: give the file (and, before it, the entry type of every row)")
 
 
-def import_entries_csv(a, out, entry_type_name):
-    """A spreadsheet of entries, one per row."""
-    if a.dry_run:
-        out.info("Would import the entries in %s (rows already here are skipped)." % a.file)
-        return OK
-    connection = db.connect(db.data_dir(a.data_dir))
+def file_layout(path, entry_type_name=None):
+    """What the file holds: "readings" (docs/ag_science/soil_temp.md's layout), "entries" (a spreadsheet, one entry
+    per row) or "export" (a `garden log export` from another device)."""
+    if not path.lower().endswith(".csv"):
+        return "export"
+
+    with open(path, newline="", encoding="utf-8-sig") as file:
+        header = [column.strip() for column in next(csv.reader(file), [])]
+    if header == journal.READINGS_CSV_HEADER and not entry_type_name:
+        return "readings"
+    return "entries"
+
+
+def import_file(data_folder, path, entry_type_name=None, dry_run=False, recorded_by=None):
+    """Bring one file's entries into the garden's log. Entries already here are skipped, so a file can be imported
+    again. Returns what happened, for any client to show: {"file", "layout", "dry_run", "added", "skipped",
+    "warnings"}; on a dry run of a spreadsheet, added and skipped are None (they are counted on import)."""
+    layout = file_layout(path, entry_type_name)
+    summary = {"file": path, "layout": layout, "dry_run": dry_run, "added": None, "skipped": None, "warnings": []}
+
+    document = None
+    if layout == "export":
+        document = read_export(path)
+
+    if dry_run:
+        if document is not None:
+            summary.update(preview_export(data_folder, document))
+        return summary
+
+    merged = merge_file(data_folder, path, layout, document, entry_type_name,
+                        recorded_by or identity.default_name())
+    summary.update(added=merged["added"], skipped=merged["skipped"], warnings=merged.get("warnings", []))
+    return summary
+
+
+def read_export(path):
+    """A `garden log export` file's contents; a file that isn't JSON is refused with a message, not a traceback."""
+    with open(path, encoding="utf-8") as file:
+        try:
+            return json.load(file)
+        except ValueError as error:
+            raise GardenError("%s isn't a garden log export (.json from `garden log export`): %s" % (path, error))
+
+
+def preview_export(data_folder, document):
+    connection = db.connect(data_folder, readonly=True)
     try:
-        merged = journal.import_csv(connection, a.file, entry_type_name, recorded_by=identity.default_name())
+        return journal.preview_import(connection, document)
     finally:
         connection.close()
-    for warning in merged["warnings"]:
+
+
+def merge_file(data_folder, path, layout, document, entry_type_name, recorded_by):
+    connection = db.connect(data_folder)
+    try:
+        if layout == "readings":
+            return journal.import_readings_csv(connection, path, recorded_by=recorded_by)
+        if layout == "entries":
+            return journal.import_csv(connection, path, entry_type_name, recorded_by=recorded_by)
+        return journal.import_entries(connection, document, source="file:%s" % os.path.basename(path))
+    finally:
+        connection.close()
+
+
+def print_summary(summary, out):
+    things = "readings" if summary["layout"] == "readings" else "entries"
+    if summary["dry_run"]:
+        if summary["added"] is None:
+            out.info("Would import the %s in %s (rows already here are skipped)." % (things, summary["file"]))
+        else:
+            out.info("Would add %d entries, skip %d already here." % (summary["added"], summary["skipped"]))
+        return
+
+    for warning in summary["warnings"]:
         out.info("WARN  " + warning)
-    out.info("ok    added %d entries, skipped %d already here" % (merged["added"], merged["skipped"]))
-    return OK if merged["added"] else NOTHING
-
-
-def import_readings(a, out):
-    """Temperature readings kept by hand (docs/ag_science/soil_temp.md's layout)."""
-    with open(a.file, newline="", encoding="utf-8") as file:
-        header = next(csv.reader(file), [])
-    if [column.strip() for column in header] != journal.READINGS_CSV_HEADER:
-        out.err("garden: %s isn't in the readings layout (%s): see docs/ag_science/soil_temp.md"
-                % (a.file, ",".join(journal.READINGS_CSV_HEADER)))
-        return ERROR
-    if a.dry_run:
-        out.info("Would import the readings in %s (rows already here are skipped)." % a.file)
-        return OK
-    connection = db.connect(db.data_dir(a.data_dir))
-    try:
-        merged = journal.import_readings_csv(connection, a.file, recorded_by=identity.default_name())
-    finally:
-        connection.close()
-    out.info("ok    added %d readings, skipped %d already here" % (merged["added"], merged["skipped"]))
-    return OK if merged["added"] else NOTHING
+    out.info("ok    added %d %s, skipped %d already here" % (summary["added"], things, summary["skipped"]))

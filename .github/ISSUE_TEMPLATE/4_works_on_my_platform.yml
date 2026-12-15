@@ -1,0 +1,136 @@
+name: Works on my platform
+description: You installed garden on your computer. Tell us how it went, whether it worked or not (#240)
+title: "Works on my platform: "
+labels: ["platform report"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thank you for trying garden. Every report, good or bad, lets us say honestly where garden runs. A short one
+        is fine: pick your platform, paste the versions, and say how it went.
+  - type: dropdown
+    id: platform
+    attributes:
+      label: Platform
+      description: Your operating system and its version. The list was researched on 2026-12-13; if yours isn't in it, pick "Other" and say which under Versions.
+      options:
+        - Debian 13 (trixie)
+        - Debian 12 (bookworm)
+        - Ubuntu 26.04 LTS
+        - Ubuntu 26.10
+        - Ubuntu 24.04 LTS
+        - Linux Mint, Pop!_OS or another Ubuntu-based Linux
+        - Fedora 45
+        - Fedora 44
+        - Raspberry Pi OS
+        - Arch Linux, Manjaro or another rolling Linux
+        - openSUSE Tumbleweed or Leap
+        - macOS 27 Golden Gate
+        - macOS 26 Tahoe
+        - An older macOS
+        - Windows 11, with WSL (garden runs in Linux inside it)
+        - Windows 11, without WSL
+        - ChromeOS, in its Linux development environment
+        - Other (say which under Versions)
+    validations:
+      required: true
+  - type: dropdown
+    id: client
+    attributes:
+      label: Which garden
+      options:
+        - The command line (garden)
+        - The desktop app (when there is one)
+        - The phone app (when there is one)
+    validations:
+      required: true
+  - type: dropdown
+    id: installed_from
+    attributes:
+      label: Installed from
+      options:
+        - A git clone
+        - A release's source tarball
+        - Something else (say how under Other notes)
+    validations:
+      required: true
+  - type: textarea
+    id: versions
+    attributes:
+      label: Versions
+      description: |
+        Paste what these print. Linux (and Raspberry Pi OS, and ChromeOS's Linux): `cat /etc/os-release` and `uname -m`.
+        macOS: `sw_vers` and `uname -m`. Windows: run `winver` and give its version, then the Linux commands inside WSL.
+        Everywhere: `python3 --version`, `garden --version` and `garden doctor`.
+      placeholder: |
+        PRETTY_NAME="Debian GNU/Linux 13 (trixie)"
+        x86_64
+        Python 3.13.5
+        garden 0.84.0
+        garden doctor:
+        ok    ...
+      render: text
+    validations:
+      required: true
+  - type: dropdown
+    id: outcome
+    attributes:
+      label: How it went
+      options:
+        - It works
+        - It works, with troubles (below)
+        - It didn't work (below)
+    validations:
+      required: true
+  - type: checkboxes
+    id: tried
+    attributes:
+      label: What you tried
+      options:
+        - label: garden init
+        - label: garden site build (the postal-code tables)
+        - label: garden report build (the PDF)
+        - label: garden sheet build (the workbook)
+        - label: garden upgrade check
+  - type: textarea
+    id: troubles_encountered
+    attributes:
+      label: Troubles encountered
+      description: Anything that went wrong or was hard, the commands you ran, and what they printed. Leave empty if none.
+      render: text
+    validations:
+      required: false
+  - type: textarea
+    id: other_notes
+    attributes:
+      label: Other notes
+      description: Anything else worth knowing about your setup, or how you'd like it to go next time.
+    validations:
+      required: false
+  - type: textarea
+    id: user_story
+    attributes:
+      label: User story
+      description: Every ticket has one. This one's written for you; change it if you like.
+      value: As an early adopter, I want garden to install and run on my platform, so I can plan my garden with it.
+    validations:
+      required: true
+  - type: textarea
+    id: steps_to_reproduce
+    attributes:
+      label: Steps to reproduce
+      description: Written for you. If you installed it another way, say how.
+      value: |
+        Followed docs/app/install.md on the platform above, then ran the commands ticked under What you tried.
+    validations:
+      required: true
+  - type: textarea
+    id: anticipated_acceptance_tests
+    attributes:
+      label: Anticipated acceptance tests
+      description: Written for you.
+      value: |
+        - [ ] garden doctor reports no problems on this platform.
+        - [ ] The commands ticked under What you tried work as the docs say.
+    validations:
+      required: true

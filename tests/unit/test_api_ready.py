@@ -28,8 +28,6 @@ FRAMEWORK_FUNCTIONS = {"run", "add_arguments"}
 
 KNOWN_EXCEPTIONS = {
     "init": "#145: the questions are bound to the prompt loop; a GUI needs them as data",
-    "config_set": "#145: change_site_settings and write_settings_only take the namespace and the output",
-    "config_paths": "#145: print_one takes the namespace and calls print()",
     "seed_fetch": "#145: fetch() takes the namespace and writes through out as it goes",
     "seed_apply": "#145: apply() takes the namespace and writes through out as it goes",
     "dev_try": "#145: a developer tool for trying a pull request, not for a GUI; stays",
@@ -139,7 +137,8 @@ def plain(year): return year
 '''
         functions = {node.name: node for node in ast.parse(source).body}
         self.assertEqual(run_problems(functions["run"]), ["run() does SQL of its own"])
-        self.assertEqual(helper_problems(functions["from_namespace"]), ["from_namespace() takes the argparse namespace"])
+        self.assertEqual(helper_problems(functions["from_namespace"]),
+                         ["from_namespace() takes the argparse namespace"])
         self.assertEqual(helper_problems(functions["writes"]), ["writes() takes out"])
         self.assertEqual(helper_problems(functions["print_rows"]), [])
         self.assertEqual(helper_problems(functions["asks"]), [])

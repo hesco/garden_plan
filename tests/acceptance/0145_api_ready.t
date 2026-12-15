@@ -32,9 +32,7 @@ unit=$(cd "$repository" && "$python" -m unittest tests.unit.test_api_ready 2>&1)
 like "$unit exit $status" "OK exit 0$" \
      "tests/unit/test_api_ready.py checks the rule mechanically for every command module, so a regression fails CI"
 
-TODO="#145 the commands still to do: $(still_to_do | tr '\n' ' ')"
 is "$(still_to_do | tr '\n' ' ')" "" "every row ready, or n/a with a reason"
-TODO=
 
 TODO="#101 the JSON API, rebuilt from master"
 is "$("$GARDEN" serve --help >/dev/null 2>&1; echo $?)" "0" \

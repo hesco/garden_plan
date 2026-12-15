@@ -66,10 +66,12 @@ are quicker to take in (@hesco, 2026-12-14). This holds in every language: Pytho
 Paths document themselves too: a file that gets installed somewhere sits in the source tree at the path it is
 installed to (a Puppet template for /etc/forgejo/app.ini is `templates/etc/forgejo/app.ini.erb`), as a command's
 module is named after the command (@hesco, 2026-12-14).
-A parameters class, or any block of settings (Puppet's `::params`, a module's constants), keeps only the
-assignments in its body, aligned, so what it sets reads at a glance. What each value is, and what uses it, is
-documented in one comment block after the closing brace (or at the end of the file): one entry per value, or per
-related pair, headed by its name (@hesco, 2026-12-15: "far mo betta").
+Code first, documentation last (@hesco, 2026-12-15: "far mo betta"; "code at the top, comments at the bottom"):
+a file opens with its code, so what it does reads at a glance. Where a file needs more than the odd short comment,
+its documentation goes in one comment block at the bottom, after the closing brace (Puppet) or the last
+definition: a one-line summary, then an entry per value, resource or step, headed by its name. A parameters class or
+any block of settings holds only its assignments, aligned. (Python docstrings stay where Python reads them: a
+module's or function's docstring is its documentation; long discussion still goes to the end.)
 
 ## Rules (the user's standing expectations)
 1. Every change is a reproducible script applied in place. No hand-edited outputs.

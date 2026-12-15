@@ -165,6 +165,10 @@ itself into its own data file, and the files are combined at the end. The file i
 script refuses to touch a Python that isn't a virtualenv's. A normal test run is unchanged. Jenkins runs the coverage
 stage on trixie and archives the results with the rest.
 
+It fails fast: first one unit test module and one acceptance test run under coverage, in seconds, and the full suites
+start only if garden was measured in both kinds of process. The report counts this checkout's `garden/` only: some
+acceptance tests run garden from a throwaway clone, and those copies are left out.
+
 **When something goes wrong**
 
 - `No module named garden`: you are not in the repository's top folder, or `pip install -e .` was not run.

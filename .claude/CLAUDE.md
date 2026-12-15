@@ -66,6 +66,10 @@ are quicker to take in (@hesco, 2026-12-14). This holds in every language: Pytho
 Paths document themselves too: a file that gets installed somewhere sits in the source tree at the path it is
 installed to (a Puppet template for /etc/forgejo/app.ini is `templates/etc/forgejo/app.ini.erb`), as a command's
 module is named after the command (@hesco, 2026-12-14).
+A parameters class, or any block of settings (Puppet's `::params`, a module's constants), keeps only the
+assignments in its body, aligned, so what it sets reads at a glance. What each value is, and what uses it, is
+documented in one comment block after the closing brace (or at the end of the file): one entry per value, or per
+related pair, headed by its name (@hesco, 2026-12-15: "far mo betta").
 
 ## Rules (the user's standing expectations)
 1. Every change is a reproducible script applied in place. No hand-edited outputs.

@@ -34,10 +34,6 @@ KNOWN_EXCEPTIONS = {
     "seed_apply": "#145: apply() takes the namespace and writes through out as it goes",
     "log_import": "#145: run() queries the journal; the import functions take the namespace and the output",
     "dev_try": "#145: a developer tool for trying a pull request, not for a GUI; stays",
-    "upgrade_check": "#145: setting(a) reads the channel from the namespace",
-    "upgrade_backup": "#145: configured_backup_dir(a) reads the setting from the namespace",
-    "upgrade_download": "#145: channel_setting(a) reads the setting from the namespace",
-    "upgrade_install": "#145: failed(out, a) takes the namespace and the output",
 }
 
 

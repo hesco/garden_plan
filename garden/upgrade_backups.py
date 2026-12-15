@@ -5,7 +5,6 @@ version and schema each holds, so the list comes from the names alone (#151 Q4).
 --keep sets (default 3) of each garden, after asking; files garden didn't name are never touched."""
 from . import cli, db, upgrade
 from .cli import OK, NOTHING
-from .upgrade_backup import configured_backup_dir
 
 TARGET, NAME, HELP = 'upgrade', 'backups', "list the upgrade backups; --purge clears out all but the newest few"
 DEFAULT_KEEP = 3
@@ -27,7 +26,7 @@ def megabytes(count):
 
 
 def run(a, out):
-    folder = upgrade.backup_dir(configured_backup_dir(a))
+    folder = upgrade.backup_dir(upgrade.configured_backup_dir(getattr(a, "backup_dir", None), a.data_dir))
     garden = None if a.all_gardens else upgrade.garden_name(db.data_dir(a.data_dir))
     entries = upgrade.list_backups(folder, garden)
     whose = "all gardens" if a.all_gardens else "garden %s" % garden

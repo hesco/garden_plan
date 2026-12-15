@@ -161,3 +161,30 @@ class CheckoutStateTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class RecoveryTest(unittest.TestCase):
+    """#145: what a failed install says, as data a GUI can show; the command line prints it."""
+
+    def setUp(self):
+        self.saved = {"database": "/backups/2026/12/garden.g.v1.0.0.schema12.x.sqlite", "text": "/backups/x.text.tar.gz"}
+
+    def test_an_upgrade_names_the_backup_and_the_way_back(self):
+        planned = {"direction": "upgrade", "current": "1.0.0", "target": "1.1.0"}
+        recovery = upgrading.recovery("/garden/data", planned, self.saved)
+        self.assertEqual(recovery["backup"], self.saved["database"])
+        self.assertEqual(recovery["older_backups"], [])
+        self.assertEqual(recovery["go_back"], "garden upgrade install --version 1.0.0")
+
+    def test_a_downgrade_also_lists_backups_made_with_the_older_schema(self):
+        planned = {"direction": "downgrade", "current": "1.1.0", "target": "1.0.0"}
+        with mock.patch.object(upgrading, "new_garden_command", return_value=(0, "Schema 11 (current)")), \
+                mock.patch.object(upgrading, "backups_with_schema", return_value=["/b/one.sqlite"]) as older:
+            recovery = upgrading.recovery("/garden/data", planned, self.saved, code_root="/code",
+                                          backup_folder="/backups")
+        older.assert_called_once_with("/garden/data", 11, "/backups")
+        self.assertEqual(recovery["older_backups"], ["/b/one.sqlite"])
+
+    def test_the_schema_number_is_the_first_number_or_minus_one(self):
+        self.assertEqual(upgrading.schema_number("Schema version 12"), 12)
+        self.assertEqual(upgrading.schema_number(""), -1)

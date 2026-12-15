@@ -28,8 +28,6 @@ FRAMEWORK_FUNCTIONS = {"run", "add_arguments"}
 
 KNOWN_EXCEPTIONS = {
     "init": "#145: the questions are bound to the prompt loop; a GUI needs them as data",
-    "seed_fetch": "#145: fetch() takes the namespace and writes through out as it goes",
-    "seed_apply": "#145: apply() takes the namespace and writes through out as it goes",
     "dev_try": "#145: a developer tool for trying a pull request, not for a GUI; stays",
 }
 

@@ -1,5 +1,5 @@
 """`garden seed add URL [URL ...]`: fetch the pages and apply the records in one step (`seed fetch` + `seed apply`)."""
-from . import seed_apply, seed_fetch
+from . import db, seed_apply, seed_fetch
 from .cli import OK, ERROR
 
 TARGET, NAME, HELP = "seed", "add", "fetch vendor pages and add the variety in one step"
@@ -20,8 +20,14 @@ def run(args, out):
     if args.dry_run:
         out.info("Would read %d page(s) and apply them." % (len(args.urls) + (1 if args.html else 0)))
         return OK
-    record_paths = seed_fetch.fetch(args, out)
+
+    out_folder = args.out or seed_fetch.default_out_folder(args.data_dir)
+    record_paths = seed_fetch.fetch(args.urls, out_folder, args.sleep, saved_page=args.html, saved_page_url=args.url,
+                                    use_browser=args.render, with_images=not args.no_images, progress=out.info)
     if not record_paths:
         out.err("Nothing read, so nothing to apply.")
         return ERROR
-    return seed_apply.apply(args, out, record_paths)
+
+    applied = seed_apply.apply_record_files(db.data_dir(args.data_dir), record_paths, args.name, args.base, args.update)
+    seed_apply.print_applied(applied, out)
+    return OK

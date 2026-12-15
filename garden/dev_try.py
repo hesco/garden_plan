@@ -238,7 +238,7 @@ shopt -s histappend
 PROMPT_COMMAND="history -a${{PROMPT_COMMAND:+; $PROMPT_COMMAND}}"   # saved after each command
 PS1="(try #{pr}) $PS1"
 hash -r
-found=$(command -v garden)
+found=$(type -P garden)                                      # the program on PATH, not the shell function (#266)
 if [ "$found" = "{try_garden}" ]; then
     echo "ok 1 - \\`which garden\\` found expect path: $found"
 else

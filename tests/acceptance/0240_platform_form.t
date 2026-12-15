@@ -30,29 +30,17 @@ for item in form["body"]:
 EOF
 }
 
-plan 10
+plan 7
 
 is "$(ls "$code/.github/ISSUE_TEMPLATE"/*.yml | grep -v config.yml | xargs -n1 basename | tr '\n' ' ')" \
    "1_ticket.yml 2_something_broke.yml 3_wrong_for_my_area.yml 4_works_on_my_platform.yml " \
    "New issue offers four forms: Ticket, Something broke, Wrong for my area, Works on my platform"
 
-platforms=$(field platform options)
-like "$(field platform type) $(field platform required) | $platforms" \
-     "^dropdown True \| Debian 13.*Debian 12.*Ubuntu 26\.04 LTS.*Ubuntu 26\.10.*Ubuntu 24\.04 LTS.*Fedora 45.*Fedora 44.*Raspberry Pi OS.*Arch.*openSUSE.*macOS 27.*macOS 26.*Windows 11, with WSL.*ChromeOS.*Other" \
-     "platform: a selector of current platforms, plus Other. Required"
-
-like "$(field client type) $(field client required) | $(field client options)" \
-     "^dropdown True \| The command line.*The desktop app.*The phone app" \
-     "client: command line, desktop app, phone app. Required"
-
-versions_help=$(field versions description | tr '\n' ' ')
-like "$(field versions type) $(field versions required) | $versions_help" \
-     "^textarea True \| .*Linux.*cat /etc/os-release.*uname -m.*macOS.*sw_vers.*Windows.*winver.*WSL.*python3 --version.*garden --version.*garden doctor" \
-     "versions: a text box whose description gives the commands to collect them, per platform. Required"
-
-like "$(field outcome options) | $(field tried options)" \
-     "^It works\|It works, with troubles.*\|It didn't work.* \| garden init\|garden site build.*\|garden report build.*\|garden sheet build.*\|garden upgrade check$" \
-     "outcome: works, works with troubles, didn't work; what you tried: a checklist"
+# #240's platform, client, versions and what-you-tried fields became one: what `garden doctor --report` prints
+# (@hesco, 2026-12-15: #269). 0269_doctor_report.t checks that field and the report.
+like "$(field outcome type) $(field outcome required) | $(field outcome options)" \
+     "^dropdown True \| It works\|It works, with troubles.*\|It didn't work" \
+     "outcome: works, works with troubles, didn't work. Required"
 
 is "$(field troubles_encountered type) $(field troubles_encountered required) $(field other_notes type) $(field other_notes required)" \
    "textarea False textarea False" \

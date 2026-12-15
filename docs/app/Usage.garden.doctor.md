@@ -8,7 +8,7 @@ Pages: [Usage](Usage.md) · [options](Usage.options.md) · [data](Usage.garden.d
 ```text
 $ garden doctor --help
 usage: garden doctor [-h] [--data-dir DIR] [--dry-run] [-y] [-v] [-q] [--no-color] [--quick]
-                     [--fix-link]
+                     [--fix-link] [--report]
 
 `garden doctor`: check this installation and the data. Each line is ok, WARN (something will not
 work, say what) or FAIL (fix this first). Exit 0 when nothing failed, 4 when something did. Python
@@ -27,6 +27,9 @@ options:
   --quick         skip the slow checks (LibreOffice version, Chromium)
   --fix-link      create or repair the `garden` command link first (also when there is no garden
                   yet)
+  --report        a report to paste into the Works on my platform form (#240): every check, how
+                  garden was installed and what has been tried here, with your home folder shown
+                  as ~
 ```
 
 
@@ -34,7 +37,17 @@ options:
 
 ```
 garden doctor [--quick] [--fix-link]   # the garden command, Python environment, report tools, the optional workbook tools, schema versions, data checks
+garden doctor --report                 # the same, as one report to paste into the Works on my platform form
 ```
+
+It opens with a **Versions** section: the operating system and machine, SQLite, Python, garden and git, LibreOffice and
+python3-uno, the report modules with their versions, Chromium and the docs viewer. A **Checks** section follows with
+everything else (#269).
+
+`--report` is for the [Works on my platform](https://github.com/hesco/garden_plan/issues/new?template=4_works_on_my_platform.yml)
+form (#240): one report with the date, how garden was installed (a git clone or not), both sections, and what has been
+tried here (a garden, the postal-code tables, a report PDF, a workbook, an upgrade check). It runs every check, even
+with `--quick`, and shows your home folder as `~`, so a public issue doesn't carry your user name.
 
 
 `doctor` prints one line per check: `ok`, `WARN` (something will not work; it says what and how to fix it) or `FAIL`

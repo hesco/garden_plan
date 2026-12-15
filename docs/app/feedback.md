@@ -6,9 +6,9 @@ Open an issue at https://github.com/hesco/garden_plan/issues and pick a template
 - **Something broke**: what you ran, what it printed, and the output of `garden doctor` and `garden --version`.
 - **Wrong for my area**: your postal code (or zone and frost dates), the crop, what the plan said, and what you know
   to be right (a seed packet, your Extension service, your own seasons).
-- **Works on my platform**: you installed garden; tell us how it went, whether it worked or not. Pick your platform,
-  paste the versions (the form says which commands print them), and note any troubles. Early adopters' reports are how
-  we can say where garden runs (#240).
+- **Works on my platform**: you installed garden; tell us how it went, whether it worked or not. Paste what
+  `garden doctor --report` prints, and note any troubles. Early adopters' reports are how we can say where garden runs
+  (#240, #269).
 - **Ticket**: an idea, or anything else: a user story, steps to reproduce, and how you'd check it's done.
 
 **Vote for what matters to you.** A 👍 on an issue is a vote; the

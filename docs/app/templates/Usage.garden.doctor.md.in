@@ -9,7 +9,17 @@
 
 ```
 garden doctor [--quick] [--fix-link]   # the garden command, Python environment, report tools, the optional workbook tools, schema versions, data checks
+garden doctor --report                 # the same, as one report to paste into the Works on my platform form
 ```
+
+It opens with a **Versions** section: the operating system and machine, SQLite, Python, garden and git, LibreOffice and
+python3-uno, the report modules with their versions, Chromium and the docs viewer. A **Checks** section follows with
+everything else (#269).
+
+`--report` is for the [Works on my platform](https://github.com/hesco/garden_plan/issues/new?template=4_works_on_my_platform.yml)
+form (#240): one report with the date, how garden was installed (a git clone or not), both sections, and what has been
+tried here (a garden, the postal-code tables, a report PDF, a workbook, an upgrade check). It runs every check, even
+with `--quick`, and shows your home folder as `~`, so a public issue doesn't carry your user name.
 
 
 `doctor` prints one line per check: `ok`, `WARN` (something will not work; it says what and how to fix it) or `FAIL`

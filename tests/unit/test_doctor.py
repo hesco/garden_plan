@@ -39,6 +39,12 @@ class ReportTest(unittest.TestCase):
             self.assertEqual(doctor.without_home("data folder /home/someone/gardens/backyard/data"),
                              "data folder ~/gardens/backyard/data")
 
+    def test_only_whole_paths_under_home_are_shortened(self):
+        with mock.patch.dict(os.environ, {"HOME": "/tmp"}):
+            self.assertEqual(doctor.without_home("garden /tmp/tmp.x/g"), "garden ~/tmp.x/g")
+        with mock.patch.dict(os.environ, {"HOME": "/home/ann"}):
+            self.assertEqual(doctor.without_home("/home/anna/g and /home/ann"), "/home/anna/g and ~")
+
     def test_what_has_been_tried_names_each_command_the_form_used_to_list(self):
         report = doctor.platform_report()
         tried = " ".join(report["tried"])

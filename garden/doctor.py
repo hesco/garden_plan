@@ -4,7 +4,7 @@ what) or FAIL (fix this first). Exit 0 when nothing failed, 4 when something did
 Python environment: garden runs from a virtualenv made with --system-site-packages, because LibreOffice's `uno`
 module comes from the system Python (python3-uno) and cannot be pip-installed."""
 import dataclasses, datetime as dt, glob, importlib, importlib.metadata, importlib.util, os, platform, shutil, sqlite3
-import subprocess, sys
+import re, subprocess, sys
 from . import schema, db, textio, check as checks
 from .cli import OK, PROBLEMS, check_link
 
@@ -421,8 +421,12 @@ def newest_output(what, pattern):
 
 def without_home(text):
     """The report shows your home folder as ~, so a public issue doesn't carry your user name."""
-    home = os.path.expanduser("~")
-    return text.replace(home, "~") if home and home != os.sep else text
+    home = os.path.expanduser("~").rstrip(os.sep)
+    if not home:
+        return text
+    # Only a whole path that starts with the home folder: /tmp in "/tmp/tmp.x" is replaced once, and /home/ann
+    # leaves /home/anna alone.
+    return re.sub(r"(?<![\w./-])" + re.escape(home) + r"(?![\w.-])", "~", text)
 
 
 LABELS = {"ok": "ok    ", "warn": "WARN  ", "fail": "FAIL  "}

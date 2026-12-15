@@ -67,11 +67,13 @@ Paths document themselves too: a file that gets installed somewhere sits in the 
 installed to (a Puppet template for /etc/forgejo/app.ini is `templates/etc/forgejo/app.ini.erb`), as a command's
 module is named after the command (@hesco, 2026-12-14).
 Code first, documentation last (@hesco, 2026-12-15: "far mo betta"; "code at the top, comments at the bottom"):
-a file opens with its code, so what it does reads at a glance. Where a file needs more than the odd short comment,
+a file opens with its code (one line of context above it is welcome), so the code under review is never hidden
+behind a wall of text. Where a file needs more than the odd short comment,
 its documentation goes in one comment block at the bottom, after the closing brace (Puppet) or the last
 definition: a one-line summary, then an entry per value, resource or step, headed by its name. A parameters class or
-any block of settings holds only its assignments, aligned. (Python docstrings stay where Python reads them: a
-module's or function's docstring is its documentation; long discussion still goes to the end.)
+any block of settings holds only its assignments, aligned. Conventions that tools read in place are kept (Python
+docstrings, which help() and viewers render, stay at the top of a module or function): only discussion beyond them
+moves to the end.
 
 ## Rules (the user's standing expectations)
 1. Every change is a reproducible script applied in place. No hand-edited outputs.

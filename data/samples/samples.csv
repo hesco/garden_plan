@@ -1,0 +1,70 @@
+sample,crop,anchor,start_method,why
+spring,Bok choy (variety TBD),NOW26,direct,greens from the first warm weeks
+spring,Beets (variety TBD),NOW26,direct,roots and greens through April
+spring,Carrots (variety TBD),NOW26,direct,roots into early June
+spring,Daikon (variety TBD),NOW26,direct,a fast root
+spring,Onion greens / bunching onion (variety TBD),NOW26,direct,"onions to cut, March to May"
+spring,"Lettuce (leaf, variety TBD)",LSF27,transplant,salad in April and May
+spring,Spinach (variety TBD),LSF27,direct,spring greens before the heat
+spring,Mustard greens (variety TBD),LSF27,direct,quick spicy greens
+spring,Kohlrabi (variety TBD),LSF27,transplant,a crisp stem bulb in May
+spring,Napa cabbage (variety TBD),LSF27,transplant,a heading cabbage by June
+spring,Cilantro (variety TBD),LSF27,direct,herbs before it bolts
+summer,"Tomato (indeterminate, variety TBD)",LSF27,transplant,slicing tomatoes July to September
+summer,"Tomato (paste/salsa, determinate, variety TBD)",LSF27,transplant,a sauce crop all at once
+summer,Cucumber (variety TBD),LSF27,direct,cucumbers from late June
+summer,"Zucchini (bush, variety TBD)",LSF27,direct,the summer squash everyone has too much of
+summer,Basil (variety TBD),LSF27,transplant,basil for the tomatoes
+summer,Okra (variety TBD),LSF27,direct,heat-loving pods into October
+summer,Jalapeno (variety TBD),LSF27,transplant,hot peppers July to frost
+summer,"Pepper, Anaheim (mild chile, variety TBD)",LSF27,transplant,mild chiles July to frost
+summer,Sweet corn (variety TBD),LSF27,direct,a week of corn in July
+summer,Seed potato (variety TBD),LSF27,tuber,new potatoes in late June
+summer,"Watermelon (icebox type, variety TBD)",LSF27,transplant,a melon in August
+fall,Arugula (variety TBD),FFF27,direct,the first fall greens
+fall,Bok choy (variety TBD),FFF27,direct,greens in October
+fall,Mustard greens (variety TBD),FFF27,direct,greens in October
+fall,Kale (variety TBD),FFF27,transplant,"kale from October, past the solstice"
+fall,"Lettuce (leaf, variety TBD)",FFF27,transplant,fall salad
+fall,Spinach (variety TBD),FFF27,direct,greens through November
+fall,Carrots (variety TBD),FFF27,direct,"sweet fall carrots, October and November"
+fall,Beets (variety TBD),FFF27,direct,roots and greens
+fall,Daikon (variety TBD),FFF27,direct,a fast fall root
+fall,Napa cabbage (variety TBD),FFF27,transplant,a heading cabbage in November
+fall,Claytonia / miner's lettuce,FFF27,direct,greens up to the solstice
+fall,Seed potato (variety TBD),FFF27,tuber,a fall potato crop
+fall,"Sweet potato (slips, variety TBD)",LSF27,slip,the starch of the fall harvest
+winter,Arugula (variety TBD),NOW26,direct,late-winter greens
+winter,Mustard greens (variety TBD),NOW26,direct,late-winter greens
+winter,Tatsoi (variety TBD),NOW26,direct,cold-hardy greens
+winter,Spinach (variety TBD),NOW26,direct,greens by March
+winter,"Lettuce (leaf, variety TBD)",NOW26,transplant,salad by March
+winter,Claytonia / miner's lettuce,NOW26,direct,a winter salad green
+winter,Kale (variety TBD),NOW26,transplant,kale from March
+winter,Collards (variety TBD),FFF27,transplant,"collards from October, through the next winter"
+winter,Sunchoke / Jerusalem artichoke,NOW26,tuber,tubers to dig November to February
+winter,Tree kale (assumed perennial cutting-grown kale),FFF27,cutting,greens through the next winter
+four-season,"Lettuce (leaf, variety TBD)",NOW26,transplant,winter: salad by March
+four-season,Mustard greens (variety TBD),NOW26,direct,winter: quick greens
+four-season,Carrots (variety TBD),NOW26,direct,spring: roots
+four-season,Bok choy (variety TBD),NOW26,direct,spring: greens
+four-season,Collards (variety TBD),LSF27,transplant,"spring to fall: one planting, months of greens"
+four-season,"Tomato (indeterminate, variety TBD)",LSF27,transplant,summer: tomatoes
+four-season,"Zucchini (bush, variety TBD)",LSF27,direct,summer: squash
+four-season,Basil (variety TBD),LSF27,transplant,summer: herbs
+four-season,Okra (variety TBD),LSF27,direct,summer into fall
+four-season,"Sweet potato (slips, variety TBD)",LSF27,slip,fall: starch
+four-season,Spinach (variety TBD),FFF27,direct,fall: greens
+four-season,Kale (variety TBD),FFF27,transplant,fall into winter: kale
+perennial-only,Asparagus crowns,LSF27,crown,spears in spring once established (about two years)
+perennial-only,Alpine strawberry 'Regina',LSF27,transplant,small berries summer to frost
+perennial-only,Oregano (variety TBD),LSF27,transplant,a herb to cut for years
+perennial-only,Rosemary (variety TBD),LSF27,transplant,a herb to cut for years
+perennial-only,Garlic chives (variety TBD),LSF27,direct,chives to cut for years
+perennial-only,French sorrel (variety TBD),LSF27,direct,sour greens spring to fall
+perennial-only,Good King Henry (variety TBD),LSF27,direct,a perennial spinach
+perennial-only,"Dandelion greens (cultivated, variety TBD)",LSF27,direct,bitter greens most of the year
+perennial-only,Tree collards (variety TBD),LSF27,cutting,greens year round once established
+perennial-only,Sea kale (variety TBD),LSF27,direct,shoots and leaves once established
+perennial-only,Horseradish (root pieces),LSF27,tuber,roots to dig in late fall
+perennial-only,Sunchoke / Jerusalem artichoke,NOW26,tuber,tubers to dig in winter

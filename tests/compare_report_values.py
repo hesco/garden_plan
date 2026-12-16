@@ -150,6 +150,26 @@ def section_values(named_pages):
 # Plantings row 22's winter delay is 31.5 days, stored as 31.4999...: LibreOffice before 25 rounds it to 31, garden
 # and LibreOffice 25 to 32 (#79). With an older LibreOffice the legacy report carries the day-earlier harvest date.
 KNOWN_WITH_LIBREOFFICE_24 = {"varieties": {"2027-02-22"}}
+
+
+def quiet_week_values(data_folder):
+    """{"weekly": the dates and ISO week numbers of the weeks with nothing to plant}, from the plan in data_folder.
+    The new report leaves those weeks out of Appendix E by design (#277, @hesco, 2026-12-16); exactly their values
+    are excused, and nothing else."""
+    if not data_folder:
+        return {}
+    sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+    from garden import db, model
+    connection = db.connect(data_folder, readonly=True)
+    weeks = model.calculate(connection).weekly
+    connection.close()
+    left_out = set()
+    for week in weeks:
+        if not week["total_actions"]:
+            left_out.add(str(week["week_start"])[:10])
+            # the page prints "2027-W16", and the comparison reads its numbers: 2027 and 16
+            left_out.update(re.findall(r"\d+", str(week["iso_week"]))[1:])
+    return {"weekly": left_out}
 OLD_ROUNDING = os.environ.get("GARDEN_OLD_LIBREOFFICE_ROUNDING") == "1"
 
 
@@ -191,8 +211,9 @@ def pypdf_version():
     return pypdf.__version__
 
 
-def compare(legacy_path, new_path):
+def compare(legacy_path, new_path, data_folder=None):
     print(reader_line(legacy_path))
+    left_out = quiet_week_values(data_folder)
     legacy, old_rounding = legacy_values(legacy_path)
     new = section_values(page_sections(new_path, new_marker))
     missing_any = False
@@ -208,7 +229,8 @@ def compare(legacy_path, new_path):
         artifacts = set(KNOWN_EXTRACTION_ARTIFACTS.get(name, set()))
         if old_rounding:
             artifacts |= KNOWN_WITH_LIBREOFFICE_24.get(name, set())
-        missing = [token for token in legacy_tokens if token not in artifacts and not present(token, new_values)]
+        missing = [token for token in legacy_tokens if token not in artifacts and not present(token, new_values)
+                   and token not in left_out.get(name, set())]
         status = "ok" if not missing else "%d missing" % len(missing)
         print("%-10s legacy %4d distinct values, new %4d: %s" % (name, len(legacy_tokens), len(set(new_tokens)), status))
         if missing:
@@ -220,4 +242,4 @@ def compare(legacy_path, new_path):
 if __name__ == "__main__":
     if sys.argv[1] == "--freeze":
         sys.exit(freeze(sys.argv[2], sys.argv[3], sys.argv[4]))
-    sys.exit(compare(sys.argv[1], sys.argv[2]))
+    sys.exit(compare(sys.argv[1], sys.argv[2], sys.argv[3] if len(sys.argv) > 3 else None))

@@ -63,11 +63,16 @@ def print_sample(sample, out):
     else:
         out.info("      planned for the example site (Lawrence, KS); make your own garden for yours: garden init")
     out.info("")
-    out.info("  %-48s %-11s %-23s %s" % ("one bag each", "plant", "harvest", "why"))
-    for planting in sample["plantings"]:
+    lead = planting_lead(sample)
+    if lead:
+        out.info(lead)
+        out.info("")
+    out.info("  %-48s %-11s %-7s %-23s %s" % ("one bag each, in planting order", "plant", "season", "harvest", "why"))
+    for planting in samples.in_planting_order(sample["plantings"]):
         harvest = "%s to %s" % (planting.first_harvest_date, planting.harvest_window_end)
         planted = planting.started_on or planting.action_date
-        out.info("  %-48s %-11s %-23s %s" % (planting.crop[:48], planted, harvest, planting.why))
+        season = "started" if planting.started_on else samples.season_of(planted) if planted else ""
+        out.info("  %-48s %-11s %-7s %-23s %s" % (planting.crop[:48], planted, season, harvest, planting.why))
     if sample["started_years"]:
         out.info("")
         out.info("  Perennials were planted %d year(s) ago; annuals are planted fresh each year either way."
@@ -76,6 +81,22 @@ def print_sample(sample, out):
     out.info("")
     out.info("Next: see it as a report: garden --data-dir %s report build" % sample["data"])
     out.info("      or open it in this shell: garden gardens open %s" % name)
+
+
+def planting_lead(sample):
+    """The point of a seasonal sample, said first: eating in a season means planting in the seasons before it."""
+    counts = samples.planting_seasons(sample["plantings"])
+    if not counts:
+        return ""
+    planted = [planting.started_on or planting.action_date for planting in sample["plantings"]
+               if planting.started_on or planting.action_date]
+    when = ", ".join("%d in %s" % (count, season) if season != "already in" else "%d already in the ground" % count
+                     for season, count in counts.items())
+    if sample["season"]:
+        eat = "To eat in %s, plant from %s to %s" % (sample["kind"], min(planted), max(planted))
+    else:
+        eat = "Planting runs from %s to %s" % (min(planted), max(planted))
+    return "  %s: %s." % (eat, when)
 
 
 def run(a, out):

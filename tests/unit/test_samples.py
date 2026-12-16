@@ -49,6 +49,42 @@ class CuratedTest(unittest.TestCase):
         self.assertEqual(samples.years_before(datetime.date(2028, 2, 29), 1), datetime.date(2027, 2, 28))
 
 
+class PlantingOrderTest(unittest.TestCase):
+    """@hesco, #277, 2026-12-16: "eating in the Fall means planting in the Spring and Summer", said first, and the
+    plantings listed in the order they go in."""
+
+    def planting(self, crop, action_date, started_on=None):
+        return samples.SamplePlanting(crop, "", "", False, action_date=action_date, started_on=started_on)
+
+    def test_season_of_by_the_21st(self):
+        self.assertEqual(samples.season_of(datetime.date(2027, 6, 20)), "spring")
+        self.assertEqual(samples.season_of(datetime.date(2027, 6, 21)), "summer")
+        self.assertEqual(samples.season_of(datetime.date(2027, 9, 21)), "fall")
+        self.assertEqual(samples.season_of(datetime.date(2027, 12, 21)), "winter")
+        self.assertEqual(samples.season_of(datetime.date(2027, 3, 20)), "winter")
+
+    def test_counts_by_the_season_each_goes_in(self):
+        plantings = [self.planting("sweet potato", datetime.date(2027, 6, 6)),
+                     self.planting("kale", datetime.date(2027, 8, 22)),
+                     self.planting("lettuce", datetime.date(2027, 9, 2)),
+                     self.planting("asparagus", datetime.date(2027, 3, 13), started_on=datetime.date(2024, 3, 13))]
+        self.assertEqual(samples.planting_seasons(plantings), {"already in": 1, "spring": 1, "summer": 2})
+
+    def test_planting_order(self):
+        plantings = [self.planting("late", datetime.date(2027, 9, 2)), self.planting("early", datetime.date(2027, 6, 6)),
+                     self.planting("old bed", datetime.date(2027, 3, 13), started_on=datetime.date(2024, 3, 13))]
+        self.assertEqual([planting.crop for planting in samples.in_planting_order(plantings)],
+                         ["old bed", "early", "late"])
+
+    def test_the_lead_says_when_to_plant(self):
+        from garden import gardens_sample
+        sample = {"kind": "fall", "season": samples.season_between("fall", 2027),
+                  "plantings": [self.planting("sweet potato", datetime.date(2027, 6, 6)),
+                                self.planting("kale", datetime.date(2027, 8, 22))]}
+        self.assertEqual(gardens_sample.planting_lead(sample),
+                         "  To eat in fall, plant from 2027-06-06 to 2027-08-22: 1 in spring, 1 in summer.")
+
+
 class BestWindowTest(unittest.TestCase):
     """@hesco, #278 Q3: a seasonal sample uses each crop's window that harvests most in its season."""
 

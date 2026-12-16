@@ -99,6 +99,36 @@ def season_between(kind, year):
     return [(datetime.date(year, first_month, first_day), datetime.date(year, last_month, last_day))]
 
 
+def season_of(day):
+    """The season a day falls in, by the 21st of March, June, September and December: 'spring' ... 'winter'."""
+    for kind in ("spring", "summer", "fall"):
+        (first_month, first_day), (last_month, last_day) = SEASON_DAYS[kind]
+        if datetime.date(day.year, first_month, first_day) <= day <= datetime.date(day.year, last_month, last_day):
+            return kind
+    return "winter"
+
+
+def planting_seasons(plantings):
+    """{season: how many plantings go in then}, in season order, for the summary's lead (#277: "eating in the fall
+    means planting in the spring and summer", @hesco, 2026-12-16). A perennial started years ago is "already in"."""
+    counts = {}
+    for planting in plantings:
+        if planting.started_on:
+            season = "already in"
+        elif planting.action_date:
+            season = season_of(planting.action_date)
+        else:
+            continue
+        counts[season] = counts.get(season, 0) + 1
+    order = ["already in", "winter", "spring", "summer", "fall"]
+    return {season: counts[season] for season in order if season in counts}
+
+
+def in_planting_order(plantings):
+    """The plantings by the day each goes in, earliest first (undated last)."""
+    return sorted(plantings, key=lambda planting: (planting.started_on or planting.action_date or datetime.date.max))
+
+
 def display_name(kind, started_years=0):
     """'Sample: fall', or 'Sample: perennial-only, started 3 years ago'."""
     name = SAMPLE_PREFIX + kind

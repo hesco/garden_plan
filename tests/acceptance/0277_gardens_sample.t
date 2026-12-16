@@ -14,7 +14,7 @@ gardens="$tmp/Documents/garden_plans"
 curated() { tail -n +2 "$code/data/samples/feed_me/$1.csv" | wc -l | tr -d " "; }
 flat() { tr '\n' ' '; }
 
-plan 10
+plan 11
 
 fall=$(g gardens sample fall)
 like "$(flat <<<"$fall") | $(g gardens list | flat) | $(grep -c ' Arugula\| Kale\| Carrots' <<<"$fall")" \
@@ -37,6 +37,10 @@ rows=$(printf '%s\n' "$fall" | sed -n '/one bag each/,/^$/p' | grep -vc 'one bag
 is "$rows" "$(curated fall)" "Fall: every planting of the curated mix, one bag each"
 like "$fall" "aims at 20[0-9][0-9]-09-21 to 20[0-9][0-9]-12-20" \
      "Fall's mix aims at the fall equinox to the winter solstice (the unit tests check every planting's harvest)"
+
+like "$fall" "^  To eat in fall, plant from 20[0-9-]+ to 20[0-9-]+: [0-9]+ in spring, [0-9]+ in summer\\." \
+     "Eating in fall means planting in spring and summer: the output says so first, and lists the plantings in planting order"
+# Appendix D in ascending chronological order: tests/unit/test_report_plantings_order.py; by eye in the recipe.
 
 old_bed=$(g gardens sample perennial-only started 3)
 like "$(grep 'Asparagus' <<<"$old_bed") | $(flat <<<"$old_bed")" \

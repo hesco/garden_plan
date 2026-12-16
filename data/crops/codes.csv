@@ -194,6 +194,38 @@ planting,192,zucchini|FFF27|-90|direct
 planting,193,zucchini|LSF27|21|direct
 planting,194,zucchini|LSF27|49|direct
 planting,195,zucchini|LSF27|77|direct
+planting,196,broccoli|FFF27|-90|transplant
+planting,197,broccoli|LSF27|-35|transplant
+planting,198,brussels|FFF27|-130|transplant
+planting,199,cabbage|FFF27|-90|transplant
+planting,200,cabbage|LSF27|-56|transplant
+planting,201,cantaloupe|LSF27|14|direct
+planting,202,chard|FFF27|-75|direct
+planting,203,chard|LSF27|-28|direct
+planting,204,cornsalad|FFF27|-50|direct
+planting,205,eggplant|FFF27|-105|transplant
+planting,206,eggplant|LSF27|21|transplant
+planting,207,leeks|LSF27|-35|transplant
+planting,208,parsnips|LSF27|-21|direct
+planting,209,peas|LSF27|-49|direct
+planting,210,peas|LSF27|-70|direct
+planting,211,radishes|FFF27|-32|direct
+planting,212,radishes|FFF27|-46|direct
+planting,213,radishes|FFF27|-60|direct
+planting,214,radishes|LSF27|-28|direct
+planting,215,radishes|LSF27|-42|direct
+planting,216,radishes|LSF27|-56|direct
+planting,217,rhubarb_crown|LSF27|-35|crown
+planting,218,snapbeans|FFF27|-110|direct
+planting,219,snapbeans|LSF27|0|direct
+planting,220,snapbeans|LSF27|21|direct
+planting,221,southernpeas|LSF27|42|direct
+planting,222,southernpeas|LSF27|7|direct
+planting,223,turnips|FFF27|-60|direct
+planting,224,turnips|FFF27|-80|direct
+planting,225,turnips|LSF27|-35|direct
+planting,226,turnips|LSF27|-56|direct
+planting,227,wintersquash|LSF27|14|direct
 variety,1,Alpine strawberry 'Regina'
 variety,2,Arugula 'Wild Rocket'
 variety,3,Arugula (variety TBD)
@@ -276,3 +308,19 @@ variety,79,Watercress (variety TBD)
 variety,80,"Watermelon (icebox type, variety TBD)"
 variety,81,Yacon (crown divisions)
 variety,82,"Zucchini (bush, variety TBD)"
+variety,83,Broccoli (variety TBD)
+variety,84,Brussels sprouts (variety TBD)
+variety,85,Cabbage (variety TBD)
+variety,86,Cantaloupe / muskmelon (variety TBD)
+variety,87,Corn salad / mache (variety TBD)
+variety,88,Eggplant (variety TBD)
+variety,89,Leeks (variety TBD)
+variety,90,Parsnips (variety TBD)
+variety,91,"Peas, English (variety TBD)"
+variety,92,Radishes (variety TBD)
+variety,93,Rhubarb (crowns)
+variety,94,"Snap beans, bush (variety TBD)"
+variety,95,Southern peas / cowpeas (variety TBD)
+variety,96,Swiss chard (variety TBD)
+variety,97,Turnips (variety TBD)
+variety,98,Winter squash (variety TBD)

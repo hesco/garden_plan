@@ -58,7 +58,8 @@ Without them, `garden init` asks for zone and frost dates instead (defaults: [th
 **Tell us how it went.** Whether garden works on your computer or not, please say so with the
 [Works on my platform](https://github.com/hesco/garden_plan/issues/new?template=4_works_on_my_platform.yml) form:
 paste what `garden doctor --report` prints (your platform, every version, the checks, and what you've tried; your home
-folder shows as `~`), and say how it went. Each report lets us say honestly where garden runs: the command line now,
+folder shows as `~`), pick how it went, and press Create. Anything more, such as a trouble you hit, goes in an issue of
+its own (Something broke, or Ticket). Each report lets us say honestly where garden runs: the command line now,
 and the desktop and phone apps when they come.
 
 **Upgrading later:** `garden upgrade check` says whether a newer version is out, and `garden upgrade backup` saves your

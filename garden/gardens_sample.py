@@ -67,18 +67,25 @@ def print_sample(sample, out):
     if lead:
         out.info(lead)
         out.info("")
-    out.info("  %-48s %-11s %-7s %-23s %s" % ("one bag each, in planting order", "plant", "season", "harvest", "why"))
+    heading = "one bag each, in planting order"
+    name_width = max([len(heading)] + [len(planting.crop) for planting in sample["plantings"]])
+    line = "  %-6s %-" + str(name_width) + "s %-11s %-7s %-23s %s"
+    out.info(line % ("code", heading, "plant", "season", "harvest", "why"))
     for planting in samples.in_planting_order(sample["plantings"]):
         harvest = "%s to %s" % (planting.first_harvest_date, planting.harvest_window_end)
         planted = planting.started_on or planting.action_date
         season = "started" if planting.started_on else samples.season_of(planted) if planted else ""
-        out.info("  %-48s %-11s %-7s %-23s %s" % (planting.crop[:48], planted, season, harvest, planting.why))
+        code = planting.code or planting.planting_id or ""
+        out.info(line % (code, planting.crop, planted, season, harvest, planting.why))
     if sample["started_years"]:
         out.info("")
         out.info("  Perennials were planted %d year(s) ago; annuals are planted fresh each year either way."
                  % sample["started_years"])
     name = sample["folder"].rstrip("/").split("/")[-1]
     out.info("")
+    example = next((planting.code for planting in sample["plantings"] if planting.code), None)
+    if example:
+        out.info("Size one by its code: garden --data-dir %s plant bags %s 4   (0 drops it)" % (sample["data"], example))
     out.info("Next: see it as a report: garden --data-dir %s report build" % sample["data"])
     out.info("      or open it in this shell: garden gardens open %s" % name)
 

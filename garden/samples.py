@@ -12,7 +12,7 @@ import datetime
 import os
 import shutil
 
-from . import config, db, gardens, model, paths, plant, workspace
+from . import codes, config, db, gardens, model, paths, plant, workspace
 from .db import GardenError
 
 SAMPLES_FOLDER = os.path.join("samples", "feed_me")
@@ -66,6 +66,8 @@ class SamplePlanting:
     first_harvest_date: datetime.date = None
     harvest_window_end: datetime.date = None
     started_on: datetime.date = None
+    planting_id: str = None
+    code: str = None
 
 
 def kind_name(text):
@@ -305,12 +307,15 @@ def years_before(day, years):
 
 
 def dated(connection, made):
-    """Fill in each planting's dates from the model."""
+    """Fill in each planting's dates from the model, and its id and short code (what `garden plant bags` takes)."""
     found = calculated_by_crop(connection)
+    code_of = codes.codes_by_name(connection, "planting")
     for planting in made:
         if planting.crop not in found:
             continue
-        _, calculated = found[planting.crop]
+        row, calculated = found[planting.crop]
+        planting.planting_id = row["planting_id"]
+        planting.code = code_of.get(row["planting_id"])
         planting.action_date = calculated["action_date"]
         planting.first_harvest_date = calculated["first_harvest_date"]
         planting.harvest_window_end = calculated["harvest_window_end"]

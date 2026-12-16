@@ -179,6 +179,8 @@ class MadeTest(unittest.TestCase):
         self.assertIn(sample["folder"], gardens.listed().values())
         self.assertIsNone(gardens.default_folder())
         self.assertEqual(os.path.basename(sample["folder"]), "sample_fall")
+        for planting in sample["plantings"]:
+            self.assertRegex(planting.code or "", r"^s\d{4}$", planting.crop)
 
     def test_perennial_only_is_perennials(self):
         sample = samples.make_sample("perennial-only")

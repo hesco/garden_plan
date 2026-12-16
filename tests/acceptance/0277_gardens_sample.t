@@ -14,7 +14,7 @@ gardens="$tmp/Documents/garden_plans"
 curated() { tail -n +2 "$code/data/samples/feed_me/$1.csv" | wc -l | tr -d " "; }
 flat() { tr '\n' ' '; }
 
-plan 11
+plan 13
 
 fall=$(g gardens sample fall)
 like "$(flat <<<"$fall") | $(g gardens list | flat) | $(grep -c ' Arugula\| Kale\| Carrots' <<<"$fall")" \
@@ -35,6 +35,11 @@ like "$(g gardens sample)" "name a sample: spring, summer, fall, winter, four-se
 
 rows=$(printf '%s\n' "$fall" | sed -n '/one bag each/,/^$/p' | grep -vc 'one bag each\|^$')
 is "$rows" "$(curated fall)" "Fall: every planting of the curated mix, one bag each"
+coded=$(printf '%s\n' "$fall" | grep -cE '^  s[0-9]{4} ')
+is "$coded" "$(curated fall)" "Each planting shows its code, to size it with garden plant bags CODE N"
+like "$fall" "Size one by its code: garden --data-dir .* plant bags s[0-9]{4} 4" \
+     "and the output says how: plant bags CODE N"
+
 like "$fall" "aims at 20[0-9][0-9]-09-21 to 20[0-9][0-9]-12-20" \
      "Fall's mix aims at the fall equinox to the winter solstice (the unit tests check every planting's harvest)"
 
@@ -44,7 +49,7 @@ like "$fall" "^  To eat in fall, plant from 20[0-9-]+ to 20[0-9-]+: [0-9]+ in sp
 
 old_bed=$(g gardens sample perennial-only started 3)
 like "$(grep 'Asparagus' <<<"$old_bed") | $(flat <<<"$old_bed")" \
-     "^ +Asparagus crowns +20[0-9][0-9]-.*\| .*Perennials were planted 3 year\(s\) ago; annuals are planted fresh" \
+     "^  s[0-9]{4} +Asparagus crowns +20[0-9][0-9]-.*\| .*Perennials were planted 3 year\(s\) ago; annuals are planted fresh" \
      "started N: perennials are recorded as planted N years ago; the output says annuals are planted fresh"
 
 like "$fall" "planned for the example site" \

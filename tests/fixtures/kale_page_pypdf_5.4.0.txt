@@ -1,0 +1,69 @@
+A P P E N D I X  A  ·  V A R I E T Y  1 9  O F  3 5
+Kale (variety TBD)
+Report page 31
+4 bagged planting(s) enabled (5 bag-plantings, est. 10.0 lb); 2 more recommended planting(s) currently disabled (up to est. 14.0 lb if all were enabled, at one
+bag each).
+T Y P E  A N D  H A N D L I N G
+Life cycle annual (biennial)
+Harvest style cut-and-come-again
+Food crop yes
+How it goes in the bag transplant (indoor lead 35 to 42 days)
+P L A N T I N G  C O N D I T I O N S
+Planting depth 0.25 in
+Spacing / thin to 12 in / 12 in
+Bag size (min / preferred) 5 / 10 gal
+Plants per bag 2
+Root depth 18 in
+Sun 4-6 h/day; fit on 6 h pad: good
+T I M I N G  A N D  Y I E L D
+Days to germinate (warm soil) 5
+Days to first harvest (normal
+season)
+55
+Harvest window 90 days
+Y ield per plant / per bag 1 lb / 2.0 lb
+Data confidence generalized 8b estimate
+C L I M A T E  T O L E R A N C E
+Cold hardy to 10 F
+Bolt risk above 80 F
+Growth stalls above 85 F
+W inter slowdown applied n/a, yes
+M a r  ' 2 7 J u n  ' 2 7 S e p  ' 2 7 D e c  ' 2 7 M a r  ' 2 8 J u n  ' 2 8 S e p  ' 2 8
+0 . 0
+0 . 2
+0 . 4
+0 . 6
+lb per week
+e n a b l e d :  1 0 . 0  l b  |  i f  a l l  e n a b l e d :  1 4 . 0  l b
+e n a b l e d  p l a n t i n g s r e c o m m e n d e d  b u t  d i s a b l e d  ( 1  b a g  e a c h )
+A n t i c i p a t e d  h a r v e s t :  K a l e  ( v a r i e t y  T B D )
+A N T I C I P A T E D  V A L U E  O F  T H E  H A R V E S T  ( U S $ ,  F R O M  M A R K E T  P R I C E S )
+C h a n n e l U S D  /  l b E n a b l e d  p l a n t i n g s I f  a l l  r e c o m m e n d e d  p l a n t i n g s  e n a b l e d P r i c e  s o u r c e
+W h o l e s a l e $ 0 . 8 6 $ 8 . 6 0 $ 1 2 . 0 4 USDA  AMS AJ_FV020, Atlanta T erminal Market (Forest Park GA), 2026-10-22: kale, carton of 24
+bunches, GA, $15-16; assumed 0.75 lb/bunch
+R e t a i l $ 1 . 4 9 $ 1 4 . 9 0 $ 2 0 . 8 6 USDA  AMS National Retail Report, ads 1 1/21-12/3/2026, national avg (Southeast not broken out): kale
+per lb
+F a r m e r s  m a r k e t $ 4 . 0 0 $ 4 0 . 0 0 $ 5 6 . 0 0 SC farmers-market survey (Clemson), 2025, proxy for Atlanta: kale per bunch, Sep 2025 (Mount
+Pleasant); assumed 0.75 lb/bunch
+Per gallon of soil in the enabled bags (50 gal): farmers market $0.80; wholesale $0.17; retail $0.30.
+Growing notes:  Sweeter after frost. Spring crop bolts around April as days lengthen.
+A L L  P L A N T I N G S  O F  T H I S  V A R I E T Y  I N  T H E  P L A N  ( E N A B L E D  A N D  R E C O M M E N D E D - B U T - D I S A B L E D )
+S t a t u s S t e p A c t i o n  d a t e I n  b a g E m e r g e s F i r s t  h a r v e s t W i n d o w  e n d s B a g s Q t y W i n t e r  + d a y s E s t .  l b N o t e s
+E N A B L E D t r a n s p l a n t  i n t o  b a g 2 0 2 6 - 1 1 - 2 8 2 0 2 6 - 1 1 - 2 8 2 0 2 7 - 0 3 - 0 9 2 0 2 7 - 0 6 - 0 7 2 4 4 6 4 . 0 B u y  n u r s e r y  s t a r t s .
+d i s a b l e d s t a r t  s e e d  i n d o o r s 2 0 2 7 - 0 1 - 1 6 0 0 # 1 / 2 .  P a i r e d  w i t h  i t s  ' s t a r t s '  r o w .  T r a y ,  n o t  a
+b a g ;  p a i r s  w i t h  t h e  t r a n s p l a n t  r o w .
+E N A B L E D s t a r t  s e e d  i n d o o r s 2 0 2 7 - 0 2 - 0 6 1 5 # 2 / 2 .  P a i r e d  w i t h  i t s  ' s t a r t s '  r o w .  T r a y ,  n o t  a
+b a g ;  p a i r s  w i t h  t h e  t r a n s p l a n t  r o w .
+E N A B L E D t r a n s p l a n t  i n t o  b a g 2 0 2 7 - 0 2 - 2 7 2 0 2 7 - 0 2 - 2 7 2 0 2 7 - 0 4 - 2 3 2 0 2 7 - 0 7 - 2 2 1 2 2 . 0 # 1 / 2 .  M o v e  s e e d l i n g s  i n t o  t h e  b a g .
+d i s a b l e d t r a n s p l a n t  i n t o  b a g 2 0 2 7 - 0 3 - 2 0 2 0 2 7 - 0 3 - 2 0 2 0 2 7 - 0 5 - 1 4 2 0 2 7 - 0 8 - 1 2 0 0 0 . 0 # 2 / 2 .  M o v e  s e e d l i n g s  i n t o  t h e  b a g .
+d i s a b l e d s t a r t  s e e d  i n d o o r s 2 0 2 7 - 0 8 - 1 1 0 0 # 1 / 2 .  P a i r e d  w i t h  i t s  ' s t a r t s '  r o w .  T r a y ,  n o t  a
+b a g ;  p a i r s  w i t h  t h e  t r a n s p l a n t  r o w .
+E N A B L E D s t a r t  s e e d  i n d o o r s 2 0 2 7 - 0 9 - 0 1 1 5 # 2 / 2 .  P a i r e d  w i t h  i t s  ' s t a r t s '  r o w .  T r a y ,  n o t  a
+b a g ;  p a i r s  w i t h  t h e  t r a n s p l a n t  r o w .
+E N A B L E D t r a n s p l a n t  i n t o  b a g 2 0 2 7 - 0 9 - 1 5 2 0 2 7 - 0 9 - 1 5 2 0 2 7 - 1 1 - 0 9 2 0 2 8 - 0 2 - 0 7 1 2 2 . 0 # 1 / 2 .  M o v e  s e e d l i n g s  i n t o  t h e  b a g .
+E N A B L E D t r a n s p l a n t  i n t o  b a g 2 0 2 7 - 1 0 - 0 6 2 0 2 7 - 1 0 - 0 6 2 0 2 7 - 1 2 - 1 9 2 0 2 8 - 0 3 - 1 8 1 2 1 9 2 . 0 # 2 / 2 .  M o v e  s e e d l i n g s  i n t o  t h e  b a g .
+E N A B L E D s t a r t  s e e d  i n d o o r s 2 0 2 8 - 0 1 - 1 7 1 5 P a i r e d  w i t h  i t s  ' s t a r t s '  r o w .  T r a y ,  n o t  a  b a g ;
+p a i r s  w i t h  t h e  t r a n s p l a n t  r o w .
+d i s a b l e d t r a n s p l a n t  i n t o  b a g 2 0 2 8 - 0 2 - 2 8 2 0 2 8 - 0 2 - 2 8 2 0 2 8 - 0 4 - 2 3 2 0 2 8 - 0 7 - 2 2 0 0 0 . 0 M o v e  s e e d l i n g s  i n t o  t h e  b a g .
+From the plan database, built 2026-12-16. Dates include the winter slowdown (cold germination + short-day growth delay). Generalized zone 8b estimates, not packet data.
+2027 Grow-Bag Garden Plan · Appendix A · Varieties Page 31 of 61

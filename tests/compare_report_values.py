@@ -82,7 +82,34 @@ def new_marker(number, text):
     return None
 
 
+SPACED_LETTERS = 6
+
+
+def close_letter_spacing(line):
+    """A line as pypdf 5 reads letter-spaced text, put back together (#126): "$ 1 4 . 9 0" -> "$14.90".
+
+    pypdf before 6 puts a space between the characters of text the page spaces out (the report's small-capital
+    headings, some tables), and two between its words. A run of three or more one-character pieces is joined up;
+    a double space stays a word break. Only a line with letters spaced out is touched: a table row of single digits
+    ("0 0 0 0", the Weekly view's bag counts) is a row of values, and stays one."""
+    pieces = line.split(" ")
+    if sum(1 for piece in pieces if len(piece) == 1 and piece.isalpha()) < SPACED_LETTERS:
+        return line
+    rebuilt = []
+    run = []
+    for piece in pieces + [None]:
+        if piece is not None and len(piece) == 1:
+            run.append(piece)
+            continue
+        rebuilt.append("".join(run) if len(run) >= 3 else " ".join(run))
+        run = []
+        if piece is not None:
+            rebuilt.append(piece)
+    return " ".join(part for part in rebuilt if part != "")
+
+
 def values(text):
+    text = "\n".join(close_letter_spacing(line) for line in text.split("\n"))
     text = text.replace("\ue088", "-").replace("\ue082", ")")     # glyphs a font maps to private-use code points
     text = text.replace("-\n", "-")                       # a date wrapped in a narrow cell: 2028-\n05-31
     # LibreOffice's PDFs lose the hyphens in dates (20271016): put them back
@@ -144,12 +171,28 @@ def freeze(legacy_pdf, baseline_path, libreoffice_version):
         json.dump({"about": "Distinct values per section of the last legacy report (scripts/build_report.py, removed "
                             "after 0.29.0) of tests/fixtures/garden_plan_2027.ods; made with "
                             "`compare_report_values.py --freeze` (#56 phase 6).",
-                   "libreoffice": libreoffice_version, "sections": sections}, baseline, indent=1, sort_keys=True)
+                   "libreoffice": libreoffice_version, "pypdf": pypdf_version(), "sections": sections}, baseline, indent=1, sort_keys=True)
         baseline.write("\n")
     return 0
 
 
+def reader_line(legacy_path):
+    """Which pypdf read the pages, and which read the frozen values (#126): pypdf 5 and 6 read letter-spaced text
+    differently, so a failure names both."""
+    frozen_with = None
+    if legacy_path.endswith(".json"):
+        with open(legacy_path, encoding="utf-8") as baseline:
+            frozen_with = json.load(baseline).get("pypdf")
+    return "read with pypdf %s (frozen values: pypdf %s)" % (pypdf_version(), frozen_with or "not recorded")
+
+
+def pypdf_version():
+    import pypdf
+    return pypdf.__version__
+
+
 def compare(legacy_path, new_path):
+    print(reader_line(legacy_path))
     legacy, old_rounding = legacy_values(legacy_path)
     new = section_values(page_sections(new_path, new_marker))
     missing_any = False

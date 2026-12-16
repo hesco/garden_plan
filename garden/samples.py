@@ -54,6 +54,10 @@ SEASON_DAYS = {
 
 SAMPLE_PREFIX = "Sample: "
 
+# A crop feeds a season if at least this many days of its harvest fall in it: a planting that ripens on the
+# season's last two days doesn't feed it.
+MIN_DAYS_IN_SEASON = 7
+
 
 @dataclasses.dataclass
 class SamplePlanting:
@@ -68,6 +72,16 @@ class SamplePlanting:
     started_on: datetime.date = None
     planting_id: str = None
     code: str = None
+
+
+def kind_and_year(text):
+    """(kind, year or None) for what the gardener typed: "winter", "feed_me/winter/2028", "winter/2028"."""
+    typed = str(text or "").strip().lower().rstrip("/")
+    year = None
+    head, _, last = typed.rpartition("/")
+    if head and last.isdigit() and len(last) == 4:
+        typed, year = head, int(last)
+    return kind_name(typed), year
 
 
 def kind_name(text):
@@ -90,15 +104,44 @@ def curated(kind, data_folder=None):
 
 
 def season_between(kind, year):
-    """[(first day, last day)] of the season a seasonal sample aims at, in the plan year; [] for four-season and
-    perennial-only. Winter gives both winters the plan reaches: the one the plan year opens in, and the next."""
+    """[(first day, last day)] of one season: spring, summer or fall of `year`, or winter `year`, the one whose
+    January falls in `year` (winter 2028 is December 21, 2027 to March 20, 2028); [] for four-season and
+    perennial-only."""
     if kind not in SEASON_DAYS:
         return []
     (first_month, first_day), (last_month, last_day) = SEASON_DAYS[kind]
+    first_year = year - 1 if kind == "winter" else year
+    return [(datetime.date(first_year, first_month, first_day), datetime.date(year, last_month, last_day))]
+
+
+def coming_season_year(kind, today=None):
+    """The year of the next `kind` season that hasn't started: by default a sample is for the season coming up, not
+    the one after it (@hesco, 2026-12-16: "This report should not report on NEXT winter, unless explicitly
+    requested"). A season already under way is past planting for; name its year to see it anyway."""
+    today = today or datetime.date.today()
+    for year in (today.year, today.year + 1, today.year + 2):
+        if season_between(kind, year)[0][0] >= today:
+            return year
+
+
+def season_under_way(kind, today=None):
+    """The year of the `kind` season today falls in, if it has begun and not ended; else None. Then "winter" could
+    mean this one or the next, and the command asks (the API takes `year`, or the next one by default)."""
+    today = today or datetime.date.today()
+    for year in (today.year, today.year + 1):
+        if kind in SEASON_DAYS:
+            first, last = season_between(kind, year)[0]
+            if first <= today <= last:
+                return year
+    return None
+
+
+def plan_year_for(kind, year, base_year):
+    """The plan year a sample for season `kind` of `year` needs: the plan's own year for spring, summer and fall;
+    for winter, the year whose fall sowings feed it, so long as that's not before the base plan year."""
     if kind == "winter":
-        return [(datetime.date(start_year, first_month, first_day), datetime.date(start_year + 1, last_month, last_day))
-                for start_year in (year - 1, year)]
-    return [(datetime.date(year, first_month, first_day), datetime.date(year, last_month, last_day))]
+        return max(base_year, year - 1)
+    return max(base_year, year)
 
 
 def season_of(day):
@@ -131,9 +174,11 @@ def in_planting_order(plantings):
     return sorted(plantings, key=lambda planting: (planting.started_on or planting.action_date or datetime.date.max))
 
 
-def display_name(kind, started_years=0):
-    """'Sample: fall', or 'Sample: perennial-only, started 3 years ago'."""
+def display_name(kind, started_years=0, year=None):
+    """'Sample: fall', 'Sample: winter 2028', or 'Sample: perennial-only, started 3 years ago'."""
     name = SAMPLE_PREFIX + kind
+    if year:
+        name += " %d" % year
     if started_years:
         name += ", started %d year%s ago" % (started_years, "" if started_years == 1 else "s")
     return name
@@ -168,27 +213,50 @@ def is_sample_folder(folder):
     return str(config.get(settings, "garden.name") or "").startswith(SAMPLE_PREFIX)
 
 
-def make_sample(kind, started_years=0, replace=False, borrow_from=None, osname=None):
+def make_sample(kind, started_years=0, replace=False, borrow_from=None, osname=None, year=None, today=None):
     """Make the sample garden `kind` in the gardens folder, every curated window enabled at one bag.
 
     started_years: perennials were planted that many years before their window's date, so an established bed can be
     seen (annuals are planted fresh each year either way). borrow_from: a garden folder whose site and plan year the
     sample uses. replace: make it again over an earlier sample of the same name (never over another garden).
 
-    Returns {"kind", "name", "folder", "data", "purpose", "season", "plantings": [SamplePlanting], "borrowed_from"}.
-    The sample goes in your list of gardens; it never becomes the default."""
+    year: a seasonal sample's season (winter 2028 is the one ending in March 2028); by default the one coming up,
+    and then each crop whose planting time for it has passed is listed in "too_late", not planted for the season
+    after (@hesco, 2026-12-16).
+
+    Returns {"kind", "name", "folder", "data", "purpose", "season", "year", "plantings": [SamplePlanting],
+    "too_late": [SamplePlanting], "borrowed_from"}. The sample goes in your list of gardens; it never becomes the
+    default."""
     kind = kind_name(kind)
     if started_years < 0:
         raise GardenError("started must be 0 or more years ago")
+    today = today or datetime.date.today()
 
-    name = display_name(kind, started_years)
+    answers = site_answers(borrow_from)
+    season = []
+    if kind in SEASON_DAYS:
+        asked_for = year
+        year = year or coming_season_year(kind, today)
+        season = season_between(kind, year)
+        if season[0][1] < today:
+            raise GardenError("%s %d is over: name a season to come, such as %s %d"
+                              % (kind, year, kind, coming_season_year(kind, today)))
+        base_year = int(answers.get("plan.year") or workspace.default_year(today))
+        answers["plan.year"] = plan_year_for(kind, year, base_year)
+        year = asked_for and year
+
+    name = display_name(kind, started_years, year)
     folder = os.path.join(paths.gardens_dir(osname), paths.garden_slug(name))
     remove_earlier_sample(folder, replace)
 
-    summary = workspace.create(folder, {**site_answers(borrow_from), "garden.name": name}, set_default=False)
+    summary = workspace.create(folder, {**answers, "garden.name": name}, set_default=False)
     connection = db.connect(summary["data"])
+    too_late = []
     with connection:
-        made = enable_curated(connection, curated(kind))
+        if season:
+            made, too_late = enable_best_windows(connection, curated(kind), season)
+        else:
+            made = enable_curated(connection, curated(kind))
     if started_years:
         with connection:
             establish_perennials(connection, made, started_years)
@@ -197,7 +265,9 @@ def make_sample(kind, started_years=0, replace=False, borrow_from=None, osname=N
     connection.close()
 
     return {"kind": kind, "name": name, "folder": folder, "data": summary["data"], "purpose": PURPOSE[kind],
-            "season": season_between(kind, summary["year"]), "plantings": made, "borrowed_from": borrow_from,
+            "season": season, "year": year, "plantings": made,
+            "coming": bool(season) and (year is None or year <= coming_season_year(kind, today)),
+            "too_late": too_late, "borrowed_from": borrow_from,
             "started_years": started_years}
 
 
@@ -230,6 +300,58 @@ def enable_curated(connection, rows):
         perennial = plant.is_perennial(variety_kind(connection, row["crop"]))
         made.append(SamplePlanting(row["crop"], "%s %s" % key, row["why"], perennial))
     return made
+
+
+def days_in(first_harvest, last_harvest, season):
+    """How many days of a harvest window fall in the season [(first day, last day)]."""
+    return sum(max(0, (min(last_harvest, season_last) - max(first_harvest, season_first)).days + 1)
+               for season_first, season_last in season)
+
+
+def enable_best_windows(connection, rows, season):
+    """Each curated crop in its window that harvests most in `season`, at one bag (#278 Q3); a crop none of whose
+    windows can feed that season any more goes in the second list, too late, with its curated window's dates.
+    Returns ([SamplePlanting] kept, [SamplePlanting] too late), in curated order."""
+    delta = plant.year_delta(connection)
+    for row in rows:
+        windows = plant.windows(connection, row["crop"], delta)
+        for key, window_rows in windows.items():
+            interval = plant.defaults(window_rows)[1]
+            _, new_rows = plant.enable_plan(connection, row["crop"], row["crop"], key, window_rows, 1, interval, 1)
+            plant.insert_rows(connection, row["crop"], row["crop"], new_rows)
+
+    inputs = model.plan_inputs.read_inputs(connection)
+    results = model.calculate_from_inputs(inputs)
+    harvests = {}
+    planting_ids = {}
+    for planting, calculated in zip(inputs.plantings, results.plantings):
+        window = (planting["anchor"], planting["start_method"])
+        planting_ids.setdefault(calculated["variety"], {}).setdefault(window, set()).add(planting["planting_id"])
+        if calculated["first_harvest_date"] is not None:
+            harvests.setdefault((calculated["variety"], window),
+                                (calculated["first_harvest_date"], calculated["harvest_window_end"]))
+
+    kept, too_late = [], []
+    for row in rows:
+        crop = row["crop"]
+        scored = {window: days_in(first, last, season) for (variety, window), (first, last) in harvests.items()
+                  if variety == crop}
+        best = max(scored, key=scored.get) if scored else None
+        curated_window = (plant.shift_anchor(row["anchor"], delta), row["start_method"])
+        perennial = plant.is_perennial(variety_kind(connection, crop))
+        keep = best is not None and scored[best] >= MIN_DAYS_IN_SEASON
+        for window, ids in planting_ids.get(crop, {}).items():
+            if keep and window == best:
+                continue
+            connection.executemany("DELETE FROM plantings WHERE planting_id = ?", [(planting_id,) for planting_id in ids])
+        if keep:
+            why = row["why"] if best == curated_window else "its window that feeds most in this season"
+            kept.append(SamplePlanting(crop, "%s %s" % best, why, perennial))
+        else:
+            late = SamplePlanting(crop, "%s %s" % curated_window, row["why"], perennial)
+            late.first_harvest_date, late.harvest_window_end = harvests.get((crop, curated_window), (None, None))
+            too_late.append(late)
+    return kept, too_late
 
 
 def variety_kind(connection, variety):

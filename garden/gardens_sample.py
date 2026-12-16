@@ -12,28 +12,35 @@ TARGET, NAME, HELP = "gardens", "sample", "a sample garden to look at: garden ga
 
 def add_arguments(p):
     p.add_argument("kind", nargs="?", metavar="KIND", help="spring, summer, fall, winter, four-season or perennial-only")
-    p.add_argument("words", nargs="*", metavar="started N", help="perennials planted N years ago: started 3")
+    p.add_argument("words", nargs="*", metavar="YEAR | started N",
+                   help="a year for a seasonal sample (winter 2028: the one ending in March 2028; default: the season coming up), or perennials planted N years ago (started 3)")
     p.add_argument("--started", type=int, metavar="N", help="the same as `started N`")
     p.add_argument("--replace", action="store_true", help="make the sample again (an earlier copy of it is removed)")
     p.add_argument("--report", action="store_true", help="build its report right away (needs Chromium)")
 
 
-def started_years(a):
-    """N from `started N` or --started N; 0 when neither is given."""
-    if a.started is not None:
-        return a.started
-    if not a.words:
-        return 0
-    if len(a.words) != 2 or a.words[0].lower() != "started" or not a.words[1].isdigit():
-        raise GardenError("after the kind, say `started N` (N years ago), e.g. garden gardens sample perennial-only "
-                          "started 3")
-    return int(a.words[1])
+def words_after_kind(a):
+    """(year or None, started years) from the words after the kind: a year (`winter 2028`) and/or `started N`
+    (N years ago; or --started N)."""
+    year = None
+    started = a.started or 0
+    words = [word.lower() for word in a.words]
+    while words:
+        word = words.pop(0)
+        if word.isdigit() and len(word) == 4:
+            year = int(word)
+        elif word == "started" and words and words[0].isdigit():
+            started = int(words.pop(0))
+        else:
+            raise GardenError("after the kind, give a year (garden gardens sample winter 2028) or `started N` "
+                              "(garden gardens sample perennial-only started 3)")
+    return year, started
 
 
 def choose_kind(a, out):
     """The kind given, or the gardener's pick from the list (an error when nobody is at the terminal to ask)."""
     if a.kind:
-        return samples.kind_name(a.kind)
+        return samples.kind_and_year(a.kind)
     if a.yes or not sys.stdin.isatty():
         raise GardenError("name a sample: %s" % ", ".join(samples.KINDS))
     out.info("Sample gardens:")
@@ -42,7 +49,7 @@ def choose_kind(a, out):
     number = ask(a, "Which one", 3, int)
     if not 1 <= number <= len(samples.KINDS):
         raise GardenError("sample %d is not listed" % number)
-    return samples.KINDS[number - 1]
+    return samples.KINDS[number - 1], None
 
 
 def borrow_from():
@@ -67,16 +74,21 @@ def print_sample(sample, out):
     if lead:
         out.info(lead)
         out.info("")
+    if not sample["plantings"]:
+        out.info("  Nothing in the curated mix can still feed this %s." % sample["kind"])
     heading = "one bag each, in planting order"
     name_width = max([len(heading)] + [len(planting.crop) for planting in sample["plantings"]])
     line = "  %-6s %-" + str(name_width) + "s %-11s %-7s %-23s %s"
-    out.info(line % ("code", heading, "plant", "season", "harvest", "why"))
+    if sample["plantings"]:
+        out.info(line % ("code", heading, "plant", "season", "harvest", "why"))
     for planting in samples.in_planting_order(sample["plantings"]):
         harvest = "%s to %s" % (planting.first_harvest_date, planting.harvest_window_end)
         planted = planting.started_on or planting.action_date
         season = "started" if planting.started_on else samples.season_of(planted) if planted else ""
         code = planting.code or planting.planting_id or ""
         out.info(line % (code, planting.crop, planted, season, harvest, planting.why))
+    if sample["too_late"]:
+        print_too_late(sample, out)
     if sample["started_years"]:
         out.info("")
         out.info("  Perennials were planted %d year(s) ago; annuals are planted fresh each year either way."
@@ -90,6 +102,27 @@ def print_sample(sample, out):
     out.info("      or open it in this shell: garden gardens open %s" % name)
 
 
+def print_too_late(sample, out):
+    """The crops the season will miss (@hesco, 2026-12-16): for the season coming up, their planting time has
+    passed; for a later one, none of their windows harvests in it."""
+    first, last = sample["season"][0]
+    out.info("")
+    if sample["coming"]:
+        out.info("  Too late for this %s (%s to %s): their planting time has passed, so they're not in this sample."
+                 % (sample["kind"], first, last))
+    else:
+        out.info("  Not in this sample: none of their planting windows harvests a week or more between %s and %s."
+                 % (first, last))
+    name_width = max(len(planting.crop) for planting in sample["too_late"])
+    for planting in sample["too_late"]:
+        when = ("in its usual window, it feeds from %s" % planting.first_harvest_date
+                if planting.first_harvest_date else "")
+        out.info(("    %-" + str(name_width) + "s  %s") % (planting.crop, when))
+    if sample["coming"]:
+        out.info("  For them, ask for the season after: garden gardens sample %s %d"
+                 % (sample["kind"], int(str(last)[:4]) + 1))
+
+
 def planting_lead(sample):
     """The point of a seasonal sample, said first: eating in a season means planting in the seasons before it."""
     counts = samples.planting_seasons(sample["plantings"])
@@ -99,16 +132,36 @@ def planting_lead(sample):
                if planting.started_on or planting.action_date]
     when = ", ".join("%d in %s" % (count, season) if season != "already in" else "%d already in the ground" % count
                      for season, count in counts.items())
-    if sample["season"]:
+    if sample["season"] and min(planted) == max(planted):
+        eat = "To eat in %s, plant on %s" % (sample["kind"], min(planted))
+    elif sample["season"]:
         eat = "To eat in %s, plant from %s to %s" % (sample["kind"], min(planted), max(planted))
     else:
         eat = "Planting runs from %s to %s" % (min(planted), max(planted))
     return "  %s: %s." % (eat, when)
 
 
+def ask_which_year(a, kind, out):
+    """When the season asked for is under way, ask whether it's this one or the next (@hesco, 2026-12-16: "ok to
+    prompt for the year, if the season for the report is ambiguous"). Without a terminal, or with --yes: the next."""
+    under_way = samples.season_under_way(kind)
+    if under_way is None:
+        return None
+    coming = samples.coming_season_year(kind)
+    if a.yes or not sys.stdin.isatty():
+        return None
+    first, last = samples.season_between(kind, under_way)[0]
+    out.info("%s %d is under way (%s to %s); most of its planting time has passed." % (kind, under_way, first, last))
+    chosen = ask(a, "Which %s: %d (this one) or %d (the next)" % (kind, under_way, coming), coming, int)
+    # the next one is the default, named as plainly as when nothing was asked
+    return None if chosen == coming else chosen
+
+
 def run(a, out):
-    kind = choose_kind(a, out)
-    sample = samples.make_sample(kind, started_years(a), replace=a.replace, borrow_from=borrow_from())
+    kind, year_in_kind = choose_kind(a, out)
+    year, started = words_after_kind(a)
+    year = year or year_in_kind or ask_which_year(a, kind, out)
+    sample = samples.make_sample(kind, started, replace=a.replace, borrow_from=borrow_from(), year=year)
     print_sample(sample, out)
     if a.report:
         return build_report(a, sample, out)

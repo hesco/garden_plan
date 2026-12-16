@@ -305,7 +305,7 @@ options:
 $ garden gardens sample --help
 usage: garden gardens sample [-h] [--data-dir DIR] [--dry-run] [-y] [-v] [-q] [--no-color]
                              [--started N] [--replace] [--report]
-                             [KIND] [started N ...]
+                             [KIND] [YEAR | started N ...]
 
 `garden gardens sample [KIND] [started N]`: a sample garden in one step (#277), to see what
 planting a season might mean before planning your own. KIND is one of spring, summer, fall,
@@ -313,21 +313,22 @@ winter, four-season, perennial-only (asked for when not given). `started N`: per
 planted N years ago, so an established bed shows.
 
 positional arguments:
-  KIND            spring, summer, fall, winter, four-season or perennial-only
-  started N       perennials planted N years ago: started 3
+  KIND              spring, summer, fall, winter, four-season or perennial-only
+  YEAR | started N  a year for a seasonal sample (winter 2028: the one ending in March 2028;
+                    default: the season coming up), or perennials planted N years ago (started 3)
 
 options:
-  -h, --help      show this help message and exit
-  --data-dir DIR  data folder (default: $GARDEN_HOME, the nearest garden.toml, the garden open in
-                  this shell, or your default garden)
-  --dry-run       show what would change; write nothing
-  -y, --yes       apply without prompting
+  -h, --help        show this help message and exit
+  --data-dir DIR    data folder (default: $GARDEN_HOME, the nearest garden.toml, the garden open
+                    in this shell, or your default garden)
+  --dry-run         show what would change; write nothing
+  -y, --yes         apply without prompting
   -v, --verbose
   -q, --quiet
-  --no-color      plain output, no color (as NO_COLOR does)
-  --started N     the same as `started N`
-  --replace       make the sample again (an earlier copy of it is removed)
-  --report        build its report right away (needs Chromium)
+  --no-color        plain output, no color (as NO_COLOR does)
+  --started N       the same as `started N`
+  --replace         make the sample again (an earlier copy of it is removed)
+  --report          build its report right away (needs Chromium)
 ```
 
 ## About `garden gardens`
@@ -364,7 +365,13 @@ seeing what planting a season might mean before planning your own.
 
 Each answers "when will this feed me?", not "when must I plant this?": the fall mix holds a sweet potato planted in spring
 alongside fall's quick greens, and each crop comes in its window that harvests most in the season (to be fed in winter,
-kale's fall planting). `feed_me/fall` works as well as `fall`. With no KIND, garden lists them and asks. `started N` (or `--started N`) records the perennials as planted N years
+kale's fall planting). `feed_me/fall` works as well as `fall`. With no KIND, garden lists them and asks.
+
+A seasonal sample is for the season coming up: on December 16, `winter` means the one starting December 21. Crops
+whose planting time for it has passed are listed as too late, with when they would feed you, and left out; they are
+not planted for the winter after. Name a year for another season: `garden gardens sample winter 2028` (or
+`winter/2028`, `feed_me/winter/2028`) is the one ending in March 2028. When the season you name is already under
+way, garden asks which you mean (with `--yes`, or no terminal, the next one). `started N` (or `--started N`) records the perennials as planted N years
 ago, so an established bed shows: started 3 years ago, asparagus bears from the plan's first day. Annuals are planted
 fresh each year either way.
 

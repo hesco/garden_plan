@@ -39,7 +39,13 @@ seeing what planting a season might mean before planning your own.
 
 Each answers "when will this feed me?", not "when must I plant this?": the fall mix holds a sweet potato planted in spring
 alongside fall's quick greens, and each crop comes in its window that harvests most in the season (to be fed in winter,
-kale's fall planting). `feed_me/fall` works as well as `fall`. With no KIND, garden lists them and asks. `started N` (or `--started N`) records the perennials as planted N years
+kale's fall planting). `feed_me/fall` works as well as `fall`. With no KIND, garden lists them and asks.
+
+A seasonal sample is for the season coming up: on December 16, `winter` means the one starting December 21. Crops
+whose planting time for it has passed are listed as too late, with when they would feed you, and left out; they are
+not planted for the winter after. Name a year for another season: `garden gardens sample winter 2028` (or
+`winter/2028`, `feed_me/winter/2028`) is the one ending in March 2028. When the season you name is already under
+way, garden asks which you mean (with `--yes`, or no terminal, the next one). `started N` (or `--started N`) records the perennials as planted N years
 ago, so an established bed shows: started 3 years ago, asparagus bears from the plan's first day. Annuals are planted
 fresh each year either way.
 

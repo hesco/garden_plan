@@ -41,9 +41,23 @@ class CuratedTest(unittest.TestCase):
         self.assertEqual(samples.season_between("fall", 2027),
                          [(datetime.date(2027, 9, 21), datetime.date(2027, 12, 20))])
         self.assertEqual(samples.season_between("winter", 2027),
-                         [(datetime.date(2026, 12, 21), datetime.date(2027, 3, 20)),
-                          (datetime.date(2027, 12, 21), datetime.date(2028, 3, 20))])
+                         [(datetime.date(2026, 12, 21), datetime.date(2027, 3, 20))])
         self.assertEqual(samples.season_between("four-season", 2027), [])
+
+    def test_the_season_coming_up_by_default(self):
+        """@hesco, 2026-12-16: a sample is for the season coming up, not the one after it."""
+        today = datetime.date(2026, 12, 16)
+        self.assertEqual(samples.coming_season_year("winter", today), 2027)       # starts December 21
+        self.assertEqual(samples.coming_season_year("fall", today), 2027)         # fall 2026 is under way
+        self.assertEqual(samples.season_under_way("fall", today), 2026)
+        self.assertIsNone(samples.season_under_way("winter", today))
+        self.assertEqual(samples.coming_season_year("winter", datetime.date(2027, 1, 10)), 2028)
+        self.assertEqual(samples.season_under_way("winter", datetime.date(2027, 1, 10)), 2027)
+
+    def test_a_year_in_the_name(self):
+        self.assertEqual(samples.kind_and_year("feed_me/winter/2028"), ("winter", 2028))
+        self.assertEqual(samples.kind_and_year("winter/2028"), ("winter", 2028))
+        self.assertEqual(samples.kind_and_year("fall"), ("fall", None))
 
     def test_years_before_handles_leap_day(self):
         self.assertEqual(samples.years_before(datetime.date(2028, 2, 29), 1), datetime.date(2027, 2, 28))
@@ -85,8 +99,9 @@ class PlantingOrderTest(unittest.TestCase):
                          "  To eat in fall, plant from 2027-06-06 to 2027-08-22: 1 in spring, 1 in summer.")
 
 
-class BestWindowTest(unittest.TestCase):
-    """@hesco, #278 Q3: a seasonal sample uses each crop's window that harvests most in its season."""
+class SeasonChoiceTest(unittest.TestCase):
+    """@hesco, #278 Q3 and 2026-12-16: each crop in its window that feeds the sample's season most; a crop that can
+    no longer feed it is named as too late, not planted for the season after."""
 
     def setUp(self):
         self.home = tempfile.TemporaryDirectory()
@@ -96,46 +111,26 @@ class BestWindowTest(unittest.TestCase):
         patcher.start()
         self.addCleanup(patcher.stop)
 
-    def harvests_of_every_window(self):
-        """{(crop, anchor, start method): (first harvest, end)} for every window of every crop in the samples."""
-        from garden import workspace
-        from garden.model import inputs as plan_inputs
-        made = workspace.create(os.path.join(self.home.name, "every_window"), {}, set_default=False)
-        connection = db.connect(made["data"])
-        delta = plant.year_delta(connection)
-        crops = {row["crop"] for kind in samples.SEASON_DAYS for row in samples.curated(kind)}
-        with connection:
-            for crop in sorted(crops):
-                for key, rows in plant.windows(connection, crop, delta).items():
-                    _, new_rows = plant.enable_plan(connection, crop, crop, key, rows, 1, plant.defaults(rows)[1], 1)
-                    plant.insert_rows(connection, crop, crop, new_rows)
-        inputs = plan_inputs.read_inputs(connection)
-        results = samples.model.calculate_from_inputs(inputs)
-        connection.close()
-
-        harvests = {}
-        for planting, calculated in zip(inputs.plantings, results.plantings):
-            if calculated["first_harvest_date"] is None:
-                continue
-            window = (calculated["variety"], planting["anchor"], planting["start_method"])
-            harvests.setdefault(window, (calculated["first_harvest_date"], calculated["harvest_window_end"]))
-        return harvests, made["year"]
-
-    def days_in(self, harvest, seasons):
-        first, last = harvest
-        return sum(max(0, (min(last, season_last) - max(first, season_first)).days + 1)
-                   for season_first, season_last in seasons)
-
-    def test_each_crop_in_its_best_window_for_the_season(self):
-        harvests, year = self.harvests_of_every_window()
+    def test_kept_plantings_feed_the_season_and_the_rest_are_named(self):
         for kind in samples.SEASON_DAYS:
-            seasons = samples.season_between(kind, year)
-            for row in samples.curated(kind):
-                chosen = self.days_in(harvests[(row["crop"], row["anchor"], row["start_method"])], seasons)
-                best = max(self.days_in(harvest, seasons) for window, harvest in harvests.items()
-                           if window[0] == row["crop"])
-                self.assertEqual(chosen, best, "%s: %s %s %s feeds %d days in season; another window feeds %d"
-                                 % (kind, row["crop"], row["anchor"], row["start_method"], chosen, best))
+            sample = samples.make_sample(kind)
+            for planting in sample["plantings"]:
+                days = samples.days_in(planting.first_harvest_date, planting.harvest_window_end, sample["season"])
+                self.assertGreaterEqual(days, samples.MIN_DAYS_IN_SEASON, "%s: %s" % (kind, planting.crop))
+            self.assertEqual(len(sample["plantings"]) + len(sample["too_late"]), len(samples.curated(kind)), kind)
+            self.assertTrue(sample["coming"])
+
+    def test_the_winter_after_takes_the_fall_sowings(self):
+        coming = samples.coming_season_year("winter")
+        sample = samples.make_sample("winter", year=coming + 1)
+        kale = next(planting for planting in sample["plantings"] if planting.crop == "Kale (variety TBD)")
+        self.assertEqual(samples.season_of(kale.action_date), "summer")
+        self.assertFalse(sample["coming"])
+        self.assertEqual(os.path.basename(sample["folder"]), "sample_winter_%d" % (coming + 1))
+
+    def test_a_season_that_is_over(self):
+        with self.assertRaisesRegex(GardenError, "is over"):
+            samples.make_sample("summer", year=datetime.date.today().year - 1)
 
 
 class MadeTest(unittest.TestCase):
@@ -175,7 +170,7 @@ class MadeTest(unittest.TestCase):
         connection.close()
 
         self.assertEqual(set(bags), {1})
-        self.assertEqual(len(sample["plantings"]), len(samples.curated("fall")))
+        self.assertEqual(len(sample["plantings"]) + len(sample["too_late"]), len(samples.curated("fall")))
         self.assertIn(sample["folder"], gardens.listed().values())
         self.assertIsNone(gardens.default_folder())
         self.assertEqual(os.path.basename(sample["folder"]), "sample_fall")

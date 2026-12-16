@@ -19,7 +19,8 @@ garden gardens sample fall --report --replace # the same, and its report right a
 ```
 
 The samples are `spring`, `summer`, `fall`, `winter`, `four-season` and `perennial-only`; with none named, garden
-asks. `garden gardens sample perennial-only started 3` shows a perennial bed planted three years ago, bearing now. A
+asks. Each is for the season coming up, and names the crops it's already too late to plant for it; add a year for
+another (`garden gardens sample winter 2028`). `garden gardens sample perennial-only started 3` shows a perennial bed planted three years ago, bearing now. A
 sample plans for your garden's site once you have one (step 1), and for [the example site](#the-example-site) until
 then. Each sample is a garden of its own in your list (`garden gardens list`); it never becomes your default.
 

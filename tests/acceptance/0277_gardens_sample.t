@@ -14,7 +14,7 @@ gardens="$tmp/Documents/garden_plans"
 curated() { tail -n +2 "$code/data/samples/feed_me/$1.csv" | wc -l | tr -d " "; }
 flat() { tr '\n' ' '; }
 
-plan 13
+plan 15
 
 fall=$(g gardens sample fall)
 like "$(flat <<<"$fall") | $(g gardens list | flat) | $(grep -c ' Arugula\| Kale\| Carrots' <<<"$fall")" \
@@ -46,6 +46,14 @@ like "$fall" "aims at 20[0-9][0-9]-09-21 to 20[0-9][0-9]-12-20" \
 like "$fall" "^  To eat in fall, plant from 20[0-9-]+ to 20[0-9-]+: [0-9]+ in spring, [0-9]+ in summer\\." \
      "Eating in fall means planting in spring and summer: the output says so first, and lists the plantings in planting order"
 # Appendix D in ascending chronological order: tests/unit/test_report_plantings_order.py; by eye in the recipe.
+
+winter=$(g gardens sample winter --replace)
+like "$(flat <<<"$winter")" "aims at 20[0-9]{2}-12-21 to 20[0-9]{2}-03-20" \
+     "The season coming up by default: winter means the next winter to begin, December 21 to March 20"
+next_winter=$(( $(sed -n 's/.*aims at 20[0-9][0-9]-12-21 to \(20[0-9][0-9]\)-03-20.*/\1/p' <<<"$winter") + 1 ))
+later=$(g gardens sample "winter/$next_winter")
+like "$(flat <<<"$later")" "Sample: winter $next_winter.*sample_winter_$next_winter.*aims at $((next_winter - 1))-12-21 to $next_winter-03-20.*Not in this sample" \
+     "Another winter only when asked for (winter/2028 or winter 2028), naming what can't feed it"
 
 old_bed=$(g gardens sample perennial-only started 3)
 like "$(grep 'Asparagus' <<<"$old_bed") | $(flat <<<"$old_bed")" \

@@ -11,7 +11,7 @@ export HOME="$tmp" XDG_CONFIG_HOME="$tmp/.config" XDG_CACHE_HOME="$tmp/.cache" X
 unset GARDEN_HOME GARDEN_OPEN GARDEN_OPEN_NAME
 g() { (cd "$tmp" && "$GARDEN" "$@" 2>&1 </dev/null); }
 gardens="$tmp/Documents/garden_plans"
-curated() { grep -c "^$1," "$code/data/samples/samples.csv"; }
+curated() { tail -n +2 "$code/data/samples/feed_me/$1.csv" | wc -l | tr -d " "; }
 flat() { tr '\n' ' '; }
 
 plan 10

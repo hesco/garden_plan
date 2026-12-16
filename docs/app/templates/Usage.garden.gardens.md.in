@@ -25,7 +25,7 @@ garden gardens sample fall              # a sample garden to look at, made in on
 ### Sample gardens
 
 `garden gardens sample KIND [started N]` makes a garden from a mix the project curates
-(`data/samples/samples.csv`), every planting at one bag, and lists when each goes in and when it harvests. It's for
+(`data/samples/feed_me/`), every planting at one bag, and lists when each goes in and when it harvests. It's for
 seeing what planting a season might mean before planning your own.
 
 | KIND | The mix |
@@ -37,7 +37,9 @@ seeing what planting a season might mean before planning your own.
 | `four-season` | something to harvest in every season of the plan year |
 | `perennial-only` | perennials only: planted once, harvested for years |
 
-With no KIND, garden lists them and asks. `started N` (or `--started N`) records the perennials as planted N years
+Each answers "when will this feed me?", not "when must I plant this?": the fall mix holds a sweet potato planted in spring
+alongside fall's quick greens, and each crop comes in its window that harvests most in the season (to be fed in winter,
+kale's fall planting). `feed_me/fall` works as well as `fall`. With no KIND, garden lists them and asks. `started N` (or `--started N`) records the perennials as planted N years
 ago, so an established bed shows: started 3 years ago, asparagus bears from the plan's first day. Annuals are planted
 fresh each year either way.
 

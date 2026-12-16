@@ -1,8 +1,9 @@
 """Sample gardens (#277): a garden made in one step from a mix the project curates, so a new gardener can see what
 planting a season (or a perennial bed) might mean before planning their own.
 
-The mixes are in data/samples/samples.csv: one row per planting window (sample, crop, anchor, start method, why), each
-a window of data/templates/planting_templates.csv, enabled at one bag. `garden gardens sample` prints what this
+The mixes are in data/samples/feed_me/KIND.csv, grouped by the question they answer ("when will this feed me?",
+@hesco, #278, 2026-12-16): one row per planting window (crop, anchor, start method, why), each a window of
+data/templates/planting_templates.csv, enabled at one bag. `garden gardens sample` prints what this
 module returns; the API (#101) and a GUI (#25) can call make_sample() the same way.
 """
 import csv
@@ -14,7 +15,8 @@ import shutil
 from . import config, db, gardens, model, paths, plant, workspace
 from .db import GardenError
 
-SAMPLES_FILE = os.path.join("samples", "samples.csv")
+SAMPLES_FOLDER = os.path.join("samples", "feed_me")
+GROUP = "feed_me"
 
 KINDS = ["spring", "summer", "fall", "winter", "four-season", "perennial-only"]
 
@@ -69,6 +71,9 @@ class SamplePlanting:
 def kind_name(text):
     """The sample's canonical name for what the gardener typed. GardenError for one we don't have."""
     typed = " ".join(str(text or "").strip().lower().split())
+    for group in (GROUP, "feed-me", "feed me"):
+        if typed.startswith(group + "/"):
+            typed = typed[len(group) + 1:]
     kind = ALIASES.get(typed, typed)
     if kind not in KINDS:
         raise GardenError("there is no %r sample: choose one of %s" % (text, ", ".join(KINDS)))
@@ -77,9 +82,9 @@ def kind_name(text):
 
 def curated(kind, data_folder=None):
     """The curated rows of one sample: [{"crop", "anchor", "start_method", "why"}], in file order."""
-    path = os.path.join(data_folder or paths.shipped_data(), SAMPLES_FILE)
+    path = os.path.join(data_folder or paths.shipped_data(), SAMPLES_FOLDER, kind + ".csv")
     with open(path, newline="", encoding="utf-8") as samples_file:
-        return [row for row in csv.DictReader(samples_file) if row["sample"] == kind]
+        return list(csv.DictReader(samples_file))
 
 
 def season_between(kind, year):
@@ -185,7 +190,7 @@ def enable_curated(connection, rows):
         key = next((key for key in windows
                     if key[1] == row["start_method"] and plant.shift_anchor(row["anchor"], delta) == key[0]), None)
         if key is None:
-            raise GardenError("samples.csv: %s has no %s window at %s" % (row["crop"], row["start_method"],
+            raise GardenError("data/samples/feed_me: %s has no %s window at %s" % (row["crop"], row["start_method"],
                                                                          row["anchor"]))
         interval = plant.defaults(windows[key])[1]
         _, new_rows = plant.enable_plan(connection, row["crop"], row["crop"], key, windows[key], 1, interval, 1)

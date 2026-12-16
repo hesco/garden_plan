@@ -22,6 +22,7 @@ class CuratedTest(unittest.TestCase):
 
         for kind in samples.KINDS:
             rows = samples.curated(kind)
+            self.assertTrue(os.path.exists(os.path.join(ROOT, "data", "samples", "feed_me", kind + ".csv")))
             self.assertTrue(rows, "%s has a mix" % kind)
             for row in rows:
                 self.assertIn((row["crop"], row["anchor"], row["start_method"]), windows)
@@ -32,6 +33,7 @@ class CuratedTest(unittest.TestCase):
         self.assertEqual(samples.kind_name("four season"), "four-season")
         self.assertEqual(samples.kind_name("perennials"), "perennial-only")
         self.assertEqual(samples.kind_name("perennial only"), "perennial-only")
+        self.assertEqual(samples.kind_name("feed_me/fall"), "fall")
         with self.assertRaises(GardenError):
             samples.kind_name("monsoon")
 
@@ -45,6 +47,59 @@ class CuratedTest(unittest.TestCase):
 
     def test_years_before_handles_leap_day(self):
         self.assertEqual(samples.years_before(datetime.date(2028, 2, 29), 1), datetime.date(2027, 2, 28))
+
+
+class BestWindowTest(unittest.TestCase):
+    """@hesco, #278 Q3: a seasonal sample uses each crop's window that harvests most in its season."""
+
+    def setUp(self):
+        self.home = tempfile.TemporaryDirectory()
+        self.addCleanup(self.home.cleanup)
+        environment = {"HOME": self.home.name, "XDG_CONFIG_HOME": os.path.join(self.home.name, ".config")}
+        patcher = mock.patch.dict(os.environ, environment)
+        patcher.start()
+        self.addCleanup(patcher.stop)
+
+    def harvests_of_every_window(self):
+        """{(crop, anchor, start method): (first harvest, end)} for every window of every crop in the samples."""
+        from garden import workspace
+        from garden.model import inputs as plan_inputs
+        made = workspace.create(os.path.join(self.home.name, "every_window"), {}, set_default=False)
+        connection = db.connect(made["data"])
+        delta = plant.year_delta(connection)
+        crops = {row["crop"] for kind in samples.SEASON_DAYS for row in samples.curated(kind)}
+        with connection:
+            for crop in sorted(crops):
+                for key, rows in plant.windows(connection, crop, delta).items():
+                    _, new_rows = plant.enable_plan(connection, crop, crop, key, rows, 1, plant.defaults(rows)[1], 1)
+                    plant.insert_rows(connection, crop, crop, new_rows)
+        inputs = plan_inputs.read_inputs(connection)
+        results = samples.model.calculate_from_inputs(inputs)
+        connection.close()
+
+        harvests = {}
+        for planting, calculated in zip(inputs.plantings, results.plantings):
+            if calculated["first_harvest_date"] is None:
+                continue
+            window = (calculated["variety"], planting["anchor"], planting["start_method"])
+            harvests.setdefault(window, (calculated["first_harvest_date"], calculated["harvest_window_end"]))
+        return harvests, made["year"]
+
+    def days_in(self, harvest, seasons):
+        first, last = harvest
+        return sum(max(0, (min(last, season_last) - max(first, season_first)).days + 1)
+                   for season_first, season_last in seasons)
+
+    def test_each_crop_in_its_best_window_for_the_season(self):
+        harvests, year = self.harvests_of_every_window()
+        for kind in samples.SEASON_DAYS:
+            seasons = samples.season_between(kind, year)
+            for row in samples.curated(kind):
+                chosen = self.days_in(harvests[(row["crop"], row["anchor"], row["start_method"])], seasons)
+                best = max(self.days_in(harvest, seasons) for window, harvest in harvests.items()
+                           if window[0] == row["crop"])
+                self.assertEqual(chosen, best, "%s: %s %s %s feeds %d days in season; another window feeds %d"
+                                 % (kind, row["crop"], row["anchor"], row["start_method"], chosen, best))
 
 
 class MadeTest(unittest.TestCase):

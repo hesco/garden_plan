@@ -38,6 +38,7 @@ FACT_FOR_COLUMN = {                     # varieties column: the page fact it is 
     "planting_depth_in": "planting_depth_in",
     "thin_to_in": "thin_to_in",
     "spacing_in": "spacing_in",
+    "indoor_lead_days": "indoor_lead_days",
 }
 FACTS_CHECKED_FOR_DISAGREEMENT = ("days_to_maturity", "days_to_germination", "planting_depth_in", "thin_to_in")
 URL_PATH_WORDS_TO_IGNORE = seedpage.URL_PATH_WORDS_TO_IGNORE

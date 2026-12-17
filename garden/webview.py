@@ -11,11 +11,17 @@ as text, never as HTML, so a product page cannot inject script into your garden'
 import html
 import json
 
-from . import db, doctor, plant_list, schema, shop
+import os
+
+from . import db, doctor, gardens, paths, plant_list, schema, shop, version
 
 STYLE = """
 body { font: 15px/1.45 system-ui, sans-serif; margin: 2rem auto; max-width: 64rem; padding: 0 1rem; color: #1d2a1d; }
 nav a { margin-right: 1rem; }
+header { display: flex; justify-content: space-between; align-items: flex-start; gap: 1rem; }
+.logo-slot { width: 140px; height: 56px; flex: none; border: 1px dashed #c5cec5; border-radius: 6px;
+             display: grid; place-items: center; color: #8a958a; font-size: 12px; }
+footer { margin-top: 3rem; padding-top: .6rem; border-top: 1px solid #dde3dd; color: #5b665b; font-size: 13px; }
 table { border-collapse: collapse; width: 100%; margin: .5rem 0 1.5rem; }
 th, td { text-align: left; padding: .25rem .5rem; border-bottom: 1px solid #dde3dd; }
 td.number, th.number { text-align: right; font-variant-numeric: tabular-nums; }
@@ -159,17 +165,43 @@ def page(path, title):
 
 def render(path, data_folder):
     """(status, HTML) for a path: 200 with the page, or 404."""
+    footer = footer_line(data_folder)
+
     if path not in PAGES:
-        return 404, document("Not found", "<p>No page %s.</p>" % escape(path))
+        return 404, document("Not found", "<p>No page %s.</p>" % escape(path), footer)
+
     title, body = PAGES[path]
-    return 200, document(title, body(data_folder))
+    return 200, document(title, body(data_folder), footer)
 
 
-def document(title, body):
+def garden_name(data_folder):
+    """The garden's name (garden.name in its garden.toml, else its folder's), or None outside a garden."""
+    garden_folder = os.path.dirname(os.path.abspath(data_folder))
+
+    if not os.path.isfile(os.path.join(garden_folder, paths.CONFIG_NAME)):
+        return None
+
+    return gardens.display_name(garden_folder)
+
+
+def footer_line(data_folder):
+    """"Garden: NAME · garden VERSION", the line at the foot of every page."""
+    parts = []
+
+    name = garden_name(data_folder)
+    if name:
+        parts.append("Garden: %s" % escape(name))
+
+    parts.append("garden %s" % escape(version.describe()))
+    return " · ".join(parts)
+
+
+def document(title, body, footer=""):
     links = "".join('<a href="%s">%s</a>' % (path, escape(page_title)) for path, (page_title, _) in PAGES.items())
     return ("<!DOCTYPE html><html><head><meta charset='utf-8'><title>%s · garden</title><style>%s</style></head>"
-            "<body><nav>%s</nav><h1>%s</h1>%s<script>%s</script></body></html>"
-            % (escape(title), STYLE, links, escape(title), body, SCRIPT))
+            "<body><header><nav>%s</nav><div class='logo-slot' aria-hidden='true'>logo</div></header>"
+            "<h1>%s</h1>%s<footer>%s</footer><script>%s</script></body></html>"
+            % (escape(title), STYLE, links, escape(title), body, footer, SCRIPT))
 
 
 def escape(value):

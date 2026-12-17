@@ -13,7 +13,9 @@ cp -r "$repository/garden" "$staged/garden"
 cp -r "$repository/data" "$staged/data"
 cp "$repository/desktop/launcher/garden_desktop.py" "$staged/garden_desktop.py"
 
+git -C "$repository" describe --tags --always > "$staged/garden/_version_stamp"
+
 rm -rf -- "$staged/data/local"
 find "$staged" -name __pycache__ -type d -prune -exec rm -rf {} +
 
-echo "staged the Python half in $staged ($(du -sh "$staged" | cut -f1))"
+echo "staged the Python half of garden $(cat "$staged/garden/_version_stamp") in $staged ($(du -sh "$staged" | cut -f1))"

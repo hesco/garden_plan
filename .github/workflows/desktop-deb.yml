@@ -73,6 +73,8 @@ jobs:
           sudo apt-get install -y xvfb imagemagick dbus-x11
           export HOME=$(mktemp -d)
           cd "$HOME"
+          export WEBKIT_DISABLE_DMABUF_RENDERER=1
+          export WEBKIT_DISABLE_COMPOSITING_MODE=1
           xvfb-run --server-args="-screen 0 1280x900x24" bash -c '
             dbus-launch --exit-with-session garden-desktop > window.log 2>&1 &
             sleep 25
@@ -80,6 +82,10 @@ jobs:
           '
           tail -5 window.log || true
           ls -l "$GITHUB_WORKSPACE/garden-desktop-window.png"
+          echo "::group::the picture, base64 (for reading from the log)"
+          base64 -w0 "$GITHUB_WORKSPACE/garden-desktop-window.png"
+          echo
+          echo "::endgroup::"
 
       - uses: actions/upload-artifact@v4
         if: always()

@@ -38,6 +38,8 @@ TARGETS = {
     "gardens": ("your gardens: make one, list them, open one in this shell, which is in use",
                 ["gardens_list", "gardens_init", "gardens_open", "gardens_close", "gardens_which", "gardens_add",
                  "gardens_rename", "gardens_forget", "gardens_shell_init"]),
+    "history": ("the snapshots of your plan, kept after every change: list them, bring one back",
+                ["history_list", "history_restore"]),
     "find":   ("varieties and plantings by a few letters of their name, with short codes", ["find"]),
     "log":    ("the garden log: what you did, measured and harvested, as you do it (append-only)",
                ["log_list", "log_show", "log_totals", "log_spending", "log_types", "log_entry", "log_retract",
@@ -332,6 +334,42 @@ def build_parser():
     return p
 
 
+# Commands that keep their own history, or never change a plan
+NO_SNAPSHOT_TARGETS = {"history", "dev", "docs", "doctor", "gardens", "upgrade"}
+
+
+def history_before(a):
+    """(the garden's folder, its database fingerprint) before a command, so a snapshot follows any change (#295).
+    (None, None) when there is no garden here yet or the command never changes one."""
+    if a.target in NO_SNAPSHOT_TARGETS or getattr(a, "dry_run", False):
+        return None, None
+    from . import history
+    try:
+        root = db.data_dir(getattr(a, "data_dir", None))
+    except GardenError:
+        return None, None
+    try:
+        history.ensure_baseline(root)
+    except Exception:
+        pass
+    return root, history.database_fingerprint(root)
+
+
+def history_after(a, out, root, before, code):
+    """The snapshot, when the command succeeded and wrote to the database. A failure here is a note, never an error:
+    the change itself is made (rule 9)."""
+    if root is None or code != OK:
+        return
+    from . import history
+    import shlex
+    words = getattr(a, "command_words", sys.argv[1:])
+    command_line = "garden " + " ".join(shlex.quote(word) for word in words)
+    try:
+        history.after_command(root, before, command_line, out)
+    except Exception as problem:
+        out.info("Note: the change is made, but its snapshot in the plan's history failed: %s" % problem)
+
+
 def main(argv=None):
     p = build_parser()
     try:
@@ -339,6 +377,7 @@ def main(argv=None):
     except SystemExit as e:
         return e.code if isinstance(e.code, int) else USAGE
     out = Out(a)
+    a.command_words = list(argv) if argv is not None else sys.argv[1:]
     try:
         return _run(a, out)
     finally:
@@ -347,7 +386,10 @@ def main(argv=None):
 
 def _run(a, out):
     try:
-        return a.func(a, out)
+        root, before = history_before(a)
+        code = a.func(a, out)
+        history_after(a, out, root, before, code)
+        return code
     except GardenError as e:
         out.err("garden: " + str(e))
         return ERROR

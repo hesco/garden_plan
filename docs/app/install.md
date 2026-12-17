@@ -19,7 +19,7 @@ tell which program that is, and how to keep both. This garden always answers to 
 **Install** (once):
 
 ```
-sudo apt install git python3-venv python3-pypdf python3-matplotlib
+sudo apt install git python3-venv python3-pypdf python3-matplotlib python3-dulwich
 git clone https://github.com/hesco/garden_plan.git && cd garden_plan
 python3 -m venv --system-site-packages .venv          # --system-site-packages: uses Debian's pypdf and matplotlib
 . .venv/bin/activate                                  # your prompt starts with (.venv)

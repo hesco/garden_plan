@@ -54,8 +54,7 @@ jobs:
       - name: Install it, and check the Python half serves a first garden
         run: |
           sudo apt-get install -y ./desktop/src-tauri/target/release/bundle/deb/*.deb
-          package=$(ls desktop/src-tauri/target/release/bundle/deb/*.deb)
-          python_half=$(dpkg-deb --contents "$package" | grep -o '/usr/.*/python/garden_desktop.py$')
+          python_half=$(dpkg -L garden | grep '/python/garden_desktop.py$')
           echo "Python half: $python_half"
           export HOME=$(mktemp -d)
           cd "$HOME"
@@ -68,7 +67,30 @@ jobs:
           curl -sf http://127.0.0.1:8800/ | grep -o '<title>[^<]*</title>'
           curl -sf -o /dev/null -w 'shop page: %{http_code}\n' http://127.0.0.1:8800/shop
 
+      - name: Open the window on a virtual screen, and take a picture of it
+        continue-on-error: true
+        run: |
+          sudo apt-get install -y xvfb imagemagick dbus-x11
+          export HOME=$(mktemp -d)
+          cd "$HOME"
+          xvfb-run --server-args="-screen 0 1280x900x24" bash -c '
+            dbus-launch --exit-with-session garden-desktop > window.log 2>&1 &
+            sleep 25
+            import -window root "$GITHUB_WORKSPACE/garden-desktop-window.png"
+          '
+          tail -5 window.log || true
+          ls -l "$GITHUB_WORKSPACE/garden-desktop-window.png"
+
       - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: garden-desktop-window
+          path: garden-desktop-window.png
+          retention-days: 14
+          if-no-files-found: ignore
+
+      - uses: actions/upload-artifact@v4
+        if: always()
         with:
           name: garden-desktop-deb
           path: desktop/src-tauri/target/release/bundle/deb/*.deb

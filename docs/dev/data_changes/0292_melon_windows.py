@@ -1,5 +1,5 @@
 """#292: melon finds its planting windows. Adds the names gardeners and vendors use for muskmelon to the
-cantaloupe row's aliases, and a start-indoors window beside its direct sowing.
+cantaloupe row's aliases, and a start-indoors window beside its direct sowing; and "radish" for the radishes row.
 
     python3 docs/dev/data_changes/0292_melon_windows.py            # from the repository's root
 
@@ -17,7 +17,9 @@ import tempfile
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))
 
 CANTALOUPE = "Cantaloupe / muskmelon (variety TBD)"
-ALIASES = ["melon", "melons", "muskmelon", "muskmelons", "cantaloupe", "cantaloupes", "honeydew", "cucumis melo"]
+ALIASES = {CANTALOUPE: ["melon", "melons", "muskmelon", "muskmelons", "cantaloupe", "cantaloupes", "honeydew",
+                       "cucumis melo"],
+           "Radishes (variety TBD)": ["radish"]}
 
 SEED_SAVERS = ("Seed Savers Exchange, 'Amish' melon, Growing Instructions (shop.seedsavers.org/amish-organic-melon, "
                "saved 2026-12-17): \"Can also be started indoors 2-3 weeks before last frost\"")
@@ -51,13 +53,14 @@ def add_transplant_window(connection):
 
 
 def add_aliases(reference_path):
-    """The names in ALIASES point at the cantaloupe row. Written straight into aliases_to_rows: `garden crops alias`
+    """The names in ALIASES point at their rows. Written straight into aliases_to_rows: `garden crops alias`
     refuses names the generic profile "melon" already answers to, and a row's alias is meant to win over a profile."""
     with open(reference_path, encoding="utf-8") as reference_file:
         reference = json.load(reference_file)
 
-    for alias in ALIASES:
-        reference.setdefault("aliases_to_rows", {})[alias] = CANTALOUPE
+    for row, aliases in ALIASES.items():
+        for alias in aliases:
+            reference.setdefault("aliases_to_rows", {})[alias] = row
 
     with open(reference_path, "w", encoding="utf-8") as reference_file:
         json.dump(reference, reference_file, indent=1, ensure_ascii=False)
@@ -89,7 +92,7 @@ def main():
         shutil.copytree(os.path.join(data, folder), os.path.join(ROOT, "data", folder))
     shutil.copy(os.path.join(data, "manifest.json"), os.path.join(ROOT, "data", "manifest.json"))
     shutil.rmtree(work)
-    print("cantaloupe: %d aliases, and a start-indoors window (%s)" % (len(ALIASES), PLANTING_ID))
+    print("%d aliases, and a start-indoors window for cantaloupe (%s)" % (sum(map(len, ALIASES.values())), PLANTING_ID))
 
 
 if __name__ == "__main__":
@@ -97,6 +100,7 @@ if __name__ == "__main__":
 
 # ---------------------------------------------------------------------------------------------------------------------
 # ALIASES      the names on seed packets and vendor pages ('Amish' melon is a muskmelon); "cucumis melo" so a page's
-#              Latin name finds it too. Watermelon (Citrullus lanatus) keeps its own row.
+#              Latin name finds it too. Watermelon (Citrullus lanatus) keeps its own row. "radish": Radish 'French
+#              Breakfast' didn't find "Radishes (variety TBD)" (the plural doesn't singularize to radish).
 # INDOOR_LEAD  21 days, from Seed Savers Exchange's "2-3 weeks before last frost"; the transplant goes out with the
 #              direct sowing, 14 days after the last frost (UGA C963's window for the direct sowing, from #286).

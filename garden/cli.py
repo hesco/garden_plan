@@ -42,6 +42,7 @@ TARGETS = {
     "log":    ("the garden log: what you did, measured and harvested, as you do it (append-only)",
                ["log_list", "log_show", "log_totals", "log_spending", "log_types", "log_entry", "log_retract",
                 "log_export", "log_import"]),
+    "serve":  ("your garden in a browser window, and the JSON API for other clients", ["serve"]),
     "dev":    ("for working on garden, from a git checkout: try a pull request, fill in its test recipe",
                ["dev_try", "dev_recipe"]),
     "upgrade": ("a newer version of garden: check for one, back up, download and install it", ["upgrade_check", "upgrade_backup", "upgrade_backups", "upgrade_download", "upgrade_install", "upgrade_refresh_shared"]),

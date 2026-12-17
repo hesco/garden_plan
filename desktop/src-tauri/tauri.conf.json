@@ -1,0 +1,44 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "Garden",
+  "version": "0.1.0",
+  "identifier": "io.github.hesco.garden",
+  "build": {
+    "frontendDist": "../ui"
+  },
+  "app": {
+    "windows": [
+      {
+        "label": "main",
+        "title": "Garden",
+        "width": 1100,
+        "height": 800,
+        "url": "index.html"
+      }
+    ],
+    "security": {
+      "csp": null
+    }
+  },
+  "bundle": {
+    "active": true,
+    "targets": ["deb"],
+    "category": "Productivity",
+    "shortDescription": "Plan a grow-bag garden",
+    "longDescription": "garden in a window: the plan, the shopping list and the health checks of the garden command, on your own computer.",
+    "icon": [
+      "icons/32x32.png",
+      "icons/128x128.png",
+      "icons/128x128@2x.png",
+      "icons/icon.png"
+    ],
+    "resources": {
+      "python/": "python/"
+    },
+    "linux": {
+      "deb": {
+        "depends": ["python3 (>= 3.11)"]
+      }
+    }
+  }
+}

@@ -9,7 +9,8 @@ that refuse automated requests: save such a page from your browser and pass it w
 with its images (PAGE_files/) gives its photos without a download."""
 import os
 
-from . import db, seed
+from . import db, seed, seedpage
+from .db import GardenError
 from .cli import OK, ERROR
 
 TARGET, NAME, HELP = "seed", "fetch", "read vendor product pages into records (JSON) to check"
@@ -18,7 +19,8 @@ TARGET, NAME, HELP = "seed", "fetch", "read vendor product pages into records (J
 def add_arguments(parser):
     parser.add_argument("urls", metavar="URL", nargs="*")
     parser.add_argument("--html", metavar="PAGE", help="a product page saved from your browser (offline)")
-    parser.add_argument("--url", metavar="URL", help="the address the --html page came from")
+    parser.add_argument("--url", metavar="URL", help="the address the --html page came from (default: the one URL "
+                        "given beside it, else the page's own \"saved from url=\" line)")
     parser.add_argument("--out", metavar="DIR", help="where to write records (default: DATA/local/seed_ingest)")
     parser.add_argument("--sleep", type=float, default=5.0, metavar="SECONDS", help="pause between pages")
     parser.add_argument("--no-images", action="store_true", help="do not keep the vendor's product photos")
@@ -30,12 +32,50 @@ def default_out_folder(args):
     return os.path.join(db.data_dir(args.data_dir), "local", "seed_ingest")
 
 
+def saved_page_address(html_path, url_option, urls, say):
+    """(the saved page's address, the URLs still to download) for `--html PAGE` (#290).
+
+    The address is --url, else the one URL given beside --html (the page is that URL, read from the file, not
+    downloaded again), else the "saved from url=" line browsers write into the page. Two different addresses for one
+    page are an error that names both, not a guess."""
+    given = [url for url in urls if url != url_option]
+
+    if url_option and given:
+        raise GardenError("--url %s and %s both name the page in --html %s: which is it?"
+                          % (url_option, " ".join(given), html_path))
+
+    if len(given) > 1:
+        raise GardenError("--html reads one saved page, but %d URLs were given (%s). Give its address alone, or with "
+                          "--url; fetch the others separately." % (len(given), " ".join(given)))
+
+    if url_option:
+        return url_option, []
+
+    if given:
+        say("Reading %s from the saved page %s (not downloading it)." % (given[0], html_path))
+        return given[0], []
+
+    with open(html_path, encoding="utf-8", errors="replace") as page_file:
+        saved_from = seedpage.saved_from_url(page_file.read())
+
+    if saved_from:
+        say("The saved page says it came from %s." % saved_from)
+
+    return saved_from, []
+
+
 def fetch(args, out):
     """The paths of the records written."""
     if not args.urls and not args.html:
         return []
-    return seed.fetch_records(args.urls, args.out or default_out_folder(args), args.sleep, saved_page=args.html,
-                              saved_page_url=args.url, use_browser=args.render, say=out.info,
+
+    urls = args.urls
+    page_address = args.url
+    if args.html:
+        page_address, urls = saved_page_address(args.html, args.url, args.urls, out.info)
+
+    return seed.fetch_records(urls, args.out or default_out_folder(args), args.sleep, saved_page=args.html,
+                              saved_page_url=page_address, use_browser=args.render, say=out.info,
                               with_images=not args.no_images)
 
 

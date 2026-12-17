@@ -60,7 +60,8 @@ options:
   -q, --quiet
   --no-color       plain output, no color (as NO_COLOR does)
   --html PAGE      a product page saved from your browser (offline)
-  --url URL        the address the --html page came from
+  --url URL        the address the --html page came from (default: the one URL given beside it,
+                   else the page's own "saved from url=" line)
   --out DIR        where to write records (default: DATA/local/seed_ingest)
   --sleep SECONDS  pause between pages
   --no-images      do not keep the vendor's product photos
@@ -125,7 +126,8 @@ options:
   -q, --quiet
   --no-color       plain output, no color (as NO_COLOR does)
   --html PAGE      a product page saved from your browser (offline)
-  --url URL        the address the --html page came from
+  --url URL        the address the --html page came from (default: the one URL given beside it,
+                   else the page's own "saved from url=" line)
   --out DIR        where to write records (default: DATA/local/seed_ingest)
   --sleep SECONDS
   --render         load pages in headless Chromium first

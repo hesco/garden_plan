@@ -404,11 +404,13 @@ class ApplyReport:
     inherited: list = dataclasses.field(default_factory=list)
     not_found: dict = dataclasses.field(default_factory=dict)     # {url: [facts]}
     disagreements: dict = dataclasses.field(default_factory=dict)  # {fact: [values]}
+    warnings: list = dataclasses.field(default_factory=list)
 
     def lines(self):
-        lines = ["variety: %s  (%s)" % (self.variety, "new" if self.is_new_variety else "exists"),
-                 "seed costs rows added: %d, existing same-day rows corrected: %d value(s)"
-                 % (self.costs_added, self.cost_cells_corrected)]
+        lines = ["warning: " + warning for warning in self.warnings]
+        lines += ["variety: %s  (%s)" % (self.variety, "new" if self.is_new_variety else "exists"),
+                  "seed costs rows added: %d, existing same-day rows corrected: %d value(s)"
+                  % (self.costs_added, self.cost_cells_corrected)]
         if self.photos_added:
             lines.append("vendor photos linked to the variety: %d" % self.photos_added)
         if not self.variety_written:
@@ -456,7 +458,7 @@ def apply_records(connection, records, reference_path, name=None, base=None, upd
 
     with connection:
         for record in records:
-            vendor = ensure_vendor(connection, record)
+            vendor = ensure_vendor(connection, record, warn=report.warnings.append)
             add_seed_costs(connection, record, variety, vendor, report)
             report.photos_added += add_variety_photos(connection, record, variety, data_folder)
 
@@ -477,11 +479,19 @@ def next_ord(connection, table):
     return (highest or 0) + 10
 
 
-def ensure_vendor(connection, record):
-    """The vendor's name as the seed_vendors table has it, matched by domain; a new row when there is none."""
+def ensure_vendor(connection, record, warn=None):
+    """The vendor's name as the seed_vendors table has it, matched by domain, else by name (with a warning: the
+    page's address was unknown or has changed, #290); a new row when there is neither."""
     vendor = record["vendor"]
     row = connection.execute("SELECT vendor FROM seed_vendors WHERE domain = ?", (vendor["domain"],)).fetchone()
     if row:
+        return row[0]
+
+    row = connection.execute("SELECT vendor, domain FROM seed_vendors WHERE vendor = ?", (vendor["name"],)).fetchone()
+    if row:
+        if warn:
+            warn("%s is already a vendor, at %s; this page's address is %s. Matched by name: check the page's "
+                 "address (--url)." % (row[0], row[1], vendor["domain"]))
         return row[0]
     connection.execute("INSERT INTO seed_vendors (vendor, website, domain, shipping_or_location, notes, first_recorded) "
                        "VALUES (?, ?, ?, NULL, NULL, ?)",

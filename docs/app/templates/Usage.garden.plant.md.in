@@ -17,6 +17,7 @@ garden plant templates [CROP] [--all]
 garden plant status PLANTING --set planned|seeded|transplanted|direct-sown|harvesting|done [--date YYYY-MM-DD]
 garden plant gaps [--need-lb-per-week LB] [--target-lb-per-week LB] [--lean-below 0.5] [--all] [--date YYYY-MM-DD]
 garden plant bags PLANTING N [--number N] [--yes]                 # set the bags of a planting already in the plan
+garden plant window add|edit|delete crop|variety CODE --window ANCHOR [--start-method M] [--offset DAYS] [--yes]
 ```
 
 Also `garden plant list --variety V` and `garden plant status ID --row-type "start indoors" --number N` to pick one row of a pair.
@@ -61,6 +62,22 @@ A variety with no templates uses its generic crop's templates via the alias reso
 In the sheet, `garden sheet build` adds the conditional format `GP_Draft` (light amber) as the first rule on Plantings:
 it shows while `status` is `new` and `bags_to_plant` is 0, and goes away when you set bags or change the status.
 `build` also drops Plantings rows the database no longer has, so after `cleanup` the tab shows only real rows.
+
+## Your own planting windows
+
+`plant window` adds a window the templates don't have, or changes or removes one (#293). `crop CODE` puts it on the
+crop the variety borrows its templates from, so every variety of that crop gets it; `variety CODE` gives it to that
+variety alone, beside its crop's windows (and in place of a crop window with the same anchor and start method).
+
+```
+garden plant window add variety s0081 --window LSF27 --offset 28 --yes
+garden plant window add crop s0081 --window FFF27 --offset -90 --start-method transplant --indoor-lead 21 --yes
+garden plant window edit crop s0081 --window FFF27 --start-method transplant --offset -80 --yes
+garden plant window delete crop s0081 --window LSF27 --start-method direct --yes
+```
+
+Shipped windows are never changed in place: `edit` and `delete` hide a shipped one (`edit` then adds your version),
+and `add` of the same window brings it back. `plant templates` marks the windows you added as yours.
 
 ## What `cleanup` keeps
 It removes rows with 0 growing units **except** rows whose pair partner is enabled, rows you have changed (any input differs

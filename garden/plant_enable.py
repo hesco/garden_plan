@@ -42,7 +42,7 @@ def run(a, out):
     delta = plant.year_delta(con)
     if delta:
         out.detail("Templates are written for another year; anchors moved by %+d year(s)." % delta)
-    wins = plant.windows(con, crop, delta)
+    wins = plant.windows_for_variety(con, a.variety, crop, delta)
     if wins and all(plant.is_estimated(rows) for rows in wins.values()):
         out.info("! %s: no planting templates for its crop, so its windows are ESTIMATED from its values "
                  "(frost tolerance, indoor lead time, days to harvest). Check the dates against the seed packet." % a.variety)

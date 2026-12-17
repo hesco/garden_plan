@@ -15,7 +15,7 @@ from .db import GardenError
 from .cli import OK, NOTHING
 
 TARGET, NAME, HELP = "save", None, "dump the text, commit the shared data, version or archive your plan"
-LOCAL_IGNORE = "# garden: version the plan, not generated files\ngarden.sqlite\n*.sqlite.new\nbackup/\nout/\nseed_ingest/\nhistory.git/\n.history-unavailable-warned\n"
+LOCAL_IGNORE = "# garden: version the plan, not generated files\ngarden.sqlite\n*.sqlite.new\nbackup/\nout/\nseed_ingest/\nhistory.git/\n.history-unavailable-warned\n.history-pending.json\n"
 
 
 def add_arguments(p):

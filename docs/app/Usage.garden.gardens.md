@@ -67,8 +67,8 @@ usage: garden gardens init [-h] [--data-dir DIR] [--dry-run] [-y] [-v] [-q] [--n
                            [--bag-sizes VALUE] [--bags-owned VALUE] [--need-lb-per-week VALUE]
                            [--perennials VALUE] [--winter VALUE] [--start-from VALUE]
                            [--units VALUE] [--currency VALUE] [--market-region VALUE]
-                           [--start-date YYYY-MM-DD] [--non-interactive] [--no-default]
-                           [--from-ods FILE] [--link | --no-link]
+                           [--history VALUE] [--start-date YYYY-MM-DD] [--non-interactive]
+                           [--no-default] [--from-ods FILE] [--link | --no-link]
                            [NAME|DIR]
 
 `garden gardens init NAME|DIR`: make a garden, and put it in your list (#211). The same as `garden
@@ -113,6 +113,8 @@ options:
   --currency VALUE      Currency
   --market-region VALUE
                         Market region (for farmers-market prices)
+  --history VALUE       Keep your plan's history when garden closes or you ask (on-close), or also
+                        every few changes or minutes (periodic)
   --start-date YYYY-MM-DD
                         plan start (NOW anchor); default today, within the season
   --non-interactive     take defaults and flags; ask nothing (also --yes)

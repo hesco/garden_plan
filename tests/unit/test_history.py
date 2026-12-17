@@ -146,5 +146,64 @@ class SnapshotTest(unittest.TestCase):
         self.assertEqual(len(history.entries(self.data)), 2)
 
 
+@unittest.skipUnless(history.available(), "dulwich is not installed")
+class ScheduleTest(SnapshotTest):
+    """Q1 on #295: on close by default; periodic after a number of changes or minutes; and on request."""
+
+    def set_schedule(self, mode, changes=5, minutes=10):
+        history.setting = lambda root, key: {"history.snapshot": mode, "history.changes": changes,
+                                             "history.minutes": minutes}[key]
+
+    def tearDown(self):
+        history.setting = ORIGINAL_SETTING
+        super().tearDown()
+
+    def test_periodic_waits_for_enough_changes(self):
+        self.set_schedule("periodic", changes=2)
+
+        self.garden("plant", "bags", self.planting[0], "7", "--yes")
+        after_one = len(history.entries(self.data))
+        self.garden("plant", "bags", self.planting[0], "8", "--yes")
+        after_two = len(history.entries(self.data))
+
+        self.assertEqual((after_one, after_two), (1, 2))
+
+    def test_periodic_keeps_old_changes_at_the_next_command(self):
+        self.set_schedule("periodic", minutes=1)
+        self.garden("plant", "bags", self.planting[0], "7", "--yes")
+        pending = history.read_pending(self.data)
+        pending["first"] -= 120
+        with open(history.pending_path(self.data), "w") as pending_file:
+            history.json.dump(pending, pending_file)
+
+        self.garden("plant", "templates")
+
+        self.assertEqual(len(history.entries(self.data)), 2)
+        self.assertEqual(history.read_pending(self.data)["changes"], 0)
+
+    def test_save_now_uses_the_message_and_takes_waiting_changes(self):
+        self.set_schedule("periodic")
+        self.garden("plant", "bags", self.planting[0], "7", "--yes")
+
+        code, output, errors = self.garden("history", "save", "-m", "Seven bags, for now")
+
+        self.assertEqual(code, 0, output + errors)
+        newest = history.entries(self.data)[0]
+        self.assertEqual(newest["subject"], "Seven bags, for now")
+        self.assertIn("bags_to_plant", newest["message"])
+
+    def test_close_keeps_what_is_waiting(self):
+        self.set_schedule("periodic")
+        self.garden("plant", "bags", self.planting[0], "7", "--yes")
+
+        closed = history.close(self.data)
+
+        self.assertIsNotNone(closed)
+        self.assertIsNone(history.close(self.data))
+
+
+ORIGINAL_SETTING = history.setting
+
+
 if __name__ == "__main__":
     unittest.main()

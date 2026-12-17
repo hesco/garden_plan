@@ -38,8 +38,8 @@ TARGETS = {
     "gardens": ("your gardens: make one, list them, open one in this shell, which is in use",
                 ["gardens_list", "gardens_init", "gardens_open", "gardens_close", "gardens_which", "gardens_add",
                  "gardens_rename", "gardens_forget", "gardens_shell_init"]),
-    "history": ("the snapshots of your plan, kept after every change: list them, bring one back",
-                ["history_list", "history_restore"]),
+    "history": ("the snapshots of your plan: list them, save one now, bring one back",
+                ["history_list", "history_restore", "history_save"]),
     "find":   ("varieties and plantings by a few letters of their name, with short codes", ["find"]),
     "log":    ("the garden log: what you did, measured and harvested, as you do it (append-only)",
                ["log_list", "log_show", "log_totals", "log_spending", "log_types", "log_entry", "log_retract",
@@ -350,6 +350,7 @@ def history_before(a):
         return None, None
     try:
         history.ensure_baseline(root)
+        history.save_if_due(root)
     except Exception:
         pass
     return root, history.database_fingerprint(root)

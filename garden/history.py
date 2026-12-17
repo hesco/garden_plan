@@ -11,12 +11,20 @@ Where it is kept:
   change committed there, the plan's text files only, as `garden save` does; not when the gardener has other
   changes of their own staged there.
 
+When (Q1 on #295, set by history.snapshot in garden.toml, asked by `garden init`):
+- on-close (the default): when garden closes after a change (on the command line, each command that changed the
+  plan; the window, when it shuts down cleanly), and whenever the gardener asks (`garden history save`, the
+  window's commit button).
+- periodic: changes wait, and are kept together after history.changes of them or history.minutes after the first,
+  as well as on close and when asked.
+
 Commits are made with garden's own settings, never the user's global git config: a `commit.gpgsign` there would
 otherwise make every change try to sign (measured on #295). Without dulwich, garden warns once per garden and
 carries on (rule 9).
 """
 import csv
 import io
+import json
 import os
 import tempfile
 import time
@@ -26,6 +34,7 @@ from .db import GardenError
 
 STORE = os.path.join("local", "history.git")
 WARNED_MARKER = os.path.join("local", ".history-unavailable-warned")
+PENDING = os.path.join("local", ".history-pending.json")
 GARDEN_IDENTITY = b"garden <garden@localhost>"
 MESSAGE_CHANGE_LINES = 20
 REFERENCE = b"refs/heads/master"
@@ -325,13 +334,128 @@ def ensure_baseline(root):
 
 
 def after_command(root, before, command_line, out):
-    """Called by the command line after a command succeeds: a snapshot if the database changed."""
+    """Called by the command line after a command succeeds. When the command changed the database, the change is
+    counted, and the snapshot is taken if the garden's schedule says it is due (Q1 on #295):
+    - on-close (the default): each command is the application closing, so now;
+    - periodic: once history.changes changes have built up, or history.minutes have passed since the first of them.
+    Returns the snapshot, or None."""
     if database_fingerprint(root) in (before, None):
         return None
     if not available():
         warn_once(root, out)
         return None
-    return snapshot(root, command_line)
+
+    if not differs_from_last_snapshot(root):
+        return None
+
+    pending = record_change(root, command_line)
+    if setting(root, "history.snapshot") == "on-close" or is_due(root, pending):
+        return save_now(root)
+    return None
+
+
+def differs_from_last_snapshot(root):
+    """True when the plan differs from the last snapshot by more than codes handed out by a listing."""
+    repository = open_store(root)
+    parent = head_commit(repository)
+    if parent is None:
+        return True
+
+    old_texts = tree_texts(repository, parent.tree)
+    texts = current_texts(root)
+    return old_texts != texts and not only_new_codes(old_texts, texts)
+
+
+def save_now(root, subject=None):
+    """A snapshot now, of every change waiting for one: the commit button, `garden history save`, and the window
+    closing cleanly all come here. Returns the snapshot, or None when nothing changed since the last one."""
+    pending = read_pending(root)
+    result = snapshot(root, "\n".join(pending["commands"]), subject)
+    clear_pending(root)
+    return result
+
+
+def close(root):
+    """For the window (garden serve) when it shuts down cleanly: keep whatever hasn't been kept yet."""
+    if not available() or database_fingerprint(root) is None:
+        return None
+    return save_now(root)
+
+
+def save_if_due(root):
+    """Called before each command: in periodic mode, changes waiting longer than history.minutes are kept now, so
+    a gardener who comes back after lunch finds them in the history."""
+    if not available() or setting(root, "history.snapshot") != "periodic":
+        return None
+    pending = read_pending(root)
+    if pending["changes"] and is_due(root, pending):
+        return save_now(root)
+    return None
+
+
+# ------------------------------------------------------------------------------------------- changes waiting
+def setting(root, key):
+    """A history.* setting from the garden's garden.toml, or its default."""
+    from . import config, paths
+
+    workspace = paths._ws_of(root)
+    settings = {}
+    if workspace:
+        try:
+            settings = config.read(os.path.join(workspace, paths.CONFIG_NAME))
+        except (OSError, ValueError):
+            settings = {}
+
+    convert, default, _ = config.KEYS[key]
+    value = config.get(settings, key)
+    if value is None:
+        return default
+    try:
+        return convert(value)
+    except (ValueError, TypeError):
+        return default
+
+
+def pending_path(root):
+    return os.path.join(root, PENDING)
+
+
+def read_pending(root):
+    """{"changes": how many, "first": epoch seconds of the first, "commands": [the command lines]}."""
+    try:
+        with open(pending_path(root), encoding="utf-8") as pending_file:
+            pending = json.load(pending_file)
+    except (OSError, ValueError):
+        pending = {}
+    return {"changes": pending.get("changes", 0), "first": pending.get("first"),
+            "commands": pending.get("commands", [])}
+
+
+def record_change(root, command_line):
+    pending = read_pending(root)
+    pending["changes"] += 1
+    pending["first"] = pending["first"] or time.time()
+    if command_line:
+        pending["commands"].append(command_line)
+
+    os.makedirs(os.path.dirname(pending_path(root)), exist_ok=True)
+    with open(pending_path(root), "w", encoding="utf-8") as pending_file:
+        json.dump(pending, pending_file)
+    return pending
+
+
+def clear_pending(root):
+    try:
+        os.remove(pending_path(root))
+    except FileNotFoundError:
+        pass
+
+
+def is_due(root, pending):
+    if pending["changes"] >= setting(root, "history.changes"):
+        return True
+    waited = time.time() - (pending["first"] or time.time())
+    return waited >= setting(root, "history.minutes") * 60
 
 
 # ------------------------------------------------------------------------------------------- reading and restoring
@@ -406,7 +530,9 @@ def restore(root, wanted, command_line=""):
 
     Returns {"restored": entry, "before": snapshot or None, "after": snapshot or None}."""
     entry = find_entry(root, wanted)
-    before = snapshot(root, "before restoring " + entry["short"])
+    pending = read_pending(root)
+    before = snapshot(root, "\n".join(pending["commands"] + ["before restoring " + entry["short"]]))
+    clear_pending(root)
 
     repository = history_repository(root)
     restored_texts = tree_texts(repository, repository[entry["id"].encode("ascii")].tree)

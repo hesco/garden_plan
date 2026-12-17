@@ -13,8 +13,8 @@ usage: garden init [-h] [--data-dir DIR] [--dry-run] [-y] [-v] [-q] [--no-color]
                    [--medium VALUE] [--bag-sizes VALUE] [--bags-owned VALUE]
                    [--need-lb-per-week VALUE] [--perennials VALUE] [--winter VALUE]
                    [--start-from VALUE] [--units VALUE] [--currency VALUE] [--market-region VALUE]
-                   [--start-date YYYY-MM-DD] [--non-interactive] [--no-default] [--from-ods FILE]
-                   [--link | --no-link]
+                   [--history VALUE] [--start-date YYYY-MM-DD] [--non-interactive] [--no-default]
+                   [--from-ods FILE] [--link | --no-link]
                    [NAME|DIR]
 
 `garden init [DIR]`: create a garden. Asks for the plan year, your site (postal code, zone,
@@ -66,6 +66,8 @@ options:
   --currency VALUE      Currency
   --market-region VALUE
                         Market region (for farmers-market prices)
+  --history VALUE       Keep your plan's history when garden closes or you ask (on-close), or also
+                        every few changes or minutes (periodic)
   --start-date YYYY-MM-DD
                         plan start (NOW anchor); default today, within the season
   --non-interactive     take defaults and flags; ask nothing (also --yes)

@@ -13,7 +13,7 @@ flat() { tr '\n' ' '; }
 
 python3 -c "import dulwich" 2>/dev/null || { echo "1..0 # SKIP dulwich is not installed (apt install python3-dulwich)"; exit 0; }
 
-plan 9
+plan 12
 
 data="$tmp/Documents/garden_plans/history/data"
 (cd "$tmp" && "$GARDEN" init history --non-interactive --no-link >/dev/null 2>&1)
@@ -25,7 +25,7 @@ g plant bags "$planting" 4 --yes >/dev/null
 g plant bags "$planting" 0 --yes >/dev/null
 
 like "$(g history | head -1)" "Kale 'Dwarf Siberian' — starts #1: bags_to_plant 4.0 → 0.0" \
-     "Every change made through garden (command line, window, API) is saved as a snapshot of the plan's text dump, with a message in plain words"
+     "Changes made through garden (command line, window, API) are saved as a snapshot of the plan's text dump, with a message in plain words"
 
 store="$data/local/history.git"
 if command -v git >/dev/null; then
@@ -56,6 +56,21 @@ if command -v git >/dev/null; then
 else
     skip "git is not installed here, so there is no garden that is a git repository"
 fi
+
+like "$(g plant bags "$planting" 1 --yes >/dev/null; g history | head -1) $(g history save -m 'Trying one bag' | head -1) $(g history | head -1)" \
+     "bags_to_plant [0-9.]* → 1.0 Nothing to save: the plan is as the last snapshot left it" \
+     "By default a snapshot is taken when the application closes cleanly (on the command line: when a command that changed the plan ends) and when asked for (garden history save)"
+
+periodic="$tmp/Documents/garden_plans/periodic/data"
+(cd "$tmp" && "$GARDEN" init periodic --non-interactive --no-link --history periodic >/dev/null 2>&1)
+p() { (cd "$tmp" && "$GARDEN" --data-dir "$periodic" "$@" 2>&1 </dev/null); }
+p plant enable "$kale" --yes >/dev/null
+waiting=$(p history | wc -l)
+p history save -m "Kale, saved by hand" >/dev/null
+like "waiting:$waiting $(p history | head -1)" "waiting:1 .*Kale, saved by hand" \
+     "Configurable: after a number of changes or a lapse of time, offered by a question in garden init and kept in garden.toml"
+like "$(grep -A1 '^\[history\]' "$tmp/Documents/garden_plans/periodic/garden.toml" | flat)" 'snapshot = "periodic"' \
+     "... the answer to garden init's question is kept in garden.toml"
 
 TODO="#295: the window's pages are on the garden serve branches (#95, #102), not on master yet"
 like "$(g serve --help)" "usage: garden serve" "In the window: an \"Undo\" for the last change and a History page"

@@ -15,6 +15,7 @@ positional arguments:
   SUBCOMMAND
     list          the snapshots of your plan, newest first
     restore       bring your plan back to a snapshot (by date or id); nothing is lost
+    save          keep a snapshot of your plan now (the commit button), with your message
 
 options:
   -h, --help      show this help message and exit
@@ -36,11 +37,12 @@ $ garden history list --help
 usage: garden history list [-h] [--data-dir DIR] [--dry-run] [-y] [-v] [-q] [--no-color] [-n N]
                            [--full]
 
-`garden history [list]`: the snapshots of your plan, newest first (#295). garden keeps a snapshot
-of the plan after every change, made by any command (and, later, the window). Each line has the
-snapshot's date, its id and what changed. `garden history restore DATE|ID` brings one back. The
-history is a git repository (DATA/local/history.git, or your plan's own repository if `garden save
---init-local` made one), so git can read it too: `git --git-dir DATA/local/history.git log -p`.
+`garden history [list]`: the snapshots of your plan, newest first (#295). garden keeps snapshots
+of the plan: when garden closes after a change, when you ask (`garden history save`), and, if you
+chose periodic in `garden init`, every few changes or minutes. Each line has the snapshot's date,
+its id and what changed. `garden history restore DATE|ID` brings one back. The history is a git
+repository (DATA/local/history.git, or your plan's own repository if `garden save --init-local`
+made one), so git can read it too: `git --git-dir DATA/local/history.git log -p`.
 
 options:
   -h, --help      show this help message and exit
@@ -83,14 +85,40 @@ options:
   --no-color      plain output, no color (as NO_COLOR does)
 ```
 
+### `garden history save`
+
+```text
+$ garden history save --help
+usage: garden history save [-h] [--data-dir DIR] [--dry-run] [-y] [-v] [-q] [--no-color]
+                           [-m MESSAGE]
+
+`garden history save [-m MESSAGE]`: keep a snapshot of your plan now (#295). The command behind
+the window's commit button. Every change not yet in a snapshot goes into this one, with your
+message as its first line (or what changed, in plain words). When nothing changed since the last
+snapshot, it says so and keeps nothing.
+
+options:
+  -h, --help            show this help message and exit
+  --data-dir DIR        data folder (default: $GARDEN_HOME, the nearest garden.toml, the garden
+                        open in this shell, or your default garden)
+  --dry-run             show what would change; write nothing
+  -y, --yes             apply without prompting
+  -v, --verbose
+  -q, --quiet
+  --no-color            plain output, no color (as NO_COLOR does)
+  -m, --message MESSAGE
+                        the snapshot's first line (default: what changed)
+```
+
 ## About `garden history`
 
 ```
 garden history [-n N] [--full]
+garden history save [-m MESSAGE]
 garden history restore DATE|ID
 ```
 
-garden keeps a snapshot of your plan after every change, whichever command made it (#295). You don't need git, or
+garden keeps snapshots of your plan (#295). You don't need git, or
 to know what git is: the snapshots are made by a library inside garden (dulwich). Each one says what changed, in the
 plan's own words:
 
@@ -99,6 +127,17 @@ plan's own words:
 2026-12-17 15:17  178371d8  Kale 'Dwarf Siberian' — starts #1: added
 2026-12-17 15:17  275419b8  The plan when garden began keeping its history
 ```
+
+**When snapshots are taken** is your choice, asked by `garden init` and kept in `garden.toml`
+(`garden config set history.snapshot periodic`):
+
+| `history.snapshot` | A snapshot is taken |
+| --- | --- |
+| `on-close` (default) | when garden closes after a change: on the command line, when a command that changed the plan ends; in the window, when it shuts down cleanly. And whenever you ask. |
+| `periodic` | after `history.changes` changes (default 5) or `history.minutes` minutes (default 10) since the first change not yet kept, whichever comes first; also on close and whenever you ask. |
+
+`garden history save -m "Trying two bags of kale"` keeps a snapshot now, with your words as its first line: the
+command behind the window's commit button.
 
 `garden history restore` takes a snapshot's id (or its first few letters) or a date, `YYYY-MM-DD` or
 `"YYYY-MM-DD HH:MM"`, meaning the last snapshot made by then. Nothing is lost (rule 4): the plan as it is now is kept

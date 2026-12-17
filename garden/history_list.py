@@ -1,7 +1,8 @@
 """`garden history [list]`: the snapshots of your plan, newest first (#295).
 
-garden keeps a snapshot of the plan after every change, made by any command (and, later, the window). Each line
-has the snapshot's date, its id and what changed. `garden history restore DATE|ID` brings one back. The history is
+garden keeps snapshots of the plan: when garden closes after a change, when you ask (`garden history save`), and,
+if you chose periodic in `garden init`, every few changes or minutes. Each line has the snapshot's date, its id and
+what changed. `garden history restore DATE|ID` brings one back. The history is
 a git repository (DATA/local/history.git, or your plan's own repository if `garden save --init-local` made one), so
 git can read it too: `git --git-dir DATA/local/history.git log -p`."""
 import time

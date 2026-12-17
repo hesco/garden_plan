@@ -9,10 +9,11 @@
 
 ```
 garden history [-n N] [--full]
+garden history save [-m MESSAGE]
 garden history restore DATE|ID
 ```
 
-garden keeps a snapshot of your plan after every change, whichever command made it (#295). You don't need git, or
+garden keeps snapshots of your plan (#295). You don't need git, or
 to know what git is: the snapshots are made by a library inside garden (dulwich). Each one says what changed, in the
 plan's own words:
 
@@ -21,6 +22,17 @@ plan's own words:
 2026-12-17 15:17  178371d8  Kale 'Dwarf Siberian' — starts #1: added
 2026-12-17 15:17  275419b8  The plan when garden began keeping its history
 ```
+
+**When snapshots are taken** is your choice, asked by `garden init` and kept in `garden.toml`
+(`garden config set history.snapshot periodic`):
+
+| `history.snapshot` | A snapshot is taken |
+| --- | --- |
+| `on-close` (default) | when garden closes after a change: on the command line, when a command that changed the plan ends; in the window, when it shuts down cleanly. And whenever you ask. |
+| `periodic` | after `history.changes` changes (default 5) or `history.minutes` minutes (default 10) since the first change not yet kept, whichever comes first; also on close and whenever you ask. |
+
+`garden history save -m "Trying two bags of kale"` keeps a snapshot now, with your words as its first line: the
+command behind the window's commit button.
 
 `garden history restore` takes a snapshot's id (or its first few letters) or a date, `YYYY-MM-DD` or
 `"YYYY-MM-DD HH:MM"`, meaning the last snapshot made by then. Nothing is lost (rule 4): the plan as it is now is kept

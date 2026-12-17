@@ -62,7 +62,15 @@
   "fenugreek": "Fenugreek (variety TBD)",
   "sorrel": "French sorrel (variety TBD)",
   "watercress": "Watercress (variety TBD)",
-  "sweet potato": "Sweet potato (slips, variety TBD)"
+  "sweet potato": "Sweet potato (slips, variety TBD)",
+  "melon": "Cantaloupe / muskmelon (variety TBD)",
+  "melons": "Cantaloupe / muskmelon (variety TBD)",
+  "muskmelon": "Cantaloupe / muskmelon (variety TBD)",
+  "muskmelons": "Cantaloupe / muskmelon (variety TBD)",
+  "cantaloupe": "Cantaloupe / muskmelon (variety TBD)",
+  "cantaloupes": "Cantaloupe / muskmelon (variety TBD)",
+  "honeydew": "Cantaloupe / muskmelon (variety TBD)",
+  "cucumis melo": "Cantaloupe / muskmelon (variety TBD)"
  },
  "fields": [
   "annual_perennial",

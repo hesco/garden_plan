@@ -44,7 +44,7 @@ with open(path, "a", newline="", encoding="utf-8") as varieties:
     csv.writer(varieties, lineterminator="\n").writerow(new)
 PY
 g data load -y >/dev/null
-like "$(g plant templates "Lacinato 'Nero di Toscana'")" "No planting templates" "before the alias, 'Lacinato …' has no templates"
+like "$(g plant templates "Lacinato 'Nero di Toscana'")" "estimated windows \(no planting templates" "before the alias, 'Lacinato …' has no templates (its windows are estimated, #292)"
 like "$(g crops alias "Kale (variety TBD)" lacinato -y)" "'lacinato' now finds Kale \(variety TBD\)" "crops alias adds a second name"
 like "$(g plant enable "Lacinato 'Nero di Toscana'" --bags 1 -y)" "using the templates of 'Kale \(variety TBD\)' \(alias 'lacinato'\)" \
      "plant enable accepts a variety named by the alias"

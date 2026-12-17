@@ -1,1 +1,71 @@
-coming soon
+// Packages for garden: the desktop app as a .deb, built in desktop/Dockerfile's image by desktop/build_deb.sh.
+// Tagged releases are also published to the apt repository (desktop/publish_deb.sh).
+
+pipeline {
+    agent {
+        dockerfile {
+            filename 'Dockerfile'
+            dir 'desktop'
+        }
+    }
+
+    options {
+        timestamps()
+        timeout(time: 60, unit: 'MINUTES')
+        buildDiscarder(logRotator(numToKeepStr: '30', artifactNumToKeepStr: '5'))
+    }
+
+    environment {
+        CARGO_HOME = "${WORKSPACE}/.cargo-home"
+    }
+
+    stages {
+        stage('Version tags') {
+            steps {
+                sh 'git fetch --tags --force --quiet || echo "no tags fetched; the version will say so"'
+                sh 'git describe --tags --always'
+            }
+        }
+
+        stage('Build and check the .deb') {
+            steps {
+                sh 'desktop/build_deb.sh'
+            }
+        }
+
+        stage('Keep it') {
+            steps {
+                archiveArtifacts artifacts: 'desktop/out/*.deb', fingerprint: true
+            }
+        }
+
+        stage('Publish to the apt repository') {
+            when {
+                buildingTag()
+            }
+            environment {
+                APTLY_API_URL = "${env.GARDEN_APTLY_API_URL}"
+            }
+            steps {
+                withCredentials([usernamePassword(credentialsId: 'aptly-api',
+                                                  usernameVariable: 'APTLY_USER',
+                                                  passwordVariable: 'APTLY_PASSWORD')]) {
+                    sh 'desktop/publish_deb.sh desktop/out/*.deb'
+                }
+            }
+        }
+    }
+}
+
+// ---------------------------------------------------------------------------------------------------------------------
+// Use it from a Multibranch Pipeline job on hesco/garden_plan with "Script Path" set to
+// Jenkinsfile.build_garden_packages, and "Discover tags" on, so tags build too.
+//
+// agent               desktop/Dockerfile: Debian bookworm with Rust, the Tauri CLI and Tauri's libraries.
+//                     The first build of the image takes a while (the Tauri CLI compiles); later builds reuse it.
+// CARGO_HOME          in the workspace, so downloaded crates and the build's target/ folder are kept between builds.
+// Version tags        the package's version comes from `git describe`, which needs the tags.
+// Keep it             every build's .deb is archived on Jenkins; the last 5 are kept.
+// Publish             tags only: vetted releases. Needs a username/password credential "aptly-api" and the
+//                     global environment variable GARDEN_APTLY_API_URL (Manage Jenkins > System), so the
+//                     repository's address is not written into this public file.

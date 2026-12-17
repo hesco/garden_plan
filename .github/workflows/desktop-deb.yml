@@ -34,29 +34,12 @@ jobs:
         with:
           node-version: 22
 
-      - name: Stage the Python half
-        run: desktop/stage_python.sh
-
-      - name: Icons from desktop/icon.png
-        run: npx --yes @tauri-apps/cli@2 icon desktop/icon.png --output desktop/src-tauri/icons
-
-      - name: Build the .deb
-        working-directory: desktop/src-tauri
-        run: |
-          package_version=$(../package_version.sh)
-          echo "desktop package version: $package_version"
-          npx --yes @tauri-apps/cli@2 build --bundles deb --config "{\"version\":\"$package_version\"}"
-
-      - name: What the .deb holds
-        run: |
-          package=$(ls desktop/src-tauri/target/release/bundle/deb/*.deb)
-          ls -l "$package"
-          dpkg-deb --info "$package"
-          dpkg-deb --contents "$package" | grep -v '/python/garden/' | head -40
+      - name: Build and check the .deb (desktop/build_deb.sh, the same recipe Jenkins runs)
+        run: desktop/build_deb.sh
 
       - name: Install it, and check the Python half serves a first garden
         run: |
-          sudo apt-get install -y ./desktop/src-tauri/target/release/bundle/deb/*.deb
+          sudo apt-get install -y ./desktop/out/*.deb
           python_half=$(dpkg -L garden | grep '/python/garden_desktop.py$')
           echo "Python half: $python_half"
           export HOME=$(mktemp -d)
@@ -102,5 +85,5 @@ jobs:
         if: always()
         with:
           name: garden-desktop-deb
-          path: desktop/src-tauri/target/release/bundle/deb/*.deb
+          path: desktop/out/*.deb
           retention-days: 14

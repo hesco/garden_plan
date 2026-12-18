@@ -12,7 +12,7 @@ import datetime
 import os
 import shutil
 
-from . import codes, config, db, gardens, model, paths, plant, workspace
+from . import codes, config, db, gardens, lateness, model, paths, plant, workspace
 from .db import GardenError
 
 SAMPLES_FOLDER = os.path.join("samples", "feed_me")
@@ -74,6 +74,8 @@ class SamplePlanting:
     code: str = None
     harvest_lb: float = None
     harvest_lb_in_season: float = None
+    # a lateness.Lateness when its planting date has passed (#289): kept and warned when late, too late when red
+    lateness: object = None
 
 
 def kind_and_year(text):
@@ -375,6 +377,8 @@ def enable_best_windows(connection, rows, season, today=None):
     harvests = {}
     planting_ids = {}
     planting_dates = {}
+    days_to_harvest = {}
+    windows_late = {}
     for planting, calculated in zip(inputs.plantings, results.plantings):
         crop = calculated["variety"]
         window = (planting["anchor"], planting["start_method"])
@@ -383,12 +387,14 @@ def enable_best_windows(connection, rows, season, today=None):
             harvests.setdefault((crop, window),
                                 (calculated["first_harvest_date"], calculated["harvest_window_end"]))
             planting_dates.setdefault((crop, window), calculated.get("action_date"))
+            days_to_harvest.setdefault((crop, window), calculated.get("days_to_harvest"))
+            windows_late.setdefault((crop, window), lateness.planting_lateness(planting, calculated, today))
 
     kept, too_late, outside_season = [], [], []
     for row in rows:
         crop = row["crop"]
         scored = {window: days_in(first, last, season) for (variety, window), (first, last) in harvests.items()
-                  if variety == crop}
+                  if variety == crop and not is_red(windows_late.get((variety, window)))}
         best = max(scored, key=scored.get) if scored else None
         curated_window = (plant.shift_anchor(row["anchor"], delta), row["start_method"])
         perennial = plant.is_perennial(variety_kind(connection, crop))
@@ -399,13 +405,16 @@ def enable_best_windows(connection, rows, season, today=None):
             connection.executemany("DELETE FROM plantings WHERE planting_id = ?", [(planting_id,) for planting_id in ids])
         if keep:
             why = row["why"] if best == curated_window else "its window that feeds most in this season"
-            kept.append(SamplePlanting(crop, "%s %s" % best, why, perennial))
+            planting = SamplePlanting(crop, "%s %s" % best, why, perennial)
+            planting.lateness = windows_late.get((crop, best))
+            kept.append(planting)
         else:
             left_out = SamplePlanting(crop, "%s %s" % curated_window, row["why"], perennial)
             first, last = harvests.get((crop, curated_window), (None, None))
             planted_on, nearest_first, nearest_last = last_planting_for(crop, harvests, planting_dates, season)
             if planting_time_has_passed(planted_on, today):
                 left_out.first_harvest_date, left_out.harvest_window_end = as_if_on_time(first, last, season)
+                left_out.lateness = graded(crop, curated_window, planted_on, today, days_to_harvest)
                 too_late.append(left_out)
             elif planted_on is not None:
                 left_out.action_date = planted_on
@@ -437,6 +446,19 @@ def last_planting_for(crop, harvests, planting_dates, season):
         if latest[0] is None or moved_planting > latest[0]:
             latest = (moved_planting, moved_first, moved_last)
     return latest
+
+
+def is_red(late):
+    """True for a window planted so late it likely won't harvest (#289 Q1): it stays out of a sample."""
+    return late is not None and late.is_red
+
+
+def graded(crop, window, planted_on, today, days_to_harvest):
+    """A too-late crop's lateness, graded as plantings are (#289): days since its last planting date for the season."""
+    days = days_to_harvest.get((crop, window)) or 0
+    days_late = (today - planted_on).days
+    grade = lateness.grade_for(days_late, days) or lateness.LATE
+    return lateness.Lateness(crop, None, None, planted_on, days_late, days, grade)
 
 
 def planting_time_has_passed(last_planting_date, today):

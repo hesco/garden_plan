@@ -6,7 +6,7 @@ projected harvest either way."""
 import datetime
 import sys
 
-from . import gardens, samples
+from . import gardens, lateness, samples
 from .cli import OK, ask
 from .db import GardenError
 
@@ -101,6 +101,7 @@ def print_sample(sample, out):
         amount = weight(planting.harvest_lb, harvest_info.get("metric")).split()[0] if planting.harvest_lb is not None else ""
         out.info(line % (code, planting.crop, planted, season, harvest, amount, planting.why))
     print_harvest(sample, out)
+    print_late(sample, out)
     if sample["too_late"]:
         print_too_late(sample, out)
     if sample.get("outside_season"):
@@ -170,6 +171,23 @@ def print_too_late(sample, out):
              % (sample["kind"], int(str(last)[:4]) + 1))
 
 
+def print_late(sample, out):
+    """The kept plantings whose date has passed, warned (#289 Q2: late but not red stays in the sample, with its
+    warning), and the caveat on cover once."""
+    late = [planting for planting in samples.in_planting_order(sample["plantings"]) if planting.lateness]
+    if not late:
+        return
+
+    out.info("")
+    for planting in late:
+        first, then = lateness.advice(planting.lateness)
+        out.info("  WARN %s %s, planted on %s: %s" % (planting.code or "", planting.crop, planting.lateness.due_date,
+                                                      first))
+        out.info("       %s" % then)
+    for line in lateness.caveat_lines("       "):
+        out.info(line)
+
+
 def print_outside_season(sample, out):
     """The crops still in time that harvest before or after the season (#322), apart from the too-late ones:
     "too late" is said only when a planting date has passed. Dates are their usual harvest window."""
@@ -184,11 +202,12 @@ def print_outside_season(sample, out):
 
 def print_left_out(plantings, out, with_planting=False):
     """A list of crops left out of a sample: each with its variety's code and harvest dates, in harvest order;
-    with_planting adds the date it would be planted."""
+    with_planting adds the date it would be planted; a too-late crop says how late it is (#289)."""
     heading = "variety"
     name_width = max([len(heading)] + [len(planting.crop) for planting in plantings])
+    harvest_width = len("2027-01-01 to 2027-01-01")
     line = "  %-6s %-" + str(name_width) + "s %s"
-    columns = "%-10s  %s" % ("plant", "harvest") if with_planting else "harvest"
+    columns = "%-10s  %s" % ("plant", "harvest") if with_planting else "%-*s  %s" % (harvest_width, "harvest", "late")
     out.info(line % ("code", heading, columns))
 
     for planting in sorted(plantings, key=lambda left_out: left_out.first_harvest_date or datetime.date.max):
@@ -196,7 +215,9 @@ def print_left_out(plantings, out, with_planting=False):
                    if planting.first_harvest_date else "")
         if with_planting:
             harvest = "%-10s  %s" % (planting.action_date or "", harvest)
-        out.info(line % (planting.code or "", planting.crop, harvest))
+        elif planting.lateness:
+            harvest = "%-*s  %s" % (harvest_width, harvest, planting.lateness.label())
+        out.info(line % (planting.code or "", planting.crop, harvest.rstrip()))
 
 
 def planting_lead(sample):

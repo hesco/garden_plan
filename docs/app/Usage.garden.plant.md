@@ -111,10 +111,11 @@ options:
 ```text
 $ garden plant list --help
 usage: garden plant list [-h] [--data-dir DIR] [--dry-run] [-y] [-v] [-q] [--no-color] [--enabled]
-                         [--draft] [--status S] [--variety VARIETY] [--dates]
+                         [--draft] [--status S] [--variety VARIETY] [--dates] [--date YYYY-MM-DD]
 
 `garden plant list`: list plantings (CSV). --dates adds the calculated dates (garden.model): when
-the action happens, when the planting goes into its bag, and its harvest window.
+the action happens, when the planting goes into its bag, and its harvest window; and, after the
+code, how late a planting not yet done is (#289), with advice on stderr.
 
 options:
   -h, --help         show this help message and exit
@@ -130,7 +131,9 @@ options:
   --status S
   --variety VARIETY
   --dates            add the calculated dates: action_date, in_bag_date, first_harvest_date,
-                     harvest_window_end
+                     harvest_window_end; and late, for a planting not yet done whose date has
+                     passed
+  --date YYYY-MM-DD  with --dates: as if today were this date
 ```
 
 ### `garden plant templates`
@@ -309,7 +312,7 @@ garden plant enable VARIETY [--window ANCHOR] [--start-method direct|transplant]
                             [--successions N] [--interval DAYS] [--bags N] [--yes]
 garden plant disable VARIETY [--yes]
 garden plant cleanup [--yes]          # remove un-enabled rows (dry run by default; see below)
-garden plant list [--enabled|--draft|--status S] [--dates]   # --dates: action, in-bag and harvest dates
+garden plant list [--enabled|--draft|--status S] [--dates [--date D]]   # --dates: action, in-bag and harvest dates, and lateness
 garden plant templates [CROP] [--all]
 garden plant status PLANTING --set planned|seeded|transplanted|direct-sown|harvesting|done [--date YYYY-MM-DD]
 garden plant gaps [--need-lb-per-week LB] [--target-lb-per-week LB] [--lean-below 0.5] [--all] [--date YYYY-MM-DD]
@@ -332,6 +335,15 @@ lists the weeks nothing in your plan can fill. "Gap weeks covered" uses the Budg
 when the window includes its Monday), so enabling a candidate lowers the Budget's count by exactly that. The report's
 Budget page has the same panel under the harvest charts. `plant bags` sets both rows of a start-indoors + transplant
 pair; 0 disables a planting again.
+
+**Late plantings** (#289). With `--dates`, a planting not yet done (status `new` or `planned`, no planted date)
+whose date has passed gets a `late` column: `late 12 days`, or `very late 40 days` once a third of its days to harvest
+have gone by. On stderr, each gets a warning (orange; red when very late) with what it costs and what can still be
+done: plant now and accept a shorter harvest, use cover, or wait for the next window, named with its date. A missed
+indoor sowing is late, never very late: starts bought for its transplant date rescue it. Cover is your call; garden
+says so, with the advice it has gathered and its sources (`docs/ag_science/winter.md`). `--date D` judges as if today
+were D. Samples (`garden gardens sample`) keep a late crop, warned, and list a very late one as too late; the report
+marks them in Appendix D and on the cover. For a GUI: `lateness.plan_lateness()`.
 
 A *window* is an anchor plus a start method in a crop's templates (e.g. `FFF27`, direct). Successions in a window are
 spaced by the interval: offset of succession n = offset of the first + (n - 1) x interval; asking for more successions

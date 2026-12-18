@@ -16,9 +16,7 @@ Closes #<!-- issue number -->
 <!-- The issue's Steps to reproduce as commands, each followed by what goes wrong today ("#   …"). For new work,
      the commands that show it's missing. -->
 ```
-cd ~/sandbox/garden_plan \
-    && git checkout master \
-    && git pull
+cd ~/sandbox/garden_plan && git checkout master && git pull
 
 garden …
 ```
@@ -30,9 +28,7 @@ Expect (what goes wrong today):
 **1. Set up** (in your own shell, not a try shell):
 ```
 # garden dev try comes with master
-cd ~/sandbox/garden_plan \
-    && git checkout master \
-    && git pull
+cd ~/sandbox/garden_plan && git checkout master && git pull
 
 # the PR's number; add --empty for a new, empty garden instead of the 2027 fixture
 garden dev try NN
@@ -47,9 +43,10 @@ same try without setup.
 
 <!-- Code the maintainer reads before running it, so make it easy to read (the maintainer, 2026-12-12):
      - One check per block: a bold line saying what it checks (the acceptance test it covers), then a code block.
-     - One command per line, one thought per line. A chain (`&&`) is fine where the logic calls for it, laid out:
-       each command on its own line, continued with `\`, each `&&` starting an indented line (@hesco, 2026-12-17).
-       A long command or pipe continues the same way, one option or one pipe stage per line.
+     - One command per line, one thought per line. A chain (`&&`) is fine where the logic calls for it: a short one
+       of plain commands may sit on one line; one whose parts are long (a pipe, a command substitution, many
+       options) goes one command per line, continued with `\`, each `&&` starting an indented line (@hesco,
+       2026-12-17, 2026-12-18). A long command or pipe continues the same way, one option or pipe stage per line.
      - Comments on their own line, before the command they explain, never after it.
      - The code block holds only what to copy. The output to expect goes on the page right under it ("Expect:",
        then quoted lines of inline code, `> `line`<br>`: GitHub puts a copy button on every code block, and

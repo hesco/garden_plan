@@ -125,10 +125,9 @@ def make_try(repo, root, pr, ref=None, empty=False, say=print):
     copy_postal_tables(repo, folder)
 
     say("== garden in its own venv")
-    venv = make_venv(folder, say)
     yours = your_venv(repo)
+    venv = make_venv(folder, say, yours)
     if yours:
-        link_packages(venv, yours)
         say("   with your venv's packages too (Playwright and the like): %s" % yours)
     else:
         say("   (no venv of yours found: if the report needs Playwright, run garden dev try from your venv)")
@@ -163,11 +162,16 @@ def copy_postal_tables(repo, folder):
         shutil.copytree(zones, os.path.join(folder, "code", "data", "zones"), dirs_exist_ok=True)
 
 
-def make_venv(folder, say):
+def make_venv(folder, say, yours=None):
     """A venv with the try's garden installed. Offline, pip can't build it: the source is linked instead (a .pth file
-    and a `garden` launcher), as ci/run_tests.sh does, so a try still works without the network (rule 9)."""
+    and a `garden` launcher), as ci/run_tests.sh does, so a try still works without the network (rule 9).
+
+    Your venv's packages are linked in before garden is installed, so pip finds its dependencies there and downloads
+    or builds nothing (#313: linked after, every try fetched matplotlib and the rest again)."""
     venv = os.path.join(folder, "venv")
     subprocess.run([sys.executable, "-m", "venv", "--system-site-packages", venv], check=True)
+    if yours:
+        link_packages(venv, yours)
     code = os.path.join(folder, "code")
     installed = subprocess.run([venv_program(venv, "pip"), "install", "-q", "--no-build-isolation", "-e", code],
                                capture_output=True, text=True)

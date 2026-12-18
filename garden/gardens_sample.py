@@ -1,6 +1,7 @@
 """`garden gardens sample [KIND] [started N]`: a sample garden in one step (#277), to see what planting a season might
 mean before planning your own. KIND is one of spring, summer, fall, winter, four-season, perennial-only (asked for
 when not given). `started N`: perennials were planted N years ago, so an established bed shows."""
+import datetime
 import sys
 
 from . import gardens, samples
@@ -84,7 +85,7 @@ def print_sample(sample, out):
     for planting in samples.in_planting_order(sample["plantings"]):
         harvest = "%s to %s" % (planting.first_harvest_date, planting.harvest_window_end)
         planted = planting.started_on or planting.action_date
-        season = "started" if planting.started_on else samples.season_of(planted) if planted else ""
+        season = "done" if planting.started_on else samples.season_of(planted) if planted else ""
         code = planting.code or planting.planting_id or ""
         out.info(line % (code, planting.crop, planted, season, harvest, planting.why))
     if sample["too_late"]:
@@ -103,22 +104,32 @@ def print_sample(sample, out):
 
 
 def print_too_late(sample, out):
-    """The crops the season will miss (@hesco, 2026-12-16): for the season coming up, their planting time has
-    passed; for a later one, none of their windows harvests in it."""
+    """The crops the season will miss (@hesco, 2026-12-16), in the order they would have fed it, each with its
+    variety's code (for `garden plant enable` another season): for the season coming up, their planting time has
+    passed, and the dates are when they would have harvested had they been planted on time (2026-12-17); for a
+    later season, none of their windows harvests in it, and the dates are their usual window's."""
     first, last = sample["season"][0]
     out.info("")
     if sample["coming"]:
-        out.info("  Too late for this %s (%s to %s): their planting time has passed, so they're not in this sample."
-                 % (sample["kind"], first, last))
+        out.info("  Too late for this %s (%s to %s):" % (sample["kind"], first, last))
+        out.info("    their planting time has passed, so they're not in this sample.")
+        out.info("    Dates show when they would have harvested, had they been planted on time.")
     else:
-        out.info("  Not in this sample: none of their planting windows harvests a week or more between %s and %s."
-                 % (first, last))
-    name_width = max(len(planting.crop) for planting in sample["too_late"])
-    for planting in sample["too_late"]:
-        when = ("in its usual window, it feeds from %s" % planting.first_harvest_date
-                if planting.first_harvest_date else "")
-        out.info(("    %-" + str(name_width) + "s  %s") % (planting.crop, when))
+        out.info("  Not in this sample:")
+        out.info("    none of their planting windows harvests a week or more between %s and %s." % (first, last))
+        out.info("    Dates show their usual harvest.")
+    out.info("")
+
+    heading = "variety"
+    name_width = max([len(heading)] + [len(planting.crop) for planting in sample["too_late"]])
+    line = "  %-6s %-" + str(name_width) + "s %s"
+    out.info(line % ("code", heading, "harvest"))
+    for planting in sorted(sample["too_late"], key=lambda late: late.first_harvest_date or datetime.date.max):
+        harvest = ("%s to %s" % (planting.first_harvest_date, planting.harvest_window_end)
+                   if planting.first_harvest_date else "")
+        out.info(line % (planting.code or "", planting.crop, harvest))
     if sample["coming"]:
+        out.info("")
         out.info("  For them, ask for the season after: garden gardens sample %s %d"
                  % (sample["kind"], int(str(last)[:4]) + 1))
 

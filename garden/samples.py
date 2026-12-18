@@ -261,6 +261,9 @@ def make_sample(kind, started_years=0, replace=False, borrow_from=None, osname=N
         with connection:
             establish_perennials(connection, made, started_years)
     dated(connection, made)
+    variety_codes = codes.codes_by_name(connection, "variety")
+    for late in too_late:
+        late.code = variety_codes.get(late.crop)
     model.update(connection, summary["data"], force=True)
     connection.close()
 
@@ -349,9 +352,27 @@ def enable_best_windows(connection, rows, season):
             kept.append(SamplePlanting(crop, "%s %s" % best, why, perennial))
         else:
             late = SamplePlanting(crop, "%s %s" % curated_window, row["why"], perennial)
-            late.first_harvest_date, late.harvest_window_end = harvests.get((crop, curated_window), (None, None))
+            first, last = harvests.get((crop, curated_window), (None, None))
+            late.first_harvest_date, late.harvest_window_end = as_if_on_time(first, last, season)
             too_late.append(late)
     return kept, too_late
+
+
+def as_if_on_time(first_harvest, last_harvest, season):
+    """The harvest window a too-late crop would have had in this season, had it been planted on time (#277,
+    @hesco, 2026-12-17): the model dates it in the plan's year, often the year after, so it is moved back by whole
+    years to where it feeds this season most. A window that can't reach the season at all keeps its own dates."""
+    if first_harvest is None or last_harvest is None:
+        return first_harvest, last_harvest
+
+    best = (first_harvest, last_harvest)
+    best_days = days_in(first_harvest, last_harvest, season)
+    for years in (1, 2, 3):
+        moved = (years_before(first_harvest, years), years_before(last_harvest, years))
+        moved_days = days_in(moved[0], moved[1], season)
+        if moved_days > best_days:
+            best, best_days = moved, moved_days
+    return best
 
 
 def variety_kind(connection, variety):

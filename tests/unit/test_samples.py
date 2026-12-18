@@ -177,6 +177,27 @@ class MadeTest(unittest.TestCase):
         for planting in sample["plantings"]:
             self.assertRegex(planting.code or "", r"^s\d{4}$", planting.crop)
 
+    def test_too_late_dates_are_as_if_planted_on_time_with_variety_codes(self):
+        """#277, @hesco 2026-12-17: the too-late list shows when each would have harvested in this season had it
+        been planted on time, and the variety's code."""
+        sample = samples.make_sample("winter", today=datetime.date(2026, 12, 17))
+        first, last = sample["season"][0]
+
+        self.assertTrue(sample["too_late"])
+        for late in sample["too_late"]:
+            self.assertRegex(late.code or "", r"^s\d{4}$", late.crop)
+            self.assertLessEqual(late.first_harvest_date, last, late.crop)
+            self.assertGreater(samples.days_in(late.first_harvest_date, late.harvest_window_end, sample["season"]), 0,
+                               late.crop)
+
+    def test_as_if_on_time_moves_a_window_back_by_whole_years(self):
+        season = samples.season_between("fall", 2026)
+        moved = samples.as_if_on_time(datetime.date(2027, 10, 7), datetime.date(2027, 10, 28), season)
+        self.assertEqual(moved, (datetime.date(2026, 10, 7), datetime.date(2026, 10, 28)))
+
+        unreachable = (datetime.date(2027, 5, 1), datetime.date(2027, 5, 20))
+        self.assertEqual(samples.as_if_on_time(*unreachable, season), unreachable)
+
     def test_perennial_only_is_perennials(self):
         sample = samples.make_sample("perennial-only")
         self.assertTrue(all(planting.perennial for planting in sample["plantings"]))

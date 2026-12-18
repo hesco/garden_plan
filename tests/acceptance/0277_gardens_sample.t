@@ -14,7 +14,7 @@ gardens="$tmp/Documents/garden_plans"
 curated() { tail -n +2 "$code/data/samples/feed_me/$1.csv" | wc -l | tr -d " "; }
 flat() { tr '\n' ' '; }
 
-plan 15
+plan 17
 
 fall=$(g gardens sample fall)
 like "$(flat <<<"$fall") | $(g gardens list | flat) | $(grep -c ' Arugula\| Kale\| Carrots' <<<"$fall")" \
@@ -59,6 +59,19 @@ old_bed=$(g gardens sample perennial-only started 3)
 like "$(grep 'Asparagus' <<<"$old_bed") | $(flat <<<"$old_bed")" \
      "^  s[0-9]{4} +Asparagus crowns +20[0-9][0-9]-.*\| .*Perennials were planted 3 year\(s\) ago; annuals are planted fresh" \
      "started N: perennials are recorded as planted N years ago; the output says annuals are planted fresh"
+
+like "$(grep -A1 'Asparagus' <<<"$old_bed" | head -1)" "^  s[0-9]{4} +Asparagus crowns +20[0-9-]+ +done " \
+     "started N: a perennial already in the ground shows its season as done, not started"
+
+if grep -q "Too late for this winter" <<<"$winter"; then
+    too_late=$(sed -n '/Too late for this winter/,/For them, ask/p' <<<"$winter")
+    first_dates=$(grep -oE '^  s[0-9]{4} .* (20[0-9-]{8}) to' <<<"$too_late" | grep -oE '20[0-9-]{8}' )
+    like "$(flat <<<"$too_late") sorted:$( [ "$first_dates" = "$(sort <<<"$first_dates")" ] && echo yes)" \
+         "Too late for this winter \(.*\): +their planting time has passed, so they're not in this sample\. +Dates show when they would have harvested, had they been planted on time\. +code +variety +harvest +s[0-9]{4} .* sorted:yes" \
+         "Too late: each with its variety's code, in the order they would have harvested, the heading said once"
+else
+    skip "this winter has nothing too late to plant today; tests/unit/test_samples.py checks it on a fixed date"
+fi
 
 like "$fall" "planned for the example site" \
      "Your site: with no garden yet, it plans for the example site, and says so"

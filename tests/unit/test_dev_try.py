@@ -156,6 +156,7 @@ class EnvFileTest(unittest.TestCase):
         text = dev_try.env_text("/tmp/garden-try-7-x", "7", "/home/someone", None)
         self.assertIn('PS1="(try #7) $PS1"', text)
         self.assertIn("which garden", text)
+        self.assertIn("found=$(type -P garden)", text)            # the program, not the shell function (#266)
         self.assertIn("/tmp/garden-try-7-x/venv/bin/garden", text)
         self.assertIn('HISTFILE="/home/someone/.garden_try_history"', text)
 

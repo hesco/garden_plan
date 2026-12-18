@@ -90,6 +90,14 @@ def bags_owned(settings):
     return {float(item.split(":")[0]): int(item.split(":")[1]) for item in get(settings, "growing.bags_owned") or []}
 
 
+def _count(v):
+    """A whole number, 1 or more: "5" -> 5."""
+    number = int(str(v).strip())
+    if number < 1:
+        raise ValueError("1 or more")
+    return number
+
+
 def _year(v):
     y = int(v)
     if not 2000 <= y <= 2099:
@@ -157,6 +165,13 @@ KEYS = {
                               "betas, alphas, or every version tag (all)"),
     "upgrade.backup_dir":    (_text, "~/.backups/garden", "where garden upgrade keeps its backups, in YYYY/MM folders, "
                                                        "outside the garden so they survive it (#151 Q4)"),
+    "history.snapshot":      (_choice("on-close", "periodic"), "on-close",
+                              "when garden keeps a snapshot of your plan (#295): on-close = when garden closes after a "
+                              "change (each command, or the window) and when you ask (garden history save); periodic = "
+                              "also after history.changes changes or history.minutes minutes, whichever comes first"),
+    "history.changes":       (_count, 5, "periodic snapshots: take one after this many changes"),
+    "history.minutes":       (_count, 10, "periodic snapshots: or after this many minutes since the first change "
+                                          "not yet in a snapshot"),
     "paths.data":            (_text, "data", "the data folder, relative to this file or absolute"),
     "paths.code":            (_text, "", "the garden program that made this garden (for information)"),
 }

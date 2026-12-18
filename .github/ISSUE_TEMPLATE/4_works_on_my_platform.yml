@@ -1,0 +1,51 @@
+name: Works on my platform
+description: You installed garden on your computer. Tell us how it went, whether it worked or not (#240)
+title: "Works on my platform: "
+labels: ["platform report"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thank you for trying garden. Paste what `garden doctor --report` prints, say how it went, and press Create to
+        share your experience.
+
+        **From nothing to the report** (Debian or Ubuntu; the whole guide is [docs/app/install.md](https://github.com/hesco/garden_plan/blob/master/docs/app/install.md)):
+
+        ```
+        sudo apt install git python3-venv python3-pypdf python3-matplotlib
+        git clone https://github.com/hesco/garden_plan.git
+        cd garden_plan
+        python3 -m venv --system-site-packages .venv
+        . .venv/bin/activate
+        pip install -e .
+        garden doctor --report
+        ```
+  - type: textarea
+    id: doctor_report
+    attributes:
+      label: garden doctor --report
+      description: |
+        Paste all of what it prints: your system, every version garden depends on, how garden was installed, the
+        checks, and what you've tried here. Your home folder shows as ~, so your user name stays out of the issue.
+        If garden won't run at all, paste what it printed instead, with your system's version
+        (Linux: `cat /etc/os-release`; macOS: `sw_vers`; Windows: `winver`) and `python3 --version`.
+      placeholder: |
+        garden doctor --report, 2026-12-15
+        == Installed from
+              a git clone (~/garden_plan)
+        == Versions
+        ok    operating system: Debian GNU/Linux 13 (trixie)
+        ...
+      render: text
+    validations:
+      required: true
+  - type: dropdown
+    id: outcome
+    attributes:
+      label: How it went
+      options:
+        - It works
+        - It works, with troubles
+        - It didn't work
+    validations:
+      required: true

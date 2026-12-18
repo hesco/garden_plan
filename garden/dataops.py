@@ -6,7 +6,7 @@ prompts: the `garden data ...` command modules ask (cli.confirm) and print; a GU
 import os
 import sqlite3
 
-from . import db, imp_ods, schema, textio
+from . import db, imp_ods, paths, schema, textio
 from .db import GardenError
 
 
@@ -149,10 +149,12 @@ def current_counts(root):
 
 
 def install_workbook_rows(root, rows, source_path):
-    """Replace the database with a workbook's rows (read_workbook), in one step. Returns {"path", "backup"}."""
+    """Replace the database with a workbook's rows (read_workbook), in one step, keeping the shipped crops the
+    garden has and the workbook doesn't list (#307). Returns {"path", "backup", "kept_shipped": [variety names]}."""
     path = db.db_path(root)
     backup = db.backup(path, root, "before-import") if os.path.exists(path) else None
     kept = kept_across_import(root, path, rows)
+    rows, kept_shipped = with_shipped_crops_kept(root, path, rows)
     connection, temporary = db.new_db_file(root)
     try:
         for name, table_rows in rows.items():
@@ -166,7 +168,92 @@ def install_workbook_rows(root, rows, source_path):
         os.remove(temporary)
         raise
     db.install_db_file(connection, temporary, root)
-    return {"path": path, "backup": backup}
+    return {"path": path, "backup": backup, "kept_shipped": kept_shipped}
+
+
+# The tables of a crop that garden ships, kept when a workbook doesn't list the crop (#307)
+SHIPPED_CROP_TABLES = ("varieties", "market_prices", "planting_templates")
+
+
+def with_shipped_crops_kept(root, path, workbook_rows):
+    """The workbook's rows, plus the garden's rows for every crop garden ships that the workbook doesn't list.
+
+    A workbook made by an older garden (or the 2027 test fixture) predates the crops shipped since; importing it
+    used to drop them, templates and all (#307, found reviewing #287). A crop counts when the shipped data has it
+    and the garden had it before the import: one the gardener deleted from the garden stays deleted. The garden's
+    own rows are kept (rule 4), with their provenance. Returns (rows, [variety names kept])."""
+    shipped = paths.shipped_data()
+    garden = garden_tables(root, path, SHIPPED_CROP_TABLES + ("provenance",))
+    rows = dict(workbook_rows)
+    added_keys = {}
+
+    for name in SHIPPED_CROP_TABLES:
+        shipped_keys = table_keys(name, textio.read_table(name, shipped))
+        workbook_keys = {key_of(name, row) for row in rows.get(name, [])}
+        additions = [row for row in garden.get(name, [])
+                     if key_of(name, row) in shipped_keys and key_of(name, row) not in workbook_keys]
+        if additions:
+            rows[name] = list(rows.get(name, [])) + renumbered(name, additions, rows.get(name, []))
+            added_keys[name] = {key_of(name, row)[0] for row in additions}
+
+    kept_provenance = [row for row in garden.get("provenance", [])
+                       if row[0] in added_keys and row[1] in added_keys[row[0]]]
+    if kept_provenance:
+        have = {key_of("provenance", row) for row in rows.get("provenance", [])}
+        rows["provenance"] = list(rows.get("provenance", [])) + [row for row in kept_provenance
+                                                                 if key_of("provenance", row) not in have]
+    return rows, sorted(added_keys.get("varieties", ()))
+
+
+def garden_tables(root, path, names):
+    """{table: [rows as tuples, in the table's column order]}: from the database, or (a new garden) its text."""
+    found = {}
+    old = db.connect(root, readonly=True) if os.path.exists(path) else None
+    try:
+        for name in names:
+            columns = textio.table_cols(name)
+            if old is not None:
+                try:
+                    found[name] = [tuple(row) for row in old.execute(
+                        "SELECT %s FROM %s" % (", ".join('"%s"' % column for column in columns), name))]
+                except sqlite3.Error:
+                    found[name] = []
+                continue
+            found[name] = [tuple(row) for row in in_column_order(name, textio.read_table(name, root))]
+    finally:
+        if old is not None:
+            old.close()
+    return found
+
+
+def in_column_order(name, read):
+    """A text table's rows (read_table) as tuples in the table's column order."""
+    if read is None:
+        return []
+    header, table_rows = read
+    columns = textio.table_cols(name)
+    return [tuple(dict(zip(header, row)).get(column) for column in columns) for row in table_rows]
+
+
+def table_keys(name, read):
+    return {key_of(name, row) for row in in_column_order(name, read)}
+
+
+def key_of(name, row):
+    """A row's key (its key columns' values) as a tuple."""
+    columns = textio.table_cols(name)
+    return tuple(row[columns.index(column)] for column in schema.TABLES[name][2])
+
+
+def renumbered(name, additions, existing):
+    """The added rows, their `ord` (where the table has one) after the workbook's, so they sort last."""
+    columns = textio.table_cols(name)
+    if "ord" not in columns:
+        return additions
+    position = columns.index("ord")
+    highest = max([row[position] or 0 for row in existing] + [0])
+    return [row[:position] + (highest + 10 * (index + 1),) + row[position + 1:]
+            for index, row in enumerate(additions)]
 
 
 # What a workbook doesn't hold, and an import must not lose: the garden log (#154) and the short codes (#229).

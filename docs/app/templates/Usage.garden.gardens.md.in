@@ -11,7 +11,7 @@
 garden gardens                          # the list (the same as garden gardens list)
 garden gardens init backyard            # make a garden (the same as garden init): Documents/garden_plans/backyard
 garden gardens list [--json]            # your gardens: * open in this shell, the default, each one's zone
-garden gardens open moms_yard           # work on it in this shell, from any folder
+garden gardens open moms_yard           # work on it in this shell, from almost any folder (see Exceptions)
 garden gardens open moms_yard --default # or make it the default for every shell
 garden gardens close                    # close the one open in this shell
 garden gardens which [--json]           # the garden a command run here would use, and why
@@ -19,15 +19,59 @@ garden gardens add ~/elsewhere/plot     # put a garden you already have in the l
 garden gardens rename moms_yard "Mother's garden"   # its name as written, and in the list; the folder stays
 garden gardens forget moms_yard         # out of the list; its folder and plan stay
 garden gardens shell-init               # the shell function behind open and close (for ~/.bashrc)
+garden gardens sample fall              # a sample garden to look at, made in one step (#277)
 ```
 
-**Several gardens.** A grower may plan the backyard, Mom's yard, a community garden plot and a neighbor's. Each is a
+### Sample gardens
+
+`garden gardens sample KIND [YEAR] [started N] [bags N]` makes a garden from a mix the project curates
+(`data/samples/feed_me/`), every planting at one bag, and lists when each goes in, when it harvests and how much. It's for
+seeing what planting a season might mean before planning your own.
+
+| KIND | The mix |
+|---|---|
+| `spring` | harvests between the spring equinox and the summer solstice |
+| `summer` | harvests between the summer solstice and the fall equinox |
+| `fall` | harvests between the fall equinox and the winter solstice |
+| `winter` | harvests between the winter solstice and the spring equinox (both winters the plan reaches) |
+| `four-season` | something to harvest in every season of the plan year |
+| `perennial-only` | perennials only: planted once, harvested for years |
+
+Each answers "when will this feed me?", not "when must I plant this?": the fall mix holds a sweet potato planted in spring
+alongside fall's quick greens, and each crop comes in its window that harvests most in the season (to be fed in winter,
+kale's fall planting). `feed_me/fall` works as well as `fall`. With no KIND, garden lists them and asks.
+
+A seasonal sample is for the season coming up: on December 16, `winter` means the one starting December 21. Crops
+whose planting time for it has passed are listed as too late, with when they would feed you, and left out; they are
+not planted for the winter after. Name a year for another season: `garden gardens sample winter 2028` (or
+`winter/2028`, `feed_me/winter/2028`) is the one ending in March 2028. When the season you name is already under
+way, garden asks which you mean (with `--yes`, or no terminal, the next one). `started N` (or `--started N`) records the perennials as planted N years
+ago, so an established bed shows: started 3 years ago, asparagus bears from the plan's first day. Annuals are planted
+fresh each year either way.
+
+**How much it could feed you** (#305). The summary ends with the projected harvest, per planting and in total, and for
+a seasonal sample both in its season and in all: `Projected harvest at one bag each: 30 lb in fall; 30 lb in all.`
+These are estimates from each crop's typical yield (the report marks them, and shows the harvest week by week). To see
+what a bigger garden could do, ask for more bags of every planting: `garden gardens sample perennial-only bags 6`
+(or `--bags 6`; with `--replace` to remake one you have). `bags N` goes with a year and `started N`. To size one
+planting on its own, use its code: `garden --data-dir … plant bags s0011 8`.
+
+A sample plans for the site of the garden in use (its zone, frost dates and plan year), or for the example site when
+you have none yet. It is a garden of its own, `Documents/garden_plans/sample_fall`, in your list but never the
+default. `--report` builds its report right away; `--replace` makes it again (it never removes a garden that isn't a
+sample).
+
+### Several gardens
+
+A grower may plan the backyard, Mom's yard, a community garden plot and a neighbor's. Each is a
 folder of its own in `~/Documents/garden_plans/` (`garden config paths gardens`), named for the URL-safe form of the
 garden's name: `garden gardens init "Mom's yard"` makes `garden_plans/moms_yard`, and its `garden.toml` keeps "Mom's
 yard". Every garden made goes in your list, kept in `~/.config/garden/config.toml` (`[gardens]`). A garden made
 elsewhere, or by an earlier garden, goes in with `garden gardens add FOLDER`.
 
-**Opening a garden, per shell.** Work on the backyard in this terminal and the community garden in the next: an open
+### Opening a garden, per shell
+
+Work on the backyard in this terminal and the community garden in the next: an open
 garden belongs to the shell it was opened in. A program can't change the shell that runs it, so opening goes through a
 small shell function. Add it once to `~/.bashrc` (or `~/.zshrc`):
 
@@ -53,10 +97,28 @@ names that one, since that's the garden used there; `cd` out and it names the op
 closes it. Without the function, `garden gardens open NAME` says how to open it by hand:
 `eval "$(garden gardens open NAME --shell)"`.
 
-**Which garden a command uses**, first match wins: `--data-dir`; `GARDEN_HOME`; the garden folder you're in (or above);
-the garden open in this shell; the default (`garden gardens open NAME --default`, or the last `garden init` without
-`--no-default`). So inside another garden's folder, that garden is used: opening one never gets in the way.
-`garden gardens which` says which one, and why.
+### Exceptions
 
-**On the hosted service** (#103), the list comes from your account and the open garden from your session; the same
+**You opened a garden, but a command used another one?** `garden gardens open` makes a garden the one this shell uses
+from almost any folder. Three things come first, in this order:
+
+1. **`--data-dir DIR`** on the command: that folder, for that one command.
+2. **`GARDEN_HOME`**, when it's set in your shell (`echo $GARDEN_HOME` shows it; `unset GARDEN_HOME` clears it).
+3. **Another garden's folder.** Inside a garden's folder (or a folder below it), that garden is used, so the open one
+   never gets in the way of the garden you're standing in. The prompt says so: it names the garden a command there
+   would use. `cd` out, and the open garden is used again.
+
+**To check:** `garden gardens which` says which garden a command run here would use, and why.
+
+The whole order, first match wins:
+
+1. `--data-dir`
+2. `GARDEN_HOME`
+3. the garden folder you're in, or above
+4. the garden open in this shell (`garden gardens open NAME`)
+5. the default garden (`garden gardens open NAME --default`, or the last `garden init` without `--no-default`)
+
+### On the hosted service
+
+On the hosted service (#103), the list comes from your account and the open garden from your session; the same
 calls are in the API (#101). `list --json` and `which --json` give the same data here.

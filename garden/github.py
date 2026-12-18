@@ -36,8 +36,44 @@ def request(method, path, fields=None):
         return gh_request(method, path, fields)
     if token():
         return rest_request(method, path, fields)
-    raise GardenError("GitHub needs a sign-in: install `gh` and run `gh auth login`, or set GITHUB_TOKEN to a token "
-                      "from https://github.com/settings/tokens")
+    raise GardenError(sign_in_help(os.environ))
+
+
+def sign_in_help(environ):
+    """What to do when GitHub needs a sign-in (#317). In a try shell, HOME and XDG_CONFIG_HOME are the try's own,
+    so `gh` can't see the sign-in kept in your real home: say how to use it, with the path filled in."""
+    lines = ["GitHub needs a sign-in."]
+
+    if environ.get("GARDEN_TRY_PR"):
+        lines += [""] + try_shell_sign_in_lines(environ)
+    else:
+        lines += ["", "Install `gh` (Debian: apt install gh) and sign in:", "  gh auth login"]
+
+    lines += [
+        "",
+        "Or use a token: make a fine-grained one at https://github.com/settings/personal-access-tokens",
+        "(only hesco/garden_plan; Issues: read and write; Pull requests: read-only), then paste it, unseen, after:",
+        "  read -rs GITHUB_TOKEN",
+        "  export GITHUB_TOKEN",
+        "Never paste a token on a command line or into a chat: read -rs keeps it out of the screen and your history.",
+    ]
+    return "\n".join(lines)
+
+
+def try_shell_sign_in_lines(environ):
+    """In a try shell: use the `gh` sign-in of your real home if there is one, else sign in from your own shell."""
+    real_home = os.path.dirname(environ.get("GIT_CONFIG_GLOBAL", ""))
+    your_gh_settings = os.path.join(real_home, ".config", "gh")
+
+    if real_home and os.path.isdir(your_gh_settings) and environ.get("GH_CONFIG_DIR") != your_gh_settings:
+        return ["In a try shell, ~ is the try's own home, so `gh` can't see your sign-in. To use it here:",
+                '  export GH_CONFIG_DIR="%s"' % your_gh_settings,
+                "  gh auth status"]
+
+    return ["In a try shell, ~ is the try's own home: `gh auth login` here would sign in only the try.",
+            "Sign in from your own shell instead (exit first): gh auth login",
+            "then re-enter the try (garden dev try %s) and run:" % environ.get("GARDEN_TRY_PR"),
+            '  export GH_CONFIG_DIR="%s"' % your_gh_settings]
 
 
 def gh_request(method, path, fields):

@@ -118,6 +118,10 @@ class ChartAgainstTheModelTest(unittest.TestCase):
         self.assertIs(type(cover.harvest_chart), content.HarvestChart)
         self.assertIn("Projected harvest from perennials", labels)
 
+        # right after the anticipated harvest (@hesco, 2026-12-18)
+        anticipated = labels.index("Anticipated harvest, enabled plantings")
+        self.assertEqual(labels[anticipated + 1], "Projected harvest from perennials")
+
     def test_the_cover_says_what_orange_italic_means_in_the_regular_color(self):
         from garden.report import render
         key = render.estimate_key_html([content.Fact("a", "b", estimate=True)])

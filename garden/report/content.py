@@ -323,6 +323,7 @@ def at_a_glance(plan, enabled, bagged_enabled, anchors):
              % (len(bagged_enabled), len(plan.bagged()))),
         Fact("Bag-plantings enabled (bags x plantings)", "%g" % sum(row["bags_to_plant"] for row in bagged_enabled)),
         Fact("Anticipated harvest, enabled plantings", "{:,.0f} lb".format(total_pounds)),
+    ] + perennial_facts(plan.results.budget["summary"]) + [
         Fact("Planting actions span", date_span(row["action_date"] for row in enabled)),
         Fact("Last harvest window ends", long_date(max((row["harvest_window_end"] for row in enabled
                                                         if row["harvest_window_end"]), default=None))),
@@ -347,7 +348,6 @@ def at_a_glance(plan, enabled, bagged_enabled, anchors):
         shares.append("{:.0%}".format(priced / total_pounds) if total_pounds else "n/a")
     facts.append(Fact("Share of harvest (lb) with a market price", " / ".join(shares)))
 
-    facts.extend(perennial_facts(plan.results.budget["summary"]))
     facts.extend(anchor_facts(anchors))
     return facts
 

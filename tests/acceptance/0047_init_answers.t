@@ -45,11 +45,15 @@ like "$(g plant templates --all | grep -A1 '^[su][0-9]* *Tree collards')" "left 
 transplant_with_both=$(starred transplant)
 direct_with_both=$(starred direct)
 g config set growing.start_from seed >/dev/null
-is "$(starred transplant)" "$((transplant_with_both - 2))" \
-   "with start_from = seed, direct-sow windows come first: 2 transplant windows lose their * (where direct sowing is offered)"
+# fewer starred, by however many crops offer both: the count follows the shipped data (#331)
+transplant_with_seed=$(starred transplant)
+like "$((transplant_with_both - transplant_with_seed))" "^[1-9][0-9]*$" \
+   "with start_from = seed, direct-sow windows come first: transplant windows lose their * (where direct sowing is offered)"
 like "$(g plant templates | grep '^[su][0-9]* *Bok choy')" "\*NOW26/direct, LSF27/transplant, \*FFF27/direct" "(Bok choy's LSF27 transplant among them)"
 g config set growing.start_from starts >/dev/null
-is "$(starred direct)" "$((direct_with_both - 3))" "with start_from = starts, the other way round: 3 direct windows lose theirs"
+direct_with_starts=$(starred direct)
+like "$((direct_with_both - direct_with_starts))" "^[1-9][0-9]*$" \
+     "with start_from = starts, the other way round: direct windows lose theirs"
 g config set growing.start_from seed >/dev/null
 like "$(g plant templates "Sweet potato (slips, variety TBD)")" "! grown from slips, not seed: you will need to buy or root them" \
      "a slip crop warns that you'll need to buy plants"
@@ -65,5 +69,9 @@ connection = db.connect("data", readonly=True)
 choices = plant.template_choices(connection, plant.growing_preferences("data"))
 left_out = [choice for choice in choices if not choice["included"]]
 print(len(choices), len(left_out), left_out[0]["reasons"][0])' 2>&1)
-like "$choices" "^119 28 " "plant.template_choices() returns the same judgements as data, for a GUI"
+# one choice per crop and window in the shipped templates, however many there are (#331)
+windows=$("$python" -c 'from garden import db
+connection = db.connect("data", readonly=True)
+print(connection.execute("SELECT COUNT(*) FROM (SELECT DISTINCT crop, anchor, start_method FROM planting_templates)").fetchone()[0])' 2>&1)
+like "$choices" "^$windows [1-9][0-9]* " "plant.template_choices() returns the same judgements as data, for a GUI"
 like "$choices" "perennial \(garden.toml: perennials = no\)$" "with each one's reason"

@@ -40,7 +40,7 @@ FAILED=""
 echo "== report: every value of the legacy report, from its frozen values"
 G report build -o "$W/r_new"
 "$PY" "$HERE/tests/compare_report_values.py" "$HERE/tests/fixtures/legacy_report_values_2027.json" \
-    "$W/r_new/garden_plan_2027_report.pdf" || FAILED="$FAILED report"
+    "$W/r_new/garden_plan_2027_report.pdf" "$D" || FAILED="$FAILED report"     # $D: its quiet weeks (#277)
 echo "== expected: sheets: no unexpected differences; Weekly/Budget identical; report: every section ok"
 if [ -n "$FAILED" ]; then
     echo "== FAILED:$FAILED (workdir $W)"

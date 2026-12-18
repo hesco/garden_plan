@@ -10,6 +10,20 @@ as garden does, or `garden init` opens a game or talks about Kubernetes, see
 [when another program is also called garden](different_garden_installed.md); meanwhile every command here works as
 `garden-plan` (`garden-plan init backyard`).
 
+**0. See a sample garden first** (#277). One command makes a garden from a mix the project picked, one bag of each
+crop, and lists when each goes in and when it harvests:
+
+```
+garden gardens sample fall                    # a mix that harvests between the fall equinox and the winter solstice
+garden gardens sample fall --report --replace # the same, and its report right away (the charts: page 3)
+```
+
+The samples are `spring`, `summer`, `fall`, `winter`, `four-season` and `perennial-only`; with none named, garden
+asks. Each is for the season coming up, and names the crops it's already too late to plant for it; add a year for
+another (`garden gardens sample winter 2028`). `garden gardens sample perennial-only started 3` shows a perennial bed planted three years ago, bearing now. A
+sample plans for your garden's site once you have one (step 1), and for [the example site](#the-example-site) until
+then. Each sample is a garden of its own in your list (`garden gardens list`); it never becomes your default.
+
 **1. Make your garden:**
 
 ```

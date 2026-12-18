@@ -514,6 +514,20 @@ def _norm(t, c, v):
     return textio.normalise(c, imp_ods._s(v))
 
 
+def in_row_order(rows):
+    """Rows sorted for comparing two tables as sets (#329). A blank (None), a number and a text in the same column
+    can't be compared in Python, so each value sorts by its kind first (blank, number, text), then by itself."""
+    return sorted(rows, key=lambda row: tuple(sortable_value(value) for value in row))
+
+
+def sortable_value(value):
+    if value is None:
+        return (0, 0)
+    if isinstance(value, (int, float)):
+        return (1, value)
+    return (2, str(value))
+
+
 def diff_sheet(con, path):
     """Edits in the workbook that are not in the database: [(kind, table, key, column, db value, sheet value)].
     kind: change (pullable) | info (reported only)."""
@@ -580,12 +594,14 @@ def diff_sheet(con, path):
     # seeds and local data are maintained by `garden seed` / local_data.py: report, do not pull
     for t in ("seed_vendors", "seed_costs", "local_data"):
         cols = textio.table_cols(t)
-        dbrows = sorted(tuple(r) for r in con.execute("SELECT %s FROM %s" % (", ".join('"%s"' % c for c in schema.TABLES[t][1]), t)))
-        sh = sorted(tuple(_norm(t, c, d.get(c)) for c in schema.TABLES[t][1]) for d in _sheet_table(sheets, t))
-        if t == "local_data":   # the status column is written by local_data.py apply, not data
+        dbrows = in_row_order(tuple(r) for r in con.execute("SELECT %s FROM %s" % (", ".join('"%s"' % c for c in schema.TABLES[t][1]), t)))
+        sh = in_row_order(tuple(_norm(t, c, d.get(c)) for c in schema.TABLES[t][1]) for d in _sheet_table(sheets, t))
+
+        # the status column is written by local_data.py apply, not data
+        if t == "local_data":
             i = schema.LOCAL_COLS.index("status")
-            dbrows = sorted(r[:i] + r[i + 1:] for r in dbrows)
-            sh = sorted(r[:i] + r[i + 1:] for r in sh)
+            dbrows = in_row_order(r[:i] + r[i + 1:] for r in dbrows)
+            sh = in_row_order(r[:i] + r[i + 1:] for r in sh)
         if dbrows != sh:
             out.append(("info", t, None, None, None,
                         "%s differs from the database (%d rows in sheet, %d in database); not pulled"

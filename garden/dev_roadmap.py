@@ -42,49 +42,73 @@ def add_arguments(parser):
 def run(a, out):
     body = _read(a.body) if a.body else roadmap.issue_body(a.issue)
     if a.action == "strike":
-        return strike(a, out, body)
-    return archive(a, out, body)
+        closed = _numbers(a.closed) if a.body else None
+        new_body, struck = strike(a.issue, body, closed, write=not (a.body or a.dry_run))
+        return print_strike(out, a.issue, new_body, struck, as_body=bool(a.body), dry_run=a.dry_run)
+
+    moved = archive(a.issue, body, a.heading, to=a.to, title=a.title, placeholder=a.number,
+                    write=not (a.body or a.dry_run))
+    return print_archive(out, a.issue, moved, as_body=bool(a.body), dry_run=a.dry_run, to=a.to)
 
 
-def strike(a, out, body):
-    closed = _numbers(a.closed) if a.body else roadmap.closed_numbers()
+def strike(issue, body, closed=None, write=True):
+    """(the roadmap with every closed ticket and PR struck through, the numbers struck). closed: the numbers to treat
+    as closed (default: GitHub's). Writes it to the issue when write and something was struck."""
+    if closed is None:
+        closed = roadmap.closed_numbers()
     new_body, struck = roadmap.strike_closed(body, closed)
 
-    if a.body:
-        print(new_body, end="")
+    if write and struck:
+        roadmap.set_issue_body(issue, new_body)
+    return new_body, struck
+
+
+def archive(issue, body, heading, to=None, title=None, placeholder=None, write=True):
+    """Move a finished section of the roadmap to an audit ticket (or, with `to`, a comment on that ticket). Returns
+    what it did: {"title", "lines", "archived_to", "new_body"}. Without write, nothing is changed on GitHub and the new
+    body names `to`, else `placeholder`, as the ticket it would go to."""
+    on_date = roadmap.today()
+    section_title = roadmap.section_title(body, heading)
+    section = roadmap.section_text(body, heading)
+    moved = {"title": section_title, "lines": section.count("\n") + 1, "archived_to": to or placeholder}
+
+    if write:
+        if to:
+            roadmap.add_comment(to, "**%s**, archived from #%d on %s:\n\n%s" % (section_title, issue, on_date, section))
+        else:
+            ticket_title = title or "Audit archive: %s (%s)" % (section_title, on_date)
+            body_of_ticket = roadmap.archive_ticket_body(section_title, section, on_date, issue)
+            moved["archived_to"] = roadmap.new_archive_ticket(ticket_title, body_of_ticket)
+
+    moved["new_body"] = roadmap.archive_section(body, heading, moved["archived_to"], on_date)
+    if write:
+        roadmap.set_issue_body(issue, moved["new_body"])
+    return moved
+
+
+def print_strike(out, issue, new_body, struck, as_body=False, dry_run=False):
+    """What strike did, for the command line: the new body itself with --body, else one line."""
+    if as_body:
+        out.raw(new_body)
         return OK
     if not struck:
-        out.info("Nothing to strike on #%d: every closed ticket and PR it mentions is struck already." % a.issue)
+        out.info("Nothing to strike on #%d: every closed ticket and PR it mentions is struck already." % issue)
         return NOTHING
-    out.info("%s on #%d: %s" % ("Would strike" if a.dry_run else "Struck", a.issue,
+    out.info("%s on #%d: %s" % ("Would strike" if dry_run else "Struck", issue,
                                  ", ".join("#%d" % number for number in struck)))
-    if not a.dry_run:
-        roadmap.set_issue_body(a.issue, new_body)
     return OK
 
 
-def archive(a, out, body):
-    on_date = roadmap.today()
-    title = roadmap.section_title(body, a.heading)
-    section = roadmap.section_text(body, a.heading)
-
-    if a.body:
-        print(roadmap.archive_section(body, a.heading, a.to or a.number, on_date), end="")
+def print_archive(out, issue, moved, as_body=False, dry_run=False, to=None):
+    """What archive did, for the command line: the new body itself with --body, else one line."""
+    if as_body:
+        out.raw(moved["new_body"])
         return OK
-    if a.dry_run:
-        out.info("Would move \"%s\" (%d lines) from #%d to %s." % (title, section.count("\n") + 1, a.issue,
-                 "#%d, as a comment" % a.to if a.to else "a new audit ticket, closed and labeled roadmap"))
+    if dry_run:
+        out.info("Would move \"%s\" (%d lines) from #%d to %s." % (moved["title"], moved["lines"], issue,
+                 "#%d, as a comment" % to if to else "a new audit ticket, closed and labeled roadmap"))
         return OK
-
-    if a.to:
-        roadmap.add_comment(a.to, "**%s**, archived from #%d on %s:\n\n%s" % (title, a.issue, on_date, section))
-        archived_to = a.to
-    else:
-        ticket_title = a.title or "Audit archive: %s (%s)" % (title, on_date)
-        archived_to = roadmap.new_archive_ticket(ticket_title, roadmap.archive_ticket_body(title, section, on_date,
-                                                                                           a.issue))
-    roadmap.set_issue_body(a.issue, roadmap.archive_section(body, a.heading, archived_to, on_date))
-    out.info("Moved \"%s\" from #%d to #%d." % (title, a.issue, archived_to))
+    out.info("Moved \"%s\" from #%d to #%d." % (moved["title"], issue, moved["archived_to"]))
     return OK
 
 

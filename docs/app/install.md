@@ -28,6 +28,20 @@ pip install playwright && playwright install chromium # the report prints its pa
 garden doctor --fix-link                              # puts `garden` and `garden-plan` on your PATH (~/.local/bin)
 ```
 
+**Making `.venv` again** (it broke, or was made without `--system-site-packages`). `python3 -m venv` makes the
+folder itself, so there is nothing to `mkdir`. Leave the old environment first: while your prompt starts with
+`(.venv)`, `python3` is the one inside it, and once that is gone you get `.venv/bin/python3: No such file or directory`.
+
+```
+deactivate
+```
+
+```
+rm -rf .venv
+```
+
+Then repeat the steps above from `python3 -m venv`. If `deactivate` is not found, open a new terminal instead.
+
 `garden doctor` then lists what is installed: every line `ok`, or `WARN` with the fix. **Check that `garden` runs
 this program,** now and in a new terminal:
 

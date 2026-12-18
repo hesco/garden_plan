@@ -29,17 +29,31 @@ def run(a, out):
         return OK
 
     crop = a.crop = codes.resolve_argument(connection, "variety", a.crop, out)
-    if not any(choice["crop"] == crop for choice in choices):
+    if not any(choice["crop"] == crop for choice in choices) or plant.only_variety_windows(connection, crop):
         crop, how = plant.resolve(connection, a.crop, paths.crop_reference(root))
         out.info("%s: using the %s." % (a.crop, how))
 
         if how == plant.ESTIMATED_HOW:
             print_estimated_windows(out, plant, plant.windows(connection, crop, delta))
             return OK
+    yours = plant.gardeners_window_ids(connection)
     for choice in choices:
         if choice["crop"] == crop:
-            print_window(out, plant, choice, delta)
+            print_window(out, plant, choice, delta, yours)
+
+    if a.crop != crop:
+        print_variety_windows(out, plant, plant.windows_for_variety(connection, a.crop, crop, delta), crop, yours)
     return OK
+
+
+def print_variety_windows(out, plant, windows, crop, yours):
+    """The windows the gardener added for this variety alone (#293), beside its crop's."""
+    for key, rows in windows.items():
+        if rows and rows[0]["crop"] != crop:
+            out.info("  %s   (yours, this variety only)" % plant.window_label(key, rows))
+            for row in rows:
+                out.info("    #%d %-14s %-38s offset %+d" % (row["planting_number"], row["row_type"],
+                                                            row["planting_id"], row["offset_days"]))
 
 
 def print_crop_list(out, choices, show_all, variety_codes=None):
@@ -73,11 +87,12 @@ def print_estimated_windows(out, plant, windows):
         out.info("      %s" % rows[0]["notes"])
 
 
-def print_window(out, plant, choice, delta):
+def print_window(out, plant, choice, delta, yours=()):
     successions, interval = plant.defaults(choice["rows"])
     mark = "*" if choice["preferred"] else " "
-    out.info("%s %s   (default successions %d, interval %s)" % (mark, plant.window_label(choice["window"], choice["rows"]),
-                                                                successions, interval))
+    owner = "   (yours)" if any(row["planting_id"] in yours for row in choice["rows"]) else ""
+    out.info("%s %s   (default successions %d, interval %s)%s" % (mark, plant.window_label(choice["window"], choice["rows"]),
+                                                                  successions, interval, owner))
     for reason in choice["reasons"]:
         out.info("    left out: " + reason)
     for warning in choice["warnings"]:

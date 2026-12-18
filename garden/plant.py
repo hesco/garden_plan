@@ -41,8 +41,9 @@ def resolve(con, variety, ref_json=None):
         close = [v for v in var if _norm(variety) and _norm(variety) in _norm(v)]
         raise GardenError("%r is not in varieties.%s" % (variety, (" Did you mean: " + "; ".join(close[:5])) if close else ""))
     crops = OrderedDict((r[0], 1) for r in con.execute("SELECT crop FROM planting_templates ORDER BY ord"))
-    if variety in crops:
+    if variety in crops and not only_variety_windows(con, variety):
         return variety, "own templates"
+    crops.pop(variety, None)
     # 1. the generic row seed_ingest filled this variety from, recorded in date_confidence
     for m in re.finditer(r"from (?:workbook row )?'(.+?)'(?:\s|;|$|\))", var[variety] or ""):
         if m.group(1) in crops:
@@ -92,14 +93,31 @@ def year_delta(con):
 def windows(con, crop, delta=0):
     """OrderedDict (anchor, start_method) -> template rows in order; anchors moved to the plan year by `delta`.
     A crop with no templates gets windows estimated from its values (estimated_windows, #292)."""
+    hidden = window_ids(con, HIDDEN)
     out = OrderedDict()
     for t in _rows(con, "SELECT * FROM planting_templates WHERE crop = ? ORDER BY ord", crop):
+        if t["planting_id"] in hidden:
+            continue
         out.setdefault((shift_anchor(t["anchor"], delta), t["start_method"]), []).append(t)
 
     if not out:
         return estimated_windows(con, crop, delta)
 
     return out
+
+
+def windows_for_variety(con, variety, crop, delta=0):
+    """The windows a variety can be enabled in: its crop's (windows()), plus the ones the gardener added for this
+    variety alone (#293), which come first."""
+    own = OrderedDict()
+    if crop != variety:
+        hidden = window_ids(con, HIDDEN)
+        for t in _rows(con, "SELECT * FROM planting_templates WHERE crop = ? ORDER BY ord", variety):
+            if t["planting_id"] not in hidden:
+                own.setdefault((shift_anchor(t["anchor"], delta), t["start_method"]), []).append(t)
+
+    own.update((key, rows) for key, rows in windows(con, crop, delta).items() if key not in own)
+    return own
 
 
 # ------------------------------------------------------------------ windows for a crop with no templates (#292)
@@ -481,3 +499,174 @@ def enable_plan(con, variety, crop, window_key, window_rows, successions, interv
     present = existing_keys(con)
     new = [row for row in planned if (row["planting_id"], row["planting_number"], row["row_type"]) not in present]
     return planned, new
+
+
+# ------------------------------------------------------------------ windows the gardener adds, changes, removes (#293)
+# Recorded in the provenance table: (planting_templates, planting_id, column) with provenance "user". Shipped rows
+# are never changed in place (rule 4): a shipped window the gardener changes or removes is hidden, and comes back
+# when they add it again.
+FOR_CROP = "window:crop"
+FOR_VARIETY = "window:variety"
+HIDDEN = "window:hidden"
+WINDOW_KINDS = {"crop": FOR_CROP, "variety": FOR_VARIETY}
+SEASON_ANCHORS = ("NOW", "LSF", "FFF")
+
+
+def window_ids(con, column):
+    """The planting_ids of template rows recorded with this provenance column (FOR_CROP, FOR_VARIETY, HIDDEN)."""
+    try:
+        return {row[0] for row in con.execute("SELECT key FROM provenance WHERE table_name = 'planting_templates' "
+                                              "AND \"column\" = ?", (column,))}
+    except Exception:
+        return set()
+
+
+def gardeners_window_ids(con):
+    """Every planting_id the gardener added, for a crop or for one variety."""
+    return window_ids(con, FOR_CROP) | window_ids(con, FOR_VARIETY)
+
+
+def only_variety_windows(con, crop):
+    """True when every template row of `crop` is a window the gardener added for that variety alone."""
+    ids = {row[0] for row in con.execute("SELECT planting_id FROM planting_templates WHERE crop = ?", (crop,))}
+    return bool(ids) and ids <= window_ids(con, FOR_VARIETY)
+
+
+def window_target(con, kind, variety, ref_json=None):
+    """The crop name a window is stored under: the variety itself ("variety"), or the crop whose templates it
+    borrows ("crop"; the variety itself when it borrows none)."""
+    if kind not in WINDOW_KINDS:
+        raise GardenError("a window belongs to a crop or a variety, not %r" % kind)
+    if kind == "variety":
+        return variety
+    crop, how = resolve(con, variety, ref_json)
+    return variety if how == ESTIMATED_HOW else crop
+
+
+def check_anchor(anchor):
+    if not _ANCHOR.match(str(anchor or "")):
+        raise GardenError("a window's anchor is NOWyy, LSFyy or FFFyy (now, the last spring frost, the first fall "
+                          "frost; e.g. LSF27), not %r" % anchor)
+
+
+def window_rows(con, crop, anchor, delta=0):
+    """The template rows of one window of a crop, the hidden ones included: [(row, hidden?)]."""
+    hidden = window_ids(con, HIDDEN)
+    base_anchor = shift_anchor(anchor[0], -delta)
+    rows = _rows(con, "SELECT * FROM planting_templates WHERE crop = ? AND anchor = ? AND start_method = ? ORDER BY ord",
+                 crop, base_anchor, anchor[1])
+    return [(row, row["planting_id"] in hidden) for row in rows]
+
+
+def new_window_rows(con, crop, anchor, offset, method, successions=1, interval=None, indoor_lead=None, note=None):
+    """Template rows for a window the gardener adds: per succession, a direct sowing (or crowns, tubers ...), or a
+    start-indoors row and its transplant row."""
+    if successions < 1:
+        raise GardenError("successions must be at least 1")
+    if successions > 1 and not interval:
+        raise GardenError("successions > 1 need an --interval")
+
+    top = con.execute("SELECT COALESCE(MAX(ord), 0) FROM planting_templates").fetchone()[0]
+    note = note or "Window added by the gardener (#293)."
+    known = con.execute("SELECT planting_id FROM planting_templates WHERE crop = ? ORDER BY ord LIMIT 1", (crop,)).fetchone()
+    crop_slug = known[0].split("|")[0] if known else slug(crop)
+    rows = []
+    for number in range(1, successions + 1):
+        start = offset + (number - 1) * (interval or 0)
+        planting_id = "%s|%s|%s|%s" % (crop_slug, anchor, textio.fmt(start), method)
+        if method == "transplant":
+            parts = [("seed", "start indoors"), ("starts", "transplant")]
+        elif method == "direct":
+            parts = [("seed", "direct sow")]
+        else:
+            parts = [(method, "plant " + method)]
+        for label, row_type in parts:
+            top += 10
+            rows.append({"ord": top, "crop": crop, "species_variety": "%s — %s" % (crop, label), "row_type": row_type,
+                         "planting_number": number, "planting_id": planting_id,
+                         "succession_interval_days": interval if successions > 1 else None, "start_method": method,
+                         "anchor": anchor, "offset_days": start, "notes": note, "days_to_harvest_override": None,
+                         "harvest_window_days_override": None,
+                         "indoor_lead_days_override": indoor_lead if method == "transplant" else None})
+    return rows
+
+
+def record_window(con, planting_id, column, source):
+    con.execute("INSERT OR REPLACE INTO provenance (table_name, key, \"column\", provenance, source) "
+                "VALUES ('planting_templates', ?, ?, 'user', ?)", (planting_id, column, source))
+
+
+def forget_window(con, planting_id):
+    con.execute("DELETE FROM provenance WHERE table_name = 'planting_templates' AND key = ? "
+                "AND \"column\" IN (?, ?, ?)", (planting_id, FOR_CROP, FOR_VARIETY, HIDDEN))
+
+
+def add_window(con, kind, crop, anchor, offset, method, successions=1, interval=None, indoor_lead=None, delta=0):
+    """Add a window to a crop (or to one variety: kind "variety", crop = the variety). A shipped window the gardener
+    hid comes back instead of being copied. Returns ("added" or "restored", the rows). The importable endpoint."""
+    check_anchor(anchor)
+    base_anchor = shift_anchor(anchor, -delta)
+    existing = window_rows(con, crop, (anchor, method), delta)
+    hidden_rows = [row for row, hidden in existing if hidden]
+    first_hidden = [row for row in hidden_rows if row["planting_number"] == min(r["planting_number"] for r in hidden_rows)]
+    hidden_same = hidden_rows if first_hidden and first_hidden[0]["offset_days"] == offset else []
+    if hidden_same:
+        for row in hidden_same:
+            forget_window(con, row["planting_id"])
+        return "restored", hidden_same
+    if any(not hidden for _row, hidden in existing):
+        raise GardenError("%s already has a %s/%s window: change it with `garden plant window edit`" % (crop, anchor, method))
+
+    rows = new_window_rows(con, crop, base_anchor, offset, method, successions, interval, indoor_lead)
+    columns = textio.table_cols("planting_templates")
+    for row in rows:
+        con.execute("INSERT INTO planting_templates (%s) VALUES (%s)" % (", ".join('"%s"' % c for c in columns),
+                    ", ".join("?" * len(columns))), [textio.normalise(c, row.get(c)) for c in columns])
+        record_window(con, row["planting_id"], WINDOW_KINDS[kind], "added by the gardener for this %s (#293)" % kind)
+    return "added", rows
+
+
+def delete_window(con, crop, anchor, method, delta=0):
+    """Remove a window: the gardener's own rows are deleted; a shipped window is hidden (it comes back with
+    `window add` of the same window). Returns ("deleted" or "hidden", the rows). The importable endpoint."""
+    rows = [row for row, hidden in window_rows(con, crop, (anchor, method), delta) if not hidden]
+    if not rows:
+        raise GardenError("%s has no %s/%s window. `garden plant templates` lists its windows." % (crop, anchor, method))
+
+    mine = gardeners_window_ids(con)
+    if all(row["planting_id"] in mine for row in rows):
+        for row in rows:
+            con.execute("DELETE FROM planting_templates WHERE crop = ? AND planting_id = ?", (crop, row["planting_id"]))
+            forget_window(con, row["planting_id"])
+        return "deleted", rows
+
+    for row in rows:
+        record_window(con, row["planting_id"], HIDDEN, "hidden by the gardener (#293); `garden plant window add` "
+                                                       "of the same window brings it back")
+    return "hidden", rows
+
+
+def edit_window(con, kind, crop, anchor, method, new_anchor=None, new_offset=None, new_method=None, successions=None,
+                interval=None, indoor_lead=None, delta=0):
+    """Change a window: removed as delete_window() does, then added with the new values (the old ones where none
+    is given). Returns (what happened to the old one, the new rows). The importable endpoint."""
+    old = [row for row, hidden in window_rows(con, crop, (anchor, method), delta) if not hidden]
+    if not old:
+        raise GardenError("%s has no %s/%s window. `garden plant templates` lists its windows." % (crop, anchor, method))
+
+    numbers = sorted({row["planting_number"] for row in old})
+    first = [row for row in old if row["planting_number"] == numbers[0]][0]
+    old_interval = next((row["succession_interval_days"] for row in old if row["succession_interval_days"]), None)
+    old_lead = next((row["indoor_lead_days_override"] for row in old if row["indoor_lead_days_override"]), None)
+
+    unchanged = ((new_anchor or anchor), (first["offset_days"] if new_offset is None else new_offset),
+                 (new_method or method)) == (anchor, first["offset_days"], method)
+    if unchanged:
+        raise GardenError("nothing to change: give a new --offset, --to-window or --to-start-method (successions "
+                          "and their interval are chosen when you enable it: `garden plant enable --successions`)")
+
+    what, _ = delete_window(con, crop, anchor, method, delta)
+    _, rows = add_window(con, kind, crop, new_anchor or anchor,
+                         first["offset_days"] if new_offset is None else new_offset, new_method or method,
+                         successions or len(numbers), interval or old_interval, indoor_lead or old_lead, delta)
+    return what, rows

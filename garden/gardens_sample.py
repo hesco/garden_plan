@@ -103,6 +103,8 @@ def print_sample(sample, out):
     print_harvest(sample, out)
     if sample["too_late"]:
         print_too_late(sample, out)
+    if sample.get("outside_season"):
+        print_outside_season(sample, out)
     if sample["started_years"]:
         out.info("")
         out.info("  Perennials were planted %d year(s) ago; annuals are planted fresh each year either way."
@@ -153,34 +155,48 @@ def bigger_command(sample):
 
 
 def print_too_late(sample, out):
-    """The crops the season will miss (@hesco, 2026-12-16), in the order they would have fed it, each with its
-    variety's code (for `garden plant enable` another season): for the season coming up, their planting time has
-    passed, and the dates are when they would have harvested had they been planted on time (2026-12-17); for a
-    later season, none of their windows harvests in it, and the dates are their usual window's."""
+    """The crops the season will miss because their planting time has passed (@hesco, 2026-12-16; #322: only
+    then), in the order they would have fed it, each with its variety's code (for `garden plant enable` another
+    season). The dates are when they would have harvested had they been planted on time (2026-12-17)."""
     first, last = sample["season"][0]
     out.info("")
-    if sample["coming"]:
-        out.info("  Too late for this %s (%s to %s):" % (sample["kind"], first, last))
-        out.info("    their planting time has passed, so they're not in this sample.")
-        out.info("    Dates show when they would have harvested, had they been planted on time.")
-    else:
-        out.info("  Not in this sample:")
-        out.info("    none of their planting windows harvests a week or more between %s and %s." % (first, last))
-        out.info("    Dates show their usual harvest.")
+    out.info("  Too late for this %s (%s to %s):" % (sample["kind"], first, last))
+    out.info("    their planting time has passed, so they're not in this sample.")
+    out.info("    Dates show when they would have harvested, had they been planted on time.")
     out.info("")
+    print_left_out(sample["too_late"], out)
+    out.info("")
+    out.info("  For them, ask for the season after: garden gardens sample %s %d"
+             % (sample["kind"], int(str(last)[:4]) + 1))
 
+
+def print_outside_season(sample, out):
+    """The crops still in time that harvest before or after the season (#322), apart from the too-late ones:
+    "too late" is said only when a planting date has passed. Dates are their usual harvest window."""
+    first, last = sample["season"][0]
+    out.info("")
+    out.info("  Harvests outside this %s (%s to %s):" % (sample["kind"], first, last))
+    out.info("    still in time to plant, but they harvest less than a week inside it, so they're not in this sample.")
+    out.info("    Dates show their planting nearest the season.")
+    out.info("")
+    print_left_out(sample["outside_season"], out, with_planting=True)
+
+
+def print_left_out(plantings, out, with_planting=False):
+    """A list of crops left out of a sample: each with its variety's code and harvest dates, in harvest order;
+    with_planting adds the date it would be planted."""
     heading = "variety"
-    name_width = max([len(heading)] + [len(planting.crop) for planting in sample["too_late"]])
+    name_width = max([len(heading)] + [len(planting.crop) for planting in plantings])
     line = "  %-6s %-" + str(name_width) + "s %s"
-    out.info(line % ("code", heading, "harvest"))
-    for planting in sorted(sample["too_late"], key=lambda late: late.first_harvest_date or datetime.date.max):
+    columns = "%-10s  %s" % ("plant", "harvest") if with_planting else "harvest"
+    out.info(line % ("code", heading, columns))
+
+    for planting in sorted(plantings, key=lambda left_out: left_out.first_harvest_date or datetime.date.max):
         harvest = ("%s to %s" % (planting.first_harvest_date, planting.harvest_window_end)
                    if planting.first_harvest_date else "")
+        if with_planting:
+            harvest = "%-10s  %s" % (planting.action_date or "", harvest)
         out.info(line % (planting.code or "", planting.crop, harvest))
-    if sample["coming"]:
-        out.info("")
-        out.info("  For them, ask for the season after: garden gardens sample %s %d"
-                 % (sample["kind"], int(str(last)[:4]) + 1))
 
 
 def planting_lead(sample):

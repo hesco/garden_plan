@@ -43,7 +43,9 @@ kale's fall planting). `feed_me/fall` works as well as `fall`. With no KIND, gar
 
 A seasonal sample is for the season coming up: on December 16, `winter` means the one starting December 21. Crops
 whose planting time for it has passed are listed as too late, with when they would feed you, and left out; they are
-not planted for the winter after. Name a year for another season: `garden gardens sample winter 2028` (or
+not planted for the winter after. "Too late" means just that: a planting date before today. A crop still in time to
+plant whose harvest falls less than a week inside the season is listed apart, under "Harvests outside this winter",
+with the planting that comes nearest. Name a year for another season: `garden gardens sample winter 2028` (or
 `winter/2028`, `feed_me/winter/2028`) is the one ending in March 2028. When the season you name is already under
 way, garden asks which you mean (with `--yes`, or no terminal, the next one). `started N` (or `--started N`) records the perennials as planted N years
 ago, so an established bed shows: started 3 years ago, asparagus bears from the plan's first day. Annuals are planted

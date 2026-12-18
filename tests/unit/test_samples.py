@@ -117,7 +117,8 @@ class SeasonChoiceTest(unittest.TestCase):
             for planting in sample["plantings"]:
                 days = samples.days_in(planting.first_harvest_date, planting.harvest_window_end, sample["season"])
                 self.assertGreaterEqual(days, samples.MIN_DAYS_IN_SEASON, "%s: %s" % (kind, planting.crop))
-            self.assertEqual(len(sample["plantings"]) + len(sample["too_late"]), len(samples.curated(kind)), kind)
+            named = len(sample["plantings"]) + len(sample["too_late"]) + len(sample["outside_season"])
+            self.assertEqual(named, len(samples.curated(kind)), kind)
             self.assertTrue(sample["coming"])
 
     def test_the_winter_after_takes_the_fall_sowings(self):
@@ -170,7 +171,8 @@ class MadeTest(unittest.TestCase):
         connection.close()
 
         self.assertEqual(set(bags), {1})
-        self.assertEqual(len(sample["plantings"]) + len(sample["too_late"]), len(samples.curated("fall")))
+        named = len(sample["plantings"]) + len(sample["too_late"]) + len(sample["outside_season"])
+        self.assertEqual(named, len(samples.curated("fall")))
         self.assertIn(sample["folder"], gardens.listed().values())
         self.assertIsNone(gardens.default_folder())
         self.assertEqual(os.path.basename(sample["folder"]), "sample_fall")
@@ -199,6 +201,47 @@ class MadeTest(unittest.TestCase):
             days = samples.days_in(planting.first_harvest_date, planting.harvest_window_end, sample["season"])
             self.assertGreaterEqual(days, samples.MIN_DAYS_IN_SEASON, planting.crop)
             self.assertRegex(planting.code or "", r"^[su]\d{4}$", planting.crop)
+
+    def test_sweet_potato_feeds_fall_2027_in_december_2026(self):
+        """#322: run in December 2026, the fall 2027 sample plants sweet potato; nothing is too late."""
+        sample = samples.make_sample("fall", year=2027, today=datetime.date(2026, 12, 18))
+
+        self.assertIn("Sweet potato (slips, variety TBD)", [planting.crop for planting in sample["plantings"]])
+        self.assertEqual(sample["too_late"], [])
+
+    def test_too_late_only_when_the_last_planting_date_has_passed(self):
+        """#322: too late means its last planting date for the season is before today; a crop still in time that
+        harvests less than a week in the season is listed apart, with that planting's dates."""
+        today = datetime.date(2026, 12, 18)
+        sample = samples.make_sample("winter", today=today)
+
+        for late in sample["too_late"]:
+            self.assertNotIn(late.crop, [left_out.crop for left_out in sample["outside_season"]])
+        for left_out in sample["outside_season"]:
+            self.assertGreaterEqual(left_out.action_date, today, left_out.crop)
+            days = samples.days_in(left_out.first_harvest_date, left_out.harvest_window_end, sample["season"])
+            self.assertLess(days, samples.MIN_DAYS_IN_SEASON, left_out.crop)
+
+    def test_planting_time_has_passed(self):
+        today = datetime.date(2026, 12, 18)
+
+        self.assertTrue(samples.planting_time_has_passed(datetime.date(2026, 12, 17), today))
+        self.assertFalse(samples.planting_time_has_passed(today, today))
+        self.assertFalse(samples.planting_time_has_passed(None, today))
+
+    def test_last_planting_moves_back_with_its_harvest(self):
+        """A window dated a year after the season counts, moved back a year, planting date and all (#322)."""
+        season = samples.season_between("winter", 2027)
+        window = ("FFF27", "transplant")
+        harvests = {("Kale", window): (datetime.date(2027, 10, 16), datetime.date(2028, 1, 14))}
+        planting_dates = {("Kale", window): datetime.date(2027, 8, 22)}
+
+        planted_on, first, last = samples.last_planting_for("Kale", harvests, planting_dates, season)
+        self.assertEqual(planted_on, datetime.date(2026, 8, 22))
+        self.assertEqual((first, last), (datetime.date(2026, 10, 16), datetime.date(2027, 1, 14)))
+
+        unreachable = {("Kale", window): (datetime.date(2027, 5, 1), datetime.date(2027, 5, 20))}
+        self.assertEqual(samples.last_planting_for("Kale", unreachable, planting_dates, season), (None, None, None))
 
     def test_as_if_on_time_moves_a_window_back_by_whole_years(self):
         season = samples.season_between("fall", 2026)

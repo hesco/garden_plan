@@ -1883,11 +1883,11 @@ varieties,"Sweet potato (slips, variety TBD)",bag_size_preferred_gal,estimated,g
 varieties,"Sweet potato (slips, variety TBD)",bolt_risk_temp_F,estimated,generalized 8b estimate
 varieties,"Sweet potato (slips, variety TBD)",cold_hardy_to_F,estimated,generalized 8b estimate
 varieties,"Sweet potato (slips, variety TBD)",days_to_germinate,estimated,generalized 8b estimate
-varieties,"Sweet potato (slips, variety TBD)",days_to_harvest,estimated,generalized 8b estimate
+varieties,"Sweet potato (slips, variety TBD)",days_to_harvest,researched,"https://hgic.clemson.edu/factsheet/sweet-potato/ (Clemson HGIC, Sweetpotato, fetched 2026-12-18): ready to harvest about 90 to 120 days after planting; harvest before frost"
 varieties,"Sweet potato (slips, variety TBD)",est_yield_lb_per_plant,estimated,generalized 8b estimate
 varieties,"Sweet potato (slips, variety TBD)",food_crop,estimated,generalized 8b estimate
 varieties,"Sweet potato (slips, variety TBD)",harvest_type,estimated,generalized 8b estimate
-varieties,"Sweet potato (slips, variety TBD)",harvest_window_days,estimated,generalized 8b estimate
+varieties,"Sweet potato (slips, variety TBD)",harvest_window_days,researched,"https://ag.purdue.edu/department/hla/extension/extension-publications-library/ext-pubs/ho-136-w.html (Purdue HO-136-W, fetched 2026-12-18): harvested by the time frost kills the vines; 130-170 days from planting give the highest yields"
 varieties,"Sweet potato (slips, variety TBD)",heat_tolerance_F,estimated,generalized 8b estimate
 varieties,"Sweet potato (slips, variety TBD)",needs_push_into_sun,estimated,generalized 8b estimate
 varieties,"Sweet potato (slips, variety TBD)",planting_depth_in,estimated,generalized 8b estimate

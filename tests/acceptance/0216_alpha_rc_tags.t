@@ -38,6 +38,8 @@ if git -C "$code" rev-parse --git-dir >/dev/null 2>&1; then
     export GIT_CONFIG_NOSYSTEM=1 GIT_AUTHOR_NAME=test GIT_AUTHOR_EMAIL=test@example.org GIT_COMMITTER_NAME=test GIT_COMMITTER_EMAIL=test@example.org
     install="$tmp/install"
     git clone -q "$code" "$install" && git -C "$install" checkout -q "$(git -C "$code" rev-parse HEAD)" && git -C "$install" switch -q -C master
+    # Only the made-up tags below: on a tagged commit, a real tag beside 90.0.0 would decide what `git describe` says (#256).
+    git -C "$install" tag -l | xargs -r git -C "$install" tag -d >/dev/null
     git -C "$install" tag 90.0.0
     git -C "$install" commit -q --allow-empty -m "the alpha's candidate" && git -C "$install" tag 90.1.0-alpha-rc01 && git -C "$install" checkout -q 90.0.0
     gi() { (cd "$tmp/ig" 2>/dev/null || cd "$tmp"; PYTHONPATH="$install" "$python" -m garden "$@" 2>&1); }

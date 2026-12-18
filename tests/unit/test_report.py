@@ -5,6 +5,7 @@ PDF is checked when Playwright's Chromium is installed: sections in order, the c
 numbers of the plan on their pages.
 """
 import datetime
+import importlib.util
 import os
 import shutil
 import sqlite3
@@ -90,14 +91,15 @@ class ReportContentTest(unittest.TestCase):
         first_value_row = budget.value_table.rows[0]
         self.assertEqual(first_value_row["retail"],
                          self.results.budget["value"]["retail"]["value_of_enabled_plantings"])
-        self.assertEqual([chart.title for chart in budget.charts],
-                         ["Bags in use by week", "Food crops in harvest by week", "Projected harvest by week"])
-        bags_chart = budget.charts[0]
-        weekly_totals = [sum(values) for values in zip(*bags_chart.series.values())]
-        self.assertEqual(weekly_totals, [week["bags_in_use_total"] for week in self.results.budget["weeks"]])
+        # bags in use and projected harvest are one chart, on the cover (#274)
+        self.assertEqual([chart.title for chart in budget.charts], ["Food crops in harvest by week"])
+        cover_chart = self.report.cover.harvest_chart
+        self.assertEqual(cover_chart.bags, [week["bags_in_use_total"] for week in self.results.budget["weeks"]])
 
     def test_weekly_is_the_model(self):
-        self.assertEqual(self.report.weekly.week_table.rows, self.results.weekly)
+        # weeks with nothing to plant are left out (#277, @hesco, 2026-12-16)
+        self.assertEqual(self.report.weekly.week_table.rows,
+                         [week for week in self.results.weekly if week["total_actions"]])
         self.assertEqual(self.report.weekly.week_table.totals["total_actions"], 70)
 
     def test_plantings_lists_every_row(self):
@@ -210,6 +212,7 @@ class LegacyRemovedTest(unittest.TestCase):
             shutil.rmtree(folder)
 
 
+@unittest.skipUnless(importlib.util.find_spec("playwright"), "Playwright isn't installed for this Python")
 class MissingChromiumTest(unittest.TestCase):
     """Playwright installed but its Chromium missing: a clear message, not a traceback (.claude/CLAUDE.md: optional at run time)."""
 

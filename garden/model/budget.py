@@ -22,6 +22,23 @@ VALUE_COLUMNS = {
 }
 
 
+KEPT_OVER_WINTER = "kept over winter"
+
+
+def grown_as_perennial(annual_perennial):
+    """Whether a variety's harvest counts as a perennial's (#279): a perennial, or a tender perennial the gardener
+    keeps over winter (`garden crops set VARIETY annual_perennial "tender perennial (kept over winter)"`). A tender
+    perennial with no such answer counts as an annual, as it's grown by most (@hesco, 2026-12-16)."""
+    text = str(annual_perennial or "").strip().lower()
+    return text.startswith("perennial") or (text.startswith("tender perennial") and KEPT_OVER_WINTER in text)
+
+
+def counted_as_annual_by_default(annual_perennial):
+    """A tender perennial counted as an annual only because the gardener hasn't said how they grow it (#279 Q3)."""
+    text = str(annual_perennial or "").strip().lower()
+    return text.startswith("tender perennial") and KEPT_OVER_WINTER not in text
+
+
 def calculate_budget(inputs, calculated_rows, weeks=WEEKS_SHOWN):
     """{"weeks": [...], "bag_sizes": [...], "bag_totals": {...}, "summary": {...}, "value": {...}}."""
     settings = inputs.settings
@@ -70,14 +87,22 @@ def budget_week(week_start, plantings, calculated_rows, bag_size_gallons):
     row["harvest_check"] = "GAP" if row["food_crops_in_harvest"] == 0 else "ok"
 
     pounds = 0.0
+    perennial_pounds = 0.0
     value = dict.fromkeys(PRICE_KINDS, 0.0)
     for calculated in calculated_rows:
         harvested = pounds_harvested_between(calculated, week_start, week_last_day)
         pounds += harvested
+        if grown_as_perennial(calculated["annual_perennial"]):
+            perennial_pounds += harvested
         for kind, price_column in PRICE_KINDS.items():
             value[kind] += harvested * calculated[price_column]
 
     row["projected_harvest_lb"] = round_half_away_from_zero(pounds, 1)
+
+    # perennials' pounds and annuals' (#279), so the two parts add up to the week's rounded total
+    row["projected_harvest_perennial_lb"] = round_half_away_from_zero(perennial_pounds, 1)
+    row["projected_harvest_annual_lb"] = round_half_away_from_zero(
+        row["projected_harvest_lb"] - row["projected_harvest_perennial_lb"], 1)
     for kind in PRICE_KINDS:
         row["projected_value_%s_usd" % kind] = round_half_away_from_zero(value[kind], 2)
     return row
@@ -121,6 +146,7 @@ def summary(plantings, calculated_rows, week_rows, bag_totals, settings):
     """The figures under the Budget's bag table. yield_after_weekly_view_lb counts every planting; the workbook's
     formula stopped at sheet row 227 (no difference in the 2027 plan, where the rows below have no yield)."""
     projected_pounds = sum(row["projected_harvest_lb"] for row in week_rows)
+    perennial_pounds = sum(row["projected_harvest_perennial_lb"] for row in week_rows)
     total_yield = sum(number_or_zero(calculated["est_total_yield_lb"]) for calculated in calculated_rows)
     return {
         "indoor_start_pairs_out_of_sync": sum(
@@ -131,7 +157,42 @@ def summary(plantings, calculated_rows, week_rows, bag_totals, settings):
         "weeks_in_plan": len(week_rows),
         "projected_harvest_lb": projected_pounds,
         "yield_after_weekly_view_lb": total_yield - projected_pounds,
+        "projected_harvest_perennial_lb": perennial_pounds,
+        "perennial_share": perennial_pounds / projected_pounds if projected_pounds else None,
+        "counted_as_annual_by_default": counted_as_annual_by_default_names(plantings, calculated_rows),
+        "harvest_lag_weeks": harvest_lag_weeks(plantings, calculated_rows),
     }
+
+
+def counted_as_annual_by_default_names(plantings, calculated_rows):
+    """The enabled tender perennials counted as annuals because the gardener hasn't said how they grow them (#279),
+    as one text ("A; B"), so the summary stays a table of single values."""
+    return "; ".join(sorted({calculated["variety"] for planting, calculated in zip(plantings, calculated_rows)
+                   if calculated["counts_in_budget"] == 1
+                   and number_or_zero(planting["bags_to_plant"]) > 0
+                   and counted_as_annual_by_default(calculated["annual_perennial"])}))
+
+
+def harvest_lag_weeks(plantings, calculated_rows):
+    """About how many weeks harvest follows bags in use (#274 Q4): the time from bag to first harvest, averaged over
+    the enabled annual plantings and weighted by their bags. An estimate. Perennials are left out: an established
+    bed went into its bags years before the harvest shown. None when no planting has both dates."""
+    weighted_days = 0.0
+    bags_counted = 0.0
+    for planting, calculated in zip(plantings, calculated_rows):
+        bags = number_or_zero(planting["bags_to_plant"])
+        has_dates = calculated["in_bag_date"] is not None and calculated["first_harvest_date"] is not None
+        if calculated["counts_in_budget"] != 1 or bags <= 0 or not has_dates:
+            continue
+        if grown_as_perennial(calculated["annual_perennial"]):
+            continue
+
+        weighted_days += bags * (calculated["first_harvest_date"] - calculated["in_bag_date"]).days
+        bags_counted += bags
+
+    if not bags_counted:
+        return None
+    return round_half_away_from_zero(weighted_days / bags_counted / 7, 0)
 
 
 def harvest_value(calculated_rows, bag_and_soil_cost):

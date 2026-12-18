@@ -30,11 +30,15 @@ class ImportKeepsShippedCropsTest(unittest.TestCase):
 
     def setUp(self):
         self.tmp = tempfile.mkdtemp(prefix="garden-307-")
+        self.saved_environment = dict(os.environ)
+        os.environ.update(HOME=self.tmp, XDG_CONFIG_HOME=os.path.join(self.tmp, ".config"))
         self.data = workspace.create(os.path.join(self.tmp, "g"), {"plan.year": 2027}, set_default=False)["data"]
         self.workbook_rows, _ = dataops.read_workbook(ODS)
         self.workbook_varieties = {dataops.key_of("varieties", row)[0] for row in self.workbook_rows["varieties"]}
 
     def tearDown(self):
+        os.environ.clear()
+        os.environ.update(self.saved_environment)
         shutil.rmtree(self.tmp)
 
     def test_shipped_crops_the_workbook_lacks_are_kept(self):

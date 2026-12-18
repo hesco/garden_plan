@@ -222,6 +222,17 @@ class MadeTest(unittest.TestCase):
             days = samples.days_in(left_out.first_harvest_date, left_out.harvest_window_end, sample["season"])
             self.assertLess(days, samples.MIN_DAYS_IN_SEASON, left_out.crop)
 
+    def test_a_late_crop_stays_in_warned_and_a_red_one_goes_on_the_too_late_list(self):
+        """#289 Q1 and Q2: late but not red is kept, with its lateness; red is too late, graded."""
+        sample = samples.make_sample("fall", year=2027, today=datetime.date(2027, 6, 10))
+
+        sweet_potato = next(planting for planting in sample["plantings"] if planting.crop.startswith("Sweet potato"))
+        self.assertEqual(sweet_potato.lateness.label(), "late 4 days")
+        for planting in sample["plantings"]:
+            self.assertFalse(planting.lateness and planting.lateness.is_red, planting.crop)
+        for late in sample["too_late"]:
+            self.assertTrue(late.lateness.label().startswith(("late", "very late")), late.crop)
+
     def test_planting_time_has_passed(self):
         today = datetime.date(2026, 12, 18)
 

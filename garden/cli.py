@@ -140,6 +140,15 @@ class Out:
         if self.level >= 2:
             print(self.coloured(m))
 
+    def note(self, style, *m):
+        """A note on stderr, in `style` ("warn", "fail", or None for plain) on a terminal: warnings that mustn't mix
+        into output on stdout, such as a CSV (#289)."""
+        if self.level < 1:
+            return
+        sys.stdout.flush()
+        text = " ".join(str(part) for part in m)
+        print(paint(text, style) if self.error_color and style else text, file=sys.stderr)
+
     def err(self, *m):
         """An error, on stderr. stdout is flushed first: into a pipe or file Python buffers stdout but not stderr,
         so without it an error (or confirm's "pass --yes") lands ahead of the lines that led to it."""

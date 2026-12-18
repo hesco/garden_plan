@@ -14,7 +14,7 @@ import datetime
 import os
 import re
 
-from .. import model
+from .. import lateness, model
 from ..model import daylight, gaps
 from ..model import inputs as plan_inputs
 from ..model.numbers import number_or_zero, round_half_away_from_zero
@@ -186,6 +186,8 @@ def report_content(connection, data_folder, photo_folder=None, vendor_photos=Non
     results = model.calculate_from_inputs(inputs)
     plan = PlanView(inputs, results, connection)
     plan.data_folder = data_folder
+    now = now or datetime.datetime.now().astimezone()
+    plan.late = lateness.plan_lateness(inputs.plantings, results.plantings, now.date())
     year = plan_year(inputs.settings)
     title = "%d Grow-Bag Garden Plan" % year
     template_workbook = template_workbook or default_template_workbook(data_folder)
@@ -194,8 +196,7 @@ def report_content(connection, data_folder, photo_folder=None, vendor_photos=Non
     return Report(
         title=title,
         year=year,
-        cover=cover_page(plan, title, data_folder, now or datetime.datetime.now().astimezone(),
-                         garden_settings(data_folder)),
+        cover=cover_page(plan, title, data_folder, now, garden_settings(data_folder)),
         budget=budget_section(plan),
         shopping=shopping_section(plan, data_folder),
         settings=settings_blocks(connection, results),
@@ -245,6 +246,8 @@ class PlanView:
         self.results = results
         self.connection = connection
         self.rows = [dict(calculated, **planting) for planting, calculated in zip(inputs.plantings, results.plantings)]
+        # [lateness.Lateness] of the enabled plantings whose date has passed (#289); report_content fills it in
+        self.late = []
         for row in self.rows:
             row["bags_to_plant"] = number_or_zero(row["bags_to_plant"])
             row["enabled"] = row["bags_to_plant"] > 0
@@ -411,11 +414,16 @@ def anchor_facts(anchors):
 
 
 def cover_warnings(plan):
+    warnings = []
     mismatched = sum(1 for row in plan.rows if str(row["pair_check"] or "").startswith("MISMATCH"))
-    if not mismatched:
-        return []
-    return ["Heads-up: %d Plantings rows are flagged MISMATCH in pair_check: an indoor-start seed row and its "
-            "transplant row have different bag counts." % mismatched]
+    if mismatched:
+        warnings.append("Heads-up: %d Plantings rows are flagged MISMATCH in pair_check: an indoor-start seed row and "
+                        "its transplant row have different bag counts." % mismatched)
+
+    late = lateness.summary(plan.late)
+    if late:
+        warnings.append("Heads-up: " + late)
+    return warnings
 
 
 # ----------------------------------------------------------------------------------------------- day length
@@ -688,18 +696,23 @@ PLANTING_COLUMNS = [
 
 
 def plantings_section(plan):
+    late_by_row = {(late.planting_id, late.row_type): late for late in plan.late}
     rows = []
     row_classes = []
     for row in in_date_order(plan.rows):
-        rows.append(dict(row, state=planting_state(row)))
+        late = late_by_row.get((row["planting_id"], row["row_type"])) if row["enabled"] else None
+        rows.append(dict(row, state=late.label().upper() if late else planting_state(row)))
         mismatched = str(row["pair_check"] or "").startswith("MISMATCH")
-        row_classes.append("warning" if mismatched else ("enabled" if row["enabled"] else "disabled"))
+        row_classes.append(planting_row_class(row, mismatched, late))
 
     pairs_out_of_sync = plan.results.budget["summary"]["indoor_start_pairs_out_of_sync"]
-    attention = ""
+    notes = []
     if pairs_out_of_sync:
-        attention = ("ATTENTION: %d indoor-start pair(s) out of sync. Seed row and starts row need the same "
+        notes.append("ATTENTION: %d indoor-start pair(s) out of sync. Seed row and starts row need the same "
                      "bags_to_plant; see the rows marked in Pair check." % pairs_out_of_sync)
+    if plan.late:
+        notes.append("LATE: %s %s" % (lateness.summary(plan.late), lateness.CAVEAT))
+    attention = " ".join(notes)
     return PlantingsSection(
         intro=("Every planting step in the plan, in the order the work comes (by action date, earliest first): "
                "enabled ones (bags above 0) and the ones the plan recommends that are currently disabled. What "
@@ -707,6 +720,16 @@ def plantings_section(plan):
         attention=attention,
         table=Table(PLANTING_COLUMNS, rows, row_classes=row_classes),
     )
+
+
+def planting_row_class(row, mismatched, late):
+    """A row's style: a pair mismatch first, then late (#289: the warning colour) or very late (red), then
+    enabled or disabled. The Status column says "LATE 12 DAYS" too, so the page reads in black and white."""
+    if mismatched:
+        return "warning"
+    if late is not None:
+        return "very-late" if late.is_red else "late"
+    return "enabled" if row["enabled"] else "disabled"
 
 
 def in_date_order(rows):

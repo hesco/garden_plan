@@ -67,7 +67,7 @@ if grep -q "Too late for this winter" <<<"$winter"; then
     too_late=$(sed -n '/Too late for this winter/,/For them, ask/p' <<<"$winter")
     first_dates=$(grep -oE '^  s[0-9]{4} .* (20[0-9-]{8}) to' <<<"$too_late" | grep -oE '20[0-9-]{8}' )
     like "$(flat <<<"$too_late") sorted:$( [ "$first_dates" = "$(sort <<<"$first_dates")" ] && echo yes)" \
-         "Too late for this winter \(.*\): +their planting time has passed, so they're not in this sample\. +Dates show when they would have harvested, had they been planted on time\. +code +variety +harvest +s[0-9]{4} .* sorted:yes" \
+         "Too late for this winter \(.*\): +their planting time has passed, so they're not in this sample\. +Dates show when they would have harvested, had they been planted on time\. +code +variety +harvest( +late)? +s[0-9]{4} .* sorted:yes" \
          "Too late: each with its variety's code, in the order they would have harvested, the heading said once"
 else
     skip "this winter has nothing too late to plant today; tests/unit/test_samples.py checks it on a fixed date"

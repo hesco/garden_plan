@@ -28,6 +28,8 @@ table.data tr.total td { font-weight: 700; border-top: 1.5px solid #2f6b3f; back
 table.data tr.enabled td { background: #fffbe0; }
 table.data tr.disabled td { color: #7a847d; }
 table.data tr.warning td { background: #fde8e4; }
+table.data tr.late td { background: #fbe7c2; }
+table.data tr.very-late td { background: #f6cfb8; font-weight: 600; }
 table.data tr.quiet td { color: #9aa49d; }
 table.data tr.estimate td, .estimate { color: #c55a11; font-style: italic; }
 table.compact { width: auto; min-width: 55%; }

@@ -43,6 +43,12 @@ def run(a, out):
     if delta:
         out.detail("Templates are written for another year; anchors moved by %+d year(s)." % delta)
     wins = plant.windows(con, crop, delta)
+    if wins and all(plant.is_estimated(rows) for rows in wins.values()):
+        out.info("! %s: no planting templates for its crop, so its windows are ESTIMATED from its values "
+                 "(frost tolerance, indoor lead time, days to harvest). Check the dates against the seed packet." % a.variety)
+    if not wins:
+        raise GardenError("%s has no planting templates and no values to estimate windows from. "
+                          "See `garden plant templates` for the crops that have them." % a.variety)
     choices = {choice["window"]: choice for choice in plant.template_choices(con, plant.growing_preferences(root), delta)
                if choice["crop"] == crop}
     for reason in sorted({reason for choice in choices.values() for reason in choice["reasons"]}):

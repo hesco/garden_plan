@@ -32,6 +32,10 @@ def run(a, out):
     if not any(choice["crop"] == crop for choice in choices):
         crop, how = plant.resolve(connection, a.crop, paths.crop_reference(root))
         out.info("%s: using the %s." % (a.crop, how))
+
+        if how == plant.ESTIMATED_HOW:
+            print_estimated_windows(out, plant, plant.windows(connection, crop, delta))
+            return OK
     for choice in choices:
         if choice["crop"] == crop:
             print_window(out, plant, choice, delta)
@@ -60,6 +64,13 @@ def print_crop_list(out, choices, show_all, variety_codes=None):
             out.detail("    ! " + warning)
     if hidden:
         out.info("(%d crop(s) left out by your garden.toml answers; --all lists them)" % hidden)
+
+
+def print_estimated_windows(out, plant, windows):
+    """Windows estimated from a crop's values (#292): the window, then the note saying how it was worked out."""
+    for key, rows in windows.items():
+        out.info("  %s   ESTIMATED" % plant.window_label(key, rows))
+        out.info("      %s" % rows[0]["notes"])
 
 
 def print_window(out, plant, choice, delta):

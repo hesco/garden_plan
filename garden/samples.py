@@ -72,6 +72,8 @@ class SamplePlanting:
     started_on: datetime.date = None
     planting_id: str = None
     code: str = None
+    harvest_lb: float = None
+    harvest_lb_in_season: float = None
 
 
 def kind_and_year(text):
@@ -241,7 +243,7 @@ def is_sample_folder(folder):
     return str(config.get(settings, "garden.name") or "").startswith(SAMPLE_PREFIX)
 
 
-def make_sample(kind, started_years=0, replace=False, borrow_from=None, osname=None, year=None, today=None):
+def make_sample(kind, started_years=0, replace=False, borrow_from=None, osname=None, year=None, today=None, bags=1):
     """Make the sample garden `kind` in the gardens folder, every curated window enabled at one bag.
 
     started_years: perennials were planted that many years before their window's date, so an established bed can be
@@ -252,12 +254,17 @@ def make_sample(kind, started_years=0, replace=False, borrow_from=None, osname=N
     and then each crop whose planting time for it has passed is listed in "too_late", not planted for the season
     after (@hesco, 2026-12-16).
 
-    Returns {"kind", "name", "folder", "data", "purpose", "season", "year", "plantings": [SamplePlanting],
-    "too_late": [SamplePlanting], "borrowed_from"}. The sample goes in your list of gardens; it never becomes the
+    bags: how many bags of every planting (#305; @hesco: "N for each variety"), 1 by default.
+
+    Returns {"kind", "name", "folder", "data", "purpose", "season", "year", "bags", "plantings": [SamplePlanting],
+    "too_late": [SamplePlanting], "borrowed_from", "harvest": {"lb", "lb_in_season", "metric"}}. Each planting
+    carries its projected harvest (harvest_lb, and harvest_lb_in_season for a seasonal sample). The sample goes in your list of gardens; it never becomes the
     default."""
     kind = kind_name(kind)
     if started_years < 0:
         raise GardenError("started must be 0 or more years ago")
+    if bags < 1:
+        raise GardenError("bags must be 1 or more: every planting gets that many")
     today = today or datetime.date.today()
 
     answers = site_answers(borrow_from)
@@ -289,7 +296,11 @@ def make_sample(kind, started_years=0, replace=False, borrow_from=None, osname=N
     if started_years:
         with connection:
             establish_perennials(connection, made, started_years)
+    if bags != 1:
+        with connection:
+            size_every_planting(connection, bags)
     dated(connection, made)
+    harvest = projected_harvest(connection, made, season, is_metric(folder))
     variety_codes = codes.codes_by_name(connection, "variety")
     for late in too_late:
         late.code = variety_codes.get(late.crop)
@@ -297,7 +308,7 @@ def make_sample(kind, started_years=0, replace=False, borrow_from=None, osname=N
     connection.close()
 
     return {"kind": kind, "name": name, "folder": folder, "data": summary["data"], "purpose": PURPOSE[kind],
-            "season": season, "year": year, "plantings": made,
+            "season": season, "year": year, "bags": bags, "plantings": made, "harvest": harvest,
             "coming": bool(season) and (year is None or year <= coming_season_year(kind, today)),
             "too_late": too_late, "borrowed_from": borrow_from,
             "started_years": started_years}
@@ -408,6 +419,44 @@ def variety_kind(connection, variety):
     """The variety's annual_perennial, as the varieties table has it."""
     found = connection.execute("SELECT annual_perennial FROM varieties WHERE variety = ?", (variety,)).fetchone()
     return found[0] if found else None
+
+
+def size_every_planting(connection, bags):
+    """Every planting of the sample at `bags` bags (both rows of a start-indoors and transplant pair)."""
+    connection.execute("UPDATE plantings SET bags_to_plant = ? WHERE bags_to_plant > 0", (bags,))
+
+
+def projected_harvest(connection, made, season, metric=False):
+    """Each planting's projected harvest in lb, in all and within the season, set on the planting; returns the
+    totals {"lb", "lb_in_season" (None without a season), "metric"} (#305: "31 lb in fall; 44 lb in all")."""
+    found = calculated_by_crop(connection)
+    total = 0.0
+    in_season = 0.0
+
+    for planting in made:
+        if planting.crop not in found:
+            continue
+        _, calculated = found[planting.crop]
+        pounds = float(calculated.get("est_total_yield_lb") or 0)
+        planting.harvest_lb = pounds
+        total += pounds
+
+        if season and calculated["first_harvest_date"]:
+            days = days_in(calculated["first_harvest_date"], calculated["harvest_window_end"], season)
+            pounds_in_season = min(pounds, days * float(calculated.get("calc_lb_per_day") or 0))
+            planting.harvest_lb_in_season = pounds_in_season
+            in_season += pounds_in_season
+
+    return {"lb": total, "lb_in_season": in_season if season else None, "metric": metric}
+
+
+def is_metric(folder):
+    """True when the sample garden's units are metric (garden.toml's units.system), so harvests show in kg."""
+    try:
+        settings = config.read(os.path.join(folder, paths.CONFIG_NAME))
+    except (OSError, ValueError):
+        return False
+    return config.get(settings, "units.system") == "metric"
 
 
 def calculated_by_crop(connection):

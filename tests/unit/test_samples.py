@@ -208,6 +208,31 @@ class MadeTest(unittest.TestCase):
         unreachable = (datetime.date(2027, 5, 1), datetime.date(2027, 5, 20))
         self.assertEqual(samples.as_if_on_time(*unreachable, season), unreachable)
 
+    def test_bags_sizes_every_planting_and_the_harvest_grows(self):
+        """#305: bags N for each planting (@hesco, Q2), and the projected harvest in season and in all (Q1)."""
+        one = samples.make_sample("fall", year=2027, today=datetime.date(2026, 12, 17))
+        six = samples.make_sample("fall", year=2027, today=datetime.date(2026, 12, 17), bags=6, replace=True)
+
+        connection = db.connect(six["data"], readonly=True)
+        bags = {row[0] for row in connection.execute("SELECT bags_to_plant FROM plantings")}
+        connection.close()
+
+        self.assertEqual(bags, {6})
+        self.assertAlmostEqual(six["harvest"]["lb"], 6 * one["harvest"]["lb"], delta=0.5)
+        self.assertLessEqual(one["harvest"]["lb_in_season"], one["harvest"]["lb"])
+        self.assertGreater(one["harvest"]["lb_in_season"], 0)
+        for planting in six["plantings"]:
+            self.assertIsNotNone(planting.harvest_lb, planting.crop)
+
+    def test_a_sample_without_a_season_has_no_in_season_harvest(self):
+        sample = samples.make_sample("perennial-only")
+        self.assertIsNone(sample["harvest"]["lb_in_season"])
+        self.assertGreater(sample["harvest"]["lb"], 0)
+
+    def test_bags_must_be_one_or_more(self):
+        with self.assertRaisesRegex(GardenError, "bags must be 1 or more"):
+            samples.make_sample("fall", bags=0)
+
     def test_perennial_only_is_perennials(self):
         sample = samples.make_sample("perennial-only")
         self.assertTrue(all(planting.perennial for planting in sample["plantings"]))

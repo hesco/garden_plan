@@ -30,6 +30,7 @@ positional arguments:
     docs          read the documentation; rebuild the Usage pages from this --help and their
                   templates
     gardens       your gardens: make one, list them, open one in this shell, which is in use
+    history       the snapshots of your plan: list them, save one now, bring one back
     find          varieties and plantings by a few letters of their name, with short codes
     log           the garden log: what you did, measured and harvested, as you do it (append-only)
     dev           for working on garden, from a git checkout: try a pull request, fill in its test
@@ -69,6 +70,7 @@ One page per target, each beginning with its `--help`:
 - [`garden doctor`](Usage.garden.doctor.md): check this installation: Python environment, LibreOffice, report tools, database, data
 - [`garden docs`](Usage.garden.docs.md): read the documentation; rebuild the Usage pages from this --help and their templates
 - [`garden gardens`](Usage.garden.gardens.md): your gardens: make one, list them, open one in this shell, which is in use
+- [`garden history`](Usage.garden.history.md): the snapshots of your plan: list them, save one now, bring one back
 - [`garden find`](Usage.garden.find.md): varieties and plantings by a few letters of their name, with short codes
 - [`garden log`](Usage.garden.log.md): the garden log: what you did, measured and harvested, as you do it (append-only)
 - [`garden dev`](Usage.garden.dev.md): for working on garden, from a git checkout: try a pull request, fill in its test recipe, keep the roadmap

@@ -52,6 +52,7 @@ def diagnose(data_dir=None, quick=False):
     _python(findings)
     _libreoffice(findings, quick)
     _report_tools(findings, quick)
+    _history_library(findings)
     _docs_viewer(findings)
     _shell_function(findings)
     _places(findings, data_dir)
@@ -230,6 +231,16 @@ def _libreoffice(r, quick):
                 "--system-site-packages)" % sys.executable)
         r.warn("python3-uno is not importable: only `garden sheet template` and `sheet build --writer uno` need it",
                hint, section=VERSIONS)
+
+
+def _history_library(r):
+    """dulwich keeps the plan's history after every change (#295); without it garden warns once and carries on."""
+    try:
+        importlib.import_module("dulwich")
+        r.ok("dulwich %s: the plan's history is kept after every change" % module_version("dulwich"), section=VERSIONS)
+    except Exception:
+        r.warn("dulwich is not importable: the plan's history (garden history) isn't kept",
+               "sudo apt install python3-dulwich (or pip install dulwich)", section=VERSIONS)
 
 
 def _report_tools(r, quick):

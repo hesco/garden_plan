@@ -795,6 +795,15 @@ def whole_if_whole(number):
     return int(number) if number is not None and float(number).is_integer() else number
 
 
+SAVED_FROM = re.compile(r"<!--\s*saved from url=\(\d+\)(https?://[^\s>]+?)\s*-->", re.IGNORECASE)
+
+
+def saved_from_url(page_html):
+    """The address a browser wrote into a page it saved ("<!-- saved from url=(0047)https://... -->"), or None."""
+    found = SAVED_FROM.search(page_html[:4096])
+    return found.group(1) if found else None
+
+
 def record_file_name(url):
     """rareseeds.com/products/arugula-wild-rocket -> 'rareseeds-com-arugula-wild-rocket' (no extension)."""
     parts = urllib.parse.urlparse(url)

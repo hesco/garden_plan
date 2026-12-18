@@ -35,6 +35,23 @@ class RecipeSectionTest(unittest.TestCase):
         inserted = dev_recipe.with_section("Closes #1.\n\n" + FOOTER, section)
         self.assertLess(inserted.index(dev_recipe.START), inserted.index(FOOTER))
 
+    def test_the_try_line_has_its_comment_on_the_line_before_it(self):
+        """#315: comments on their own line, never after a command."""
+        section = dev_recipe.recipe_section(42, "checks", code_root=ROOT)
+        self.assertIn("# sets up, then opens the try shell\ngarden dev try 42\n", section)
+
+        empty = dev_recipe.recipe_section(42, "checks", empty=True, code_root=ROOT)
+        self.assertIn("# sets up, then opens the try shell\ngarden dev try 42 --empty\n", empty)
+
+    def test_steps_to_reproduce_replace_the_whole_of_the_templates_step_zero(self):
+        """#315: the template's step 0 has an Expect after its code block; none of it is left behind."""
+        section = dev_recipe.recipe_section(42, "checks", reproduce="garden x", code_root=ROOT)
+        self.assertNotIn("what happens today", section)
+
+        without = dev_recipe.recipe_section(42, "checks", code_root=ROOT)
+        self.assertNotIn("what happens today", without)
+        self.assertIn("**1. Set up**", without)
+
 
 if __name__ == "__main__":
     unittest.main()

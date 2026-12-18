@@ -306,31 +306,35 @@ options:
 ```text
 $ garden gardens sample --help
 usage: garden gardens sample [-h] [--data-dir DIR] [--dry-run] [-y] [-v] [-q] [--no-color]
-                             [--started N] [--replace] [--report]
-                             [KIND] [YEAR | started N ...]
+                             [--started N] [--bags N] [--replace] [--report]
+                             [KIND] [YEAR | started N | bags N ...]
 
-`garden gardens sample [KIND] [started N]`: a sample garden in one step (#277), to see what
-planting a season might mean before planning your own. KIND is one of spring, summer, fall,
-winter, four-season, perennial-only (asked for when not given). `started N`: perennials were
-planted N years ago, so an established bed shows.
+`garden gardens sample [KIND] [YEAR] [started N] [bags N]`: a sample garden in one step (#277), to
+see what planting a season might mean before planning your own. KIND is one of spring, summer,
+fall, winter, four-season, perennial-only (asked for when not given). `started N`: perennials were
+planted N years ago, so an established bed shows. `bags N`: N bags of every planting, to see how
+much a bigger garden could feed you (#305); the summary gives the projected harvest either way.
 
 positional arguments:
-  KIND              spring, summer, fall, winter, four-season or perennial-only
-  YEAR | started N  a year for a seasonal sample (winter 2028: the one ending in March 2028;
-                    default: the season coming up), or perennials planted N years ago (started 3)
+  KIND                  spring, summer, fall, winter, four-season or perennial-only
+  YEAR | started N | bags N
+                        a year for a seasonal sample (winter 2028: the one ending in March 2028;
+                        default: the season coming up), perennials planted N years ago (started
+                        3), and/or N bags of every planting (bags 6; default 1)
 
 options:
-  -h, --help        show this help message and exit
-  --data-dir DIR    data folder (default: $GARDEN_HOME, the nearest garden.toml, the garden open
-                    in this shell, or your default garden)
-  --dry-run         show what would change; write nothing
-  -y, --yes         apply without prompting
+  -h, --help            show this help message and exit
+  --data-dir DIR        data folder (default: $GARDEN_HOME, the nearest garden.toml, the garden
+                        open in this shell, or your default garden)
+  --dry-run             show what would change; write nothing
+  -y, --yes             apply without prompting
   -v, --verbose
   -q, --quiet
-  --no-color        plain output, no color (as NO_COLOR does)
-  --started N       the same as `started N`
-  --replace         make the sample again (an earlier copy of it is removed)
-  --report          build its report right away (needs Chromium)
+  --no-color            plain output, no color (as NO_COLOR does)
+  --started N           the same as `started N`
+  --bags N              the same as `bags N`
+  --replace             make the sample again (an earlier copy of it is removed)
+  --report              build its report right away (needs Chromium)
 ```
 
 ## About `garden gardens`
@@ -352,8 +356,8 @@ garden gardens sample fall              # a sample garden to look at, made in on
 
 ### Sample gardens
 
-`garden gardens sample KIND [started N]` makes a garden from a mix the project curates
-(`data/samples/feed_me/`), every planting at one bag, and lists when each goes in and when it harvests. It's for
+`garden gardens sample KIND [YEAR] [started N] [bags N]` makes a garden from a mix the project curates
+(`data/samples/feed_me/`), every planting at one bag, and lists when each goes in, when it harvests and how much. It's for
 seeing what planting a season might mean before planning your own.
 
 | KIND | The mix |
@@ -376,6 +380,13 @@ not planted for the winter after. Name a year for another season: `garden garden
 way, garden asks which you mean (with `--yes`, or no terminal, the next one). `started N` (or `--started N`) records the perennials as planted N years
 ago, so an established bed shows: started 3 years ago, asparagus bears from the plan's first day. Annuals are planted
 fresh each year either way.
+
+**How much it could feed you** (#305). The summary ends with the projected harvest, per planting and in total, and for
+a seasonal sample both in its season and in all: `Projected harvest at one bag each: 30 lb in fall; 30 lb in all.`
+These are estimates from each crop's typical yield (the report marks them, and shows the harvest week by week). To see
+what a bigger garden could do, ask for more bags of every planting: `garden gardens sample perennial-only bags 6`
+(or `--bags 6`; with `--replace` to remake one you have). `bags N` goes with a year and `started N`. To size one
+planting on its own, use its code: `garden --data-dir … plant bags s0011 8`.
 
 A sample plans for the site of the garden in use (its zone, frost dates and plan year), or for the example site when
 you have none yet. It is a garden of its own, `Documents/garden_plans/sample_fall`, in your list but never the

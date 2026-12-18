@@ -1,6 +1,8 @@
-"""`garden gardens sample [KIND] [started N]`: a sample garden in one step (#277), to see what planting a season might
-mean before planning your own. KIND is one of spring, summer, fall, winter, four-season, perennial-only (asked for
-when not given). `started N`: perennials were planted N years ago, so an established bed shows."""
+"""`garden gardens sample [KIND] [YEAR] [started N] [bags N]`: a sample garden in one step (#277), to see what planting a
+season might mean before planning your own. KIND is one of spring, summer, fall, winter, four-season, perennial-only
+(asked for when not given). `started N`: perennials were planted N years ago, so an established bed shows.
+`bags N`: N bags of every planting, to see how much a bigger garden could feed you (#305); the summary gives the
+projected harvest either way."""
 import datetime
 import sys
 
@@ -13,18 +15,22 @@ TARGET, NAME, HELP = "gardens", "sample", "a sample garden to look at: garden ga
 
 def add_arguments(p):
     p.add_argument("kind", nargs="?", metavar="KIND", help="spring, summer, fall, winter, four-season or perennial-only")
-    p.add_argument("words", nargs="*", metavar="YEAR | started N",
-                   help="a year for a seasonal sample (winter 2028: the one ending in March 2028; default: the season coming up), or perennials planted N years ago (started 3)")
+    p.add_argument("words", nargs="*", metavar="YEAR | started N | bags N",
+                   help="a year for a seasonal sample (winter 2028: the one ending in March 2028; default: the season "
+                        "coming up), perennials planted N years ago (started 3), and/or N bags of every planting "
+                        "(bags 6; default 1)")
     p.add_argument("--started", type=int, metavar="N", help="the same as `started N`")
+    p.add_argument("--bags", type=int, metavar="N", help="the same as `bags N`")
     p.add_argument("--replace", action="store_true", help="make the sample again (an earlier copy of it is removed)")
     p.add_argument("--report", action="store_true", help="build its report right away (needs Chromium)")
 
 
 def words_after_kind(a):
-    """(year or None, started years) from the words after the kind: a year (`winter 2028`) and/or `started N`
-    (N years ago; or --started N)."""
+    """(year or None, started years, bags) from the words after the kind: a year (`winter 2028`), `started N`
+    (N years ago; or --started N) and `bags N` (N bags of every planting; or --bags N), in any order."""
     year = None
     started = a.started or 0
+    bags = getattr(a, "bags", None) or 1
     words = [word.lower() for word in a.words]
     while words:
         word = words.pop(0)
@@ -32,10 +38,13 @@ def words_after_kind(a):
             year = int(word)
         elif word == "started" and words and words[0].isdigit():
             started = int(words.pop(0))
+        elif word == "bags" and words and words[0].isdigit():
+            bags = int(words.pop(0))
         else:
-            raise GardenError("after the kind, give a year (garden gardens sample winter 2028) or `started N` "
-                              "(garden gardens sample perennial-only started 3)")
-    return year, started
+            raise GardenError("after the kind, give a year (garden gardens sample winter 2028), `started N` "
+                              "(garden gardens sample perennial-only started 3) or `bags N` "
+                              "(garden gardens sample perennial-only bags 6)")
+    return year, started, bags
 
 
 def choose_kind(a, out):
@@ -77,17 +86,21 @@ def print_sample(sample, out):
         out.info("")
     if not sample["plantings"]:
         out.info("  Nothing in the curated mix can still feed this %s." % sample["kind"])
-    heading = "one bag each, in planting order"
+    heading = ("one bag each" if sample.get("bags", 1) == 1 else "%d bags each" % sample["bags"]) + ", in planting order"
     name_width = max([len(heading)] + [len(planting.crop) for planting in sample["plantings"]])
-    line = "  %-6s %-" + str(name_width) + "s %-11s %-7s %-23s %s"
+    line = "  %-6s %-" + str(name_width) + "s %-11s %-7s %-23s %7s  %s"
+    harvest_info = sample.get("harvest") or {}
+    unit = "kg" if harvest_info.get("metric") else "lb"
     if sample["plantings"]:
-        out.info(line % ("code", heading, "plant", "season", "harvest", "why"))
+        out.info(line % ("code", heading, "plant", "season", "harvest", unit, "why"))
     for planting in samples.in_planting_order(sample["plantings"]):
         harvest = "%s to %s" % (planting.first_harvest_date, planting.harvest_window_end)
         planted = planting.started_on or planting.action_date
         season = "done" if planting.started_on else samples.season_of(planted) if planted else ""
         code = planting.code or planting.planting_id or ""
-        out.info(line % (code, planting.crop, planted, season, harvest, planting.why))
+        amount = weight(planting.harvest_lb, harvest_info.get("metric")).split()[0] if planting.harvest_lb is not None else ""
+        out.info(line % (code, planting.crop, planted, season, harvest, amount, planting.why))
+    print_harvest(sample, out)
     if sample["too_late"]:
         print_too_late(sample, out)
     if sample["started_years"]:
@@ -99,8 +112,44 @@ def print_sample(sample, out):
     example = next((planting.code for planting in sample["plantings"] if planting.code), None)
     if example:
         out.info("Size one by its code: garden --data-dir %s plant bags %s 4   (0 drops it)" % (sample["data"], example))
+        out.info("Size them all:        %s" % bigger_command(sample))
     out.info("Next: see it as a report: garden --data-dir %s report build" % sample["data"])
     out.info("      or open it in this shell: garden gardens open %s" % name)
+
+
+def weight(pounds, metric):
+    """'31 lb', or '14 kg' with metric units."""
+    if metric:
+        return "%.0f kg" % (pounds * 0.45359237) if pounds >= 10 else "%.1f kg" % (pounds * 0.45359237)
+    return "%.0f lb" % pounds if pounds >= 10 else "%.1f lb" % pounds
+
+
+def print_harvest(sample, out):
+    """The projected harvest, in the season and in all (#305 Q1: "31 lb in fall; 44 lb in all"), as estimates."""
+    harvest = sample.get("harvest")
+    if not harvest or not sample["plantings"]:
+        return
+    each = "one bag each" if sample.get("bags", 1) == 1 else "%d bags each" % sample["bags"]
+    if harvest["lb_in_season"] is not None:
+        amounts = "%s in %s; %s in all" % (weight(harvest["lb_in_season"], harvest["metric"]), sample["kind"],
+                                           weight(harvest["lb"], harvest["metric"]))
+    else:
+        amounts = weight(harvest["lb"], harvest["metric"])
+    out.info("")
+    out.info("  Projected harvest at %s: %s." % (each, amounts))
+    out.info("    Estimates from each crop's typical yield (the report marks them); the report shows it week by week.")
+
+
+def bigger_command(sample):
+    """The command that makes this sample again with more bags of every planting (#305)."""
+    words = ["garden gardens sample", sample["kind"]]
+    if sample.get("year"):
+        words.append(str(sample["year"]))
+    if sample.get("started_years"):
+        words.append("started %d" % sample["started_years"])
+    bigger = 6 if sample.get("bags", 1) < 6 else sample["bags"] * 2
+    words.append("bags %d --replace" % bigger)
+    return " ".join(words) + "   (every planting at %d bags)" % bigger
 
 
 def print_too_late(sample, out):
@@ -170,9 +219,9 @@ def ask_which_year(a, kind, out):
 
 def run(a, out):
     kind, year_in_kind = choose_kind(a, out)
-    year, started = words_after_kind(a)
+    year, started, bags = words_after_kind(a)
     year = year or year_in_kind or ask_which_year(a, kind, out)
-    sample = samples.make_sample(kind, started, replace=a.replace, borrow_from=borrow_from(), year=year)
+    sample = samples.make_sample(kind, started, replace=a.replace, borrow_from=borrow_from(), year=year, bags=bags)
     print_sample(sample, out)
     if a.report:
         return build_report(a, sample, out)

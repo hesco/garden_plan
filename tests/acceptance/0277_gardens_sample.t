@@ -33,7 +33,7 @@ is "$made $(g gardens sample "four season" --replace | head -1 | grep -c 'Sample
 like "$(g gardens sample)" "name a sample: spring, summer, fall, winter, four-season, perennial-only" \
      "Asked when not given: with nobody at the terminal, it says to name one, and lists them"
 
-rows=$(printf '%s\n' "$fall" | sed -n '/one bag each/,/^$/p' | grep -vc 'one bag each\|^$')
+rows=$(printf '%s\n' "$fall" | sed -n '/^  code  *one bag each/,/^$/p' | grep -vc '^  code \|^$')
 is "$rows" "$(curated fall)" "Fall: every planting of the curated mix, one bag each"
 coded=$(printf '%s\n' "$fall" | grep -cE '^  s[0-9]{4} ')
 is "$coded" "$(curated fall)" "Each planting shows its code, to size it with garden plant bags CODE N"

@@ -68,10 +68,8 @@ jobs:
       - name: Use the runner's JDK 17
         run: echo "JAVA_HOME=${JAVA_HOME_17_X64}" >> "${GITHUB_ENV}"
 
-      - name: Create the Android project
-        run: briefcase create android --no-input --log
-
-      - name: Build it with its tests
+      # One step creates the project and builds it in test mode, so the test requirements (pytest) go in with it.
+      - name: Create and build it, with its tests
         run: briefcase build android --test --no-input --log
 
       - name: Run the tests on an emulator

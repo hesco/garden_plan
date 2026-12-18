@@ -18,7 +18,7 @@ TARGETS = {
                ["sheet_template", "sheet_build", "sheet_pull", "sheet_status", "sheet_open"]),
     "plant":  ("decide what is in the plan",
                ["plant_enable", "plant_disable", "plant_cleanup", "plant_list", "plant_templates", "plant_status",
-                "plant_gaps", "plant_bags"]),
+                "plant_gaps", "plant_bags", "plant_window"]),
     "crops":  ("the varieties table: values and where they come from",
                ["crops_list", "crops_show", "crops_set", "crops_alias"]),
     "init":   ("create a garden: settings, reference data, database (no plantings)", ["init"]),

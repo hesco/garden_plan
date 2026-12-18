@@ -6,16 +6,27 @@ body:
   - type: markdown
     attributes:
       value: |
-        Thank you for trying garden. Every report, good or bad, lets us say honestly where garden runs. A short one
-        is fine: paste what `garden doctor --report` prints, and say how it went.
+        Thank you for trying garden. Paste what `garden doctor --report` prints, say how it went, and press Create to
+        share your experience.
+
+        **From nothing to the report** (Debian or Ubuntu; the whole guide is [docs/app/install.md](https://github.com/hesco/garden_plan/blob/master/docs/app/install.md)):
+
+        ```
+        sudo apt install git python3-venv python3-pypdf python3-matplotlib
+        git clone https://github.com/hesco/garden_plan.git
+        cd garden_plan
+        python3 -m venv --system-site-packages .venv
+        . .venv/bin/activate
+        pip install -e .
+        garden doctor --report
+        ```
   - type: textarea
     id: doctor_report
     attributes:
       label: garden doctor --report
       description: |
-        Run `garden doctor --report` and paste all of what it prints. It says what the rest of this form would ask:
-        your operating system and machine, every version garden depends on, how garden was installed, the checks,
-        and what you've tried here. Your home folder shows as ~, so your user name stays out of the issue.
+        Paste all of what it prints: your system, every version garden depends on, how garden was installed, the
+        checks, and what you've tried here. Your home folder shows as ~, so your user name stays out of the issue.
         If garden won't run at all, paste what it printed instead, with your system's version
         (Linux: `cat /etc/os-release`; macOS: `sw_vers`; Windows: `winver`) and `python3 --version`.
       placeholder: |
@@ -25,9 +36,6 @@ body:
         == Versions
         ok    operating system: Debian GNU/Linux 13 (trixie)
         ...
-        == Tried here
-              garden init: a garden at ~/gardens/backyard
-              ...
       render: text
     validations:
       required: true
@@ -37,49 +45,7 @@ body:
       label: How it went
       options:
         - It works
-        - It works, with troubles (below)
-        - It didn't work (below)
-    validations:
-      required: true
-  - type: textarea
-    id: troubles_encountered
-    attributes:
-      label: Troubles encountered
-      description: Anything that went wrong or was hard, the commands you ran, and what they printed. Leave empty if none. If you installed some other way than a git clone or a release's tarball, say how here.
-      render: text
-    validations:
-      required: false
-  - type: textarea
-    id: other_notes
-    attributes:
-      label: Other notes
-      description: Anything else worth knowing about your setup, or how you'd like it to go next time.
-    validations:
-      required: false
-  - type: textarea
-    id: user_story
-    attributes:
-      label: User story
-      description: Every ticket has one. This one's written for you; change it if you like.
-      value: As an early adopter, I want garden to install and run on my platform, so I can plan my garden with it.
-    validations:
-      required: true
-  - type: textarea
-    id: steps_to_reproduce
-    attributes:
-      label: Steps to reproduce
-      description: Written for you. If you installed it another way, say how.
-      value: |
-        Followed docs/app/install.md on this platform, then ran `garden doctor --report` (above).
-    validations:
-      required: true
-  - type: textarea
-    id: anticipated_acceptance_tests
-    attributes:
-      label: Anticipated acceptance tests
-      description: Written for you.
-      value: |
-        - [ ] garden doctor --report shows no failures on this platform.
-        - [ ] The commands under "Tried here" work as the docs say.
+        - It works, with troubles
+        - It didn't work
     validations:
       required: true

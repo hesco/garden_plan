@@ -30,7 +30,7 @@ for item in form["body"]:
 EOF
 }
 
-plan 7
+plan 5
 
 is "$(ls "$code/.github/ISSUE_TEMPLATE"/*.yml | grep -v config.yml | xargs -n1 basename | tr '\n' ' ')" \
    "1_ticket.yml 2_something_broke.yml 3_wrong_for_my_area.yml 4_works_on_my_platform.yml " \
@@ -42,14 +42,8 @@ like "$(field outcome type) $(field outcome required) | $(field outcome options)
      "^dropdown True \| It works\|It works, with troubles.*\|It didn't work" \
      "outcome: works, works with troubles, didn't work. Required"
 
-is "$(field troubles_encountered type) $(field troubles_encountered required) $(field other_notes type) $(field other_notes required)" \
-   "textarea False textarea False" \
-   "troubles_encountered and other_notes: text boxes, optional"
-
-like "$(field user_story value) | $(field steps_to_reproduce value | tr '\n' ' ') | $(field anticipated_acceptance_tests value | tr '\n' ' ')" \
-     "^As an early adopter, I want .+ \| .+ \| - \[ \] .+" \
-     "Like every form, it has the three sections every ticket has, pre-filled"
-
+# troubles_encountered, other_notes and the three ticket sections left the form (@hesco, 2026-12-16: #275), so this
+# form alone skips them; 0275_platform_form_short.t checks what's left.
 like "$(grep '^labels:' "$form")" "platform report" \
      "An issue from it is labeled platform report"
 

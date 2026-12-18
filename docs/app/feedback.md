@@ -7,8 +7,9 @@ Open an issue at https://github.com/hesco/garden_plan/issues and pick a template
 - **Wrong for my area**: your postal code (or zone and frost dates), the crop, what the plan said, and what you know
   to be right (a seed packet, your Extension service, your own seasons).
 - **Works on my platform**: you installed garden; tell us how it went, whether it worked or not. Paste what
-  `garden doctor --report` prints, and note any troubles. Early adopters' reports are how we can say where garden runs
-  (#240, #269).
+  `garden doctor --report` prints, pick how it went, and press Create; the form's top shows the commands from `git
+  clone` to the report. Anything more, such as a trouble you hit, goes in an issue of its own (Something broke, or
+  Ticket). Early adopters' reports are how we can say where garden runs (#240, #269, #275).
 - **Ticket**: an idea, or anything else: a user story, steps to reproduce, and how you'd check it's done.
 
 **Vote for what matters to you.** A 👍 on an issue is a vote; the

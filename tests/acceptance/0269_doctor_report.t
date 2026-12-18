@@ -48,8 +48,8 @@ print(" ".join(item["id"] for item in form["body"] if item.get("id")))
 PYTHON
 )
 if [ -n "${fields:-}" ]; then
-    is "$fields" "doctor_report outcome troubles_encountered other_notes user_story steps_to_reproduce anticipated_acceptance_tests" \
-       "The Works on my platform form asks for the report (one field), how it went, the troubles and other notes, and nothing the report already says"
+    is "$fields" "doctor_report outcome" \
+       "The Works on my platform form asks for the report (one field) and how it went, and nothing the report already says (#275)"
 else
     skip "no PyYAML (python3-yaml) to read the form"
 fi

@@ -39,13 +39,17 @@ def template_section(code_root=None):
 
 DOCS_REVIEW = """**By hand: what this PR changes in `docs/`, and that nothing written there gets lost**
 
-From `../code`, the PR's checkout. `master...HEAD`, with three dots, compares from where the PR began, so later work
-on master doesn't show up as removed.
+From `../code`, the PR's checkout. `origin/{base}...HEAD`, with three dots, compares from where the PR began on
+`{base}`, the branch it merges into, so later work there doesn't show up as removed. Fetch it first:
+
+```
+git fetch origin {base}
+```
 
 The pages it changes:
 
 ```
-git diff --stat master...HEAD -- docs/
+git diff --stat origin/{base}...HEAD -- docs/
 ```
 
 Expect these pages, each with its count of lines changed:
@@ -55,21 +59,21 @@ Expect these pages, each with its count of lines changed:
 Every line it takes out. Each should come back reworded, or moved, in the lines it puts in:
 
 ```
-git diff master...HEAD -- docs/ \\
+git diff origin/{base}...HEAD -- docs/ \\
     | grep '^-[^-]'
 ```
 
 Every line it puts in:
 
 ```
-git diff master...HEAD -- docs/ \\
+git diff origin/{base}...HEAD -- docs/ \\
     | grep '^+[^+]'
 ```
 
 The whole diff, with its context, as a reviewer reads it:
 
 ```
-git diff master...HEAD -- docs/
+git diff origin/{base}...HEAD -- docs/
 ```
 
 The generated Usage pages still match their templates: rebuilding them writes nothing, and git sees no change.
@@ -86,17 +90,19 @@ Expect: `0 page(s) written`, and no output from `git status`.
 """
 
 
-def docs_review(changed_paths):
-    """The by-hand steps to inspect a PR's changes to docs/ (@hesco, 2026-12-18: #326), or "" when it changes none."""
+def docs_review(changed_paths, base="master"):
+    """The by-hand steps to inspect a PR's changes to docs/ (@hesco, 2026-12-18: #326), or "" when it changes none.
+    They compare with the branch the PR merges into: cli_client or desktop_client, before master (@hesco,
+    2026-12-18)."""
     doc_pages = sorted(path for path in changed_paths if path.startswith("docs/"))
     if not doc_pages:
         return ""
 
     pages = "<br>\n".join("> `%s`" % page for page in doc_pages) + "<br>"
-    return DOCS_REVIEW.format(pages=pages)
+    return DOCS_REVIEW.format(pages=pages, base=base)
 
 
-def recipe_section(pr, checks, empty=False, note="", reproduce=None, code_root=None, changed_paths=()):
+def recipe_section(pr, checks, empty=False, note="", reproduce=None, code_root=None, changed_paths=(), base="master"):
     """The template's section with this PR's number, garden kind, note, steps to reproduce and checks filled in."""
     section = template_section(code_root).replace("NN", str(pr))
 
@@ -114,7 +120,7 @@ def recipe_section(pr, checks, empty=False, note="", reproduce=None, code_root=N
         step_zero = ("**0. How to reproduce the issue** (in your own shell, on master, without this PR):\n\n"
                      + reproduce.strip() + "\n\n")
     section = REPRODUCE_PLACEHOLDER.sub(lambda match: step_zero, section)
-    review = docs_review(changed_paths)
+    review = docs_review(changed_paths, base)
     all_checks = checks.strip() + ("\n\n" + review.strip() if review else "")
     return CHECK_PLACEHOLDER.sub(lambda match: "**2. Check**\n\n" + all_checks + "\n", section)
 
@@ -137,7 +143,9 @@ def read_text(path):
 def run(a, out):
     reproduce = read_text(a.reproduce) if a.reproduce else None
     changed_paths = [] if a.no_docs_review else github.pull_request_files(a.pr)
-    section = recipe_section(a.pr, read_text(a.checks), a.empty, a.note, reproduce, changed_paths=changed_paths)
+    base = github.pull_request_base(a.pr)
+    section = recipe_section(a.pr, read_text(a.checks), a.empty, a.note, reproduce, changed_paths=changed_paths,
+                             base=base)
     new_body = with_section(github.pull_request_body(a.pr).rstrip("\n"), section)
     if a.dry_run:
         out.info(new_body)

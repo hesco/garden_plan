@@ -25,9 +25,9 @@ like "$(printf '%s' "$with_docs" | tr '\n' ' ')" \
      "what this PR changes in .docs/.*> .docs/app/feedback.md.<br> > .docs/app/install.md.<br>" \
      "garden dev recipe N adds a \"what this PR changes in docs/\" block to the checks of any PR that changes a file under docs/, listing the pages it changes"
 
-steps=$(printf '%s' "$with_docs" | grep -cE "^git diff --stat master\.\.\.HEAD -- docs/$|^    \| grep '\^-\[\^-\]'$|^    \| grep '\^\+\[\^\+\]'$|^git diff master\.\.\.HEAD -- docs/$|^garden docs rebuild$|^git status --short docs/$")
+steps=$(printf '%s' "$with_docs" | grep -cE "^git diff --stat origin/master\.\.\.HEAD -- docs/$|^    \| grep '\^-\[\^-\]'$|^    \| grep '\^\+\[\^\+\]'$|^git diff origin/master\.\.\.HEAD -- docs/$|^garden docs rebuild$|^git status --short docs/$")
 is "$steps" 6 \
-   "The block shows, one command per block: the pages changed, every line taken out, every line put in, the whole diff with its context (all from master...HEAD), then that the generated Usage pages still match their templates"
+   "The block shows, one command per block: the pages changed, every line taken out, every line put in, the whole diff with its context (all from where the PR began on the branch it merges into), then that the generated Usage pages still match their templates"
 
 unlike "$without_docs" "what this PR changes in" \
        "A PR that changes nothing under docs/ gets no such block"

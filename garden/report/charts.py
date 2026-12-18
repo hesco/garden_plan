@@ -16,6 +16,14 @@ DISABLED_EDGE = "#8fb59a"
 STALL_FILL = "#dde6ee"              # the winter slow-down: a cool, pale band behind the line
 FROST_LINE = "#3c5a8a"
 
+# Bags in use and projected harvest (#274): Okabe-Ito colors, told apart by shape as well (solid and dotted bars,
+# a dashed line with markers), so the chart reads in black and white and for color-blind readers
+PERENNIAL_FILL = "#009E73"
+ANNUAL_FILL = "#56B4E9"
+BAGS_LINE = "#D55E00"
+GAP_FILL = "#d9d9d9"
+LEAN_FILL = "#efefef"
+
 
 def chart_svg(chart, width_in=7.2, height_in=2.4, totals_text=""):
     """One weekly bar chart (series stacked in order) as an SVG string; a short note when there is nothing to draw."""
@@ -134,6 +142,102 @@ def draw_bars(axes, chart, mdates):
     if len(chart.series) > 1:
         axes.legend(fontsize=6.5, frameon=False, loc="upper center", bbox_to_anchor=(0.5, -0.18),
                     ncol=min(len(chart.series), 8))
+
+
+def harvest_chart_svg(chart, width_in=7.0, height_in=2.7):
+    """Bags in use and projected harvest on one chart (#274) as an SVG string."""
+    buffer = io.StringIO()
+    draw_harvest_chart(chart, width_in, height_in, lambda figure: figure.savefig(buffer, format="svg"))
+    return strip_xml_prologue(buffer.getvalue())
+
+
+def save_harvest_chart(chart, path, width_in=7.0, height_in=2.7):
+    """The same chart as a file: .svg or .png (by the extension), to look at on its own."""
+    draw_harvest_chart(chart, width_in, height_in, lambda figure: figure.savefig(path, dpi=150))
+    return path
+
+
+def draw_harvest_chart(chart, width_in, height_in, save):
+    import matplotlib
+    matplotlib.use("Agg")
+    import matplotlib.dates as mdates
+    import matplotlib.pyplot as plt
+
+    matplotlib.rcParams["svg.fonttype"] = "none"
+    matplotlib.rcParams["font.family"] = "DejaVu Sans"
+    matplotlib.rcParams["hatch.linewidth"] = 0.6
+
+    figure, harvest_axes = plt.subplots(figsize=(width_in, height_in))
+    try:
+        if not chart.weeks or not (any(chart.perennial_lb) or any(chart.annual_lb) or any(chart.bags)):
+            draw_empty(harvest_axes)
+        else:
+            draw_harvest_and_bags(harvest_axes, chart, mdates)
+        harvest_axes.set_title(chart.title, loc="left", fontsize=9.5, fontweight="bold", color=DARK_GREEN, pad=6)
+        figure.tight_layout()
+        save(figure)
+    finally:
+        plt.close(figure)
+
+
+def draw_harvest_and_bags(harvest_axes, chart, mdates):
+    """Harvest as bars stacked on the left axis, perennials at the base (#279); bags in use as a line on the right."""
+    positions = mdates.date2num(chart.weeks)
+    has_perennials = any(chart.perennial_lb)
+
+    shade_hungry_runs(harvest_axes, chart.hungry_runs, mdates)
+
+    if has_perennials:
+        harvest_axes.bar(positions, chart.perennial_lb, width=6.2, align="edge", color=PERENNIAL_FILL,
+                         edgecolor=DARK_GREEN, linewidth=0.3, label="harvest from perennials (lb, estimate)")
+    annual_label = "harvest from annuals (lb, estimate)" if has_perennials else "projected harvest (lb, estimate)"
+
+    # a plan of perennials alone has no annuals to name
+    if has_perennials and not any(chart.annual_lb):
+        annual_label = None
+    harvest_axes.bar(positions, chart.annual_lb, width=6.2, align="edge", bottom=chart.perennial_lb,
+                     color=ANNUAL_FILL, edgecolor="#1f5f84", linewidth=0.3, hatch="....", label=annual_label)
+
+    bags_axes = harvest_axes.twinx()
+    centers = [position + 3.1 for position in positions]
+    bags_axes.plot(centers, chart.bags, color=BAGS_LINE, linewidth=1.3, linestyle="--", marker="o", markersize=2.2,
+                   markevery=max(1, len(centers) // 26), label="bags in use (right axis)")
+
+    harvest_axes.xaxis_date()
+    month_step = 1 if len(chart.weeks) < 30 else (2 if len(chart.weeks) < 60 else 3)
+    harvest_axes.xaxis.set_major_locator(mdates.MonthLocator(interval=month_step))
+    harvest_axes.xaxis.set_major_formatter(mdates.DateFormatter("%b '%y"))
+    harvest_axes.set_xlim(positions[0], positions[-1] + 7)
+
+    totals = [perennial + annual for perennial, annual in zip(chart.perennial_lb, chart.annual_lb)]
+    harvest_axes.set_ylim(0, max(max(totals) * 1.2, 0.5))
+    bags_axes.set_ylim(0, max(max(chart.bags) * 1.2, 1))
+    harvest_axes.set_ylabel("harvest, lb per week", fontsize=8)
+    bags_axes.set_ylabel("bags in use", fontsize=8, color=BAGS_LINE)
+
+    for axes in (harvest_axes, bags_axes):
+        axes.tick_params(labelsize=7)
+        axes.spines["top"].set_visible(False)
+    bags_axes.tick_params(axis="y", colors=BAGS_LINE)
+    harvest_axes.grid(axis="y", color=GRID, linewidth=0.5)
+    harvest_axes.set_axisbelow(True)
+
+    handles, labels = harvest_axes.get_legend_handles_labels()
+    line_handles, line_labels = bags_axes.get_legend_handles_labels()
+    harvest_axes.legend(handles + line_handles, labels + line_labels, fontsize=6.5, frameon=False,
+                        loc="upper center", bbox_to_anchor=(0.5, -0.16), ncol=3)
+
+
+def shade_hungry_runs(axes, runs, mdates):
+    """The hungry weeks behind the bars (#119): nothing to eat in grey, lean weeks lighter and hatched."""
+    labelled = set()
+    for first_day, last_day, kind in runs:
+        is_gap = kind == "gap"
+        label = "nothing to eat" if is_gap else "lean weeks"
+        axes.axvspan(mdates.date2num(first_day), mdates.date2num(last_day) + 1, linewidth=0, zorder=0,
+                     facecolor=GAP_FILL if is_gap else LEAN_FILL, edgecolor=GAP_FILL,
+                     hatch=None if is_gap else "///", label=None if label in labelled else label)
+        labelled.add(label)
 
 
 def strip_xml_prologue(svg):

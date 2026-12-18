@@ -34,7 +34,7 @@ g -y -q data import-ods "$fixture" >/dev/null
 code=$(g config paths code)
 built=$(g report build --force)
 
-plan 8
+plan 9
 
 if ! cover=$(report_text "$tmp/g" cover); then
     for check in $(seq 1 6); do skip "the report needs Chromium (playwright install chromium): $built"; done
@@ -67,8 +67,10 @@ else
          "^1 0$" \
          "No perennials, no clutter: a plan with none shows the chart as today"
 
-    like "$cover" "\(lb, estimate\)" \
+    like "$cover" "\(lb, estimate\).*|Orange italic: an estimate" \
          "Estimates marked (rule 8)"
+    like "$cover" "Orange italic: an estimate" \
+         "The cover says what orange italic means, under At a glance (@hesco, 2026-12-18)"
 fi
 
 weekly=$(cd "$code" && "$python" - "$tmp/g/data" <<'PYTHON'

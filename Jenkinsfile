@@ -81,6 +81,17 @@ pipeline {
                         }
                     }
 
+                    stage('Coverage') {
+                        // #253: both suites again under coverage.py, on trixie only (one report is enough);
+                        // ci-results/coverage/ holds report.txt, total.txt and the HTML pages, archived below
+                        when {
+                            expression { env.DEBIAN_RELEASE == 'trixie' }
+                        }
+                        steps {
+                            sh 'ci/run_tests.sh coverage'
+                        }
+                    }
+
                     stage('Report acceptance') {
                         when {
                             anyOf {

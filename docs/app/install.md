@@ -19,7 +19,7 @@ tell which program that is, and how to keep both. This garden always answers to 
 **Install** (once):
 
 ```
-sudo apt install git python3-venv python3-pypdf python3-matplotlib
+sudo apt install git python3-venv python3-pypdf python3-matplotlib python3-dulwich
 git clone https://github.com/hesco/garden_plan.git && cd garden_plan
 python3 -m venv --system-site-packages .venv          # --system-site-packages: uses Debian's pypdf and matplotlib
 . .venv/bin/activate                                  # your prompt starts with (.venv)
@@ -54,6 +54,13 @@ garden site lookup 30291        # zone 8a, latitude 33.6, last spring frost 03-2
 ```
 
 Without them, `garden init` asks for zone and frost dates instead (defaults: [the example site](getting_started.md#the-example-site), Lawrence, KS, 66044).
+
+**Tell us how it went.** Whether garden works on your computer or not, please say so with the
+[Works on my platform](https://github.com/hesco/garden_plan/issues/new?template=4_works_on_my_platform.yml) form:
+paste what `garden doctor --report` prints (your platform, every version, the checks, and what you've tried; your home
+folder shows as `~`), pick how it went, and press Create. Anything more, such as a trouble you hit, goes in an issue of
+its own (Something broke, or Ticket). Each report lets us say honestly where garden runs: the command line now,
+and the desktop and phone apps when they come.
 
 **Upgrading later:** `garden upgrade check` says whether a newer version is out, and `garden upgrade backup` saves your
 garden first (#151).

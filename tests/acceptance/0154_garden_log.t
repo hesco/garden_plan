@@ -114,7 +114,7 @@ g save --no-commit >/dev/null
 before=$(wc -l < "$journal/journal.csv")
 g log harvest 2 lb --variety Kale --date 2026-12-14 >/dev/null
 g save --no-commit >/dev/null
-like "$(( $(wc -l < "$journal/journal.csv") - before )) $(g log list --type harvest --variety Kale --since 2026-12-14 | wc -l)" "^1 1$" \
+like "$(( $(wc -l < "$journal/journal.csv") - before )) $(g log list --type harvest --variety Kale --since 2026-12-14 --until 2026-12-14 | wc -l)" "^1 1$" \
      "garden log list filters by date, variety and kind; the log is in the text dump, so git diff shows each entry"
 
 # ---------------------------------------------------------------- 13. the API underneath

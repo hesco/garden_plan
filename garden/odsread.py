@@ -1,4 +1,5 @@
 """Minimal ODS reader (stdlib only): values AND whether a cell holds a formula."""
+import os
 import zipfile
 import xml.etree.ElementTree as ET
 
@@ -37,7 +38,14 @@ def _cell_value(c):
 def read_ods(path, sheets=None, maxcols=200):
     """Return {sheet: [[(value, is_formula), ...], ...]} with trailing empties trimmed."""
     out = {}
-    with zipfile.ZipFile(path) as z:
+    try:
+        archive = zipfile.ZipFile(path)
+    except (zipfile.BadZipFile, FileNotFoundError, IsADirectoryError) as problem:
+        from .db import GardenError
+        reason = "no such file" if isinstance(problem, FileNotFoundError) else \
+            "it isn't a workbook (.ods): the file may be damaged, or not a workbook"
+        raise GardenError("Unable to open: %s\n%s." % (os.path.abspath(path), reason[0].upper() + reason[1:]))
+    with archive as z:
         root = ET.fromstring(z.read("content.xml"))
     for tab in root.iter(T + "table"):
         name = tab.get(T + "name")

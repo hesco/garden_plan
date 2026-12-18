@@ -125,7 +125,12 @@ Remote `hesco/garden_plan`, default branch master; the user tags releases (`git 
   merging back into `cli_client`.
 - Work on the API and the desktop client: a ticket branch cut from the head of `origin/desktop_client`, its PR
   merging back into `desktop_client`.
-- As things settle, @hesco merges `cli_client` and `desktop_client` into master, for builds and distribution.
+- Work on the phone apps, Android and iOS (@hesco, in chat, 2026-12-18 14:25; first a place to collect notes): a
+  ticket branch cut from the head of `origin/phone_client`, its PR merging back into `phone_client`. Work a phone
+  app needs from the command line or the API (`garden log import` of a phone's bundle, an endpoint) is built on
+  `cli_client` or `desktop_client` as above, and the phone ticket names it.
+- As things settle, @hesco merges `cli_client`, `desktop_client` and `phone_client` into master, for builds and
+  distribution.
 - GitHub closes a ticket only when its PR merges into master. A ticket merged into its client branch stays open, and
   the roadmap (#81) lists it under "Ready for master" for that branch; the PR that merges the branch into master
   names those tickets (`Closes #N`), so they close then.

@@ -173,7 +173,8 @@ acceptance tests run garden from a throwaway clone, and those copies are left ou
 
 - `No module named garden`: you are not in the repository's top folder, or `pip install -e .` was not run.
 - `No module named uno` or many tests *skipped*: LibreOffice's Python bridge is missing. Install `python3-uno`, and make
-  sure `.venv` was created with `--system-site-packages` (if not: `rm -rf .venv` and repeat the setup).
+  sure `.venv` was created with `--system-site-packages` (if not: `deactivate`, `rm -rf .venv` and repeat the
+  setup; see "Making `.venv` again" in `docs/app/install.md`).
   `garden doctor` checks all of this and says what to fix.
 - Lines with `ResourceWarning` are notices, not failures; only the final `OK` / `FAILED` line counts.
 

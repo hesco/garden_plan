@@ -121,10 +121,19 @@ def cover_html(report):
     return ("<section class='page cover'><div class='band'></div>"
             "<div class='kicker'>%s</div><h1>%s</h1><div class='subtitle'>%s</div>"
             "<div class='generated'><b>Report generated</b> %s<br><b>From</b> %s</div>"
-            "<h3>At a glance</h3>%s%s<div class='footnote'>%s</div></section>"
+            "<h3>At a glance</h3>%s%s%s<div class='footnote'>%s</div></section>"
             % (escape(cover.kicker), title_lines, escape(cover.subtitle),
                escape(cover.generated.strftime("%A, %B %d, %Y at %H:%M %Z")), escape(cover.source),
-               facts_html(cover.facts), warnings, escape(cover.footnote)))
+               facts_html(cover.facts), cover_chart_html(cover.harvest_chart), warnings, escape(cover.footnote)))
+
+
+def cover_chart_html(chart):
+    """Bags in use and projected harvest (#274) on the cover, with the lag and how tender perennials were counted."""
+    if chart is None:
+        return ""
+    notes = "".join("<div class='chart-note estimate'>%s</div>" % escape(note)
+                    for note in (chart.lag_note, chart.counted_note) if note)
+    return "<div class='chart cover-chart'>%s</div>%s" % (charts.harvest_chart_svg(chart), notes)
 
 
 def contents_html(sections, variety_entries):

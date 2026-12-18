@@ -90,11 +90,10 @@ class ReportContentTest(unittest.TestCase):
         first_value_row = budget.value_table.rows[0]
         self.assertEqual(first_value_row["retail"],
                          self.results.budget["value"]["retail"]["value_of_enabled_plantings"])
-        self.assertEqual([chart.title for chart in budget.charts],
-                         ["Bags in use by week", "Food crops in harvest by week", "Projected harvest by week"])
-        bags_chart = budget.charts[0]
-        weekly_totals = [sum(values) for values in zip(*bags_chart.series.values())]
-        self.assertEqual(weekly_totals, [week["bags_in_use_total"] for week in self.results.budget["weeks"]])
+        # bags in use and projected harvest are one chart, on the cover (#274)
+        self.assertEqual([chart.title for chart in budget.charts], ["Food crops in harvest by week"])
+        cover_chart = self.report.cover.harvest_chart
+        self.assertEqual(cover_chart.bags, [week["bags_in_use_total"] for week in self.results.budget["weeks"]])
 
     def test_weekly_is_the_model(self):
         # weeks with nothing to plant are left out (#277, @hesco, 2026-12-16)

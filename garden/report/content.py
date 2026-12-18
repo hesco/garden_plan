@@ -62,6 +62,19 @@ class Chart:
 
 
 @dataclasses.dataclass
+class HarvestChart:
+    """Bags in use and projected harvest on one chart (#274), harvest stacked with perennials at the base (#279)."""
+    title: str
+    weeks: list                 # [date] week starts
+    perennial_lb: list          # [lb per week] from perennials (and tender perennials kept over winter)
+    annual_lb: list             # [lb per week] from annuals
+    bags: list                  # [bags in use per week]
+    hungry_runs: list           # [(first day, last day, "gap" or "lean")]: shaded behind the bars (#119)
+    lag_note: str               # "harvest follows bags in use by about N weeks", an estimate (#274 Q4)
+    counted_note: str = ""      # the tender perennials counted as annuals by default (#279 Q3)
+
+
+@dataclasses.dataclass
 class DaylightChart:
     """Day length across the plan's span at the garden's latitude (#169), with the dates that shape the season."""
     title: str
@@ -94,6 +107,7 @@ class CoverPage:
     facts: list                 # [Fact]
     warnings: list              # [str]
     footnote: str
+    harvest_chart: HarvestChart = None    # bags in use and projected harvest (#274)
 
 
 @dataclasses.dataclass
@@ -265,6 +279,7 @@ def cover_page(plan, title, data_folder, now, settings=None):
         generated=now,
         source=os.path.join(data_folder, "local", "garden.sqlite"),
         facts=at_a_glance(plan, enabled, bagged_enabled, anchors),
+        harvest_chart=bags_and_harvest_chart(plan),
         warnings=example_site_warning(settings) + cover_warnings(plan),
         footnote=("Dates include the winter model (cold-soil germination and short-day growth delay). Yields and "
                   "agronomic values are %s, not seed-packet data. Plantings with "
@@ -308,6 +323,7 @@ def at_a_glance(plan, enabled, bagged_enabled, anchors):
              % (len(bagged_enabled), len(plan.bagged()))),
         Fact("Bag-plantings enabled (bags x plantings)", "%g" % sum(row["bags_to_plant"] for row in bagged_enabled)),
         Fact("Anticipated harvest, enabled plantings", "{:,.0f} lb".format(total_pounds)),
+    ] + perennial_facts(plan.results.budget["summary"]) + [
         Fact("Planting actions span", date_span(row["action_date"] for row in enabled)),
         Fact("Last harvest window ends", long_date(max((row["harvest_window_end"] for row in enabled
                                                         if row["harvest_window_end"]), default=None))),
@@ -334,6 +350,48 @@ def at_a_glance(plan, enabled, bagged_enabled, anchors):
 
     facts.extend(anchor_facts(anchors))
     return facts
+
+
+def perennial_facts(summary):
+    """Perennials' share of the projected harvest (#279 Q2), or nothing when the plan has none."""
+    perennial_pounds = summary.get("projected_harvest_perennial_lb") or 0
+    if not perennial_pounds:
+        return []
+    return [Fact("Projected harvest from perennials",
+                 "{:,.0f} lb, {:.0%} of the projected harvest".format(perennial_pounds, summary["perennial_share"]),
+                 estimate=True)]
+
+
+def bags_and_harvest_chart(plan):
+    """Bags in use and projected harvest by week, on one chart (#274), for the cover."""
+    budget = plan.results.budget
+    weeks = budget["weeks"]
+    summary = budget["summary"]
+    runs = gaps.hungry_gaps(plan.inputs, plan.results, need_lb_per_week=garden_need(plan))
+
+    lag = summary.get("harvest_lag_weeks")
+    lag_note = ""
+    if lag is not None:
+        lag_note = ("Estimate: harvest follows bags in use by about %d weeks (the enabled annuals' time from bag to "
+                    "first harvest, weighted by their bags)." % lag)
+
+    counted = [name for name in (summary.get("counted_as_annual_by_default") or "").split("; ") if name]
+    counted_note = ""
+    if counted:
+        counted_note = ("Counted as annuals, until you say you keep them over winter: %s. To count one as a "
+                        "perennial: garden crops set VARIETY annual_perennial \"tender perennial (kept over "
+                        "winter)\"." % ", ".join(counted))
+
+    return HarvestChart(
+        title="Bags in use and projected harvest by week",
+        weeks=[week["week_start"] for week in weeks],
+        perennial_lb=[week["projected_harvest_perennial_lb"] for week in weeks],
+        annual_lb=[week["projected_harvest_annual_lb"] for week in weeks],
+        bags=[week["bags_in_use_total"] for week in weeks],
+        hungry_runs=[(run.first_week, run.last_day, run.kind) for run in runs],
+        lag_note=lag_note,
+        counted_note=counted_note,
+    )
 
 
 def anchor_facts(anchors):
@@ -474,6 +532,7 @@ def budget_section(plan):
             Fact("Weeks in plan with no food harvest", "%d" % summary["weeks_with_no_food_harvest"]),
             Fact("Weeks in plan", "%d" % summary["weeks_in_plan"]),
             Fact("Projected harvest, total (lb)", "{:,.1f}".format(summary["projected_harvest_lb"])),
+        ] + perennial_budget_facts(summary) + [
             Fact("Yield harvested after the chart window (lb)", "{:,.1f}".format(summary["yield_after_weekly_view_lb"]),
                  "Plantings total yield minus the weekly total; late harvests (after %s) fall outside the weekly "
                  "view." % last_day_shown(budget["weeks"])),
@@ -486,6 +545,16 @@ def budget_section(plan):
         charts=budget_charts(plan, budget["weeks"]),
         hungry_gaps=gaps.hungry_gaps(plan.inputs, plan.results, need_lb_per_week=garden_need(plan)),
     )
+
+
+def perennial_budget_facts(summary):
+    """Perennials' share in the Budget's checks (#279), in pounds and as a percentage; nothing without perennials."""
+    perennial_pounds = summary.get("projected_harvest_perennial_lb") or 0
+    if not perennial_pounds:
+        return []
+    return [Fact("of which from perennials (lb)",
+                 "{:,.1f} ({:.0%})".format(perennial_pounds, summary["perennial_share"]),
+                 "Perennials, and tender perennials you keep over winter; the rest are annuals.", estimate=True)]
 
 
 def garden_need(plan):
@@ -542,15 +611,11 @@ def budget_week_table(plan, weeks):
 
 def budget_charts(plan, weeks):
     week_starts = [week["week_start"] for week in weeks]
-    bags_by_size = {"%g gal" % size.gallons: [week["bags_in_use_%s_gal" % gallons_label(size.gallons)] for week in weeks]
-                    for size in plan.inputs.settings.bag_sizes}
-    bags_by_size = {name: values for name, values in bags_by_size.items() if any(values)}
+
+    # bags in use and projected harvest are one chart, on the cover (#274)
     return [
-        Chart("Bags in use by week", week_starts, bags_by_size, "bags"),
         Chart("Food crops in harvest by week", week_starts,
               {"food crops in harvest": [week["food_crops_in_harvest"] for week in weeks]}, "plantings"),
-        Chart("Projected harvest by week", week_starts,
-              {"projected harvest": [week["projected_harvest_lb"] for week in weeks]}, "lb per week"),
     ]
 
 
@@ -589,13 +654,14 @@ WEEKLY_COLUMNS = [
 def weekly_section(plan):
     results = plan.results
     totals = dict(results.weekly_totals, week_start="Total", iso_week="")
-    active_weeks = ["" if week["total_actions"] else "quiet" for week in results.weekly]
+    busy_weeks = [week for week in results.weekly if week["total_actions"]]
+    quiet = len(results.weekly) - len(busy_weeks)
     return WeeklySection(
         intro=("Counts of Plantings rows (with bags_to_plant above 0) whose action date falls in each Monday-to-Sunday "
                "week. An indoor-started planting counts twice: once when the seed is sown indoors and again when it is "
                "transplanted. The week's plantings are listed on Plantings by calendar_key (it starts with the ISO "
-               "week)."),
-        week_table=Table(WEEKLY_COLUMNS, results.weekly, totals=totals, row_classes=active_weeks),
+               "week). Weeks with nothing to plant are left out (%d of %d)." % (quiet, len(results.weekly))),
+        week_table=Table(WEEKLY_COLUMNS, busy_weeks, totals=totals),
         summary=[
             Fact("Plantings rows with bags_to_plant > 0", "%d" % results.weekly_summary["enabled_plantings"]),
             Fact("Check: rows outside weeks shown", "%d" % results.weekly_summary["actions_outside_weeks_shown"]),
@@ -624,7 +690,7 @@ PLANTING_COLUMNS = [
 def plantings_section(plan):
     rows = []
     row_classes = []
-    for row in plan.rows:
+    for row in in_date_order(plan.rows):
         rows.append(dict(row, state=planting_state(row)))
         mismatched = str(row["pair_check"] or "").startswith("MISMATCH")
         row_classes.append("warning" if mismatched else ("enabled" if row["enabled"] else "disabled"))
@@ -635,11 +701,20 @@ def plantings_section(plan):
         attention = ("ATTENTION: %d indoor-start pair(s) out of sync. Seed row and starts row need the same "
                      "bags_to_plant; see the rows marked in Pair check." % pairs_out_of_sync)
     return PlantingsSection(
-        intro=("Every planting step in the plan, in plan order: enabled ones (bags above 0) and the ones the plan "
-               "recommends that are currently disabled."),
+        intro=("Every planting step in the plan, in the order the work comes (by action date, earliest first): "
+               "enabled ones (bags above 0) and the ones the plan recommends that are currently disabled. What "
+               "feeds you in fall is planted in spring and summer."),
         attention=attention,
         table=Table(PLANTING_COLUMNS, rows, row_classes=row_classes),
     )
+
+
+def in_date_order(rows):
+    """Plantings by action date, earliest first (@hesco, #277, 2026-12-16); a row with no date keeps its plan order,
+    after the dated ones. sorted() is stable, so rows on the same day keep their plan order too."""
+    dated = sorted((row for row in rows if row.get("action_date")), key=lambda row: row["action_date"])
+    undated = [row for row in rows if not row.get("action_date")]
+    return dated + undated
 
 
 def planting_state(row):

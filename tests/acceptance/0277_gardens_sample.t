@@ -52,8 +52,8 @@ like "$(flat <<<"$winter")" "aims at 20[0-9]{2}-12-21 to 20[0-9]{2}-03-20" \
      "The season coming up by default: winter means the next winter to begin, December 21 to March 20"
 next_winter=$(( $(sed -n 's/.*aims at 20[0-9][0-9]-12-21 to \(20[0-9][0-9]\)-03-20.*/\1/p' <<<"$winter") + 1 ))
 later=$(g gardens sample "winter/$next_winter")
-like "$(flat <<<"$later")" "Sample: winter $next_winter.*sample_winter_$next_winter.*aims at $((next_winter - 1))-12-21 to $next_winter-03-20.*Not in this sample" \
-     "Another winter only when asked for (winter/2028 or winter 2028), naming what can't feed it"
+like "$(flat <<<"$later")" "Sample: winter $next_winter.*sample_winter_$next_winter.*aims at $((next_winter - 1))-12-21 to $next_winter-03-20.*Arugula \(variety TBD\) +$((next_winter - 1))-1[12]-[0-9]{2} .* $next_winter-0[23]-" \
+     "Another winter only when asked for (winter/2028 or winter 2028), its winter sowings dated the December before it"
 
 old_bed=$(g gardens sample perennial-only started 3)
 like "$(grep 'Asparagus' <<<"$old_bed") | $(flat <<<"$old_bed")" \

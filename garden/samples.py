@@ -136,6 +136,34 @@ def season_under_way(kind, today=None):
     return None
 
 
+def later_winter_start(kind, season, today):
+    """The plan's start (its NOW anchor) for a winter after the coming one, or None to keep the usual start.
+
+    A winter sample's plan is the year of the fall sowings that feed it, and its NOW anchor, where winter sowings
+    go, is normally today. For a later winter that puts those sowings a year too early (#277, @hesco, 2026-12-17:
+    winter 2028's greens harvesting in March 2027), so the start moves to the same day of the year before that
+    winter, where today's sowings would fall then."""
+    if kind != "winter" or not season:
+        return None
+    winter_begins = season[0][0]
+    years_ahead = winter_begins.year - coming_winter_begins(today).year
+    if years_ahead <= 0:
+        return None
+    return years_after(today, years_ahead)
+
+
+def coming_winter_begins(today):
+    return season_between("winter", coming_season_year("winter", today))[0][0]
+
+
+def years_after(day, years):
+    """The same day `years` later (February 29 becomes the 28th)."""
+    try:
+        return day.replace(year=day.year + years)
+    except ValueError:
+        return day.replace(year=day.year + years, day=28)
+
+
 def plan_year_for(kind, year, base_year):
     """The plan year a sample for season `kind` of `year` needs: the plan's own year for spring, summer and fall;
     for winter, the year whose fall sowings feed it, so long as that's not before the base plan year."""
@@ -249,7 +277,8 @@ def make_sample(kind, started_years=0, replace=False, borrow_from=None, osname=N
     folder = os.path.join(paths.gardens_dir(osname), paths.garden_slug(name))
     remove_earlier_sample(folder, replace)
 
-    summary = workspace.create(folder, {**answers, "garden.name": name}, set_default=False)
+    start = later_winter_start(kind, season, today)
+    summary = workspace.create(folder, {**answers, "garden.name": name}, set_default=False, start=start)
     connection = db.connect(summary["data"])
     too_late = []
     with connection:
@@ -452,6 +481,8 @@ def years_before(day, years):
 def dated(connection, made):
     """Fill in each planting's dates from the model, and its id and short code (what `garden plant bags` takes)."""
     found = calculated_by_crop(connection)
+    with connection:
+        codes.ensure(connection)
     code_of = codes.codes_by_name(connection, "planting")
     for planting in made:
         if planting.crop not in found:

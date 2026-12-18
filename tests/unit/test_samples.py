@@ -190,6 +190,16 @@ class MadeTest(unittest.TestCase):
             self.assertGreater(samples.days_in(late.first_harvest_date, late.harvest_window_end, sample["season"]), 0,
                                late.crop)
 
+    def test_a_later_winter_sows_its_greens_the_december_before_it(self):
+        """#277, @hesco 2026-12-17: winter 2028's greens were dated a year early (harvesting March 2027)."""
+        sample = samples.make_sample("winter", year=2028, today=datetime.date(2026, 12, 17))
+
+        self.assertEqual(sample["too_late"], [])
+        for planting in sample["plantings"]:
+            days = samples.days_in(planting.first_harvest_date, planting.harvest_window_end, sample["season"])
+            self.assertGreaterEqual(days, samples.MIN_DAYS_IN_SEASON, planting.crop)
+            self.assertRegex(planting.code or "", r"^[su]\d{4}$", planting.crop)
+
     def test_as_if_on_time_moves_a_window_back_by_whole_years(self):
         season = samples.season_between("fall", 2026)
         moved = samples.as_if_on_time(datetime.date(2027, 10, 7), datetime.date(2027, 10, 28), season)

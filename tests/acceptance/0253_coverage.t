@@ -18,7 +18,7 @@ tmp=$(mktemp -d); trap 'rm -rf "$tmp"' EXIT
 export HOME="$tmp" XDG_CONFIG_HOME="$tmp/.config" XDG_CACHE_HOME="$tmp/.cache"
 unset GARDEN_HOME COVERAGE_PROCESS_START COVERAGE_FILE
 
-plan 8
+plan 9
 
 # A Python that can't import coverage, whatever is installed: a stand-in module that refuses to load.
 mkdir -p "$tmp/no-coverage"
@@ -71,6 +71,9 @@ unlike "$(cat "$tmp/results/acceptance.txt" 2>/dev/null) $ran" "Error processing
 
 ok "$([ ! -e "$site_packages/garden-coverage.pth" ]; echo $?)" \
     "After the run the virtualenv is as it was: the line that starts coverage is gone"
+
+like "$(printf '%s' "$ran" | tr '\n' ' ')" "took [0-9]+m [0-9]{2}s.* of garden/ \(lines and branches\), in [0-9]+m [0-9]{2}s" \
+     "Each part of the run says how long it took, and the last line the whole run (@hesco, 2026-12-18)"
 
 like "$(grep -A8 "stage('Coverage')" "$code/Jenkinsfile")" "ci/run_tests.sh coverage" \
     "Jenkins runs the coverage stage and keeps its results (ci-results/** is archived)"

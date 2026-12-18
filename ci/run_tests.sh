@@ -100,9 +100,15 @@ stage_report() {
         "$RESULTS/report-work" 2>&1 | tee "$RESULTS/report.txt"
 }
 
+# how long something took, from a count of seconds: "23m 07s" (@hesco, 2026-12-18)
+took() {
+    printf '%dm %02ds' $(($1 / 60)) $(($1 % 60))
+}
+
 failed=()
 for stage in "${STAGES[@]}"; do
     echo "=== $stage"
+    stage_started=$SECONDS
     case "$stage" in
         unit-plain) stage_unit_plain ;;
         unit) stage_unit ;;
@@ -112,10 +118,11 @@ for stage in "${STAGES[@]}"; do
         report) stage_report ;;
         *) echo "unknown stage: $stage"; exit 2 ;;
     esac || failed+=("$stage")
+    echo "=== $stage: took $(took $((SECONDS - stage_started)))"
 done
 
 if [ ${#failed[@]} -gt 0 ]; then
-    echo "=== FAILED: ${failed[*]}"
+    echo "=== FAILED: ${failed[*]} (in all: $(took $SECONDS))"
     exit 1
 fi
-echo "=== all passed: ${STAGES[*]}"
+echo "=== all passed: ${STAGES[*]} (in all: $(took $SECONDS))"

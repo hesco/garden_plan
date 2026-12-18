@@ -147,7 +147,13 @@ give_up() {
     exit 2
 }
 
+# how long something took, from a count of seconds: "23m 07s" (@hesco, 2026-12-18)
+took() {
+    printf '%dm %02ds' $(($1 / 60)) $(($1 % 60))
+}
+
 # ---------------------------------------------------------------- first, a quick pass: is anything measured at all?
+started=$SECONDS
 echo "=== coverage: a quick first pass (one unit test module, one acceptance test)"
 smoke="$out/quick-pass"
 mkdir -p "$smoke/unit" "$smoke/acceptance"
@@ -165,11 +171,13 @@ write_report "$smoke/acceptance" || give_up "no report from the quick acceptance
                "$smoke/acceptance/report.txt"
 echo "    measured in both: garden/config_paths.py $(measured "$smoke/unit/report.txt" config_paths.py) in-process," \
      "garden/cli.py $(measured "$smoke/acceptance/report.txt" cli.py) from the garden command"
+echo "    took $(took $((SECONDS - started)))"
 rm -rf "$smoke"
 
 # ---------------------------------------------------------------- then the suites asked for
 status=0
 for suite in "${suites[@]}"; do
+    started=$SECONDS
     case "$suite" in
         unit)
             echo "=== coverage: unit tests"
@@ -183,6 +191,7 @@ for suite in "${suites[@]}"; do
             tail -2 "$out/acceptance.txt"
             ;;
     esac
+    echo "    took $(took $((SECONDS - started)))"
 done
 
 stop_measuring
@@ -193,5 +202,5 @@ if ! write_report "$out" html; then
     exit 2
 fi
 tail -1 "$out/report.txt" | awk '{print $NF}' > "$out/total.txt"
-echo "=== coverage: $(cat "$out/total.txt") of garden/ (lines and branches); report: $out/report.txt, html: $out/html/index.html"
+echo "=== coverage: $(cat "$out/total.txt") of garden/ (lines and branches), in $(took $SECONDS); report: $out/report.txt, html: $out/html/index.html"
 exit $status

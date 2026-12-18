@@ -29,7 +29,7 @@ plan 4
 # Since #159 the quick start is its own page, linked from the README's contents (changed on purpose, 2026-12-09).
 like "$(grep -c "^\*\*[0-9]\. " "$code/docs/app/getting_started.md") $(grep -c "docs/app/getting_started.md" "$code/README.md")" "^[4-9] 1$" \
      "README has a Try it quick start (docs/app/getting_started.md, linked from the README)"
-is "$(ls "$templates"/*.yml | grep -v config.yml | xargs -n1 basename | tr '\n' ' ')" "1_ticket.yml 2_something_broke.yml 3_wrong_for_my_area.yml " \
-   "new issue offers three forms: Ticket, Something broke, Wrong for my area"
+is "$(ls "$templates"/*.yml | grep -v config.yml | xargs -n1 basename | tr '\n' ' ')" "1_ticket.yml 2_something_broke.yml 3_wrong_for_my_area.yml 4_works_on_my_platform.yml " \
+   "new issue offers four forms: Ticket, Something broke, Wrong for my area, Works on my platform (#240)"
 like "$(cat "$templates/config.yml")" "^blank_issues_enabled: false" "blank issues are off"
 like "$(head -15 "$code/README.md")" "zone 8b" "the README says up front that templates and estimates are tuned for zone 8b"

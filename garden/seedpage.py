@@ -60,6 +60,10 @@ def parse_page(page_html, url, shop_json=None, today=None):
     fill_single_offer_seed_count(record, text)
 
     record["facts"] = facts_from_text(text, page_html)
+    if "seeds_per_lb" not in record["facts"]:          # Seed Savers Exchange gives "±1,100 seeds/oz" only in JSON-LD
+        seeds_per_lb = find_seeds_per_lb(record["product"]["description"])
+        if seeds_per_lb:
+            record["facts"]["seeds_per_lb"] = seeds_per_lb
     apply_seed_estimates(record)
     record["found"] = [fact for fact in FACTS_WANTED if fact in record["facts"]]
     record["missing"] = [fact for fact in FACTS_WANTED if fact not in record["facts"]]
@@ -464,6 +468,8 @@ def facts_from_text(text, page_html):
         add_baby_and_mature_days(facts, text)
     if "days_to_maturity" not in facts:               # Victory Seed opens the description with "110 days - "
         number_fact("days_to_maturity", r"(?m)^\s*(\d+)" + RANGE_TAIL + r"\s*days\s+[-–—]\s")
+    if "days_to_maturity" not in facts:               # Seed Savers Exchange lists "80-90 days" on a line of its own
+        number_fact("days_to_maturity", r"(?m)^\s*(\d+)" + RANGE_TAIL + r"\s*days\s*$")
 
     number_fact("days_to_germination", r"days?\s+to\s+germinat\w*\s*[:\-]?\s*(\d+)" + RANGE_TAIL)
     if "days_to_germination" not in facts:
@@ -488,7 +494,30 @@ def facts_from_text(text, page_html):
     seeds_per_lb = find_seeds_per_lb(text)
     if seeds_per_lb:
         facts["seeds_per_lb"] = seeds_per_lb
+
+    add_indoor_lead(facts, text)
+    add_hill_counts(facts, text)
     return facts
+
+
+def add_indoor_lead(facts, text):
+    """'Can also be started indoors 2-3 weeks before last frost' (Seed Savers Exchange, #291) -> days ahead."""
+    lead = re.search(r"(?:start(?:ed)?|sow(?:n)?)\s+(?:seeds\s+)?indoors\s+(\d+)" + RANGE_TAIL +
+                     r"\s*weeks?\s+before\s+(?:the\s+|your\s+)?(?:average\s+)?last\s+(?:spring\s+)?frost", text, re.I)
+    if lead:
+        facts["indoor_lead_days"] = {"text": lead.group(0).strip()[:80],
+                                     "num": whole_if_whole(midpoint(lead.group(1), lead.group(2)) * 7)}
+
+
+def add_hill_counts(facts, text):
+    """'Seeds to Hill: 6-8 Seeds', 'Thin: To 3-4 Plants' (Seed Savers Exchange, #291): counts per hill, not lengths."""
+    seeds = re.search(r"seeds\s+(?:to|per)\s+hill\s*:\s*(\d+)" + RANGE_TAIL + r"\s*seeds?", text, re.I)
+    if seeds:
+        facts["seeds_per_hill"] = {"text": seeds.group(0).strip(), "num": midpoint(seeds.group(1), seeds.group(2))}
+
+    plants = re.search(r"thin\s*:\s*to\s+(\d+)" + RANGE_TAIL + r"\s*plants?", text, re.I)
+    if plants:
+        facts["plants_per_hill"] = {"text": plants.group(0).strip(), "num": midpoint(plants.group(1), plants.group(2))}
 
 
 NUMBER_WORDS = ("zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen "
@@ -525,6 +554,8 @@ def add_length_facts(facts, text):
     depth = (re.search(r"(?:planting|sowing|seed)\s+depth\s*[:\-]?\s*([^\n.;]{1,40})", text, re.I)
              or re.search(r"(?:sow|plant)\w*\s+(?:seeds?\s+)?([^\n.;]{0,12}?(?:\d|[⅛¼⅜½¾])[^\n.;]{0,10}?"
                           r"(?:inch|in\b|\"|cm|mm))[^\n.;]{0,20}deep", text, re.I))
+    if not depth:                                        # "Direct Seed: 1/2" Deep" (Seed Savers Exchange, #291)
+        depth = re.search(r"direct\s+seed\s*:\s*([^\n]{1,15}?(?:\"|inch|in\b))\s*deep", text, re.I)
     if depth and inches(depth.group(1)) is not None:
         facts["planting_depth_in"] = {"text": depth.group(0).strip()[:80], "num": inches_midpoint(depth.group(1))}
 
@@ -539,6 +570,12 @@ def add_length_facts(facts, text):
                         text, re.I)
     if spacing and inches(spacing.group(1)) is not None and "thin_to_in" not in facts:
         facts["spacing_in"] = {"text": spacing.group(0).strip()[:80], "num": inches(spacing.group(1))}
+
+    hills = re.search(r"space\s+(?:the\s+)?(?:hills|mounds|plants)\s+(\d+(?:\.\d+)?)" + RANGE_TAIL +
+                      r"\s*(?:'|ft\b|feet|foot)\s+apart", text, re.I)
+    if hills and "spacing_in" not in facts and "thin_to_in" not in facts:   # "Space hills 6' apart" (#291)
+        facts["spacing_in"] = {"text": hills.group(0).strip()[:80],
+                               "num": whole_if_whole(midpoint(hills.group(1), hills.group(2)) * 12)}
 
     rows = (re.search(r"rows?\s+(?:spaced\s+)?(\d+)" + RANGE_TAIL + r"\s*(?:inches|in\b|\")\s*apart", text, re.I)
             or re.search(r"rows?\s+apart\s*:\s*(\d+)" + RANGE_TAIL + r"\s*(?:inches|in\b|\")", text, re.I))
@@ -793,6 +830,15 @@ def midpoint(low, high):
 
 def whole_if_whole(number):
     return int(number) if number is not None and float(number).is_integer() else number
+
+
+SAVED_FROM = re.compile(r"<!--\s*saved from url=\(\d+\)(https?://[^\s>]+?)\s*-->", re.IGNORECASE)
+
+
+def saved_from_url(page_html):
+    """The address a browser wrote into a page it saved ("<!-- saved from url=(0047)https://... -->"), or None."""
+    found = SAVED_FROM.search(page_html[:4096])
+    return found.group(1) if found else None
 
 
 def record_file_name(url):

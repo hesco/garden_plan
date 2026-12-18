@@ -1,0 +1,13 @@
+# Code coverage of the test suites (#253): ci/coverage.sh, or ci/run_tests.sh coverage. coverage.py reads this file,
+# in every process it measures (COVERAGE_PROCESS_START points here), so the settings live here, not on command lines.
+[run]
+source_pkgs = garden
+branch = True
+parallel = True
+
+[report]
+skip_empty = True
+precision = 1
+
+[html]
+title = garden: code coverage of the unit and acceptance tests

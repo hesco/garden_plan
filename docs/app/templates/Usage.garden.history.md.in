@@ -1,0 +1,48 @@
+# `garden history`: your plan's snapshots, and bringing one back
+
+{{nav}}
+> **Where this page's narrative and the built-in `--help` disagree, trust the `--help`:** it is printed by the code that runs the command, and the narrative is more likely to be out of date.
+
+{{help: garden history}}
+{{subcommands: garden history}}
+## About `garden history`
+
+```
+garden history [-n N] [--full]
+garden history save [-m MESSAGE]
+garden history restore DATE|ID
+```
+
+garden keeps snapshots of your plan (#295). You don't need git, or
+to know what git is: the snapshots are made by a library inside garden (dulwich). Each one says what changed, in the
+plan's own words:
+
+```
+2026-12-17 15:17  c9c11145  Kale 'Dwarf Siberian' — starts #1: bags_to_plant 0 → 4.0
+2026-12-17 15:17  178371d8  Kale 'Dwarf Siberian' — starts #1: added
+2026-12-17 15:17  275419b8  The plan when garden began keeping its history
+```
+
+**When snapshots are taken** is your choice, asked by `garden init` and kept in `garden.toml`
+(`garden config set history.snapshot periodic`):
+
+| `history.snapshot` | A snapshot is taken |
+| --- | --- |
+| `on-close` (default) | when garden closes after a change: on the command line, when a command that changed the plan ends; in the window, when it shuts down cleanly. And whenever you ask. |
+| `periodic` | after `history.changes` changes (default 5) or `history.minutes` minutes (default 10) since the first change not yet kept, whichever comes first; also on close and whenever you ask. |
+
+`garden history save -m "Trying two bags of kale"` keeps a snapshot now, with your words as its first line: the
+command behind the window's commit button.
+
+`garden history restore` takes a snapshot's id (or its first few letters) or a date, `YYYY-MM-DD` or
+`"YYYY-MM-DD HH:MM"`, meaning the last snapshot made by then. Nothing is lost (rule 4): the plan as it is now is kept
+as a snapshot first, the database is backed up, and the restored plan becomes a new snapshot. So you can try
+something out, a sample garden or a different layout, and go back.
+
+**Where the history lives.** `data/local/history.git`, a standard git repository: git can read it too
+(`git --git-dir data/local/history.git log -p`). If your plan folder is a git repository of its own
+(`garden save --init-local`), each change is also committed there, the plan's files only, unless you have changes of
+your own staged in it.
+
+**Without dulwich** (`sudo apt install python3-dulwich`), garden says once that the history isn't being kept, and
+carries on: your changes are made either way (rule 9). `garden doctor` says whether it is installed.

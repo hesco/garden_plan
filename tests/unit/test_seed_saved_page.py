@@ -5,6 +5,7 @@ import sqlite3
 import sys
 import tempfile
 import unittest
+from unittest import mock
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 sys.path.insert(0, ROOT)
@@ -72,6 +73,19 @@ class VendorByNameTest(unittest.TestCase):
         self.assertEqual(seed.ensure_vendor(connection, record, warn=warnings.append), "Seed Savers Exchange")
         self.assertIn("Matched by name", warnings[0])
         self.assertEqual(connection.execute("SELECT COUNT(*) FROM seed_vendors").fetchone()[0], 1)
+
+
+class MissingSavedPageTest(unittest.TestCase):
+    """A missing --html file is a clear error, not a traceback (@hesco, 2026-12-17, in a try shell)."""
+
+    def test_a_missing_file_is_named(self):
+        with self.assertRaisesRegex(GardenError, "--html /nowhere/page.html: no such file"):
+            seed_fetch.saved_page_address("/nowhere/page.html", None, [], lambda line: None)
+
+    def test_in_a_try_shell_it_says_why(self):
+        with mock.patch.dict(os.environ, {"HOME": "/tmp/garden-try-298-abc/home"}):
+            with self.assertRaisesRegex(GardenError, "try's own home"):
+                seed_fetch.saved_page_address("~/Downloads/page.html", None, [], lambda line: None)
 
 
 if __name__ == "__main__":

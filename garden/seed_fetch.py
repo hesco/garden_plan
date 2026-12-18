@@ -40,6 +40,14 @@ def saved_page_address(html_path, url_option, urls, say):
     page are an error that names both, not a guess."""
     given = [url for url in urls if url != url_option]
 
+    if not os.path.isfile(html_path):
+        hint = ""
+        if "garden-try-" in os.path.expanduser("~"):
+            # A try shell has a home of its own, so ~/Downloads there is empty (@hesco, 2026-12-17)
+            hint = (" In a `garden dev try` shell, ~ is the try's own home (%s): give the page's full path, or "
+                    "`export page=~/Downloads/...` before entering the try." % os.path.expanduser("~"))
+        raise GardenError("--html %s: no such file.%s" % (html_path, hint))
+
     if url_option and given:
         raise GardenError("--url %s and %s both name the page in --html %s: which is it?"
                           % (url_option, " ".join(given), html_path))

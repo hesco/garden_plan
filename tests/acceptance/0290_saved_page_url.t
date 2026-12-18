@@ -11,7 +11,7 @@ export HOME="$tmp" XDG_CONFIG_HOME="$tmp/.config" XDG_CACHE_HOME="$tmp/.cache" X
 unset GARDEN_HOME GARDEN_OPEN GARDEN_OPEN_NAME
 g() { (cd "$tmp" && "$GARDEN" "$@" 2>&1 </dev/null); }
 
-plan 5
+plan 6
 
 g init sp --non-interactive --no-link >/dev/null
 data="$tmp/Documents/garden_plans/sp/data"
@@ -42,6 +42,10 @@ unlike "$applied" "Traceback|IntegrityError" "... no traceback"
 like "$(g --data-dir "$data" seed fetch https://other.example/x --html "$plain" --url "$url")" \
      "--url $url and https://other.example/x both name the page" \
      "Two different URLs for one --html page: a clear message naming both, not a guess"
+
+missing=$(g --data-dir "$data" seed add --html "$tmp/Downloads/not-saved-yet.html" --url "$url" --no-images --yes)
+like "$missing" "--html $tmp/Downloads/not-saved-yet.html: no such file" \
+     "A --html page that isn't there: a clear message naming it, not a traceback"
 
 # ---------------------------------------------------------------------------------------------------------------------
 # Acceptance for #290: a page saved from a browser keeps the address it came from. One test per checkbox in the

@@ -64,8 +64,8 @@ def resolve(con, variety, ref_json=None):
         hits.sort(key=lambda c: "variety tbd" not in c.lower())
         if hits and len(v) > 2:
             return hits[0], "templates of %r (same crop name)" % hits[0]
-    raise GardenError("No planting templates for %r and no generic crop to borrow from. "
-                      "See `garden plant templates` for the crops that have them." % variety)
+    # 4. none: windows estimated from the variety's own values (#292), never a refusal (rule 9)
+    return variety, ESTIMATED_HOW
 
 
 _ANCHOR = re.compile(r"^(NOW|LSF|FFF)(\d\d)$")
@@ -90,10 +90,109 @@ def year_delta(con):
 
 
 def windows(con, crop, delta=0):
-    """OrderedDict (anchor, start_method) -> template rows in order; anchors moved to the plan year by `delta`."""
+    """OrderedDict (anchor, start_method) -> template rows in order; anchors moved to the plan year by `delta`.
+    A crop with no templates gets windows estimated from its values (estimated_windows, #292)."""
     out = OrderedDict()
     for t in _rows(con, "SELECT * FROM planting_templates WHERE crop = ? ORDER BY ord", crop):
         out.setdefault((shift_anchor(t["anchor"], delta), t["start_method"]), []).append(t)
+
+    if not out:
+        return estimated_windows(con, crop, delta)
+
+    return out
+
+
+# ------------------------------------------------------------------ windows for a crop with no templates (#292)
+ESTIMATED_HOW = "estimated windows (no planting templates for this crop; worked out from its values)"
+FROST_TENDER_AT_F = 32
+AFTER_LAST_FROST_DAYS = 14
+BEFORE_LAST_FROST_DAYS = 28
+FALL_MARGIN_DAYS = 21
+
+
+def is_estimated(window_rows):
+    """True when a window's rows were estimated rather than read from the planting templates."""
+    return any(row.get("estimated") for row in window_rows)
+
+
+def number_or_none(value):
+    """A number from a varieties cell (12, "12", 12.0), or None for blanks and text such as "n/a"."""
+    try:
+        return float(value)
+    except (TypeError, ValueError):
+        return None
+
+
+def templates_year(con):
+    """The two-digit year the planting templates are written for (their first LSF anchor), else the plan's."""
+    year = _first_lsf(row[0] for row in con.execute("SELECT DISTINCT anchor FROM planting_templates"))
+    if year is None:
+        year = _first_lsf(row[0] for row in con.execute("SELECT a FROM settings"))
+    return year if year is not None else dt.date.today().year % 100
+
+
+def estimated_plan(values):
+    """[(season anchor prefix, offset days, start method, why)] for a crop from its values alone.
+
+    Frost-tender crops (cold-hardy to 32 F or above, or unknown) go out two weeks after the last spring frost;
+    hardier ones get a spring sowing four weeks before it and a fall sowing timed to mature before the first fall
+    frost. A crop with an indoor lead time is started indoors and transplanted; otherwise it is sown direct."""
+    cold_hardy = number_or_none(values.get("cold_hardy_to_F"))
+    indoor_lead = number_or_none(values.get("indoor_lead_days"))
+    days_to_harvest = number_or_none(values.get("days_to_harvest"))
+    method = "transplant" if indoor_lead else "direct"
+
+    if cold_hardy is None or cold_hardy >= FROST_TENDER_AT_F:
+        why = "frost-tender: out %d days after the last spring frost" % AFTER_LAST_FROST_DAYS
+        return [("LSF", AFTER_LAST_FROST_DAYS, method, why)]
+
+    plan = [("LSF", -BEFORE_LAST_FROST_DAYS, method,
+             "frost-hardy (to %d F): out %d days before the last spring frost" % (cold_hardy, BEFORE_LAST_FROST_DAYS))]
+
+    if days_to_harvest:
+        fall_offset = -int(days_to_harvest + FALL_MARGIN_DAYS)
+        plan.append(("FFF", fall_offset, method,
+                     "fall: %d days to harvest, plus %d, before the first fall frost" % (days_to_harvest, FALL_MARGIN_DAYS)))
+
+    return plan
+
+
+def estimated_rows(variety, anchor, offset, method, why, indoor_lead):
+    """Template-shaped rows for one estimated window: a direct sowing, or a start-indoors row and its transplant."""
+    planting_id = "%s|%s|%d|%s" % (slug(variety), anchor, offset, method)
+    note = ("ESTIMATED window (#292): %s has no planting templates, so this is worked out from its values (%s%s). "
+            "Check it against the seed packet." % (variety, why,
+                                                   "; started indoors %d days ahead" % indoor_lead if indoor_lead else ""))
+
+    parts = [("seed", "start indoors"), ("starts", "transplant")] if method == "transplant" else [("seed", "direct sow")]
+    rows = []
+    for label, row_type in parts:
+        rows.append({"ord": None, "crop": variety, "species_variety": "%s — %s" % (variety, label),
+                     "row_type": row_type, "planting_number": 1, "planting_id": planting_id,
+                     "succession_interval_days": None, "start_method": method, "anchor": anchor,
+                     "offset_days": offset, "notes": note, "days_to_harvest_override": None,
+                     "harvest_window_days_override": None,
+                     "indoor_lead_days_override": int(indoor_lead) if indoor_lead and method == "transplant" else None,
+                     "estimated": True})
+    return rows
+
+
+def estimated_windows(con, variety, delta=0):
+    """Windows for a variety whose crop has no planting templates, estimated from its row in varieties; empty when
+    the variety isn't there either."""
+    found = _rows(con, "SELECT * FROM varieties WHERE variety = ?", variety)
+    if not found:
+        return OrderedDict()
+
+    values = found[0]
+    indoor_lead = number_or_none(values.get("indoor_lead_days"))
+    year = templates_year(con)
+
+    out = OrderedDict()
+    for prefix, offset, method, why in estimated_plan(values):
+        anchor = shift_anchor("%s%02d" % (prefix, year), delta)
+        out[(anchor, method)] = estimated_rows(variety, anchor, offset, method, why, indoor_lead)
+
     return out
 
 

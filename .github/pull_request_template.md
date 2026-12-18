@@ -16,15 +16,26 @@ Closes #<!-- issue number -->
 <!-- The issue's Steps to reproduce as commands, each followed by what goes wrong today ("#   …"). For new work,
      the commands that show it's missing. -->
 ```
-cd ~/sandbox/garden_plan && git checkout master && git pull
+cd ~/sandbox/garden_plan \
+    && git checkout master \
+    && git pull
+
 garden …
-#   what happens today
 ```
+
+Expect (what goes wrong today):
+
+> `what happens today`<br>
 
 **1. Set up** (in your own shell, not a try shell):
 ```
-cd ~/sandbox/garden_plan && git checkout master && git pull   # garden dev try comes with master
-garden dev try NN                # the PR number; add --empty for a new, empty garden instead of the 2027 fixture
+# garden dev try comes with master
+cd ~/sandbox/garden_plan \
+    && git checkout master \
+    && git pull
+
+# the PR's number; add --empty for a new, empty garden instead of the 2027 fixture
+garden dev try NN
 ```
 `garden dev try` sets up, then opens the try shell: your prompt starts `(try #NN)`, and its first line says
 ``ok 1 - `which garden` found expect path: …/venv/bin/garden``, this PR's code. You start in the try garden. `garden`
@@ -36,8 +47,10 @@ same try without setup.
 
 <!-- Code the maintainer reads before running it, so make it easy to read (the maintainer, 2026-12-12):
      - One check per block: a bold line saying what it checks (the acceptance test it covers), then a code block.
-     - One command per line, one thought per line: no `;` or `&&` chains. A long command or pipe continues on
-       indented lines with `\`, one option or one pipe stage per line.
+     - One command per line, one thought per line. A chain (`&&`) is fine where the logic calls for it, laid out:
+       each command on its own line, continued with `\`, each `&&` starting an indented line (@hesco, 2026-12-17).
+       A long command or pipe continues the same way, one option or one pipe stage per line.
+     - Comments on their own line, before the command they explain, never after it.
      - The code block holds only what to copy. The output to expect goes on the page right under it ("Expect:",
        then quoted lines of inline code, `> `line`<br>`: GitHub puts a copy button on every code block, and
        expected output is for reading, not copying), from a real run, not in the copied block as comments.
@@ -57,14 +70,22 @@ Expect:
 **Automated** (from `../code`):
 ```
 prove -v tests/acceptance/NNNN_<topic>.t
+
 python3 -m unittest tests.unit.test_…
-#   OK
 ```
+
+Expect:
+
+> `Result: PASS`<br>
+> `OK`<br>
 
 **3. Clean up:**
 ```
-exit                          # leave the try shell; you're back in your own shell
-garden dev try --clean        # remove this checkout's try folders, their worktrees and try-* branches
+# leave the try shell; you're back in your own shell
+exit
+
+# remove this checkout's try folders, their worktrees and try-* branches
+garden dev try --clean
 ```
 <!-- how-to-test: end -->
 

@@ -170,9 +170,11 @@ Every PR's description has a **How to test this PR** section, between `<!-- how-
    says so and why. The same checks go into `tests/acceptance/NNNN_<topic>.t` (above). A stacked PR says "merge #M first". Anything odd found while running it goes in a short
    "Notes from running this" list, or gets fixed on the branch before the recipe is posted.
    **Laid out for reading** (@hesco, 2026-12-12: "This is code I have to evaluate before I apply it"): one
-   check per block, under a bold line naming the acceptance test; one command per line and one thought per line (no
-   `;` or `&&` chains); long commands and pipes continued with `\` on indented lines, one option or pipe stage per
-   line; a blank line between commands. The copied block holds only commands: the output to expect goes on the page
+   check per block, under a bold line naming the acceptance test; one command per line and one thought per line; a
+   chain (`&&`) where the logic calls for it, laid out one command per line, each `&&` starting an indented line
+   after a `\` ("I object them coded without the white space which human code reviewers require to quickly grasp
+   what those if true chains are doing", @hesco, 2026-12-17); long commands and pipes continued the same way, one
+   option or pipe stage per line; a blank line between commands. The copied block holds only commands: the output to expect goes on the page
    right under it, not as comments in what gets copied (@hesco, 2026-12-12): "Expect:", then quoted lines of
    inline code (`> `line`<br>`), which have no copy button, since GitHub puts one on every code block. Prefer real names from the shipped data
    (so the output has no incidental warnings) and capture ids in a named variable rather than "use your own id".

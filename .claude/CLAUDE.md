@@ -182,3 +182,44 @@ The browser's "New pull request" form fills in the template; PRs opened through 
 checks to a file and run `garden dev recipe N CHECKS.md --reproduce STEPS.md` (`--dry-run` to preview), which fills the template's
 section in and puts it into the PR's description, replacing an earlier one. Update the recipe when the PR changes.
 The linked issue gets a one-line comment pointing to the PR's recipe.
+
+## The roadmap (#81) and audits (#235)
+@hesco, 2026-12-12: "Can we set up the roadmap so its updated by overstriking tickets and pull requests as they are
+closed. Then when an audit's responses have been completed, I want to archive that work on an audit ticket where that
+work does not get lost, but we get to declutter the pinned #81."
+- **Struck through as they close.** `.github/workflows/roadmap.yml` runs `garden dev roadmap strike` whenever a
+  ticket or PR closes. Run it yourself after editing the roadmap, so what you just wrote is current too.
+- **Archived when finished.** When an audit's responses are complete and @hesco says so, `garden dev roadmap archive
+  "HEADING"` moves that section to a new audit ticket (closed, labeled `roadmap`; `--to N` adds it to an existing
+  one), and the roadmap keeps one line pointing to it. Ask before archiving; the roadmap's standing sections (Your next
+  task, Waiting on you, the pile filters) are never archived.
+- **When nothing for the next release is waiting, keep going** (@hesco, 2026-12-13: "any time you are not working
+  on a ticket prioritized by its inclusion in the next release, you are encouraged to process towards implementation,
+  pausing with questions as necessary, anything in the roadmap / scaffolding queues"). First the tickets the roadmap
+  lists for the next release; then anything in its queues, toward implementation. A decision only @hesco can make goes
+  on the ticket as a Question on Design; meanwhile, build what doesn't depend on it, and say on the ticket what was
+  assumed.
+- **The `roadmap` label** marks the roadmap, the ticket audits @hesco asks for, and their archives: one filtered view
+  of how the queue has been managed.
+- **Its top is @hesco's next actions** (@hesco, 2026-12-13: "regression in the formatting standards on the roadmap
+  page making it difficult to discover what I need to do next"). A short numbered list, in order, of what only @hesco
+  can do (review, merge, tag, answer), each with one line on why it's next. Nothing merged or closed stays there or
+  under "Waiting on you": remove it when it's done, rather than striking it through, and record a tag under "Tagged
+  since the last update". Claude's own work goes at the bottom ("Claude: working on now"), never mixed into @hesco's
+  list. Update the page at every merge, tag and new ticket.
+
+## Epics: decompose, then keep open until delivered (#239)
+@hesco, 2026-12-13, on how #239 was handled: "Appreciated the protocol with which you decomposed the epic, to help it
+get quickly specified in a usable way." The protocol, for every epic:
+1. **Specify the epic itself first.** Keep @hesco's stories as written (fix only notation), turn them into concrete
+   acceptance tests, and put the holes as Questions on Design, each with Claude's lean. Assign @hesco.
+2. **When the answers are in,** record each one (the box links to the answer) and decompose: one ticket per part that
+   can be built and merged on its own, in the order it can be built (what needs no new tables first; schema after
+   Sqitch, #230). Questions that need research get a research ticket; questions for testers go to the questionnaire
+   (#245). Answers that belong to another ticket are carried there as acceptance tests, with a comment quoting them.
+3. **Every acceptance test of the epic ends with "→ #NN"**, the part that carries it. Check that none is orphaned
+   before calling the decomposition done.
+4. **Attach the parts as GitHub sub-issues** (`POST /repos/hesco/garden_plan/issues/EPIC/sub_issues`, with each part's
+   `id`), and list them in the epic's "Decomposed" section.
+5. **The epic stays open** (labeled `epic`, unassigned) as the place to see the whole. It closes when its last part
+   does, retitled "FULFILLED by …" (or "LARGELY / PARTIALLY FULFILLED by …: See #NN") like any other ticket.

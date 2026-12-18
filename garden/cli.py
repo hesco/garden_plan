@@ -18,7 +18,7 @@ TARGETS = {
                ["sheet_template", "sheet_build", "sheet_pull", "sheet_status", "sheet_open"]),
     "plant":  ("decide what is in the plan",
                ["plant_enable", "plant_disable", "plant_cleanup", "plant_list", "plant_templates", "plant_status",
-                "plant_gaps", "plant_bags"]),
+                "plant_gaps", "plant_bags", "plant_window"]),
     "crops":  ("the varieties table: values and where they come from",
                ["crops_list", "crops_show", "crops_set", "crops_alias"]),
     "init":   ("create a garden: settings, reference data, database (no plantings)", ["init"]),
@@ -42,8 +42,8 @@ TARGETS = {
     "log":    ("the garden log: what you did, measured and harvested, as you do it (append-only)",
                ["log_list", "log_show", "log_totals", "log_spending", "log_types", "log_entry", "log_retract",
                 "log_export", "log_import"]),
-    "dev":    ("for working on garden, from a git checkout: try a pull request, fill in its test recipe",
-               ["dev_try", "dev_recipe"]),
+    "dev":    ("for working on garden, from a git checkout: try a pull request, fill in its test recipe, keep the roadmap",
+               ["dev_try", "dev_recipe", "dev_roadmap"]),
     "upgrade": ("a newer version of garden: check for one, back up, download and install it", ["upgrade_check", "upgrade_backup", "upgrade_backups", "upgrade_download", "upgrade_install", "upgrade_refresh_shared"]),
 }
 PLANNED = []

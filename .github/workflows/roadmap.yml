@@ -1,0 +1,33 @@
+# The roadmap (#81) follows what closes (#235): when a ticket or pull request closes (or reopens), strike through its
+# mentions on the roadmap. The same command anyone can run by hand: `garden dev roadmap strike`.
+#
+# pull_request_target runs this file as it is on master, never a pull request's own copy, so a pull request can't
+# change what runs with the repository's token. The token may only write issues (the roadmap is an issue).
+name: Roadmap
+
+on:
+  issues:
+    types: [closed, reopened]
+  pull_request_target:
+    types: [closed]
+  workflow_dispatch:
+
+permissions:
+  issues: write
+  pull-requests: read
+
+concurrency:
+  group: roadmap            # one edit of #81 at a time; a second waits for the first
+  cancel-in-progress: false
+
+jobs:
+  strike:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: master
+      - name: Strike through what's closed
+        run: python3 -m garden dev roadmap strike || test $? -eq 3      # 3: nothing to strike, which is fine
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

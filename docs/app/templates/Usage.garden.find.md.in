@@ -9,6 +9,7 @@
 
 ```
 garden find hen                       # can't remember if King Henry was good, old or royal? three letters will do
+garden find king good                 # any words, in any order, any case; no quotes needed
 #   Varieties:
 #     s0027  Good King Henry
 #     s0028  Good King Henry (variety TBD)

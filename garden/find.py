@@ -1,4 +1,5 @@
-"""`garden find TEXT`: varieties and plantings whose name has TEXT in it (any case), each with its short code
+"""`garden find TEXT`: varieties and plantings whose name has every word of TEXT (any case, any order; each word
+matching the start of one in the name), each with its short code
 (#229), for the next command: `garden find hen` -> `s12  Hen of the woods ...` -> `garden plant enable s12`.
 
 Three characters are usually enough; fewer works too, with a longer list. A code finds its own variety and planting
@@ -13,7 +14,8 @@ TARGET, NAME, HELP = "find", None, "varieties and plantings by a few letters of 
 
 
 def add_arguments(p):
-    p.add_argument("text", metavar="TEXT", nargs="?", default="", help="a few letters of a name (or a code)")
+    p.add_argument("text", metavar="TEXT", nargs="*", default=[],
+                   help="a few letters of any words of a name, in any order, no quotes needed (or a code)")
     p.add_argument("--varieties", action="store_const", const="variety", dest="kind", help="varieties only")
     p.add_argument("--plantings", action="store_const", const="planting", dest="kind", help="plantings only")
     p.add_argument("--in-plan", action="store_true", help="only what's in the plan (bags above 0)")
@@ -21,6 +23,7 @@ def add_arguments(p):
 
 
 def run(a, out):
+    a.text = " ".join(a.text)              # garden find king good: the words, unquoted
     connection = db.connect(db.data_dir(a.data_dir))
     try:
         found = codes.search(connection, a.text, a.kind)

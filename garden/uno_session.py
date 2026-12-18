@@ -32,6 +32,40 @@ def _free_port():
     return p
 
 
+def lock_file_of(path):
+    """The lock LibreOffice keeps beside a document it has open: `.~lock.NAME#` in the same folder."""
+    folder, name = os.path.split(os.path.abspath(path))
+    return os.path.join(folder, ".~lock.%s#" % name)
+
+
+def lock_holder(lock_path):
+    """'user on host, since TIME' from a lock file (",user,host,TIME,..."), or '' when it can't be read."""
+    try:
+        with open(lock_path, encoding="utf-8", errors="replace") as lock_file:
+            fields = lock_file.read().strip().split(",")
+    except OSError:
+        return ""
+    if len(fields) < 4:
+        return ""
+    user, host, when = fields[1].strip(), fields[2].strip(), fields[3].strip()
+    return "left by %s on %s, %s" % (user or "someone", host or "a machine", when)
+
+
+def could_not_open_message(path):
+    """What to do when LibreOffice can't open a document (#311, @hesco 2026-12-17: "Unable to open: $path_to_ods /
+    Remove this file: $path_to_lock_file"): the lock to remove when one is there, else what else it may be."""
+    lock = lock_file_of(path)
+    lines = ["Unable to open: %s" % os.path.abspath(path)]
+    if os.path.exists(lock):
+        holder = lock_holder(lock)
+        lines.append("Remove this file: %s" % lock + ("  (%s)" % holder if holder else ""))
+        lines.append("LibreOffice leaves it while the document is open, and after a run that stopped part-way. If the "
+                     "document is open in LibreOffice now, close it there instead.")
+    else:
+        lines.append("LibreOffice couldn't read it: the file may be damaged, or not a workbook.")
+    return "\n".join(lines)
+
+
 class Office:
     """with Office() as lo: doc = lo.load(path); ... lo.save(doc, path)"""
 
@@ -87,7 +121,7 @@ class Office:
         doc = self.desktop.loadComponentFromURL(uno.systemPathToFileUrl(os.path.abspath(path)), "_blank", 0,
                                                 (self.pv("Hidden", True), self.pv("UpdateDocMode", 0)))
         if doc is None:
-            raise GardenError("LibreOffice could not open %s (damaged file, or a stale .~lock file?)" % path)
+            raise GardenError(could_not_open_message(path))
         return doc
 
     def save(self, doc, path):

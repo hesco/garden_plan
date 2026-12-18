@@ -31,7 +31,7 @@ Lawrence, KS, 66044, zone 6b, latitude 39.0, frosts Apr 17 and Oct 22. The repor
 It copies the shipped reference data into `DIR/data/` (files already there are kept, never overwritten), builds the
 database with **Settings for your plan year** and **no plantings**, writes the text, writes `garden.toml` (last, so a
 failed init can simply be run again) and remembers the garden as your default (`--no-default` skips that), so
-`garden` finds it from any folder. `--from-ods` then imports a garden_plan workbook into the new garden.
+`garden` finds it from almost any folder ([the exceptions](Usage.garden.gardens.md#exceptions)). `--from-ods` then imports a garden_plan workbook into the new garden.
 Last it checks the `garden` command (#36): a link to this program's `venv/bin/garden`. A link that already works is
 kept (the first on PATH); otherwise it goes in `/usr/local/bin` when you can write there, else `~/.local/bin`. Missing
 or broken: init offers to fix it (`--link` without asking, `--no-link` to leave it); a real file is never replaced. It

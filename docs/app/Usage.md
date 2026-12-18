@@ -15,6 +15,7 @@ positional arguments:
     data          the database and its text form
     sheet         the workbook you plan in
     plant         decide what is in the plan
+    crops         the varieties table: values and where they come from
     init          create a garden: settings, reference data, database (no plantings)
     config        this garden's settings (garden.toml) and where things live
     seed          seeds: vendor pages into varieties, vendors and dated prices
@@ -29,12 +30,12 @@ positional arguments:
     docs          read the documentation; rebuild the Usage pages from this --help and their
                   templates
     gardens       your gardens: make one, list them, open one in this shell, which is in use
+    history       the snapshots of your plan: list them, save one now, bring one back
     find          varieties and plantings by a few letters of their name, with short codes
     log           the garden log: what you did, measured and harvested, as you do it (append-only)
     dev           for working on garden, from a git checkout: try a pull request, fill in its test
-                  recipe
+                  recipe, keep the roadmap
     upgrade       a newer version of garden: check for one, back up, download and install it
-    crops         (planned)
 
 options:
   -h, --help      show this help message and exit
@@ -56,6 +57,7 @@ One page per target, each beginning with its `--help`:
 - [`garden data`](Usage.garden.data.md): the database and its text form
 - [`garden sheet`](Usage.garden.sheet.md): the workbook you plan in
 - [`garden plant`](Usage.garden.plant.md): decide what is in the plan
+- [`garden crops`](Usage.garden.crops.md): the varieties table: values and where they come from
 - [`garden init`](Usage.garden.init.md): create a garden: settings, reference data, database (no plantings)
 - [`garden config`](Usage.garden.config.md): this garden's settings (garden.toml) and where things live
 - [`garden seed`](Usage.garden.seed.md): seeds: vendor pages into varieties, vendors and dated prices
@@ -68,9 +70,10 @@ One page per target, each beginning with its `--help`:
 - [`garden doctor`](Usage.garden.doctor.md): check this installation: Python environment, LibreOffice, report tools, database, data
 - [`garden docs`](Usage.garden.docs.md): read the documentation; rebuild the Usage pages from this --help and their templates
 - [`garden gardens`](Usage.garden.gardens.md): your gardens: make one, list them, open one in this shell, which is in use
+- [`garden history`](Usage.garden.history.md): the snapshots of your plan: list them, save one now, bring one back
 - [`garden find`](Usage.garden.find.md): varieties and plantings by a few letters of their name, with short codes
 - [`garden log`](Usage.garden.log.md): the garden log: what you did, measured and harvested, as you do it (append-only)
-- [`garden dev`](Usage.garden.dev.md): for working on garden, from a git checkout: try a pull request, fill in its test recipe
+- [`garden dev`](Usage.garden.dev.md): for working on garden, from a git checkout: try a pull request, fill in its test recipe, keep the roadmap
 - [`garden upgrade`](Usage.garden.upgrade.md): a newer version of garden: check for one, back up, download and install it
 
 > The `garden` command, target by target. Where a command is not built yet it is marked *(planned)*; items in the
@@ -132,16 +135,6 @@ data/local/                gitignored: your garden
 (`garden save`, [`garden save`](Usage.garden.save.md)). `data/` itself holds only facts and dates, never saved vendor pages.
 
 ## 4. Planned targets
-
-### `garden crops` — the varieties table *(planned)*
-
-```
-garden crops list [--enabled] [--missing FIELD]
-garden crops show CROP
-garden crops set CROP FIELD VALUE      # records provenance "user"
-garden crops alias CROP ALIAS
-```
-
 
 ### Backlog targets *(backlog)*
 

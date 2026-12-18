@@ -56,6 +56,7 @@ A release can reuse the previous build's `data/zones/` when no source changed; S
 | pypdf, matplotlib | `report build` | python3-pypdf, python3-matplotlib | |
 | Playwright + Chromium | `report build` (prints the PDF), seed ingest of some vendor pages | not packaged in Debian | optional; large; pip-installed today |
 | git | `garden save`, version | git | optional at run time |
+| dulwich | the plan's history after every change (#295) | python3-dulwich | optional: without it garden warns once and carries on |
 
 **The UNO constraint.** `uno` comes from LibreOffice's own Python bridge, not from pip. On Debian that is
 python3-uno for the system Python, which is why garden's venv uses `--system-site-packages`. On Windows and macOS,

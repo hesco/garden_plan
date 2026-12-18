@@ -1,5 +1,10 @@
 {
  "_note": "Generic crop profiles used ONLY when the workbook has no '(variety TBD)' row for the crop. General horticultural estimates for zone 8b (metro Atlanta) grow bags written by the assistant from general knowledge - NOT looked up per crop and NOT verified; replace values with seed-packet or Extension data as you find it. sun_fit_6hr: good for 3-6 h crops, marginal for 6-8 h, poor for 8+ h.",
+ "_provenance_note": "Each crop may carry \"provenance\": {field: {\"provenance\": \"researched\" or \"user\", \"source\": \"...\"}} for values someone looked up (seed packet, Extension sheet); every other value is provenance_default. `garden crops set CROP FIELD VALUE --source TEXT` writes it. Values inherited by a variety stay \"estimated\" for that variety and name this source (rule 8).",
+ "provenance_default": {
+  "provenance": "estimated",
+  "source": "general horticultural estimate for zone 8b grow bags, written from general knowledge; not looked up per crop and not verified"
+ },
  "aliases_to_rows": {
   "carrot": "Carrots (variety TBD)",
   "carrots": "Carrots (variety TBD)",
@@ -57,7 +62,16 @@
   "fenugreek": "Fenugreek (variety TBD)",
   "sorrel": "French sorrel (variety TBD)",
   "watercress": "Watercress (variety TBD)",
-  "sweet potato": "Sweet potato (slips, variety TBD)"
+  "sweet potato": "Sweet potato (slips, variety TBD)",
+  "melon": "Cantaloupe / muskmelon (variety TBD)",
+  "melons": "Cantaloupe / muskmelon (variety TBD)",
+  "muskmelon": "Cantaloupe / muskmelon (variety TBD)",
+  "muskmelons": "Cantaloupe / muskmelon (variety TBD)",
+  "cantaloupe": "Cantaloupe / muskmelon (variety TBD)",
+  "cantaloupes": "Cantaloupe / muskmelon (variety TBD)",
+  "honeydew": "Cantaloupe / muskmelon (variety TBD)",
+  "cucumis melo": "Cantaloupe / muskmelon (variety TBD)",
+  "radish": "Radishes (variety TBD)"
  },
  "fields": [
   "annual_perennial",
@@ -113,7 +127,8 @@
     "needs_push_into_sun": "no",
     "est_yield_lb_per_plant": 0.25,
     "food_crop": "yes"
-   }
+   },
+   "provenance": {}
   },
   "radish": {
    "aliases": [
@@ -142,7 +157,8 @@
     "needs_push_into_sun": "no",
     "est_yield_lb_per_plant": 0.05,
     "food_crop": "yes"
-   }
+   },
+   "provenance": {}
   },
   "pea": {
    "aliases": [
@@ -175,7 +191,8 @@
     "needs_push_into_sun": "no",
     "est_yield_lb_per_plant": 0.15,
     "food_crop": "yes"
-   }
+   },
+   "provenance": {}
   },
   "bush bean": {
    "aliases": [
@@ -206,7 +223,8 @@
     "needs_push_into_sun": "no",
     "est_yield_lb_per_plant": 0.3,
     "food_crop": "yes"
-   }
+   },
+   "provenance": {}
   },
   "pole bean": {
    "aliases": [
@@ -236,7 +254,8 @@
     "needs_push_into_sun": "no",
     "est_yield_lb_per_plant": 0.8,
     "food_crop": "yes"
-   }
+   },
+   "provenance": {}
   },
   "broccoli": {
    "aliases": [],
@@ -263,7 +282,8 @@
     "needs_push_into_sun": "no",
     "est_yield_lb_per_plant": 1,
     "food_crop": "yes"
-   }
+   },
+   "provenance": {}
   },
   "cabbage": {
    "aliases": [
@@ -292,7 +312,8 @@
     "needs_push_into_sun": "no",
     "est_yield_lb_per_plant": 2,
     "food_crop": "yes"
-   }
+   },
+   "provenance": {}
   },
   "cauliflower": {
    "aliases": [],
@@ -319,7 +340,8 @@
     "needs_push_into_sun": "no",
     "est_yield_lb_per_plant": 1.2,
     "food_crop": "yes"
-   }
+   },
+   "provenance": {}
   },
   "brussels sprouts": {
    "aliases": [
@@ -348,7 +370,8 @@
     "needs_push_into_sun": "no",
     "est_yield_lb_per_plant": 1,
     "food_crop": "yes"
-   }
+   },
+   "provenance": {}
   },
   "swiss chard": {
    "aliases": [
@@ -377,7 +400,8 @@
     "needs_push_into_sun": "no",
     "est_yield_lb_per_plant": 0.6,
     "food_crop": "yes"
-   }
+   },
+   "provenance": {}
   },
   "leek": {
    "aliases": [
@@ -406,7 +430,8 @@
     "needs_push_into_sun": "no",
     "est_yield_lb_per_plant": 0.4,
     "food_crop": "yes"
-   }
+   },
+   "provenance": {}
   },
   "parsnip": {
    "aliases": [
@@ -435,7 +460,8 @@
     "needs_push_into_sun": "no",
     "est_yield_lb_per_plant": 0.3,
     "food_crop": "yes"
-   }
+   },
+   "provenance": {}
   },
   "rutabaga": {
    "aliases": [
@@ -465,7 +491,8 @@
     "needs_push_into_sun": "no",
     "est_yield_lb_per_plant": 0.8,
     "food_crop": "yes"
-   }
+   },
+   "provenance": {}
   },
   "eggplant": {
    "aliases": [
@@ -495,7 +522,8 @@
     "needs_push_into_sun": "no",
     "est_yield_lb_per_plant": 3,
     "food_crop": "yes"
-   }
+   },
+   "provenance": {}
   },
   "sweet pepper": {
    "aliases": [
@@ -526,7 +554,8 @@
     "needs_push_into_sun": "no",
     "est_yield_lb_per_plant": 1.5,
     "food_crop": "yes"
-   }
+   },
+   "provenance": {}
   },
   "winter squash": {
    "aliases": [
@@ -557,7 +586,8 @@
     "needs_push_into_sun": "yes",
     "est_yield_lb_per_plant": 8,
     "food_crop": "yes"
-   }
+   },
+   "provenance": {}
   },
   "melon": {
    "aliases": [
@@ -588,7 +618,8 @@
     "needs_push_into_sun": "yes",
     "est_yield_lb_per_plant": 4,
     "food_crop": "yes"
-   }
+   },
+   "provenance": {}
   },
   "parsley": {
    "aliases": [],
@@ -615,7 +646,8 @@
     "needs_push_into_sun": "no",
     "est_yield_lb_per_plant": 0.2,
     "food_crop": "yes"
-   }
+   },
+   "provenance": {}
   },
   "dill": {
    "aliases": [],
@@ -642,7 +674,8 @@
     "needs_push_into_sun": "no",
     "est_yield_lb_per_plant": 0.1,
     "food_crop": "yes"
-   }
+   },
+   "provenance": {}
   },
   "thyme": {
    "aliases": [],
@@ -669,7 +702,8 @@
     "needs_push_into_sun": "no",
     "est_yield_lb_per_plant": 0.1,
     "food_crop": "yes"
-   }
+   },
+   "provenance": {}
   },
   "sage": {
    "aliases": [],
@@ -696,7 +730,8 @@
     "needs_push_into_sun": "no",
     "est_yield_lb_per_plant": 0.2,
     "food_crop": "yes"
-   }
+   },
+   "provenance": {}
   },
   "mint": {
    "aliases": [],
@@ -723,7 +758,8 @@
     "needs_push_into_sun": "no",
     "est_yield_lb_per_plant": 0.4,
     "food_crop": "yes"
-   }
+   },
+   "provenance": {}
   },
   "chives": {
    "aliases": [],
@@ -750,7 +786,8 @@
     "needs_push_into_sun": "no",
     "est_yield_lb_per_plant": 0.1,
     "food_crop": "yes"
-   }
+   },
+   "provenance": {}
   },
   "endive": {
    "aliases": [
@@ -780,7 +817,8 @@
     "needs_push_into_sun": "no",
     "est_yield_lb_per_plant": 0.6,
     "food_crop": "yes"
-   }
+   },
+   "provenance": {}
   },
   "radicchio": {
    "aliases": [],
@@ -807,7 +845,8 @@
     "needs_push_into_sun": "no",
     "est_yield_lb_per_plant": 0.5,
     "food_crop": "yes"
-   }
+   },
+   "provenance": {}
   },
   "fennel": {
    "aliases": [
@@ -836,7 +875,8 @@
     "needs_push_into_sun": "no",
     "est_yield_lb_per_plant": 0.8,
     "food_crop": "yes"
-   }
+   },
+   "provenance": {}
   },
   "corn salad": {
    "aliases": [
@@ -866,7 +906,8 @@
     "needs_push_into_sun": "no",
     "est_yield_lb_per_plant": 0.05,
     "food_crop": "yes"
-   }
+   },
+   "provenance": {}
   },
   "celery": {
    "aliases": [],
@@ -893,7 +934,8 @@
     "needs_push_into_sun": "no",
     "est_yield_lb_per_plant": 1,
     "food_crop": "yes"
-   }
+   },
+   "provenance": {}
   }
  }
 }

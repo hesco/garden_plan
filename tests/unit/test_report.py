@@ -98,7 +98,9 @@ class ReportContentTest(unittest.TestCase):
         self.assertEqual(weekly_totals, [week["bags_in_use_total"] for week in self.results.budget["weeks"]])
 
     def test_weekly_is_the_model(self):
-        self.assertEqual(self.report.weekly.week_table.rows, self.results.weekly)
+        # weeks with nothing to plant are left out (#277, @hesco, 2026-12-16)
+        self.assertEqual(self.report.weekly.week_table.rows,
+                         [week for week in self.results.weekly if week["total_actions"]])
         self.assertEqual(self.report.weekly.week_table.totals["total_actions"], 70)
 
     def test_plantings_lists_every_row(self):

@@ -3,18 +3,24 @@ what) or FAIL (fix this first). Exit 0 when nothing failed, 4 when something did
 
 Python environment: garden runs from a virtualenv made with --system-site-packages, because LibreOffice's `uno`
 module comes from the system Python (python3-uno) and cannot be pip-installed."""
-import dataclasses, importlib, importlib.util, os, shutil, subprocess, sys
+import dataclasses, datetime as dt, glob, importlib, importlib.metadata, importlib.util, os, platform, shutil, sqlite3
+import re, subprocess, sys
 from . import schema, db, textio, check as checks
 from .cli import OK, PROBLEMS, check_link
 
 TARGET, NAME, HELP = "doctor", None, "check the installation and the data"
 REPORT_MODULES = ["pypdf", "matplotlib", "playwright"]          # garden report build
 
+VERSIONS, CHECKS = "Versions", "Checks"                          # the report's two sections, in this order (#240)
+
 
 def add_arguments(p):
     p.add_argument("--quick", action="store_true", help="skip the slow checks (LibreOffice version, Chromium)")
     p.add_argument("--fix-link", action="store_true",
                    help="create or repair the `garden` command link first (also when there is no garden yet)")
+    p.add_argument("--report", action="store_true",
+                   help="a report to paste into the Works on my platform form (#240): every check, how garden was "
+                        "installed and what has been tried here, with your home folder shown as ~")
 
 
 @dataclasses.dataclass
@@ -22,34 +28,85 @@ class Finding:
     level: str                  # "ok", "warn" (something will not work) or "fail" (fix this first)
     text: str
     how_to_fix: str = None
+    section: str = CHECKS       # VERSIONS (what is installed, at which version) or CHECKS (everything else)
 
 
 class Findings(list):
     """The checks' results, as data: a GUI shows them its own way; `run` prints them."""
 
-    def ok(self, text, how_to_fix=None):
-        self.append(Finding("ok", text))
+    def ok(self, text, how_to_fix=None, section=CHECKS):
+        self.append(Finding("ok", text, None, section))
 
-    def warn(self, text, how_to_fix=None):
-        self.append(Finding("warn", text, how_to_fix))
+    def warn(self, text, how_to_fix=None, section=CHECKS):
+        self.append(Finding("warn", text, how_to_fix, section))
 
-    def fail(self, text, how_to_fix=None):
-        self.append(Finding("fail", text, how_to_fix))
+    def fail(self, text, how_to_fix=None, section=CHECKS):
+        self.append(Finding("fail", text, how_to_fix, section))
 
 
 def diagnose(data_dir=None, quick=False):
-    """Every check, in order: [Finding]. No printing, no prompts."""
+    """Every check: [Finding], the versions first (#240), then the rest in the order they run. No printing, no
+    prompts."""
     findings = Findings()
+    _system(findings)
     _python(findings)
     _libreoffice(findings, quick)
     _report_tools(findings, quick)
+    _history_library(findings)
     _docs_viewer(findings)
     _shell_function(findings)
     _places(findings, data_dir)
     _data(findings, data_dir)
     _usage_pages(findings, quick)
     _upgrade(findings, data_dir, quick)
-    return findings
+
+    in_order = Findings(finding for finding in findings if finding.section == VERSIONS)
+    in_order.extend(finding for finding in findings if finding.section != VERSIONS)
+    return in_order
+
+
+def _system(r):
+    """The operating system, the machine, and the tools every platform report names (#240)."""
+    r.ok("operating system: %s" % operating_system(), section=VERSIONS)
+    r.ok("machine: %s" % (platform.machine() or "unknown"), section=VERSIONS)
+    r.ok("SQLite %s" % sqlite3.sqlite_version, section=VERSIONS)
+
+
+def operating_system():
+    """"Debian GNU/Linux 13 (trixie)", "macOS 26.1", "Windows 11 (10.0.26100)": the name a person would give, with
+    "(in WSL)" when Linux runs inside Windows."""
+    system = platform.system()
+    if system == "Darwin":
+        return "macOS %s" % (platform.mac_ver()[0] or platform.release())
+    if system == "Windows":
+        return "Windows %s (%s)" % (platform.release(), platform.version())
+    if system == "Linux":
+        name = os_release_name() or "Linux %s" % platform.release()
+        return name + (" (in WSL)" if "microsoft" in platform.release().lower() else "")
+    return platform.platform()
+
+
+def os_release_name():
+    """PRETTY_NAME from /etc/os-release, or None."""
+    for path in ("/etc/os-release", "/usr/lib/os-release"):
+        try:
+            with open(path, encoding="utf-8") as release:
+                for line in release:
+                    key, _, value = line.strip().partition("=")
+                    if key == "PRETTY_NAME":
+                        return value.strip('"\'')
+        except OSError:
+            continue
+    return None
+
+
+def module_version(name):
+    """A Python package's version, or "" when it doesn't say."""
+    try:
+        return importlib.metadata.version(name)
+    except importlib.metadata.PackageNotFoundError:
+        module = sys.modules.get(name)
+        return getattr(module, "__version__", "") if module else ""
 
 
 def _usage_pages(r, quick):
@@ -93,7 +150,7 @@ def venv_system_site_packages():
 def _python(r):
     v = sys.version_info
     (r.ok if v >= (3, 9) else r.fail)("Python %d.%d.%d at %s" % (v[0], v[1], v[2], sys.executable),
-                                       None if v >= (3, 9) else "garden needs Python 3.9 or newer")
+                                       None if v >= (3, 9) else "garden needs Python 3.9 or newer", section=VERSIONS)
     if in_virtualenv():
         r.ok("running inside a virtualenv (%s)" % sys.prefix)
         ssp = venv_system_site_packages()
@@ -114,9 +171,17 @@ def _python(r):
     from .version import describe
     git = shutil.which("git")
     if git:
-        r.ok("version %s (git describe --tags)" % describe())
+        r.ok("version %s (git describe --tags)" % describe(), section=VERSIONS)
+        r.ok(git_version(git), section=VERSIONS)
     else:
-        r.warn("git not found: no version from tags, no `garden save`", "sudo apt install git")
+        r.warn("git not found: no version from tags, no `garden save`", "sudo apt install git", section=VERSIONS)
+
+
+def git_version(git):
+    try:
+        return subprocess.run([git, "--version"], capture_output=True, text=True, timeout=10).stdout.strip() or "git"
+    except (OSError, subprocess.SubprocessError):
+        return "git at %s" % git
 
 
 def _installed(r):
@@ -124,10 +189,11 @@ def _installed(r):
     from . import version
     d = version.installed_distribution()
     if d is None:
-        r.warn("garden is not installed in this environment (python3 -m garden still works)", "pip install -e .")
+        r.warn("garden is not installed in this environment (python3 -m garden still works)", "pip install -e .",
+               section=VERSIONS)
         return
     here = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-    r.ok("%s %s installed in this environment" % (d.metadata["Name"], d.version))
+    r.ok("%s %s installed in this environment" % (d.metadata["Name"], d.version), section=VERSIONS)
     direct = d.read_text("direct_url.json") or ""
     if direct and "file://" in direct and here not in direct:
         r.warn("the installed garden points at another checkout: %s" % direct.strip(), "pip install -e . from this checkout")
@@ -148,23 +214,33 @@ def _libreoffice(r, quick):
     if not so:
         r.warn("LibreOffice (soffice) not found: optional, for opening the workbook; only `garden sheet template` "
                "needs it (`sheet build` and the report do not)",
-               "sudo apt install libreoffice-calc python3-uno")
+               "sudo apt install libreoffice-calc python3-uno", section=VERSIONS)
     elif quick:
-        r.ok("LibreOffice at %s" % so)
+        r.ok("LibreOffice at %s" % so, section=VERSIONS)
     else:
         try:
             v = subprocess.run([so, "--version"], capture_output=True, text=True, timeout=60).stdout.strip()
-            r.ok("LibreOffice: %s" % (v.splitlines()[0] if v else so))
+            r.ok("LibreOffice: %s" % (v.splitlines()[0] if v else so), section=VERSIONS)
         except (OSError, subprocess.SubprocessError) as e:
-            r.warn("soffice did not answer --version (%s)" % e)
+            r.warn("soffice did not answer --version (%s)" % e, section=VERSIONS)
     try:
         import uno  # noqa: F401
-        r.ok("python3-uno importable")
+        r.ok("python3-uno importable", section=VERSIONS)
     except ImportError:
         hint = ("this Python is %s; python3-uno belongs to the system Python (try /usr/bin/python3 -m venv "
                 "--system-site-packages)" % sys.executable)
         r.warn("python3-uno is not importable: only `garden sheet template` and `sheet build --writer uno` need it",
-               hint)
+               hint, section=VERSIONS)
+
+
+def _history_library(r):
+    """dulwich keeps the plan's history after every change (#295); without it garden warns once and carries on."""
+    try:
+        importlib.import_module("dulwich")
+        r.ok("dulwich %s: the plan's history is kept after every change" % module_version("dulwich"), section=VERSIONS)
+    except Exception:
+        r.warn("dulwich is not importable: the plan's history (garden history) isn't kept",
+               "sudo apt install python3-dulwich (or pip install dulwich)", section=VERSIONS)
 
 
 def _report_tools(r, quick):
@@ -176,19 +252,21 @@ def _report_tools(r, quick):
             missing.append(m)
     if missing:
         r.warn("report modules missing: %s (garden data/plant/sheet work without them)" % ", ".join(missing),
-               "sudo apt install python3-pypdf python3-matplotlib; pip install playwright")
+               "sudo apt install python3-pypdf python3-matplotlib; pip install playwright", section=VERSIONS)
     else:
-        r.ok("report modules: %s" % ", ".join(REPORT_MODULES))
+        r.ok("report modules: %s" % ", ".join(("%s %s" % (name, module_version(name))).strip()
+                                              for name in REPORT_MODULES), section=VERSIONS)
     if "playwright" not in missing and not quick:
         try:
             from playwright.sync_api import sync_playwright
             with sync_playwright() as p:
                 path = p.chromium.executable_path
-            (r.ok if os.path.exists(path) else r.warn)("Chromium for Playwright: %s" % path,
-                                                       None if os.path.exists(path) else "python3 -m playwright install chromium")
+            found = os.path.exists(path)
+            (r.ok if found else r.warn)("Chromium for Playwright: %s" % path,
+                                        None if found else "python3 -m playwright install chromium", section=VERSIONS)
         except Exception as e:
             r.warn("Playwright cannot locate Chromium (%s)" % str(e).splitlines()[0][:120],
-                   "python3 -m playwright install chromium")
+                   "python3 -m playwright install chromium", section=VERSIONS)
 
 
 def _shell_function(r):
@@ -207,9 +285,10 @@ def _docs_viewer(r):
     from . import docs_read
     usable, why = docs_read.viewer_status()
     if usable:
-        r.ok("docs viewer: %s (garden docs opens rendered pages)" % why)
+        r.ok("docs viewer: %s (garden docs opens rendered pages)" % why, section=VERSIONS)
     else:
-        r.warn("docs viewer: %s; garden docs shows the pages as text in less" % why, docs_read.TEXTUAL_FIX)
+        r.warn("docs viewer: %s; garden docs shows the pages as text in less" % why, docs_read.TEXTUAL_FIX,
+               section=VERSIONS)
 
 
 def _places(r, data_dir):
@@ -320,6 +399,47 @@ def check_database(r, con, root):
         r.ok("garden data check: no errors, %d warning(s)" % len(warns))
 
 
+def platform_report(data_dir=None):
+    """What the Works on my platform form asks that the checks don't say (#240): how garden was installed, and
+    which of the form's commands have left something behind here."""
+    from . import paths, site, upgrade
+    code = paths.code_root()
+    if os.path.isdir(os.path.join(code, ".git")):
+        installed_from = "a git clone (%s)" % code
+    else:
+        installed_from = "not a git clone (%s): a release's source tarball, or a package" % code
+
+    tried = []
+    data = db.data_dir(data_dir)
+    if os.path.isdir(data):
+        tried.append("garden init: a garden at %s" % os.path.dirname(data))
+    tried.append("garden site build: postal-code tables %s" % ("present" if site.available() else "not built"))
+    tried.append(newest_output("garden report build: the PDF", os.path.join(data, "local", "out", "report", "*.pdf")))
+    tried.append(newest_output("garden sheet build: the workbook", os.path.join(data, "local", "out", "*.ods")))
+    last = upgrade.last_answer()
+    tried.append("garden upgrade check: %s" % ("last checked %s" % last["checked_at"][:10]
+                                               if last and last.get("checked_at") else "not run yet"))
+    return {"installed_from": installed_from, "tried": tried}
+
+
+def newest_output(what, pattern):
+    made = sorted(glob.glob(pattern), key=os.path.getmtime)
+    if not made:
+        return what + ": none made yet"
+    when = dt.datetime.fromtimestamp(os.path.getmtime(made[-1])).strftime("%Y-%m-%d")
+    return "%s: %d made, the newest %s" % (what, len(made), when)
+
+
+def without_home(text):
+    """The report shows your home folder as ~, so a public issue doesn't carry your user name."""
+    home = os.path.expanduser("~").rstrip(os.sep)
+    if not home:
+        return text
+    # Only a whole path that starts with the home folder: /tmp in "/tmp/tmp.x" is replaced once, and /home/ann
+    # leaves /home/anna alone.
+    return re.sub(r"(?<![\w./-])" + re.escape(home) + r"(?![\w.-])", "~", text)
+
+
 LABELS = {"ok": "ok    ", "warn": "WARN  ", "fail": "FAIL  "}
 
 
@@ -327,11 +447,37 @@ def run(a, out):
     if a.fix_link:
         out.info("The garden command:")
         check_link(a, out, fix=True)
-    findings = diagnose(a.data_dir, a.quick)
+
+    findings = diagnose(a.data_dir, quick=a.quick and not a.report)
+    if a.report:
+        print_report(findings, platform_report(a.data_dir), out)
+    else:
+        print_findings(findings, out)
+
+    failures = sum(1 for finding in findings if finding.level == "fail")
+    return PROBLEMS if failures else OK
+
+
+def print_findings(findings, out, shown=lambda text: text):
+    section = None
     for finding in findings:
-        out.info(LABELS[finding.level] + finding.text + ("\n      -> " + finding.how_to_fix
-                                                       if finding.how_to_fix and finding.level != "ok" else ""))
+        if finding.section != section:
+            section = finding.section
+            out.info("== %s" % section)
+        fix = finding.how_to_fix if finding.how_to_fix and finding.level != "ok" else None
+        out.info(LABELS[finding.level] + shown(finding.text) + ("\n      -> " + shown(fix) if fix else ""))
+
     failures = sum(1 for finding in findings if finding.level == "fail")
     warnings = sum(1 for finding in findings if finding.level == "warn")
     out.info("%d failure(s), %d warning(s)." % (failures, warnings))
-    return PROBLEMS if failures else OK
+
+
+def print_report(findings, report, out):
+    """For the Works on my platform form: paste all of it. The checks run in full (--quick is ignored)."""
+    out.info("garden doctor --report, %s" % dt.date.today().isoformat())
+    out.info("== Installed from")
+    out.info("      " + without_home(report["installed_from"]))
+    print_findings(findings, out, shown=without_home)
+    out.info("== Tried here")
+    for line in report["tried"]:
+        out.info("      " + without_home(line))

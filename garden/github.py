@@ -109,5 +109,17 @@ def pull_request_body(number):
     return (request("GET", "repos/%s/pulls/%d" % (REPOSITORY, number)) or {}).get("body") or ""
 
 
+def pull_request_files(number):
+    """The paths a pull request changes, as GitHub lists them (#326)."""
+    paths, page = [], 1
+    while True:
+        files = request("GET", "repos/%s/pulls/%d/files?per_page=100&page=%d" % (REPOSITORY, number, page)) or []
+        paths += [changed["filename"] for changed in files]
+
+        if len(files) < 100:
+            return paths
+        page += 1
+
+
 def set_pull_request_body(number, body):
     request("PATCH", "repos/%s/pulls/%d" % (REPOSITORY, number), {"body": body})

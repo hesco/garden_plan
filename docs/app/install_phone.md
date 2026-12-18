@@ -12,7 +12,7 @@ Each change to the app is built on GitHub, which keeps the result for 90 days.
 1. Sign in to GitHub, and open the repository's **Actions** tab:
    <https://github.com/hesco/garden_plan/actions/workflows/phone_android.yml>
 2. Open the latest run with a green tick on `phone_client`.
-3. Under **Artifacts**, download **garden-android-apk**. It is a zip; inside is one `.apk` file, the app.
+3. Under **Artifacts**, download **garden-android-apk**. It is a zip; inside is the app, `Garden-0.1.0.debug.apk` (about 25 MB).
 
 ## 2. Put it on the phone, and install it
 
@@ -36,7 +36,7 @@ Either way works; the first needs nothing but a cable or a card.
 3. On the computer:
 
 ```
-adb install garden_phone-*.apk
+adb install Garden-0.1.0.debug.apk
 ```
 
 ## 3. Updating it, and keeping your entries

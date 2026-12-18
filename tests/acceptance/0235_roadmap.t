@@ -58,7 +58,7 @@ like "$(printf '%s' "$struck" | head -3 | tail -1)" "^- ~~#232~~ \(short codes, 
      "--body FILE --closed N,N does the same offline, on a saved copy, for tests"
 
 workflow="$code/.github/workflows/roadmap.yml"
-like "$(tr '\n' ' ' < "$workflow" 2>/dev/null)" "issues:.*closed.*push:.*branches: \[master\].*schedule:.*issues: write.*garden dev roadmap strike" \
+like "$(tr '\n' ' ' < "$workflow" 2>/dev/null)" "issues:.*closed.*push:.*branches: \[master, cli_client, desktop_client\].*schedule:.*issues: write.*garden dev roadmap strike" \
      "When a ticket or PR closes, a GitHub Actions workflow runs garden dev roadmap strike, so the roadmap follows without anyone running it"
 
 # #319: GitHub blocks pull_request_target in public repositories (since 2026-12-02), so a merge is caught as a push

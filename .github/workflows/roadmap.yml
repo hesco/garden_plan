@@ -5,7 +5,7 @@ on:
   issues:
     types: [closed, reopened]
   push:
-    branches: [master]
+    branches: [master, cli_client, desktop_client]
   schedule:
     - cron: "17 9 * * *"
   workflow_dispatch:
@@ -37,7 +37,8 @@ jobs:
 #
 # on
 #   issues: a ticket closes or reopens.
-#   push to master: every merge, including a pull request that closes no ticket. This replaces pull_request_target,
+#   push to master, cli_client or desktop_client: every merge, into the branch where work lands first (@hesco,
+#     2026-12-18) and later into master, including a pull request that closes no ticket. This replaces pull_request_target,
 #     which GitHub blocks by default in public repositories since 2026-12-02 (#319). A push runs master's own
 #     code, never a pull request's, so the token is safe to use.
 #   schedule: once a day (09:17 UTC), for a pull request closed without merging and anything else missed.

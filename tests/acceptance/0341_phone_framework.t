@@ -17,6 +17,5 @@ like "$(grep -cE '^ ?[0-9]+\. .*https://' "$page")" "^([5-9]|[1-9][0-9])$" \
 like "$(grep -c 'phone_client.md' "$code/docs/dev/README.md")" "^1$" \
      "The developers' index links the page"
 
-TODO="#341 Q1: the framework is chosen by @hesco" \
-like "$(flat <"$page")" "Chosen \(#341 Q1\)" \
+like "$(flat <"$page")" "Chosen \(#341 Q1\): BeeWare" \
      "The chosen framework (Q1) is recorded there, and in #104"

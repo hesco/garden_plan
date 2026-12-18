@@ -1,0 +1,72 @@
+# Install garden's phone app (Android), without the Play Store
+
+The phone app is a garden notebook: it records harvests, sowings, care and notes with no network, and exports the log
+as a file that `garden log import` reads on your computer. It runs garden's own Python (#359). It is an early build:
+not in the Play Store, and not yet for iPhone (#360).
+
+
+## 1. Download the app
+
+Each change to the app is built on GitHub, which keeps the result for 90 days.
+
+1. Sign in to GitHub, and open the repository's **Actions** tab:
+   <https://github.com/hesco/garden_plan/actions/workflows/phone_android.yml>
+2. Open the latest run with a green tick on `phone_client`.
+3. Under **Artifacts**, download **garden-android-apk**. It is a zip; inside is one `.apk` file, the app.
+
+## 2. Put it on the phone, and install it
+
+Either way works; the first needs nothing but a cable or a card.
+
+**By the phone's own Files app:**
+
+1. Copy the `.apk` to the phone: over a USB cable (the phone appears as a drive; choose "File transfer" on the
+   phone's notification) into `Download`, or on an SD card.
+2. On the phone, open **Files**, find the `.apk`, and tap it.
+3. The first time, Android asks to allow **Install unknown apps** for Files: allow it, go back, and tap the file
+   again. You can turn it off afterwards, in Settings (on most phones: Apps, Special app access,
+   Install unknown apps).
+4. Play Protect may warn that it doesn't recognize the app: choose **Install anyway**.
+
+**By `adb` from your computer** (Debian: `sudo apt install adb`):
+
+1. On the phone, turn on **Developer options** (Settings, About phone, tap **Build number** seven times), then
+   **USB debugging** in Developer options.
+2. Connect the cable, and accept the phone's prompt to trust the computer.
+3. On the computer:
+
+```
+adb install garden_phone-*.apk
+```
+
+## 3. Updating it, and keeping your entries
+
+**Export your log before updating.** These early builds are signed with a key made fresh on each build, so Android
+won't install a new one over an old one ("App not installed"): uninstall the old one first, and uninstalling deletes
+the app's entries. Export the log first (the app's **Export the log**), and import it on your computer:
+
+```
+garden log import garden-log_phone_20261218T190312Z.json
+```
+
+A fixed signing key, so updates install over the top and keep your entries, comes before anyone outside @hesco's
+circle uses the app.
+
+## Where the exported log goes
+
+**Export the log** writes `garden-log_phone_<time>.json` to `Documents/garden/outbox/` on the phone, which a USB
+cable reaches. If Android doesn't allow that folder, the app says where it put the file instead. Moving the log by
+cable, card or QR code, with receipts back to the phone, is #342's work.
+
+## Android's developer verification
+
+Google now requires apps on "certified" Android phones (those with the Play Store) to come from a developer who has
+registered with Google, even when installed outside the Play Store. It is enforced since 30 September 2026 in Brazil,
+Indonesia, Singapore and Thailand, and Google plans to extend it to every country, the United States included, in
+2027. Until then nothing changes here. Before then, the app will be registered (a free account for limited
+distribution exists), and Android keeps an "advanced" way to install apps from developers who haven't registered.
+
+Sources: Google's verification timeline, as reported by Ostorlab
+(<https://blog.ostorlab.co/android-requires-developer-verification-starting-from-2026.html>), WhistleOut
+(<https://www.whistleout.com/CellPhones/Guides/how-to-sideload-apps-on-android>) and DevPro Journal
+(<https://www.devprojournal.com/technology-trends/operating-systems/sideloading-your-android-app-register-it-before-2027/>).

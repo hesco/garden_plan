@@ -1,0 +1,102 @@
+# The Android app (#359): its tests on the desktop, then Briefcase builds it, runs the same tests on an Android
+# emulator, and packages a debug APK to download from the run's page (Artifacts: garden-android-apk).
+name: Phone app (Android)
+
+on:
+  push:
+    branches: [phone_client]
+    paths: ["phone/**", "garden/**", "data/**", ".github/workflows/phone_android.yml"]
+  pull_request:
+    branches: [phone_client]
+    paths: ["phone/**", "garden/**", "data/**", ".github/workflows/phone_android.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: phone-android-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  FORCE_COLOR: "1"
+
+jobs:
+  desktop-tests:
+    name: Tests on the desktop
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install pytest and Toga's test backend
+        run: python -m pip install pytest "toga-core~=0.6.0" "toga-dummy~=0.6.0"
+
+      - name: Run the phone app's tests
+        env:
+          TOGA_BACKEND: toga_dummy
+        run: python -m pytest -v phone/tests
+
+  android:
+    name: Build, test on an emulator, package the APK
+    needs: desktop-tests
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: phone
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install Briefcase
+        run: python -m pip install --upgrade pip briefcase
+
+      # The emulator needs KVM; GitHub's Ubuntu runners have it, behind a permission this rule opens.
+      - name: Let the emulator use KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' \
+            | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: Use the runner's JDK 17
+        run: echo "JAVA_HOME=${JAVA_HOME_17_X64}" >> "${GITHUB_ENV}"
+
+      - name: Create the Android project
+        run: briefcase create android --no-input --log
+
+      - name: Build it with its tests
+        run: briefcase build android --test --no-input --log
+
+      - name: Run the tests on an emulator
+        run: >
+          briefcase run android --test --no-input --log
+          --device '{"avd":"beePhone"}'
+          --Xemulator=-no-window
+          --Xemulator=-no-snapshot
+          --Xemulator=-no-audio
+          --Xemulator=-no-boot-anim
+          --shutdown-on-exit
+
+      - name: Package a debug APK
+        run: briefcase package android --packaging-format debug-apk --update --no-input --log
+
+      - name: Keep the APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: garden-android-apk
+          path: phone/dist/*.apk
+          if-no-files-found: error
+
+      - name: Keep Briefcase's logs, if something failed
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: briefcase-logs
+          path: phone/logs/*

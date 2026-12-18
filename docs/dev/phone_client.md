@@ -69,12 +69,77 @@ the bundle where a cable or card reaches it), or one that stops being maintained
 framework tests the first; choosing an open-source project with steady releases guards against the second.
 
 
-## Claude's lean (#341 Q1, for @hesco)
+## Chosen (#341 Q1): BeeWare
+
+@hesco, in chat, 2026-12-18 15:02: "so tauri gives us an app dependent on the hosted service, but beeware gives us the
+entire cli under the hood, allowing it to operate independent of a network? ... if so we want to go with beeware."
+Tauri could keep data offline too, but with the log's rules rewritten; BeeWare runs garden's own Python package on the
+phone, offline (the database, the plan, the log), without the parts that need desktop programs (the PDF report needs
+Chromium, the workbook LibreOffice). The app is in `phone/` (#359).
+
+
+## Claude's lean, before the choice
 
 **BeeWare**, with a web view over pages like the desktop's and garden's own Python behind it: the log's rules and
 the bundle are the same code on the phone as on the desktop, in the project's one language, and the pages can be
 shared with the desktop app. **Flutter** is the fallback if a first build on BeeWare falls short.
 
+
+## Building and testing (#359)
+
+The app is in `phone/`: `phone/pyproject.toml` (Briefcase's settings), `phone/src/garden_phone/` (the window,
+`app.py`, and the notebook, `notebook.py`) and `phone/tests/`. Its sources include the repository's own `garden/` and
+`data/`, so the phone runs the same code as the command line.
+
+**On GitHub** (`.github/workflows/phone_android.yml`), on every push to `phone_client` and its pull requests: the
+tests on the desktop, then Briefcase creates the Android project, builds it with its tests, runs them on an Android
+emulator, and packages a debug APK, kept as the run's artifact `garden-android-apk` (how to install it:
+`docs/app/install_phone.md`). Free for a public repository.
+
+**On your computer**, from `phone/` (Python 3.12, and a JDK 17: `sudo apt install openjdk-17-jdk`):
+
+```
+python3 -m venv .venv
+```
+
+```
+. .venv/bin/activate
+```
+
+```
+pip install briefcase pytest "toga-core~=0.6.0" "toga-dummy~=0.6.0"
+```
+
+```
+TOGA_BACKEND=toga_dummy python -m pytest -v tests
+```
+
+```
+briefcase run android
+```
+
+The last one downloads the Android SDK, an emulator and a system image into `~/.cache/briefcase` (several GB, the
+first time), makes an emulator called `beePhone`, and starts the app in it. `briefcase run android -d` lists the
+emulators and any phone plugged in with USB debugging on; `briefcase run android --test` runs the tests there
+instead of the app.
+
+**On a Jenkins agent:** the same commands as the workflow, on a Linux agent with Python 3.12, a JDK 17, about 10 GB
+of disk for Briefcase's cache, and KVM for the emulator (`/dev/kvm` readable and writable by the agent's user; in a
+container, `--device /dev/kvm`). The emulator runs headless with
+`--Xemulator=-no-window --Xemulator=-no-audio --Xemulator=-no-boot-anim --shutdown-on-exit`. A debug APK needs no
+secrets; a release build needs the signing key, from the credentials store, never the repository.
+
+**Emulators and test tools:**
+
+| For | What | Runs on | Notes |
+|---|---|---|---|
+| Android | Android Emulator (an AVD, from the Android SDK) | Linux, macOS, Windows; Jenkins with KVM | What Briefcase uses; open source |
+| Android | Waydroid | Linux | Android in a container; quick to try by hand, not what CI uses |
+| Android | a real phone over USB (`adb`) | anywhere | `briefcase run android -d`, then pick it |
+| iOS | the iOS Simulator (Xcode) | macOS only | GitHub's macOS runners, or a Mac as a Jenkins agent (#360); none for Linux |
+| Both | Briefcase's test mode (`--test`) | the emulator, the simulator, a phone | pytest over `phone/tests` on the device |
+| Both | Toga's test backend (`toga_dummy`) | any desktop | the window's logic, with no screen |
+| Both | Appium | Linux, macOS | drives the app's screens like a person; for later, when there are screens to click through |
 
 ## Sources
 

@@ -119,6 +119,16 @@ should not make that harder:
 
 ## Git
 Remote `hesco/garden_plan`, default branch master; the user tags releases (`git describe --tags`). Commit only when asked. Keep binary workbook/PDF updates deliberate.
+
+**Branches** (@hesco, in chat, 2026-12-18 04:54): work lands on a client branch before master.
+- Enhancements and bug fixes to the command line: a ticket branch cut from the head of `origin/cli_client`, its PR
+  merging back into `cli_client`.
+- Work on the API and the desktop client: a ticket branch cut from the head of `origin/desktop_client`, its PR
+  merging back into `desktop_client`.
+- As things settle, @hesco merges `cli_client` and `desktop_client` into master, for builds and distribution.
+- GitHub closes a ticket only when its PR merges into master. A ticket merged into its client branch stays open, and
+  the roadmap (#81) lists it under "Ready for master" for that branch; the PR that merges the branch into master
+  names those tickets (`Closes #N`), so they close then.
 Issues: every ticket has the sections **User story**, **Steps to reproduce** and **Anticipated acceptance tests**
 (`.github/ISSUE_TEMPLATE/`, required on the web form). Tickets made through the API (`gh api .../issues`) skip the
 form, so write those three headings into the body yourself.

@@ -73,6 +73,11 @@ def pull_request_body(number):
     return (request("GET", "repos/%s/pulls/%d" % (REPOSITORY, number)) or {}).get("body") or ""
 
 
+def pull_request_base(number):
+    """The branch a pull request merges into: cli_client, desktop_client or master (@hesco, 2026-12-18)."""
+    return ((request("GET", "repos/%s/pulls/%d" % (REPOSITORY, number)) or {}).get("base") or {}).get("ref") or "master"
+
+
 def pull_request_files(number):
     """The paths a pull request changes, as GitHub lists them (#326)."""
     paths, page = [], 1

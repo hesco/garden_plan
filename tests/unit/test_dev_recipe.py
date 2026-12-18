@@ -60,12 +60,21 @@ class RecipeSectionTest(unittest.TestCase):
         self.assertIn("what this PR changes in `docs/`", section)
         self.assertIn("> `docs/app/install.md`<br>", section)
         self.assertNotIn("garden/plant.py", section)
-        for command in ("git diff --stat master...HEAD -- docs/", "| grep '^-[^-]'", "| grep '^+[^+]'",
+        for command in ("git diff --stat origin/master...HEAD -- docs/", "| grep '^-[^-]'", "| grep '^+[^+]'",
                         "garden docs rebuild", "git status --short docs/"):
             self.assertIn(command, section)
 
         self.assertLess(section.index("checks"), section.index("what this PR changes"))
         self.assertLess(section.index("what this PR changes"), section.index("**3. Clean up"))
+
+    def test_the_steps_compare_with_the_branch_the_pr_merges_into(self):
+        """@hesco, 2026-12-18: CLI work merges into cli_client, API and desktop work into desktop_client."""
+        section = dev_recipe.recipe_section(42, "checks", code_root=ROOT, changed_paths=["docs/app/install.md"],
+                                            base="cli_client")
+
+        self.assertIn("git fetch origin cli_client", section)
+        self.assertIn("git diff --stat origin/cli_client...HEAD -- docs/", section)
+        self.assertNotIn("master...HEAD", section)
 
     def test_a_pr_that_changes_no_docs_gets_no_such_steps(self):
         section = dev_recipe.recipe_section(42, "checks", code_root=ROOT, changed_paths=["garden/plant.py"])

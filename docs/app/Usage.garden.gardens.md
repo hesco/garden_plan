@@ -22,6 +22,7 @@ positional arguments:
     rename        change a garden's name (its folder stays where it is)
     forget        take a garden out of your list (its folder and plan stay)
     shell-init    the shell function behind garden gardens open (for ~/.bashrc)
+    sample        a sample garden to look at: garden gardens sample fall
 
 options:
   -h, --help      show this help message and exit
@@ -298,6 +299,38 @@ options:
                   eval "$(garden gardens shell-init --install)" it loads it into this shell too
 ```
 
+### `garden gardens sample`
+
+```text
+$ garden gardens sample --help
+usage: garden gardens sample [-h] [--data-dir DIR] [--dry-run] [-y] [-v] [-q] [--no-color]
+                             [--started N] [--replace] [--report]
+                             [KIND] [YEAR | started N ...]
+
+`garden gardens sample [KIND] [started N]`: a sample garden in one step (#277), to see what
+planting a season might mean before planning your own. KIND is one of spring, summer, fall,
+winter, four-season, perennial-only (asked for when not given). `started N`: perennials were
+planted N years ago, so an established bed shows.
+
+positional arguments:
+  KIND              spring, summer, fall, winter, four-season or perennial-only
+  YEAR | started N  a year for a seasonal sample (winter 2028: the one ending in March 2028;
+                    default: the season coming up), or perennials planted N years ago (started 3)
+
+options:
+  -h, --help        show this help message and exit
+  --data-dir DIR    data folder (default: $GARDEN_HOME, the nearest garden.toml, the garden open
+                    in this shell, or your default garden)
+  --dry-run         show what would change; write nothing
+  -y, --yes         apply without prompting
+  -v, --verbose
+  -q, --quiet
+  --no-color        plain output, no color (as NO_COLOR does)
+  --started N       the same as `started N`
+  --replace         make the sample again (an earlier copy of it is removed)
+  --report          build its report right away (needs Chromium)
+```
+
 ## About `garden gardens`
 
 ```
@@ -312,7 +345,40 @@ garden gardens add ~/elsewhere/plot     # put a garden you already have in the l
 garden gardens rename moms_yard "Mother's garden"   # its name as written, and in the list; the folder stays
 garden gardens forget moms_yard         # out of the list; its folder and plan stay
 garden gardens shell-init               # the shell function behind open and close (for ~/.bashrc)
+garden gardens sample fall              # a sample garden to look at, made in one step (#277)
 ```
+
+### Sample gardens
+
+`garden gardens sample KIND [started N]` makes a garden from a mix the project curates
+(`data/samples/feed_me/`), every planting at one bag, and lists when each goes in and when it harvests. It's for
+seeing what planting a season might mean before planning your own.
+
+| KIND | The mix |
+|---|---|
+| `spring` | harvests between the spring equinox and the summer solstice |
+| `summer` | harvests between the summer solstice and the fall equinox |
+| `fall` | harvests between the fall equinox and the winter solstice |
+| `winter` | harvests between the winter solstice and the spring equinox (both winters the plan reaches) |
+| `four-season` | something to harvest in every season of the plan year |
+| `perennial-only` | perennials only: planted once, harvested for years |
+
+Each answers "when will this feed me?", not "when must I plant this?": the fall mix holds a sweet potato planted in spring
+alongside fall's quick greens, and each crop comes in its window that harvests most in the season (to be fed in winter,
+kale's fall planting). `feed_me/fall` works as well as `fall`. With no KIND, garden lists them and asks.
+
+A seasonal sample is for the season coming up: on December 16, `winter` means the one starting December 21. Crops
+whose planting time for it has passed are listed as too late, with when they would feed you, and left out; they are
+not planted for the winter after. Name a year for another season: `garden gardens sample winter 2028` (or
+`winter/2028`, `feed_me/winter/2028`) is the one ending in March 2028. When the season you name is already under
+way, garden asks which you mean (with `--yes`, or no terminal, the next one). `started N` (or `--started N`) records the perennials as planted N years
+ago, so an established bed shows: started 3 years ago, asparagus bears from the plan's first day. Annuals are planted
+fresh each year either way.
+
+A sample plans for the site of the garden in use (its zone, frost dates and plan year), or for the example site when
+you have none yet. It is a garden of its own, `Documents/garden_plans/sample_fall`, in your list but never the
+default. `--report` builds its report right away; `--replace` makes it again (it never removes a garden that isn't a
+sample).
 
 ### Several gardens
 

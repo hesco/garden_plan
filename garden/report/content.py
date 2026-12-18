@@ -589,13 +589,14 @@ WEEKLY_COLUMNS = [
 def weekly_section(plan):
     results = plan.results
     totals = dict(results.weekly_totals, week_start="Total", iso_week="")
-    active_weeks = ["" if week["total_actions"] else "quiet" for week in results.weekly]
+    busy_weeks = [week for week in results.weekly if week["total_actions"]]
+    quiet = len(results.weekly) - len(busy_weeks)
     return WeeklySection(
         intro=("Counts of Plantings rows (with bags_to_plant above 0) whose action date falls in each Monday-to-Sunday "
                "week. An indoor-started planting counts twice: once when the seed is sown indoors and again when it is "
                "transplanted. The week's plantings are listed on Plantings by calendar_key (it starts with the ISO "
-               "week)."),
-        week_table=Table(WEEKLY_COLUMNS, results.weekly, totals=totals, row_classes=active_weeks),
+               "week). Weeks with nothing to plant are left out (%d of %d)." % (quiet, len(results.weekly))),
+        week_table=Table(WEEKLY_COLUMNS, busy_weeks, totals=totals),
         summary=[
             Fact("Plantings rows with bags_to_plant > 0", "%d" % results.weekly_summary["enabled_plantings"]),
             Fact("Check: rows outside weeks shown", "%d" % results.weekly_summary["actions_outside_weeks_shown"]),
@@ -624,7 +625,7 @@ PLANTING_COLUMNS = [
 def plantings_section(plan):
     rows = []
     row_classes = []
-    for row in plan.rows:
+    for row in in_date_order(plan.rows):
         rows.append(dict(row, state=planting_state(row)))
         mismatched = str(row["pair_check"] or "").startswith("MISMATCH")
         row_classes.append("warning" if mismatched else ("enabled" if row["enabled"] else "disabled"))
@@ -635,11 +636,20 @@ def plantings_section(plan):
         attention = ("ATTENTION: %d indoor-start pair(s) out of sync. Seed row and starts row need the same "
                      "bags_to_plant; see the rows marked in Pair check." % pairs_out_of_sync)
     return PlantingsSection(
-        intro=("Every planting step in the plan, in plan order: enabled ones (bags above 0) and the ones the plan "
-               "recommends that are currently disabled."),
+        intro=("Every planting step in the plan, in the order the work comes (by action date, earliest first): "
+               "enabled ones (bags above 0) and the ones the plan recommends that are currently disabled. What "
+               "feeds you in fall is planted in spring and summer."),
         attention=attention,
         table=Table(PLANTING_COLUMNS, rows, row_classes=row_classes),
     )
+
+
+def in_date_order(rows):
+    """Plantings by action date, earliest first (@hesco, #277, 2026-12-16); a row with no date keeps its plan order,
+    after the dated ones. sorted() is stable, so rows on the same day keep their plan order too."""
+    dated = sorted((row for row in rows if row.get("action_date")), key=lambda row: row["action_date"])
+    undated = [row for row in rows if not row.get("action_date")]
+    return dated + undated
 
 
 def planting_state(row):

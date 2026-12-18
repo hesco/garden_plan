@@ -32,5 +32,8 @@ def run(a, out):
     installed = dataops.install_workbook_rows(root, rows, a.file)
     if installed["backup"]:
         out.info("backup: %s" % installed["backup"])
+    if installed["kept_shipped"]:
+        out.info("Kept %d crop(s) garden ships that the workbook doesn't list, with their planting templates: %s"
+                 % (len(installed["kept_shipped"]), ", ".join(installed["kept_shipped"])))
     out.info("Wrote %s. Next: `garden data check`, then `garden data dump`." % path)
     return OK

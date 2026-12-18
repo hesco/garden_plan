@@ -118,6 +118,14 @@ class ChartAgainstTheModelTest(unittest.TestCase):
         self.assertIs(type(cover.harvest_chart), content.HarvestChart)
         self.assertIn("Projected harvest from perennials", labels)
 
+    def test_the_cover_says_what_orange_italic_means_in_the_regular_color(self):
+        from garden.report import render
+        key = render.estimate_key_html([content.Fact("a", "b", estimate=True)])
+
+        self.assertIn("Values in orange italic are estimates", key)
+        self.assertNotIn("class='estimate'", key)
+        self.assertEqual(render.estimate_key_html([content.Fact("a", "b")]), "")
+
     def test_the_budget_has_only_the_food_crops_chart_left(self):
         titles = [chart.title for chart in content.budget_charts(self.plan, self.results.budget["weeks"])]
 

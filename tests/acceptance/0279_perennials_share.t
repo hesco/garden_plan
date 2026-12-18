@@ -67,9 +67,9 @@ else
          "^1 0$" \
          "No perennials, no clutter: a plan with none shows the chart as today"
 
-    like "$cover" "\(lb, estimate\).*|Orange italic: an estimate" \
+    like "$cover" "\(lb, estimate\)" \
          "Estimates marked (rule 8)"
-    like "$cover" "Orange italic: an estimate" \
+    like "$cover" "Values in orange italic are estimates" \
          "The cover says what orange italic means, under At a glance (@hesco, 2026-12-18)"
 fi
 

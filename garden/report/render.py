@@ -130,12 +130,11 @@ def cover_html(report):
 
 def estimate_key_html(facts):
     """What orange italic means (rule 8), said where it's first seen (@hesco, 2026-12-18: "is that supposed to
-    communicate something?"); nothing when no fact is an estimate."""
+    communicate something?"), in the regular text color; nothing when no fact is an estimate."""
     if not any(fact.estimate for fact in facts):
         return ""
-    return ("<div class='estimate-key'><span class='estimate'>Orange italic</span>: an estimate, worked out from "
-            "generalized figures rather than researched for your garden. The report marks every estimate this "
-            "way.</div>")
+    return ("<div class='estimate-key'>Values in orange italic are estimates, worked out from generalized figures "
+            "rather than researched for your garden. The report marks every estimate this way.</div>")
 
 
 def cover_chart_html(chart):

@@ -184,3 +184,6 @@ The browser's "New pull request" form fills in the template; PRs opened through 
 checks to a file and run `garden dev recipe N CHECKS.md --reproduce STEPS.md` (`--dry-run` to preview), which fills the template's
 section in and puts it into the PR's description, replacing an earlier one. Update the recipe when the PR changes.
 The linked issue gets a one-line comment pointing to the PR's recipe.
+A PR that changes `docs/` gets the steps to inspect those changes by hand (@hesco, 2026-12-18: "want to have
+instructions for inspecting document changes"): `garden dev recipe` adds them to its checks, listing the pages
+changed (#326); `--no-docs-review` leaves them out.

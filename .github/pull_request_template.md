@@ -51,6 +51,7 @@ same try without setup.
        each command on its own line, continued with `\`, each `&&` starting an indented line (@hesco, 2026-12-17).
        A long command or pipe continues the same way, one option or one pipe stage per line.
      - Comments on their own line, before the command they explain, never after it.
+     - A PR that changes docs/ also shows how to inspect those changes by hand: `garden dev recipe` adds the steps (#326).
      - The code block holds only what to copy. The output to expect goes on the page right under it ("Expect:",
        then quoted lines of inline code, `> `line`<br>`: GitHub puts a copy button on every code block, and
        expected output is for reading, not copying), from a real run, not in the copied block as comments.

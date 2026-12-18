@@ -135,6 +135,8 @@ if git -C "$code" rev-parse --git-dir >/dev/null 2>&1; then
     install="$tmp/install"
     price() { "$python" "$code/tests/price_column.py" "$@"; }
     git clone -q "$code" "$install" && git -C "$install" checkout -q "$(git -C "$code" rev-parse HEAD)" && git -C "$install" switch -q -C master
+    # Only the made-up tags below: on a tagged commit, a real tag beside 90.0.0 would decide what `git describe` says (#256).
+    git -C "$install" tag -l | xargs -r git -C "$install" tag -d >/dev/null
     git -C "$install" tag 90.0.0
     price "$install/data/crops/market_prices.csv" "Arugula (variety TBD)" 22
     price "$install/data/crops/market_prices.csv" "Basil (variety TBD)" 7.25

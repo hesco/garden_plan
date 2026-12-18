@@ -32,3 +32,18 @@ Pull requests opened through the API skip `.github/pull_request_template.md`. Th
 PR" section into pull request N's description, with CHECKS.md (the commands to run, each followed by the output to
 expect) and STEPS.md (step 0: the issue's steps to reproduce, on master), replacing an earlier recipe. `--dry-run`
 prints the new description instead. It uses `gh` when it's signed in, else `GITHUB_TOKEN` (or `GH_TOKEN`).
+
+### `garden dev roadmap strike|archive`
+
+Keeps the pinned roadmap (#81) current (#235).
+
+- **`strike`** strikes through (`~~#N~~`) every ticket and pull request the roadmap mentions that has closed. It leaves
+  open ones alone, along with ones already struck and `#N` inside code or a link's address, so running it again
+  changes nothing. It runs by itself whenever a ticket or pull request closes (`.github/workflows/roadmap.yml`).
+- **`archive "HEADING"`** is for an audit whose responses are all in. It moves that section of the roadmap, whole, to
+  a new audit ticket: closed, labeled `roadmap`, with the date and a link back. The roadmap keeps one line pointing
+  to it. `--to N` adds the section to ticket N as a comment instead. A heading's start will do, any case, without its
+  emoji.
+
+`--dry-run` says what would change. `--body FILE` works on a saved copy instead of #81, offline, and prints the result
+(with `--closed N,N` for `strike`). It uses `gh` when it's signed in, else `GITHUB_TOKEN` (or `GH_TOKEN`).

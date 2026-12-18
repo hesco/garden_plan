@@ -51,6 +51,9 @@ QUESTIONS = [
     Question("units.system", "--units", "Units (imperial/metric)"),
     Question("units.currency", "--currency", "Currency"),
     Question("market.region", "--market-region", "Market region (for farmers-market prices)"),
+    Question("history.snapshot", "--history",
+             "Keep your plan's history when garden closes or you ask (on-close), or also every few changes or "
+             "minutes (periodic)"),
 ]
 
 

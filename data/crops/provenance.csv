@@ -307,6 +307,28 @@ varieties,Bok choy (variety TBD),sun_fit_6hr,estimated,generalized 8b estimate
 varieties,Bok choy (variety TBD),sun_hours_needed,estimated,generalized 8b estimate
 varieties,Bok choy (variety TBD),thin_to_in,estimated,generalized 8b estimate
 varieties,Bok choy (variety TBD),winter_slowdown_applies,estimated,generalized 8b estimate
+varieties,Broccoli (variety TBD),annual_perennial,estimated,generalized 8b estimate (#286)
+varieties,Broccoli (variety TBD),bag_size_min_gal,estimated,generalized 8b estimate (#286)
+varieties,Broccoli (variety TBD),bag_size_preferred_gal,estimated,generalized 8b estimate (#286)
+varieties,Broccoli (variety TBD),bolt_risk_temp_F,estimated,generalized 8b estimate (#286)
+varieties,Broccoli (variety TBD),cold_hardy_to_F,researched,"OSU Extension PNW 548 supplement, Table 2 (west of the Cascades), fetched 2026-12-16: sprouting broccoli 15-20 F"
+varieties,Broccoli (variety TBD),days_to_germinate,estimated,generalized 8b estimate (#286)
+varieties,Broccoli (variety TBD),days_to_harvest,researched,"UGA Extension C963, Vegetable Planting Chart (middle Georgia), fetched 2026-12-16: 60-80 days; K-State Research and Extension MF315, Vegetable Garden Planting Guide, fetched 2026-12-16: 60-80"
+varieties,Broccoli (variety TBD),est_yield_lb_per_plant,estimated,"estimated from K-State Research and Extension MF315, Vegetable Garden Planting Guide, fetched 2026-12-16: 10 lb per 10 ft at 18-24 in"
+varieties,Broccoli (variety TBD),food_crop,estimated,generalized 8b estimate (#286)
+varieties,Broccoli (variety TBD),harvest_type,estimated,generalized 8b estimate (#286)
+varieties,Broccoli (variety TBD),harvest_window_days,estimated,generalized 8b estimate (#286)
+varieties,Broccoli (variety TBD),heat_tolerance_F,estimated,generalized 8b estimate (#286)
+varieties,Broccoli (variety TBD),indoor_lead_days,estimated,generalized 8b estimate (#286)
+varieties,Broccoli (variety TBD),needs_push_into_sun,estimated,generalized 8b estimate (#286)
+varieties,Broccoli (variety TBD),planting_depth_in,researched,"K-State Research and Extension MF315, Vegetable Garden Planting Guide, fetched 2026-12-16: 0.5 in"
+varieties,Broccoli (variety TBD),plants_per_bag,estimated,generalized 8b estimate (#286)
+varieties,Broccoli (variety TBD),root_depth_in,estimated,generalized 8b estimate (#286)
+varieties,Broccoli (variety TBD),spacing_in,researched,"K-State Research and Extension MF315, Vegetable Garden Planting Guide, fetched 2026-12-16: 18-24 in; UGA Extension C963, Vegetable Planting Chart (middle Georgia), fetched 2026-12-16: 12 in"
+varieties,Broccoli (variety TBD),sun_fit_6hr,estimated,generalized 8b estimate (#286)
+varieties,Broccoli (variety TBD),sun_hours_needed,estimated,generalized 8b estimate (#286)
+varieties,Broccoli (variety TBD),thin_to_in,researched,"K-State Research and Extension MF315, Vegetable Garden Planting Guide, fetched 2026-12-16: 18-24 in"
+varieties,Broccoli (variety TBD),winter_slowdown_applies,estimated,generalized 8b estimate (#286)
 varieties,Brussels Sprouts 'Long Island Improved',annual_perennial,researched,https://www.rareseeds.com/products/brussels-sprout-long-island-improved
 varieties,Brussels Sprouts 'Long Island Improved',bag_size_min_gal,estimated,"inherited from generic reference 'brussels sprouts' (general horticultural estimate for zone 8b, unverified)"
 varieties,Brussels Sprouts 'Long Island Improved',bag_size_preferred_gal,estimated,"inherited from generic reference 'brussels sprouts' (general horticultural estimate for zone 8b, unverified)"
@@ -329,6 +351,28 @@ varieties,Brussels Sprouts 'Long Island Improved',sun_fit_6hr,estimated,"inherit
 varieties,Brussels Sprouts 'Long Island Improved',sun_hours_needed,estimated,"inherited from generic reference 'brussels sprouts' (general horticultural estimate for zone 8b, unverified)"
 varieties,Brussels Sprouts 'Long Island Improved',thin_to_in,estimated,"inherited from generic reference 'brussels sprouts' (general horticultural estimate for zone 8b, unverified)"
 varieties,Brussels Sprouts 'Long Island Improved',winter_slowdown_applies,estimated,"inherited from generic reference 'brussels sprouts' (general horticultural estimate for zone 8b, unverified)"
+varieties,Brussels sprouts (variety TBD),annual_perennial,estimated,generalized 8b estimate (#286)
+varieties,Brussels sprouts (variety TBD),bag_size_min_gal,estimated,generalized 8b estimate (#286)
+varieties,Brussels sprouts (variety TBD),bag_size_preferred_gal,estimated,generalized 8b estimate (#286)
+varieties,Brussels sprouts (variety TBD),bolt_risk_temp_F,estimated,generalized 8b estimate (#286)
+varieties,Brussels sprouts (variety TBD),cold_hardy_to_F,researched,"OSU Extension PNW 548 supplement, Table 2 (west of the Cascades), fetched 2026-12-16: 25-30 F"
+varieties,Brussels sprouts (variety TBD),days_to_germinate,estimated,generalized 8b estimate (#286)
+varieties,Brussels sprouts (variety TBD),days_to_harvest,researched,"K-State Research and Extension MF315, Vegetable Garden Planting Guide, fetched 2026-12-16: 85-110 days"
+varieties,Brussels sprouts (variety TBD),est_yield_lb_per_plant,estimated,"estimated from K-State Research and Extension MF315, Vegetable Garden Planting Guide, fetched 2026-12-16: 7.5 lb per 10 ft at 18-24 in"
+varieties,Brussels sprouts (variety TBD),food_crop,estimated,generalized 8b estimate (#286)
+varieties,Brussels sprouts (variety TBD),harvest_type,estimated,generalized 8b estimate (#286)
+varieties,Brussels sprouts (variety TBD),harvest_window_days,estimated,generalized 8b estimate (#286)
+varieties,Brussels sprouts (variety TBD),heat_tolerance_F,estimated,generalized 8b estimate (#286)
+varieties,Brussels sprouts (variety TBD),indoor_lead_days,estimated,generalized 8b estimate (#286)
+varieties,Brussels sprouts (variety TBD),needs_push_into_sun,estimated,generalized 8b estimate (#286)
+varieties,Brussels sprouts (variety TBD),planting_depth_in,researched,"K-State Research and Extension MF315, Vegetable Garden Planting Guide, fetched 2026-12-16: 0.5 in"
+varieties,Brussels sprouts (variety TBD),plants_per_bag,estimated,generalized 8b estimate (#286)
+varieties,Brussels sprouts (variety TBD),root_depth_in,estimated,generalized 8b estimate (#286)
+varieties,Brussels sprouts (variety TBD),spacing_in,researched,"K-State Research and Extension MF315, Vegetable Garden Planting Guide, fetched 2026-12-16: 18-24 in"
+varieties,Brussels sprouts (variety TBD),sun_fit_6hr,estimated,generalized 8b estimate (#286)
+varieties,Brussels sprouts (variety TBD),sun_hours_needed,estimated,generalized 8b estimate (#286)
+varieties,Brussels sprouts (variety TBD),thin_to_in,researched,"K-State Research and Extension MF315, Vegetable Garden Planting Guide, fetched 2026-12-16: 18-24 in"
+varieties,Brussels sprouts (variety TBD),winter_slowdown_applies,estimated,generalized 8b estimate (#286)
 varieties,Burdock root / gobo (variety TBD),annual_perennial,estimated,generalized 8b estimate
 varieties,Burdock root / gobo (variety TBD),bag_size_min_gal,estimated,generalized 8b estimate
 varieties,Burdock root / gobo (variety TBD),bag_size_preferred_gal,estimated,generalized 8b estimate
@@ -372,6 +416,49 @@ varieties,Cabbage 'Sapporo Giant #4',sun_fit_6hr,estimated,"inherited from gener
 varieties,Cabbage 'Sapporo Giant #4',sun_hours_needed,estimated,"inherited from generic reference 'cabbage' (general horticultural estimate for zone 8b, unverified)"
 varieties,Cabbage 'Sapporo Giant #4',thin_to_in,estimated,"inherited from generic reference 'cabbage' (general horticultural estimate for zone 8b, unverified)"
 varieties,Cabbage 'Sapporo Giant #4',winter_slowdown_applies,estimated,"inherited from generic reference 'cabbage' (general horticultural estimate for zone 8b, unverified)"
+varieties,Cabbage (variety TBD),annual_perennial,estimated,generalized 8b estimate (#286)
+varieties,Cabbage (variety TBD),bag_size_min_gal,estimated,generalized 8b estimate (#286)
+varieties,Cabbage (variety TBD),bag_size_preferred_gal,estimated,generalized 8b estimate (#286)
+varieties,Cabbage (variety TBD),bolt_risk_temp_F,estimated,generalized 8b estimate (#286)
+varieties,Cabbage (variety TBD),cold_hardy_to_F,researched,"OSU Extension PNW 548 supplement, Table 2 (west of the Cascades), fetched 2026-12-16: winter cabbage 20-25 F"
+varieties,Cabbage (variety TBD),days_to_germinate,estimated,generalized 8b estimate (#286)
+varieties,Cabbage (variety TBD),days_to_harvest,researched,"UGA Extension C963, Vegetable Planting Chart (middle Georgia), fetched 2026-12-16: 70-120 days; K-State Research and Extension MF315, Vegetable Garden Planting Guide, fetched 2026-12-16: 65-100"
+varieties,Cabbage (variety TBD),est_yield_lb_per_plant,estimated,"estimated from K-State Research and Extension MF315, Vegetable Garden Planting Guide, fetched 2026-12-16: 15 lb per 10 ft at 12-18 in"
+varieties,Cabbage (variety TBD),food_crop,estimated,generalized 8b estimate (#286)
+varieties,Cabbage (variety TBD),harvest_type,estimated,generalized 8b estimate (#286)
+varieties,Cabbage (variety TBD),harvest_window_days,estimated,generalized 8b estimate (#286)
+varieties,Cabbage (variety TBD),heat_tolerance_F,estimated,generalized 8b estimate (#286)
+varieties,Cabbage (variety TBD),indoor_lead_days,estimated,generalized 8b estimate (#286)
+varieties,Cabbage (variety TBD),needs_push_into_sun,estimated,generalized 8b estimate (#286)
+varieties,Cabbage (variety TBD),planting_depth_in,researched,"K-State Research and Extension MF315, Vegetable Garden Planting Guide, fetched 2026-12-16: 0.5 in"
+varieties,Cabbage (variety TBD),plants_per_bag,estimated,generalized 8b estimate (#286)
+varieties,Cabbage (variety TBD),root_depth_in,estimated,generalized 8b estimate (#286)
+varieties,Cabbage (variety TBD),spacing_in,researched,"K-State Research and Extension MF315, Vegetable Garden Planting Guide, fetched 2026-12-16: 12-18 in; UGA Extension C963, Vegetable Planting Chart (middle Georgia), fetched 2026-12-16: 12 in"
+varieties,Cabbage (variety TBD),sun_fit_6hr,estimated,generalized 8b estimate (#286)
+varieties,Cabbage (variety TBD),sun_hours_needed,estimated,generalized 8b estimate (#286)
+varieties,Cabbage (variety TBD),thin_to_in,researched,"K-State Research and Extension MF315, Vegetable Garden Planting Guide, fetched 2026-12-16: 12-18 in"
+varieties,Cabbage (variety TBD),winter_slowdown_applies,estimated,generalized 8b estimate (#286)
+varieties,Cantaloupe / muskmelon (variety TBD),annual_perennial,estimated,generalized 8b estimate (#286)
+varieties,Cantaloupe / muskmelon (variety TBD),bag_size_min_gal,estimated,generalized 8b estimate (#286)
+varieties,Cantaloupe / muskmelon (variety TBD),bag_size_preferred_gal,estimated,generalized 8b estimate (#286)
+varieties,Cantaloupe / muskmelon (variety TBD),bolt_risk_temp_F,estimated,generalized 8b estimate (#286)
+varieties,Cantaloupe / muskmelon (variety TBD),cold_hardy_to_F,estimated,generalized 8b estimate (#286)
+varieties,Cantaloupe / muskmelon (variety TBD),days_to_germinate,estimated,generalized 8b estimate (#286)
+varieties,Cantaloupe / muskmelon (variety TBD),days_to_harvest,researched,"UGA Extension C963, Vegetable Planting Chart (middle Georgia), fetched 2026-12-16: 80-90 days"
+varieties,Cantaloupe / muskmelon (variety TBD),est_yield_lb_per_plant,estimated,"estimated from K-State Research and Extension MF315, Vegetable Garden Planting Guide, fetched 2026-12-16: 10 fruits per 10 ft (about 3 lb a fruit assumed)"
+varieties,Cantaloupe / muskmelon (variety TBD),food_crop,estimated,generalized 8b estimate (#286)
+varieties,Cantaloupe / muskmelon (variety TBD),harvest_type,estimated,generalized 8b estimate (#286)
+varieties,Cantaloupe / muskmelon (variety TBD),harvest_window_days,estimated,generalized 8b estimate (#286)
+varieties,Cantaloupe / muskmelon (variety TBD),heat_tolerance_F,estimated,generalized 8b estimate (#286)
+varieties,Cantaloupe / muskmelon (variety TBD),needs_push_into_sun,estimated,generalized 8b estimate (#286)
+varieties,Cantaloupe / muskmelon (variety TBD),planting_depth_in,researched,"UGA Extension C963, Vegetable Planting Chart (middle Georgia), fetched 2026-12-16: 1 in"
+varieties,Cantaloupe / muskmelon (variety TBD),plants_per_bag,estimated,generalized 8b estimate (#286)
+varieties,Cantaloupe / muskmelon (variety TBD),root_depth_in,estimated,generalized 8b estimate (#286)
+varieties,Cantaloupe / muskmelon (variety TBD),spacing_in,researched,"UGA Extension C963, Vegetable Planting Chart (middle Georgia), fetched 2026-12-16: 36 in; K-State Research and Extension MF315, Vegetable Garden Planting Guide, fetched 2026-12-16: 18-24"
+varieties,Cantaloupe / muskmelon (variety TBD),sun_fit_6hr,estimated,generalized 8b estimate (#286)
+varieties,Cantaloupe / muskmelon (variety TBD),sun_hours_needed,estimated,generalized 8b estimate (#286)
+varieties,Cantaloupe / muskmelon (variety TBD),thin_to_in,researched,"UGA Extension C963, Vegetable Planting Chart (middle Georgia), fetched 2026-12-16: 36 in"
+varieties,Cantaloupe / muskmelon (variety TBD),winter_slowdown_applies,estimated,generalized 8b estimate (#286)
 varieties,Carrots (variety TBD),annual_perennial,estimated,generalized 8b estimate
 varieties,Carrots (variety TBD),bag_size_min_gal,estimated,generalized 8b estimate
 varieties,Carrots (variety TBD),bag_size_preferred_gal,estimated,generalized 8b estimate
@@ -541,6 +628,27 @@ varieties,Corn Salad 'Green Full Heart',sun_fit_6hr,estimated,"inherited from ge
 varieties,Corn Salad 'Green Full Heart',sun_hours_needed,estimated,"inherited from generic reference 'corn salad' (general horticultural estimate for zone 8b, unverified)"
 varieties,Corn Salad 'Green Full Heart',thin_to_in,estimated,"inherited from generic reference 'corn salad' (general horticultural estimate for zone 8b, unverified)"
 varieties,Corn Salad 'Green Full Heart',winter_slowdown_applies,estimated,"inherited from generic reference 'corn salad' (general horticultural estimate for zone 8b, unverified)"
+varieties,Corn salad / mache (variety TBD),annual_perennial,estimated,generalized 8b estimate (#286)
+varieties,Corn salad / mache (variety TBD),bag_size_min_gal,estimated,generalized 8b estimate (#286)
+varieties,Corn salad / mache (variety TBD),bag_size_preferred_gal,estimated,generalized 8b estimate (#286)
+varieties,Corn salad / mache (variety TBD),bolt_risk_temp_F,estimated,generalized 8b estimate (#286)
+varieties,Corn salad / mache (variety TBD),cold_hardy_to_F,researched,"OSU Extension PNW 548 supplement, Table 2 (west of the Cascades), fetched 2026-12-16: 0 F"
+varieties,Corn salad / mache (variety TBD),days_to_germinate,estimated,generalized 8b estimate (#286)
+varieties,Corn salad / mache (variety TBD),days_to_harvest,estimated,generalized 8b estimate (#286)
+varieties,Corn salad / mache (variety TBD),est_yield_lb_per_plant,estimated,generalized 8b estimate (#286)
+varieties,Corn salad / mache (variety TBD),food_crop,estimated,generalized 8b estimate (#286)
+varieties,Corn salad / mache (variety TBD),harvest_type,estimated,generalized 8b estimate (#286)
+varieties,Corn salad / mache (variety TBD),harvest_window_days,estimated,generalized 8b estimate (#286)
+varieties,Corn salad / mache (variety TBD),heat_tolerance_F,estimated,generalized 8b estimate (#286)
+varieties,Corn salad / mache (variety TBD),needs_push_into_sun,estimated,generalized 8b estimate (#286)
+varieties,Corn salad / mache (variety TBD),planting_depth_in,estimated,generalized 8b estimate (#286)
+varieties,Corn salad / mache (variety TBD),plants_per_bag,estimated,generalized 8b estimate (#286)
+varieties,Corn salad / mache (variety TBD),root_depth_in,estimated,generalized 8b estimate (#286)
+varieties,Corn salad / mache (variety TBD),spacing_in,estimated,generalized 8b estimate (#286)
+varieties,Corn salad / mache (variety TBD),sun_fit_6hr,estimated,generalized 8b estimate (#286)
+varieties,Corn salad / mache (variety TBD),sun_hours_needed,estimated,generalized 8b estimate (#286)
+varieties,Corn salad / mache (variety TBD),thin_to_in,estimated,generalized 8b estimate (#286)
+varieties,Corn salad / mache (variety TBD),winter_slowdown_applies,estimated,generalized 8b estimate (#286)
 varieties,Cucumber (variety TBD),annual_perennial,estimated,generalized 8b estimate
 varieties,Cucumber (variety TBD),bag_size_min_gal,estimated,generalized 8b estimate
 varieties,Cucumber (variety TBD),bag_size_preferred_gal,estimated,generalized 8b estimate
@@ -604,6 +712,28 @@ varieties,"Dandelion greens (cultivated, variety TBD)",sun_fit_6hr,estimated,gen
 varieties,"Dandelion greens (cultivated, variety TBD)",sun_hours_needed,estimated,generalized 8b estimate
 varieties,"Dandelion greens (cultivated, variety TBD)",thin_to_in,estimated,generalized 8b estimate
 varieties,"Dandelion greens (cultivated, variety TBD)",winter_slowdown_applies,estimated,generalized 8b estimate
+varieties,Eggplant (variety TBD),annual_perennial,estimated,generalized 8b estimate (#286)
+varieties,Eggplant (variety TBD),bag_size_min_gal,estimated,generalized 8b estimate (#286)
+varieties,Eggplant (variety TBD),bag_size_preferred_gal,estimated,generalized 8b estimate (#286)
+varieties,Eggplant (variety TBD),bolt_risk_temp_F,estimated,generalized 8b estimate (#286)
+varieties,Eggplant (variety TBD),cold_hardy_to_F,estimated,generalized 8b estimate (#286)
+varieties,Eggplant (variety TBD),days_to_germinate,estimated,generalized 8b estimate (#286)
+varieties,Eggplant (variety TBD),days_to_harvest,researched,"UGA Extension C963, Vegetable Planting Chart (middle Georgia), fetched 2026-12-16: 75-90 days; K-State Research and Extension MF315, Vegetable Garden Planting Guide, fetched 2026-12-16: 50-75"
+varieties,Eggplant (variety TBD),est_yield_lb_per_plant,estimated,"estimated from K-State Research and Extension MF315, Vegetable Garden Planting Guide, fetched 2026-12-16: 10 lb per 10 ft at 18-24 in"
+varieties,Eggplant (variety TBD),food_crop,estimated,generalized 8b estimate (#286)
+varieties,Eggplant (variety TBD),harvest_type,estimated,generalized 8b estimate (#286)
+varieties,Eggplant (variety TBD),harvest_window_days,estimated,generalized 8b estimate (#286)
+varieties,Eggplant (variety TBD),heat_tolerance_F,estimated,generalized 8b estimate (#286)
+varieties,Eggplant (variety TBD),indoor_lead_days,estimated,generalized 8b estimate (#286)
+varieties,Eggplant (variety TBD),needs_push_into_sun,estimated,generalized 8b estimate (#286)
+varieties,Eggplant (variety TBD),planting_depth_in,estimated,generalized 8b estimate (#286)
+varieties,Eggplant (variety TBD),plants_per_bag,estimated,generalized 8b estimate (#286)
+varieties,Eggplant (variety TBD),root_depth_in,estimated,generalized 8b estimate (#286)
+varieties,Eggplant (variety TBD),spacing_in,researched,"UGA Extension C963, Vegetable Planting Chart (middle Georgia), fetched 2026-12-16: 24 in; K-State Research and Extension MF315, Vegetable Garden Planting Guide, fetched 2026-12-16: 18-24"
+varieties,Eggplant (variety TBD),sun_fit_6hr,estimated,generalized 8b estimate (#286)
+varieties,Eggplant (variety TBD),sun_hours_needed,estimated,generalized 8b estimate (#286)
+varieties,Eggplant (variety TBD),thin_to_in,researched,"UGA Extension C963, Vegetable Planting Chart (middle Georgia), fetched 2026-12-16: 24 in"
+varieties,Eggplant (variety TBD),winter_slowdown_applies,estimated,generalized 8b estimate (#286)
 varieties,Elephant garlic (cloves),annual_perennial,estimated,generalized 8b estimate
 varieties,Elephant garlic (cloves),bag_size_min_gal,estimated,generalized 8b estimate
 varieties,Elephant garlic (cloves),bag_size_preferred_gal,estimated,generalized 8b estimate
@@ -890,6 +1020,28 @@ varieties,Kohlrabi (variety TBD),sun_fit_6hr,estimated,generalized 8b estimate
 varieties,Kohlrabi (variety TBD),sun_hours_needed,estimated,generalized 8b estimate
 varieties,Kohlrabi (variety TBD),thin_to_in,estimated,generalized 8b estimate
 varieties,Kohlrabi (variety TBD),winter_slowdown_applies,estimated,generalized 8b estimate
+varieties,Leeks (variety TBD),annual_perennial,estimated,generalized 8b estimate (#286)
+varieties,Leeks (variety TBD),bag_size_min_gal,estimated,generalized 8b estimate (#286)
+varieties,Leeks (variety TBD),bag_size_preferred_gal,estimated,generalized 8b estimate (#286)
+varieties,Leeks (variety TBD),bolt_risk_temp_F,estimated,generalized 8b estimate (#286)
+varieties,Leeks (variety TBD),cold_hardy_to_F,researched,"OSU Extension PNW 548 supplement, Table 2 (west of the Cascades), fetched 2026-12-16: 5 F"
+varieties,Leeks (variety TBD),days_to_germinate,estimated,generalized 8b estimate (#286)
+varieties,Leeks (variety TBD),days_to_harvest,researched,"K-State Research and Extension MF315, Vegetable Garden Planting Guide, fetched 2026-12-16: 75-120 days"
+varieties,Leeks (variety TBD),est_yield_lb_per_plant,estimated,generalized 8b estimate (#286)
+varieties,Leeks (variety TBD),food_crop,estimated,generalized 8b estimate (#286)
+varieties,Leeks (variety TBD),harvest_type,estimated,generalized 8b estimate (#286)
+varieties,Leeks (variety TBD),harvest_window_days,estimated,generalized 8b estimate (#286)
+varieties,Leeks (variety TBD),heat_tolerance_F,estimated,generalized 8b estimate (#286)
+varieties,Leeks (variety TBD),indoor_lead_days,estimated,generalized 8b estimate (#286)
+varieties,Leeks (variety TBD),needs_push_into_sun,estimated,generalized 8b estimate (#286)
+varieties,Leeks (variety TBD),planting_depth_in,researched,"K-State Research and Extension MF315, Vegetable Garden Planting Guide, fetched 2026-12-16: 0.25 in"
+varieties,Leeks (variety TBD),plants_per_bag,estimated,generalized 8b estimate (#286)
+varieties,Leeks (variety TBD),root_depth_in,estimated,generalized 8b estimate (#286)
+varieties,Leeks (variety TBD),spacing_in,researched,"K-State Research and Extension MF315, Vegetable Garden Planting Guide, fetched 2026-12-16: 6 in"
+varieties,Leeks (variety TBD),sun_fit_6hr,estimated,generalized 8b estimate (#286)
+varieties,Leeks (variety TBD),sun_hours_needed,estimated,generalized 8b estimate (#286)
+varieties,Leeks (variety TBD),thin_to_in,researched,"K-State Research and Extension MF315, Vegetable Garden Planting Guide, fetched 2026-12-16: 6 in"
+varieties,Leeks (variety TBD),winter_slowdown_applies,estimated,generalized 8b estimate (#286)
 varieties,"Lettuce (leaf, variety TBD)",annual_perennial,estimated,generalized 8b estimate
 varieties,"Lettuce (leaf, variety TBD)",bag_size_min_gal,estimated,generalized 8b estimate
 varieties,"Lettuce (leaf, variety TBD)",bag_size_preferred_gal,estimated,generalized 8b estimate
@@ -1210,6 +1362,27 @@ varieties,Oregano (variety TBD),sun_fit_6hr,estimated,generalized 8b estimate
 varieties,Oregano (variety TBD),sun_hours_needed,estimated,generalized 8b estimate
 varieties,Oregano (variety TBD),thin_to_in,estimated,generalized 8b estimate
 varieties,Oregano (variety TBD),winter_slowdown_applies,estimated,generalized 8b estimate
+varieties,Parsnips (variety TBD),annual_perennial,estimated,generalized 8b estimate (#286)
+varieties,Parsnips (variety TBD),bag_size_min_gal,estimated,generalized 8b estimate (#286)
+varieties,Parsnips (variety TBD),bag_size_preferred_gal,estimated,generalized 8b estimate (#286)
+varieties,Parsnips (variety TBD),bolt_risk_temp_F,estimated,generalized 8b estimate (#286)
+varieties,Parsnips (variety TBD),cold_hardy_to_F,researched,"OSU Extension PNW 548 supplement, Table 2 (west of the Cascades), fetched 2026-12-16: 5 F"
+varieties,Parsnips (variety TBD),days_to_germinate,estimated,generalized 8b estimate (#286)
+varieties,Parsnips (variety TBD),days_to_harvest,researched,"K-State Research and Extension MF315, Vegetable Garden Planting Guide, fetched 2026-12-16: 100-120 days"
+varieties,Parsnips (variety TBD),est_yield_lb_per_plant,estimated,"estimated from K-State Research and Extension MF315, Vegetable Garden Planting Guide, fetched 2026-12-16: 10 lb per 10 ft at 2-4 in"
+varieties,Parsnips (variety TBD),food_crop,estimated,generalized 8b estimate (#286)
+varieties,Parsnips (variety TBD),harvest_type,estimated,generalized 8b estimate (#286)
+varieties,Parsnips (variety TBD),harvest_window_days,estimated,generalized 8b estimate (#286)
+varieties,Parsnips (variety TBD),heat_tolerance_F,estimated,generalized 8b estimate (#286)
+varieties,Parsnips (variety TBD),needs_push_into_sun,estimated,generalized 8b estimate (#286)
+varieties,Parsnips (variety TBD),planting_depth_in,researched,"K-State Research and Extension MF315, Vegetable Garden Planting Guide, fetched 2026-12-16: 0.25-0.5 in"
+varieties,Parsnips (variety TBD),plants_per_bag,estimated,generalized 8b estimate (#286)
+varieties,Parsnips (variety TBD),root_depth_in,estimated,generalized 8b estimate (#286)
+varieties,Parsnips (variety TBD),spacing_in,researched,"K-State Research and Extension MF315, Vegetable Garden Planting Guide, fetched 2026-12-16: 2-4 in"
+varieties,Parsnips (variety TBD),sun_fit_6hr,estimated,generalized 8b estimate (#286)
+varieties,Parsnips (variety TBD),sun_hours_needed,estimated,generalized 8b estimate (#286)
+varieties,Parsnips (variety TBD),thin_to_in,researched,"K-State Research and Extension MF315, Vegetable Garden Planting Guide, fetched 2026-12-16: 2-4 in"
+varieties,Parsnips (variety TBD),winter_slowdown_applies,estimated,generalized 8b estimate (#286)
 varieties,Pea 'Oregon Giant',annual_perennial,researched,https://www.johnnyseeds.com/vegetables/peas/snow-peas/oregon-giant-pea-seed-525.32.html
 varieties,Pea 'Oregon Giant',days_to_germinate,estimated,"inherited from 'Pea 'Sugar Daddy Snap'' (generic estimate, not on the page)"
 varieties,Pea 'Oregon Giant',days_to_harvest,researched,https://www.johnnyseeds.com/vegetables/peas/snow-peas/oregon-giant-pea-seed-525.32.html
@@ -1218,6 +1391,27 @@ varieties,Pea 'Sugar Daddy Snap',annual_perennial,researched,https://www.raresee
 varieties,Pea 'Sugar Daddy Snap',days_to_germinate,researched,https://www.rareseeds.com/products/pea-sugar-daddy-snap
 varieties,Pea 'Sugar Daddy Snap',days_to_harvest,researched,https://www.rareseeds.com/products/pea-sugar-daddy-snap
 varieties,Pea 'Sugar Daddy Snap',planting_depth_in,researched,https://www.rareseeds.com/products/pea-sugar-daddy-snap
+varieties,"Peas, English (variety TBD)",annual_perennial,estimated,generalized 8b estimate (#286)
+varieties,"Peas, English (variety TBD)",bag_size_min_gal,estimated,generalized 8b estimate (#286)
+varieties,"Peas, English (variety TBD)",bag_size_preferred_gal,estimated,generalized 8b estimate (#286)
+varieties,"Peas, English (variety TBD)",bolt_risk_temp_F,estimated,generalized 8b estimate (#286)
+varieties,"Peas, English (variety TBD)",cold_hardy_to_F,estimated,generalized 8b estimate (#286)
+varieties,"Peas, English (variety TBD)",days_to_germinate,estimated,generalized 8b estimate (#286)
+varieties,"Peas, English (variety TBD)",days_to_harvest,researched,"UGA Extension C963, Vegetable Planting Chart (middle Georgia), fetched 2026-12-16: 60-70 days"
+varieties,"Peas, English (variety TBD)",est_yield_lb_per_plant,estimated,"estimated from K-State Research and Extension MF315, Vegetable Garden Planting Guide, fetched 2026-12-16: 2 lb per 10 ft at about 3 in"
+varieties,"Peas, English (variety TBD)",food_crop,estimated,generalized 8b estimate (#286)
+varieties,"Peas, English (variety TBD)",harvest_type,estimated,generalized 8b estimate (#286)
+varieties,"Peas, English (variety TBD)",harvest_window_days,estimated,generalized 8b estimate (#286)
+varieties,"Peas, English (variety TBD)",heat_tolerance_F,estimated,generalized 8b estimate (#286)
+varieties,"Peas, English (variety TBD)",needs_push_into_sun,estimated,generalized 8b estimate (#286)
+varieties,"Peas, English (variety TBD)",planting_depth_in,researched,"UGA Extension C963, Vegetable Planting Chart (middle Georgia), fetched 2026-12-16: 1-2 in"
+varieties,"Peas, English (variety TBD)",plants_per_bag,estimated,generalized 8b estimate (#286)
+varieties,"Peas, English (variety TBD)",root_depth_in,estimated,generalized 8b estimate (#286)
+varieties,"Peas, English (variety TBD)",spacing_in,researched,"UGA Extension C963, Vegetable Planting Chart (middle Georgia), fetched 2026-12-16: 2 in"
+varieties,"Peas, English (variety TBD)",sun_fit_6hr,estimated,generalized 8b estimate (#286)
+varieties,"Peas, English (variety TBD)",sun_hours_needed,estimated,generalized 8b estimate (#286)
+varieties,"Peas, English (variety TBD)",thin_to_in,researched,"UGA Extension C963, Vegetable Planting Chart (middle Georgia), fetched 2026-12-16: 2 in"
+varieties,"Peas, English (variety TBD)",winter_slowdown_applies,estimated,generalized 8b estimate (#286)
 varieties,"Pepper, Anaheim (mild chile, variety TBD)",annual_perennial,estimated,generalized 8b estimate
 varieties,"Pepper, Anaheim (mild chile, variety TBD)",bag_size_min_gal,estimated,generalized 8b estimate
 varieties,"Pepper, Anaheim (mild chile, variety TBD)",bag_size_preferred_gal,estimated,generalized 8b estimate
@@ -1325,6 +1519,48 @@ varieties,Radish 'French Breakfast',sun_fit_6hr,estimated,"inherited from generi
 varieties,Radish 'French Breakfast',sun_hours_needed,estimated,"inherited from generic reference 'radish' (general horticultural estimate for zone 8b, unverified)"
 varieties,Radish 'French Breakfast',thin_to_in,estimated,"inherited from generic reference 'radish' (general horticultural estimate for zone 8b, unverified)"
 varieties,Radish 'French Breakfast',winter_slowdown_applies,estimated,"inherited from generic reference 'radish' (general horticultural estimate for zone 8b, unverified)"
+varieties,Radishes (variety TBD),annual_perennial,estimated,generalized 8b estimate (#286)
+varieties,Radishes (variety TBD),bag_size_min_gal,estimated,generalized 8b estimate (#286)
+varieties,Radishes (variety TBD),bag_size_preferred_gal,estimated,generalized 8b estimate (#286)
+varieties,Radishes (variety TBD),bolt_risk_temp_F,estimated,generalized 8b estimate (#286)
+varieties,Radishes (variety TBD),cold_hardy_to_F,researched,"OSU Extension PNW 548 supplement, Table 2 (west of the Cascades), fetched 2026-12-16: 15-20 F"
+varieties,Radishes (variety TBD),days_to_germinate,estimated,generalized 8b estimate (#286)
+varieties,Radishes (variety TBD),days_to_harvest,researched,"UGA Extension C963, Vegetable Planting Chart (middle Georgia), fetched 2026-12-16: 25-30 days; K-State Research and Extension MF315, Vegetable Garden Planting Guide, fetched 2026-12-16: 25-40"
+varieties,Radishes (variety TBD),est_yield_lb_per_plant,estimated,"estimated from K-State Research and Extension MF315, Vegetable Garden Planting Guide, fetched 2026-12-16: 10 bunches per 10 ft (about 0.4 lb a bunch assumed)"
+varieties,Radishes (variety TBD),food_crop,estimated,generalized 8b estimate (#286)
+varieties,Radishes (variety TBD),harvest_type,estimated,generalized 8b estimate (#286)
+varieties,Radishes (variety TBD),harvest_window_days,estimated,generalized 8b estimate (#286)
+varieties,Radishes (variety TBD),heat_tolerance_F,estimated,generalized 8b estimate (#286)
+varieties,Radishes (variety TBD),needs_push_into_sun,estimated,generalized 8b estimate (#286)
+varieties,Radishes (variety TBD),planting_depth_in,researched,"UGA Extension C963, Vegetable Planting Chart (middle Georgia), fetched 2026-12-16: 0.5 in"
+varieties,Radishes (variety TBD),plants_per_bag,estimated,generalized 8b estimate (#286)
+varieties,Radishes (variety TBD),root_depth_in,estimated,generalized 8b estimate (#286)
+varieties,Radishes (variety TBD),spacing_in,researched,"K-State Research and Extension MF315, Vegetable Garden Planting Guide, fetched 2026-12-16: 2-3 in; UGA Extension C963, Vegetable Planting Chart (middle Georgia), fetched 2026-12-16: 1 in"
+varieties,Radishes (variety TBD),sun_fit_6hr,estimated,generalized 8b estimate (#286)
+varieties,Radishes (variety TBD),sun_hours_needed,estimated,generalized 8b estimate (#286)
+varieties,Radishes (variety TBD),thin_to_in,researched,"K-State Research and Extension MF315, Vegetable Garden Planting Guide, fetched 2026-12-16: 2-3 in"
+varieties,Radishes (variety TBD),winter_slowdown_applies,estimated,generalized 8b estimate (#286)
+varieties,Rhubarb (crowns),annual_perennial,estimated,generalized 8b estimate (#286)
+varieties,Rhubarb (crowns),bag_size_min_gal,estimated,generalized 8b estimate (#286)
+varieties,Rhubarb (crowns),bag_size_preferred_gal,estimated,generalized 8b estimate (#286)
+varieties,Rhubarb (crowns),bolt_risk_temp_F,estimated,generalized 8b estimate (#286)
+varieties,Rhubarb (crowns),cold_hardy_to_F,estimated,generalized 8b estimate (#286)
+varieties,Rhubarb (crowns),days_to_germinate,estimated,generalized 8b estimate (#286)
+varieties,Rhubarb (crowns),days_to_harvest,researched,"K-State Research and Extension MF315, Vegetable Garden Planting Guide, fetched 2026-12-16: first harvest in the second season"
+varieties,Rhubarb (crowns),est_yield_lb_per_plant,estimated,generalized 8b estimate (#286)
+varieties,Rhubarb (crowns),food_crop,estimated,generalized 8b estimate (#286)
+varieties,Rhubarb (crowns),harvest_type,estimated,generalized 8b estimate (#286)
+varieties,Rhubarb (crowns),harvest_window_days,estimated,generalized 8b estimate (#286)
+varieties,Rhubarb (crowns),heat_tolerance_F,estimated,generalized 8b estimate (#286)
+varieties,Rhubarb (crowns),needs_push_into_sun,estimated,generalized 8b estimate (#286)
+varieties,Rhubarb (crowns),planting_depth_in,estimated,generalized 8b estimate (#286)
+varieties,Rhubarb (crowns),plants_per_bag,estimated,generalized 8b estimate (#286)
+varieties,Rhubarb (crowns),root_depth_in,estimated,generalized 8b estimate (#286)
+varieties,Rhubarb (crowns),spacing_in,estimated,generalized 8b estimate (#286)
+varieties,Rhubarb (crowns),sun_fit_6hr,estimated,generalized 8b estimate (#286)
+varieties,Rhubarb (crowns),sun_hours_needed,estimated,generalized 8b estimate (#286)
+varieties,Rhubarb (crowns),thin_to_in,estimated,generalized 8b estimate (#286)
+varieties,Rhubarb (crowns),winter_slowdown_applies,estimated,generalized 8b estimate (#286)
 varieties,Rosemary 'Rosy',annual_perennial,researched,https://www.rareseeds.com/products/rosemary-rosy
 varieties,Rosemary 'Rosy',bag_size_min_gal,estimated,"inherited from 'Rosemary (variety TBD)' (generic estimate, not on the page)"
 varieties,Rosemary 'Rosy',bag_size_preferred_gal,estimated,"inherited from 'Rosemary (variety TBD)' (generic estimate, not on the page)"
@@ -1430,6 +1666,27 @@ varieties,Seed potato (variety TBD),sun_fit_6hr,estimated,generalized 8b estimat
 varieties,Seed potato (variety TBD),sun_hours_needed,estimated,generalized 8b estimate
 varieties,Seed potato (variety TBD),thin_to_in,estimated,generalized 8b estimate
 varieties,Seed potato (variety TBD),winter_slowdown_applies,estimated,generalized 8b estimate
+varieties,"Snap beans, bush (variety TBD)",annual_perennial,estimated,generalized 8b estimate (#286)
+varieties,"Snap beans, bush (variety TBD)",bag_size_min_gal,estimated,generalized 8b estimate (#286)
+varieties,"Snap beans, bush (variety TBD)",bag_size_preferred_gal,estimated,generalized 8b estimate (#286)
+varieties,"Snap beans, bush (variety TBD)",bolt_risk_temp_F,estimated,generalized 8b estimate (#286)
+varieties,"Snap beans, bush (variety TBD)",cold_hardy_to_F,estimated,generalized 8b estimate (#286)
+varieties,"Snap beans, bush (variety TBD)",days_to_germinate,estimated,generalized 8b estimate (#286)
+varieties,"Snap beans, bush (variety TBD)",days_to_harvest,researched,"UGA Extension C963, Vegetable Planting Chart (middle Georgia), fetched 2026-12-16: 50-60 days; K-State Research and Extension MF315, Vegetable Garden Planting Guide, fetched 2026-12-16: 50-60"
+varieties,"Snap beans, bush (variety TBD)",est_yield_lb_per_plant,estimated,"estimated from K-State Research and Extension MF315, Vegetable Garden Planting Guide, fetched 2026-12-16: 12 lb per 10 ft at 3-5 in"
+varieties,"Snap beans, bush (variety TBD)",food_crop,estimated,generalized 8b estimate (#286)
+varieties,"Snap beans, bush (variety TBD)",harvest_type,estimated,generalized 8b estimate (#286)
+varieties,"Snap beans, bush (variety TBD)",harvest_window_days,estimated,generalized 8b estimate (#286)
+varieties,"Snap beans, bush (variety TBD)",heat_tolerance_F,estimated,generalized 8b estimate (#286)
+varieties,"Snap beans, bush (variety TBD)",needs_push_into_sun,estimated,generalized 8b estimate (#286)
+varieties,"Snap beans, bush (variety TBD)",planting_depth_in,researched,"UGA Extension C963, Vegetable Planting Chart (middle Georgia), fetched 2026-12-16: 1-1.5 in"
+varieties,"Snap beans, bush (variety TBD)",plants_per_bag,estimated,generalized 8b estimate (#286)
+varieties,"Snap beans, bush (variety TBD)",root_depth_in,estimated,generalized 8b estimate (#286)
+varieties,"Snap beans, bush (variety TBD)",spacing_in,researched,"UGA Extension C963, Vegetable Planting Chart (middle Georgia), fetched 2026-12-16: 2-4 in"
+varieties,"Snap beans, bush (variety TBD)",sun_fit_6hr,estimated,generalized 8b estimate (#286)
+varieties,"Snap beans, bush (variety TBD)",sun_hours_needed,estimated,generalized 8b estimate (#286)
+varieties,"Snap beans, bush (variety TBD)",thin_to_in,researched,"UGA Extension C963, Vegetable Planting Chart (middle Georgia), fetched 2026-12-16: 2-4 in"
+varieties,"Snap beans, bush (variety TBD)",winter_slowdown_applies,estimated,generalized 8b estimate (#286)
 varieties,"Soft-neck garlic (cloves, variety TBD)",annual_perennial,estimated,generalized 8b estimate
 varieties,"Soft-neck garlic (cloves, variety TBD)",bag_size_min_gal,estimated,generalized 8b estimate
 varieties,"Soft-neck garlic (cloves, variety TBD)",bag_size_preferred_gal,estimated,generalized 8b estimate
@@ -1451,6 +1708,27 @@ varieties,"Soft-neck garlic (cloves, variety TBD)",sun_fit_6hr,estimated,general
 varieties,"Soft-neck garlic (cloves, variety TBD)",sun_hours_needed,estimated,generalized 8b estimate
 varieties,"Soft-neck garlic (cloves, variety TBD)",thin_to_in,estimated,generalized 8b estimate
 varieties,"Soft-neck garlic (cloves, variety TBD)",winter_slowdown_applies,estimated,generalized 8b estimate
+varieties,Southern peas / cowpeas (variety TBD),annual_perennial,estimated,generalized 8b estimate (#286)
+varieties,Southern peas / cowpeas (variety TBD),bag_size_min_gal,estimated,generalized 8b estimate (#286)
+varieties,Southern peas / cowpeas (variety TBD),bag_size_preferred_gal,estimated,generalized 8b estimate (#286)
+varieties,Southern peas / cowpeas (variety TBD),bolt_risk_temp_F,estimated,generalized 8b estimate (#286)
+varieties,Southern peas / cowpeas (variety TBD),cold_hardy_to_F,estimated,generalized 8b estimate (#286)
+varieties,Southern peas / cowpeas (variety TBD),days_to_germinate,estimated,generalized 8b estimate (#286)
+varieties,Southern peas / cowpeas (variety TBD),days_to_harvest,researched,"UGA Extension C963, Vegetable Planting Chart (middle Georgia), fetched 2026-12-16: 60-70 days"
+varieties,Southern peas / cowpeas (variety TBD),est_yield_lb_per_plant,estimated,"estimated from K-State Research and Extension MF315, Vegetable Garden Planting Guide, fetched 2026-12-16: 4 lb per 10 ft"
+varieties,Southern peas / cowpeas (variety TBD),food_crop,estimated,generalized 8b estimate (#286)
+varieties,Southern peas / cowpeas (variety TBD),harvest_type,estimated,generalized 8b estimate (#286)
+varieties,Southern peas / cowpeas (variety TBD),harvest_window_days,estimated,generalized 8b estimate (#286)
+varieties,Southern peas / cowpeas (variety TBD),heat_tolerance_F,estimated,generalized 8b estimate (#286)
+varieties,Southern peas / cowpeas (variety TBD),needs_push_into_sun,estimated,generalized 8b estimate (#286)
+varieties,Southern peas / cowpeas (variety TBD),planting_depth_in,researched,"UGA Extension C963, Vegetable Planting Chart (middle Georgia), fetched 2026-12-16: 1-2 in"
+varieties,Southern peas / cowpeas (variety TBD),plants_per_bag,estimated,generalized 8b estimate (#286)
+varieties,Southern peas / cowpeas (variety TBD),root_depth_in,estimated,generalized 8b estimate (#286)
+varieties,Southern peas / cowpeas (variety TBD),spacing_in,researched,"UGA Extension C963, Vegetable Planting Chart (middle Georgia), fetched 2026-12-16: 3-4 in"
+varieties,Southern peas / cowpeas (variety TBD),sun_fit_6hr,estimated,generalized 8b estimate (#286)
+varieties,Southern peas / cowpeas (variety TBD),sun_hours_needed,estimated,generalized 8b estimate (#286)
+varieties,Southern peas / cowpeas (variety TBD),thin_to_in,researched,"UGA Extension C963, Vegetable Planting Chart (middle Georgia), fetched 2026-12-16: 3-4 in"
+varieties,Southern peas / cowpeas (variety TBD),winter_slowdown_applies,estimated,generalized 8b estimate (#286)
 varieties,Spinach 'Green Malabar',annual_perennial,estimated,"inherited from 'Spinach (variety TBD)' (generic estimate, not on the page)"
 varieties,Spinach 'Green Malabar',bag_size_min_gal,estimated,"inherited from 'Spinach (variety TBD)' (generic estimate, not on the page)"
 varieties,Spinach 'Green Malabar',bag_size_preferred_gal,estimated,"inherited from 'Spinach (variety TBD)' (generic estimate, not on the page)"
@@ -1620,6 +1898,27 @@ varieties,"Sweet potato (slips, variety TBD)",sun_fit_6hr,estimated,generalized 
 varieties,"Sweet potato (slips, variety TBD)",sun_hours_needed,estimated,generalized 8b estimate
 varieties,"Sweet potato (slips, variety TBD)",thin_to_in,estimated,generalized 8b estimate
 varieties,"Sweet potato (slips, variety TBD)",winter_slowdown_applies,estimated,generalized 8b estimate
+varieties,Swiss chard (variety TBD),annual_perennial,estimated,generalized 8b estimate (#286)
+varieties,Swiss chard (variety TBD),bag_size_min_gal,estimated,generalized 8b estimate (#286)
+varieties,Swiss chard (variety TBD),bag_size_preferred_gal,estimated,generalized 8b estimate (#286)
+varieties,Swiss chard (variety TBD),bolt_risk_temp_F,estimated,generalized 8b estimate (#286)
+varieties,Swiss chard (variety TBD),cold_hardy_to_F,researched,"OSU Extension PNW 548 supplement, Table 2 (west of the Cascades), fetched 2026-12-16: 5 F"
+varieties,Swiss chard (variety TBD),days_to_germinate,estimated,generalized 8b estimate (#286)
+varieties,Swiss chard (variety TBD),days_to_harvest,researched,"K-State Research and Extension MF315, Vegetable Garden Planting Guide, fetched 2026-12-16: 40-65 days"
+varieties,Swiss chard (variety TBD),est_yield_lb_per_plant,estimated,"estimated from K-State Research and Extension MF315, Vegetable Garden Planting Guide, fetched 2026-12-16: 7.5 lb per 10 ft at 6-8 in"
+varieties,Swiss chard (variety TBD),food_crop,estimated,generalized 8b estimate (#286)
+varieties,Swiss chard (variety TBD),harvest_type,estimated,generalized 8b estimate (#286)
+varieties,Swiss chard (variety TBD),harvest_window_days,estimated,generalized 8b estimate (#286)
+varieties,Swiss chard (variety TBD),heat_tolerance_F,estimated,generalized 8b estimate (#286)
+varieties,Swiss chard (variety TBD),needs_push_into_sun,estimated,generalized 8b estimate (#286)
+varieties,Swiss chard (variety TBD),planting_depth_in,researched,"K-State Research and Extension MF315, Vegetable Garden Planting Guide, fetched 2026-12-16: 0.5-1 in"
+varieties,Swiss chard (variety TBD),plants_per_bag,estimated,generalized 8b estimate (#286)
+varieties,Swiss chard (variety TBD),root_depth_in,estimated,generalized 8b estimate (#286)
+varieties,Swiss chard (variety TBD),spacing_in,researched,"K-State Research and Extension MF315, Vegetable Garden Planting Guide, fetched 2026-12-16: 6-8 in"
+varieties,Swiss chard (variety TBD),sun_fit_6hr,estimated,generalized 8b estimate (#286)
+varieties,Swiss chard (variety TBD),sun_hours_needed,estimated,generalized 8b estimate (#286)
+varieties,Swiss chard (variety TBD),thin_to_in,researched,"K-State Research and Extension MF315, Vegetable Garden Planting Guide, fetched 2026-12-16: 6-8 in"
+varieties,Swiss chard (variety TBD),winter_slowdown_applies,estimated,generalized 8b estimate (#286)
 varieties,Tatsoi (variety TBD),annual_perennial,estimated,generalized 8b estimate
 varieties,Tatsoi (variety TBD),bag_size_min_gal,estimated,generalized 8b estimate
 varieties,Tatsoi (variety TBD),bag_size_preferred_gal,estimated,generalized 8b estimate
@@ -1748,6 +2047,27 @@ varieties,Turnip 'Hakurei',sun_fit_6hr,estimated,"inherited from generic referen
 varieties,Turnip 'Hakurei',sun_hours_needed,estimated,"inherited from generic reference 'turnip' (general horticultural estimate for zone 8b, unverified)"
 varieties,Turnip 'Hakurei',thin_to_in,estimated,"inherited from generic reference 'turnip' (general horticultural estimate for zone 8b, unverified)"
 varieties,Turnip 'Hakurei',winter_slowdown_applies,estimated,"inherited from generic reference 'turnip' (general horticultural estimate for zone 8b, unverified)"
+varieties,Turnips (variety TBD),annual_perennial,estimated,generalized 8b estimate (#286)
+varieties,Turnips (variety TBD),bag_size_min_gal,estimated,generalized 8b estimate (#286)
+varieties,Turnips (variety TBD),bag_size_preferred_gal,estimated,generalized 8b estimate (#286)
+varieties,Turnips (variety TBD),bolt_risk_temp_F,estimated,generalized 8b estimate (#286)
+varieties,Turnips (variety TBD),cold_hardy_to_F,researched,"OSU Extension PNW 548 supplement, Table 2 (west of the Cascades), fetched 2026-12-16: 10-20 F"
+varieties,Turnips (variety TBD),days_to_germinate,estimated,generalized 8b estimate (#286)
+varieties,Turnips (variety TBD),days_to_harvest,researched,"UGA Extension C963, Vegetable Planting Chart (middle Georgia), fetched 2026-12-16: 40-60 days; K-State Research and Extension MF315, Vegetable Garden Planting Guide, fetched 2026-12-16: 40-50"
+varieties,Turnips (variety TBD),est_yield_lb_per_plant,estimated,"estimated from K-State Research and Extension MF315, Vegetable Garden Planting Guide, fetched 2026-12-16: 5-10 lb of roots per 10 ft at 2-4 in"
+varieties,Turnips (variety TBD),food_crop,estimated,generalized 8b estimate (#286)
+varieties,Turnips (variety TBD),harvest_type,estimated,generalized 8b estimate (#286)
+varieties,Turnips (variety TBD),harvest_window_days,estimated,generalized 8b estimate (#286)
+varieties,Turnips (variety TBD),heat_tolerance_F,estimated,generalized 8b estimate (#286)
+varieties,Turnips (variety TBD),needs_push_into_sun,estimated,generalized 8b estimate (#286)
+varieties,Turnips (variety TBD),planting_depth_in,researched,"UGA Extension C963, Vegetable Planting Chart (middle Georgia), fetched 2026-12-16: 0.5 in"
+varieties,Turnips (variety TBD),plants_per_bag,estimated,generalized 8b estimate (#286)
+varieties,Turnips (variety TBD),root_depth_in,estimated,generalized 8b estimate (#286)
+varieties,Turnips (variety TBD),spacing_in,researched,"K-State Research and Extension MF315, Vegetable Garden Planting Guide, fetched 2026-12-16: 2-4 in; UGA Extension C963, Vegetable Planting Chart (middle Georgia), fetched 2026-12-16: 2 in"
+varieties,Turnips (variety TBD),sun_fit_6hr,estimated,generalized 8b estimate (#286)
+varieties,Turnips (variety TBD),sun_hours_needed,estimated,generalized 8b estimate (#286)
+varieties,Turnips (variety TBD),thin_to_in,researched,"K-State Research and Extension MF315, Vegetable Garden Planting Guide, fetched 2026-12-16: 2-4 in"
+varieties,Turnips (variety TBD),winter_slowdown_applies,estimated,generalized 8b estimate (#286)
 varieties,Watercress (variety TBD),annual_perennial,estimated,generalized 8b estimate
 varieties,Watercress (variety TBD),bag_size_min_gal,estimated,generalized 8b estimate
 varieties,Watercress (variety TBD),bag_size_preferred_gal,estimated,generalized 8b estimate
@@ -1791,6 +2111,27 @@ varieties,"Watermelon (icebox type, variety TBD)",sun_fit_6hr,estimated,generali
 varieties,"Watermelon (icebox type, variety TBD)",sun_hours_needed,estimated,generalized 8b estimate
 varieties,"Watermelon (icebox type, variety TBD)",thin_to_in,estimated,generalized 8b estimate
 varieties,"Watermelon (icebox type, variety TBD)",winter_slowdown_applies,estimated,generalized 8b estimate
+varieties,Winter squash (variety TBD),annual_perennial,estimated,generalized 8b estimate (#286)
+varieties,Winter squash (variety TBD),bag_size_min_gal,estimated,generalized 8b estimate (#286)
+varieties,Winter squash (variety TBD),bag_size_preferred_gal,estimated,generalized 8b estimate (#286)
+varieties,Winter squash (variety TBD),bolt_risk_temp_F,estimated,generalized 8b estimate (#286)
+varieties,Winter squash (variety TBD),cold_hardy_to_F,estimated,generalized 8b estimate (#286)
+varieties,Winter squash (variety TBD),days_to_germinate,estimated,generalized 8b estimate (#286)
+varieties,Winter squash (variety TBD),days_to_harvest,researched,"UGA Extension C963, Vegetable Planting Chart (middle Georgia), fetched 2026-12-16: 85-120 days; K-State Research and Extension MF315, Vegetable Garden Planting Guide, fetched 2026-12-16: 80-105"
+varieties,Winter squash (variety TBD),est_yield_lb_per_plant,estimated,"estimated from K-State Research and Extension MF315, Vegetable Garden Planting Guide, fetched 2026-12-16: 10 lb per 10 ft (1-3 hills)"
+varieties,Winter squash (variety TBD),food_crop,estimated,generalized 8b estimate (#286)
+varieties,Winter squash (variety TBD),harvest_type,estimated,generalized 8b estimate (#286)
+varieties,Winter squash (variety TBD),harvest_window_days,estimated,generalized 8b estimate (#286)
+varieties,Winter squash (variety TBD),heat_tolerance_F,estimated,generalized 8b estimate (#286)
+varieties,Winter squash (variety TBD),needs_push_into_sun,estimated,generalized 8b estimate (#286)
+varieties,Winter squash (variety TBD),planting_depth_in,researched,"K-State Research and Extension MF315, Vegetable Garden Planting Guide, fetched 2026-12-16: 1 in; UGA Extension C963, Vegetable Planting Chart (middle Georgia), fetched 2026-12-16: 1-2 in"
+varieties,Winter squash (variety TBD),plants_per_bag,estimated,generalized 8b estimate (#286)
+varieties,Winter squash (variety TBD),root_depth_in,estimated,generalized 8b estimate (#286)
+varieties,Winter squash (variety TBD),spacing_in,researched,"UGA Extension C963, Vegetable Planting Chart (middle Georgia), fetched 2026-12-16: 36 in; K-State Research and Extension MF315, Vegetable Garden Planting Guide, fetched 2026-12-16: 48-60"
+varieties,Winter squash (variety TBD),sun_fit_6hr,estimated,generalized 8b estimate (#286)
+varieties,Winter squash (variety TBD),sun_hours_needed,estimated,generalized 8b estimate (#286)
+varieties,Winter squash (variety TBD),thin_to_in,researched,"UGA Extension C963, Vegetable Planting Chart (middle Georgia), fetched 2026-12-16: 36 in"
+varieties,Winter squash (variety TBD),winter_slowdown_applies,estimated,generalized 8b estimate (#286)
 varieties,Yacon (crown divisions),annual_perennial,estimated,generalized 8b estimate
 varieties,Yacon (crown divisions),bag_size_min_gal,estimated,generalized 8b estimate
 varieties,Yacon (crown divisions),bag_size_preferred_gal,estimated,generalized 8b estimate

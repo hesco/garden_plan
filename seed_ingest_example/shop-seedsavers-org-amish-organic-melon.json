@@ -1,0 +1,86 @@
+{
+ "source_url": "https://shop.seedsavers.org/amish-organic-melon",
+ "retrieved": "2026-12-17",
+ "retrieved_via": "fetch",
+ "vendor": {
+  "name": "Seed Savers Exchange",
+  "domain": "shop.seedsavers.org",
+  "website": "https://shop.seedsavers.org"
+ },
+ "product": {
+  "name": "Amish Melon (Organic)",
+  "description": "Amish melon was first offered in the SSE Yearbook in 1983. Oval fruits are 9\" long and weigh 4-7 pounds. Sweet orange flesh is very juicy with full muskmelon flavor and a rather thick rind. Produces good crops under almost any conditions at Heritage Farm headquarters in northeast Iowa. 80-90 days. ±1,100 seeds/oz.",
+  "crop_guess": "Melon",
+  "cultivar_guess": "Amish"
+ },
+ "offers": [
+  {
+   "sku": "0040A-P25",
+   "label": "Amish Melon (Organic)",
+   "price_usd": 4.25,
+   "seed_count": 25,
+   "weight_g": null,
+   "in_stock": true
+  }
+ ],
+ "facts": {
+  "days_to_maturity": {
+   "text": "80-90 days",
+   "num": 85
+  },
+  "days_to_germination": {
+   "text": "germinate in 4-10 days",
+   "num": 7
+  },
+  "planting_depth_in": {
+   "text": "Direct Seed: 1/2\" Deep",
+   "num": 0.5
+  },
+  "spacing_in": {
+   "text": "Space hills 6' apart",
+   "num": 72
+  },
+  "sun": {
+   "text": "Full Sun"
+  },
+  "latin_name": {
+   "text": "Cucumis melo"
+  },
+  "indoor_lead_days": {
+   "text": "started indoors 2-3 weeks before last frost",
+   "num": 17.5
+  },
+  "seeds_per_hill": {
+   "text": "Seeds to Hill: 6-8 Seeds",
+   "num": 7
+  },
+  "plants_per_hill": {
+   "text": "Thin: To 3-4 Plants",
+   "num": 3.5
+  },
+  "seeds_per_lb": {
+   "text": "1,100 seeds/oz",
+   "num": 17600
+  }
+ },
+ "found": [
+  "days_to_maturity",
+  "days_to_germination",
+  "planting_depth_in",
+  "spacing_in",
+  "sun",
+  "latin_name",
+  "seeds_per_lb"
+ ],
+ "missing": [
+  "thin_to_in",
+  "row_spacing_in",
+  "annual_perennial",
+  "frost_hardy",
+  "sowing_season",
+  "height"
+ ],
+ "images": [
+  "https://shop.seedsavers.org/site/img/seo-images/0040-amish-melon.jpg"
+ ]
+}

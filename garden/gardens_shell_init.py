@@ -6,7 +6,7 @@
 (`garden gardens shell-init --install` adds it for you, asking first; run as
 `eval "$(garden gardens shell-init --install)"` it also loads the function into the shell you're in, so there's no
 `source ~/.bashrc` step: a program can't change the shell that started it, but the shell can run what it prints.)
-Then `garden gardens open backyard` works on the backyard from any folder in that shell, and the prompt starts
+Then `garden gardens open backyard` works on the backyard from almost any folder in that shell, and the prompt starts
 `(garden:backyard)` (GARDEN_PROMPT=no leaves the prompt alone). `garden gardens close` closes it."""
 import sys
 

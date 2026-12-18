@@ -46,7 +46,8 @@ same try without setup.
      - One command per line, one thought per line. A chain (`&&`) is fine where the logic calls for it: a short one
        of plain commands may sit on one line; one whose parts are long (a pipe, a command substitution, many
        options) goes one command per line, continued with `\`, each `&&` starting an indented line (@hesco,
-       2026-12-17, 2026-12-18). A long command or pipe continues the same way, one option or pipe stage per line.
+       2026-12-17, 2026-12-18). A long command or pipe continues the same way, one option or pipe stage per line,
+       and a long or complicated regular expression gets a line of its own.
      - Comments on their own line, before the command they explain, never after it.
      - The code block holds only what to copy. The output to expect goes on the page right under it ("Expect:",
        then quoted lines of inline code, `> `line`<br>`: GitHub puts a copy button on every code block, and

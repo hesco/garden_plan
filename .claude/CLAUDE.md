@@ -177,7 +177,8 @@ Every PR's description has a **How to test this PR** section, between `<!-- how-
    object them coded without the white space which human code reviewers require to quickly grasp what those if true
    chains are doing"; 2026-12-18: "if every element of the && chain turns into a log pipe that takes a moment to
    decipher, i'd prefer to do it a line at a time"). Long commands and pipes continue the same way, one option or pipe
-   stage per line; a blank line between commands. The copied block holds only commands: the output to expect goes on the page
+   stage per line, and a long or complicated regular expression gets a line of its own too (@hesco, 2026-12-18:
+   "a long or complicated regex might demand its own line as well"); a blank line between commands. The copied block holds only commands: the output to expect goes on the page
    right under it, not as comments in what gets copied (@hesco, 2026-12-12): "Expect:", then quoted lines of
    inline code (`> `line`<br>`), which have no copy button, since GitHub puts one on every code block. Prefer real names from the shipped data
    (so the output has no incidental warnings) and capture ids in a named variable rather than "use your own id".

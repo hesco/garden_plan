@@ -22,8 +22,11 @@ is "$(code_lines "$template" | grep -cE '^[^#].* #')" 0 \
    "No line in the PR template's code blocks has a comment after a command"
 
 guidance="$(tr -s ' \n' '  ' < "$template") $(tr -s ' \n' '  ' < "$code/.claude/CLAUDE.md")"
-is "$(printf '%s' "$guidance" | grep -oE 'a short one (of plain commands )?may sit on one line' | wc -l) $(printf '%s' "$guidance" | grep -oE 'goes one command per line' | wc -l)" "2 2" \
-   "The template's guidance and .claude/CLAUDE.md say a short chain of plain commands is fine on one line, and a chain of long parts goes one command per line"
+short_ones=$(printf '%s' "$guidance" | grep -oE 'a short one (of plain commands )?may sit on one line' | wc -l)
+long_ones=$(printf '%s' "$guidance" | grep -oE 'goes one command per line' | wc -l)
+regexes=$(printf '%s' "$guidance" | grep -oE 'a long or complicated regular expression gets a line of its own' | wc -l)
+is "$short_ones $long_ones $regexes" "2 2 2" \
+   "The template's guidance and .claude/CLAUDE.md say a short chain of plain commands is fine on one line, a chain of long parts goes one command per line, and a long or complicated regular expression gets a line of its own"
 
 # garden's own Python, to fill a recipe in without reaching GitHub
 GARDEN=${GARDEN:-garden}

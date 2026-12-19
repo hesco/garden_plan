@@ -1,4 +1,7 @@
-"""`garden dev roadmap strike|waiting|archive`: keep the roadmap (#81) current (#235, #365).
+"""`garden dev roadmap prune|strike|waiting|archive`: keep the roadmap (#81) current (#235, #365, #378).
+
+    garden dev roadmap prune                       # remove what's merged or closed from the to-do lists
+    garden dev roadmap prune --dry-run             # say what would go; change nothing
 
     garden dev roadmap strike                      # strike through every closed ticket and PR the roadmap mentions
     garden dev roadmap strike --dry-run            # say what would be struck; change nothing
@@ -7,8 +10,13 @@
     garden dev roadmap archive "Ticket audit"      # move a finished audit to a new, closed audit ticket
     garden dev roadmap archive "Ticket audit" --to 142    # ... or into an existing ticket, as a comment
 
-`strike` also runs by itself whenever a ticket or pull request closes, and `waiting` whenever a ticket is opened,
-edited, labeled, closed or reopened (.github/workflows/roadmap.yml).
+`prune` and `strike` run by themselves whenever a ticket or pull request closes, on every push to master and the
+client branches, and once a day; `waiting` whenever a ticket is opened, edited, labeled, closed or reopened
+(.github/workflows/roadmap.yml).
+
+`prune` removes every list item whose leading tickets (the #N it starts with) are all closed, from Your next actions,
+Ready for master, Open pull requests, Open tickets by kind and Claude: working on now; "Done since" stays. `strike`
+then strikes through the mentions that are left anywhere.
 
 `waiting` lists every open ticket with an unchecked Questions on Design box (never one labeled phone_client_ios),
 assigns @hesco to it, unassigns @hesco from any whose questions are all answered, and sets "Last updated".
@@ -17,7 +25,7 @@ assigns @hesco to it, unassigns @hesco from any whose questions are all answered
 ticket (labeled `roadmap`), and the roadmap keeps one line pointing to it.
 
 Through `gh` when it's signed in, else GITHUB_TOKEN. `--body FILE` works on a saved copy instead of #81, offline
-(with `--closed N,N` for strike, `--tickets FILE` for waiting), and prints the result; with --dry-run, what would
+(with `--closed N,N` for prune and strike, `--tickets FILE` for waiting), and prints the result; with --dry-run, what would
 change instead.
 """
 import argparse
@@ -27,7 +35,7 @@ from . import roadmap
 from .cli import NOTHING, OK
 
 TARGET, NAME, HELP = ("dev", "roadmap",
-                      "keep the roadmap current: strike through what's closed, list what waits on @hesco, archive audits")
+                      "keep the roadmap current: remove what's done, strike what's closed, list what waits on @hesco")
 FORMATTER = argparse.RawDescriptionHelpFormatter
 
 
@@ -36,6 +44,9 @@ def add_arguments(parser):
                         help="the roadmap's issue number (default %d)" % roadmap.ROADMAP)
     parser.add_argument("--body", metavar="FILE", help="work on this saved copy instead, offline; print the result")
     actions = parser.add_subparsers(dest="action", metavar="ACTION", required=True)
+
+    prune = actions.add_parser("prune", help="remove merged and closed items from the to-do lists")
+    prune.add_argument("--closed", metavar="N,N", help="with --body: the numbers to treat as closed")
 
     strike = actions.add_parser("strike", help="strike through every closed ticket and pull request it mentions")
     strike.add_argument("--closed", metavar="N,N", help="with --body: the numbers to treat as closed")
@@ -50,13 +61,18 @@ def add_arguments(parser):
     archive.add_argument("--title", help="the new ticket's title (default: \"Audit archive: HEADING (DATE)\")")
     archive.add_argument("--number", type=int, default=0, metavar="N",
                          help="with --body: the archive ticket's number to point to (default: N, as a placeholder)")
-    for action in (strike, waiting, archive):              # --dry-run after the action too, as everywhere else in garden
+    for action in (prune, strike, waiting, archive):              # --dry-run after the action too, as everywhere else in garden
         action.add_argument("--dry-run", action="store_true", default=argparse.SUPPRESS,
                             help="say what would change; change nothing")
 
 
 def run(a, out):
     body = _read(a.body) if a.body else roadmap.issue_body(a.issue)
+    if a.action == "prune":
+        closed = _numbers(a.closed) if a.body else None
+        new_body, removed = prune(a.issue, body, closed, write=not (a.body or a.dry_run))
+        return print_prune(out, a.issue, new_body, removed, as_body=bool(a.body), dry_run=a.dry_run)
+
     if a.action == "strike":
         closed = _numbers(a.closed) if a.body else None
         new_body, struck = strike(a.issue, body, closed, write=not (a.body or a.dry_run))
@@ -70,6 +86,18 @@ def run(a, out):
     moved = archive(a.issue, body, a.heading, to=a.to, title=a.title, placeholder=a.number,
                     write=not (a.body or a.dry_run))
     return print_archive(out, a.issue, moved, as_body=bool(a.body), dry_run=a.dry_run, to=a.to)
+
+
+def prune(issue, body, closed=None, write=True):
+    """(the roadmap without the merged and closed items of its to-do lists, the numbers removed). closed: the numbers
+    to treat as closed (default: GitHub's). Writes it to the issue when write and something was removed."""
+    if closed is None:
+        closed = roadmap.closed_numbers()
+    new_body, removed = roadmap.prune_closed(body, closed)
+
+    if write and removed:
+        roadmap.set_issue_body(issue, roadmap.stamp_updated(new_body, roadmap.now_on_the_roadmap()))
+    return new_body, removed
 
 
 def strike(issue, body, closed=None, write=True):
@@ -138,6 +166,19 @@ def archive(issue, body, heading, to=None, title=None, placeholder=None, write=T
     if write:
         roadmap.set_issue_body(issue, moved["new_body"])
     return moved
+
+
+def print_prune(out, issue, new_body, removed, as_body=False, dry_run=False):
+    """What prune did, for the command line: the new body itself with --body, else one line."""
+    if as_body and not dry_run:
+        out.raw(new_body)
+        return OK
+    if not removed:
+        out.info("Nothing to remove from #%d's lists: everything in them is still open." % issue)
+        return NOTHING
+    out.info("%s from #%d's lists: %s" % ("Would remove" if dry_run else "Removed", issue,
+                                          ", ".join("#%d" % number for number in removed)))
+    return OK
 
 
 def print_strike(out, issue, new_body, struck, as_body=False, dry_run=False):

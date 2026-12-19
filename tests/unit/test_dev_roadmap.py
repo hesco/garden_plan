@@ -197,3 +197,103 @@ class WaitingTest(unittest.TestCase):
     def test_a_roadmap_without_the_anchor_says_so(self):
         with self.assertRaises(GardenError):
             roadmap.rewrite_waiting("## No anchor here\n", {})
+
+
+PRUNE_ROADMAP = """<a id="merges"></a>
+
+## Where work merges
+
+- A ticket merged into its branch stays open (#300 is an example in prose).
+
+### Ready for master: from `cli_client`
+
+- #253 (code coverage; PR ~~#254~~ merged)
+- ~~#365~~ and ~~#319~~ (the roadmap tool)
+
+<a id="next"></a>
+
+## Your next actions
+
+### Infrastructure
+
+1. **~~#375~~** (the roadmap tool, into master)
+2. **#376, then ~~#377~~** (one still open)
+3. **Post the baseline** (no ticket to go by)
+
+### cli_client
+
+1. **The #145 chain, in this order**
+   - ~~#258~~ (the test)
+   - ~~#265~~ (`init`)
+2. ~~#337~~: built (closed)
+   with a continuation line
+3. #340 (still open; mentions ~~#337~~ further on)
+
+### Done since 2026-12-17
+
+- ~~#330~~ merged
+
+<a id="waiting"></a>
+
+## Waiting on you
+
+- #366 (stays: not a pruned section)
+
+<a id="prs"></a>
+
+## Open pull requests
+
+**Infrastructure**
+
+- ~~#375~~ (#365)
+"""
+
+
+class PruneTest(unittest.TestCase):
+    """#378: what's merged or closed leaves the to-do lists; mentions elsewhere are only struck."""
+
+    def setUp(self):
+        self.closed = {365, 319, 375, 377, 258, 265, 337, 330, 300, 254}
+        self.body, self.removed = roadmap.prune_closed(PRUNE_ROADMAP, self.closed)
+
+    def test_items_whose_leading_tickets_are_all_closed_go(self):
+        self.assertNotIn("the roadmap tool, into master", self.body)
+        self.assertNotIn("~~#365~~ and ~~#319~~", self.body)
+        self.assertNotIn("built (closed)", self.body)
+        self.assertEqual(self.removed, [258, 265, 319, 337, 365, 375])
+
+    def test_items_with_an_open_leading_ticket_or_none_stay(self):
+        self.assertIn("**#376, then ~~#377~~** (one still open)", self.body)
+        self.assertIn("**Post the baseline**", self.body)
+        self.assertIn("#340 (still open; mentions ~~#337~~ further on)", self.body)
+        self.assertIn("- #253 (code coverage", self.body)
+
+    def test_sub_items_and_continuations_go_with_their_item(self):
+        self.assertNotIn("with a continuation line", self.body)
+        self.assertNotIn("(`init`)", self.body)
+        self.assertIn("**The #145 chain, in this order**", self.body)
+
+    def test_numbered_lists_are_renumbered(self):
+        self.assertIn("1. **#376, then ~~#377~~**", self.body)
+        self.assertIn("2. **Post the baseline**", self.body)
+        self.assertIn("2. #340 (still open", self.body)
+
+    def test_done_since_prose_and_other_sections_are_kept(self):
+        self.assertIn("- ~~#330~~ merged", self.body)
+        self.assertIn("(#300 is an example in prose)", self.body)
+        self.assertIn("- #366 (stays: not a pruned section)", self.body)
+
+    def test_an_emptied_group_says_none_open(self):
+        self.assertIn("**Infrastructure**\n\n- (none open)", self.body)
+
+    def test_a_second_run_changes_nothing(self):
+        twice, removed = roadmap.prune_closed(self.body, self.closed)
+
+        self.assertEqual(twice, self.body)
+        self.assertEqual(removed, [])
+
+    def test_leading_references(self):
+        self.assertEqual(roadmap.leading_references("1. **#316, then #327** (see #400)"), [316, 327])
+        self.assertEqual(roadmap.leading_references("14. #343, #344: the bundle, see #500"), [343, 344])
+        self.assertEqual(roadmap.leading_references("- Post the baseline on #253: soon"), [253])
+        self.assertEqual(roadmap.leading_references("2. **Answer the questions** (#322)"), [])

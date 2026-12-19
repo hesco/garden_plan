@@ -20,8 +20,14 @@ done
 sleep 30
 "$adb" exec-out screencap -p >"$shots/1_start.png"
 
-"$adb" shell uiautomator dump /sdcard/screen.xml
-"$adb" pull /sdcard/screen.xml "$shots/screen.xml"
+# The layout dump fails while the app is still drawing its first screen; try a few times, and go on without it.
+for attempt in 1 2 3 4 5; do
+    if "$adb" shell uiautomator dump /sdcard/screen.xml && "$adb" pull /sdcard/screen.xml "$shots/screen.xml"; then
+        break
+    fi
+    sleep 10
+done
+touch "$shots/screen.xml"
 
 first_menu=$(python3 - "$shots/screen.xml" <<'PY'
 import re
@@ -41,7 +47,9 @@ if [ -n "$first_menu" ]; then
     "$adb" exec-out screencap -p >"$shots/2_kind_menu_open.png"
 fi
 
+"$adb" exec-out screencap -p >"$shots/3_last.png"
 "$adb" logcat -d >"$shots/logcat.txt"
+grep -iE "python|toga|font|textview|garden" "$shots/logcat.txt" | tail -60 || true
 "$adb" emu kill || true
 
 # android_screenshots.sh: run from phone/ after `briefcase package android`; leaves screenshots/ for the workflow
@@ -57,5 +65,7 @@ fi
 # Screenshots
 #   1_start.png: the app's first screen, 30 seconds after launch (its Python takes a while to start).
 #   2_kind_menu_open.png: the same with the first menu (Kind) opened, found from the screen's layout dump.
+#   3_last.png: the screen at the end, whatever happened before.
 # logcat.txt
-#   Android's log, for any font or rendering warning behind unreadable text.
+#   Android's log, for any font or rendering warning behind unreadable text; its Python, Toga and font lines are
+#   also printed in the run's log.

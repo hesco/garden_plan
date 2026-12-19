@@ -150,12 +150,22 @@ def fill(label, value):
     screen, label_node = find_on_page(label)
     field = screen.in_row_of(label_node, "EditText") if label_node else None
     if field is None:
+        describe_row(screen, label, label_node)
         return False
     tap(field)
     time.sleep(0.5)
     type_text(value)
     hide_keyboard()
     return True
+
+
+def describe_row(screen, label, label_node):
+    """When a field isn't found: what is on the screen near its label, as TAP comments, to read in the log."""
+    print("# no field for %r; label %s" % (label, label_node["bounds"] if label_node else "not on screen"))
+    for node in screen.nodes:
+        if node["text"] or node["class"].endswith(("EditText", "Button", "Switch")):
+            print("#   %-28s %-22r %s" % (node["class"].split(".")[-1], node["text"][:22], node["bounds"]))
+    sys.stdout.flush()
 
 
 def press(label, value):
@@ -181,12 +191,19 @@ def press_text(text, exact=True):
     return True
 
 
+STATUS_PREFIXES = ("Saved:", "Corrected:", "Withdrawn:", "Copied", "Correcting:", "Exported to")
+
+
 def status_line():
-    screen = look()
-    for prefix in ("Saved:", "Corrected:", "Withdrawn:", "Copied", "Correcting:", "Exported to"):
-        found = screen.starting(prefix)
-        if found:
-            return found[0]["text"]
+    """The form's status line, wherever the form is scrolled to: it sits under Save, often off screen after a save."""
+    scroll_to_top()
+    for times in range(12):
+        screen = look()
+        for prefix in STATUS_PREFIXES:
+            found = screen.starting(prefix)
+            if found:
+                return found[0]["text"]
+        scroll(down=True)
     return ""
 
 
@@ -409,12 +426,12 @@ def main():
 
     return_to_form()
     exported = press_text("Export the log", exact=False)
-    named = any("garden-log_phone" in node["text"] for node in look().nodes)
+    named = "garden-log_phone" in status_line()
     tap_output.check(exported and named, "Export the log, at the bottom of the page, writes a file",
                      "no file named on the screen")
 
     exported = open_menu("Export the log")
-    named = any("garden-log_phone" in node["text"] for node in look().nodes)
+    named = "garden-log_phone" in status_line()
     tap_output.check(exported and named, "Export the log, from the menu, writes a file", "no file named on the screen")
 
     if options.keep:

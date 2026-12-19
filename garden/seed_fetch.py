@@ -28,8 +28,9 @@ def add_arguments(parser):
                         help="load pages in headless Chromium first (pages built by JavaScript; needs playwright)")
 
 
-def default_out_folder(args):
-    return os.path.join(db.data_dir(args.data_dir), "local", "seed_ingest")
+def default_out_folder(data_dir=None):
+    """DATA/local/seed_ingest of the garden in use (data_dir: the --data-dir given, if any)."""
+    return os.path.join(db.data_dir(data_dir), "local", "seed_ingest")
 
 
 def saved_page_address(html_path, url_option, urls, say):
@@ -72,27 +73,30 @@ def saved_page_address(html_path, url_option, urls, say):
     return saved_from, []
 
 
-def fetch(args, out):
-    """The paths of the records written."""
-    if not args.urls and not args.html:
+def fetch(urls, out_folder, pause_seconds=5.0, saved_page=None, saved_page_url=None, use_browser=False,
+          with_images=True, progress=None):
+    """Read product pages (or a page saved from a browser) into records; returns the paths of the records written,
+    none when there was nothing to read. progress(line) hears what happens, page by page (default: nothing).
+    A saved page's address comes from saved_page_url, a URL given beside it, or the page itself (#290)."""
+    if not urls and not saved_page:
         return []
 
-    urls = args.urls
-    page_address = args.url
-    if args.html:
-        page_address, urls = saved_page_address(args.html, args.url, args.urls, out.info)
+    say = progress or (lambda line: None)
+    if saved_page:
+        saved_page_url, urls = saved_page_address(saved_page, saved_page_url, urls, say)
 
-    return seed.fetch_records(urls, args.out or default_out_folder(args), args.sleep, saved_page=args.html,
-                              saved_page_url=page_address, use_browser=args.render, say=out.info,
-                              with_images=not args.no_images)
+    return seed.fetch_records(urls, out_folder, pause_seconds, saved_page=saved_page, saved_page_url=saved_page_url,
+                              use_browser=use_browser, say=say, with_images=with_images)
 
 
 def run(args, out):
+    out_folder = args.out or default_out_folder(args.data_dir)
     if args.dry_run:
-        out.info("Would read %d page(s) into %s." % (len(args.urls) + (1 if args.html else 0),
-                                                       args.out or default_out_folder(args)))
+        out.info("Would read %d page(s) into %s." % (len(args.urls) + (1 if args.html else 0), out_folder))
         return OK
-    paths = fetch(args, out)
+
+    paths = fetch(args.urls, out_folder, args.sleep, saved_page=args.html, saved_page_url=args.url,
+                  use_browser=args.render, with_images=not args.no_images, progress=out.info)
     if not paths:
         out.err("Nothing read: give one or more URLs, or --html PAGE --url URL.")
         return ERROR

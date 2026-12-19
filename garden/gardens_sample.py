@@ -25,13 +25,13 @@ def add_arguments(p):
     p.add_argument("--report", action="store_true", help="build its report right away (needs Chromium)")
 
 
-def words_after_kind(a):
+def words_after_kind(words_given, started=0, bags=None):
     """(year or None, started years, bags) from the words after the kind: a year (`winter 2028`), `started N`
     (N years ago; or --started N) and `bags N` (N bags of every planting; or --bags N), in any order."""
     year = None
-    started = a.started or 0
-    bags = getattr(a, "bags", None) or 1
-    words = [word.lower() for word in a.words]
+    started = started or 0
+    bags = bags or 1
+    words = [word.lower() for word in words_given]
     while words:
         word = words.pop(0)
         if word.isdigit() and len(word) == 4:
@@ -219,17 +219,14 @@ def ask_which_year(a, kind, out):
 
 def run(a, out):
     kind, year_in_kind = choose_kind(a, out)
-    year, started, bags = words_after_kind(a)
+    year, started, bags = words_after_kind(a.words, a.started, getattr(a, "bags", None))
     year = year or year_in_kind or ask_which_year(a, kind, out)
     sample = samples.make_sample(kind, started, replace=a.replace, borrow_from=borrow_from(), year=year, bags=bags)
     print_sample(sample, out)
-    if a.report:
-        return build_report(a, sample, out)
-    return OK
+    if not a.report:
+        return OK
 
-
-def build_report(a, sample, out):
-    """`garden report build` on the sample, with report build's own defaults."""
+    # `garden report build` on the sample, with report build's own defaults: the command line's own step
     import argparse
     from . import report_build
     parser = argparse.ArgumentParser()

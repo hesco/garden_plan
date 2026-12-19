@@ -9,8 +9,6 @@ import shutil
 
 from . import cli, db, dataops, upgrade, upgrading
 from .cli import OK, NOTHING, PROBLEMS
-from .upgrade_backup import configured_backup_dir
-from .upgrade_download import channel_setting
 
 TARGET, NAME, HELP = 'upgrade', 'install', "back up, install a version (default the latest), and bring the garden along"
 ACCEPTABLE = (0, 3)                     # 3: nothing to do (no migration due, say)
@@ -25,7 +23,8 @@ def add_arguments(p):
 
 def run(a, out):
     root = db.data_dir(a.data_dir)
-    planned = upgrading.plan(a.version, a.source, channel_setting(a))
+    backup_folder = upgrade.configured_backup_dir(a.backup_dir, a.data_dir)
+    planned = upgrading.plan(a.version, a.source, upgrade.configured_channel(a.data_dir))
     if not planned["target"] or planned["direction"] == "none":
         out.info(planned["why"] or planned["note"])
         return NOTHING
@@ -58,7 +57,7 @@ def run(a, out):
         if not cli.confirm(a, out, "Install the unverified download"):
             return NOTHING
 
-    saved = upgrade.backup(root, configured_backup_dir(a), reason="before-" + planned["direction"])
+    saved = upgrade.backup(root, backup_folder, reason="before-" + planned["direction"])
     out.info("ok    backed up: %s" % (saved["database"] or saved["text"]))
 
     snapshot = upgrading.snapshot_shipped(code_root)
@@ -82,7 +81,8 @@ def run(a, out):
                 out.info("FAIL  %s (garden %s): exit %d" % (name, " ".join(arguments), status))
                 for line in output.splitlines()[-12:]:
                     out.info("      " + line)
-                return failed(out, root, planned, saved, code_root, a)
+                print_recovery(upgrading.recovery(root, planned, saved, code_root, backup_folder), out)
+                return PROBLEMS
             out.info("ok    " + name)
             if "refresh-shared" in arguments:
                 for line in output.splitlines():
@@ -99,24 +99,12 @@ def run(a, out):
     return OK
 
 
-def failed(out, root, planned, saved, code_root, a):
+def print_recovery(recovery, out):
     """Say how to get back: the backup, and (a downgrade) the backups made with the older schema."""
-    out.info("Your garden as it was is backed up: %s" % (saved["database"] or saved["text"]))
-    if planned["direction"] == "downgrade":
-        status, output = upgrading.new_garden_command(code_root, root, "data", "schema")
-        older = [entry for entry in upgrading.backups_with_schema(root, schema_number(output),
-                                                                  configured_backup_dir(a))]
-        if older:
-            out.info("Backups made with garden %s's schema, newest first (copy one to %s):"
-                     % (planned["target"], db.db_path(root)))
-            for path in older[:5]:
-                out.info("  " + path)
-    out.info("To go back to garden %s: garden upgrade install --version %s" % (planned["current"], planned["current"]))
-    return PROBLEMS
-
-
-def schema_number(output):
-    """The schema version in `garden data schema`'s output (its first number), or -1."""
-    import re
-    found = re.search(r"(\d+)", output or "")
-    return int(found.group(1)) if found else -1
+    out.info("Your garden as it was is backed up: %s" % recovery["backup"])
+    if recovery["older_backups"]:
+        out.info("Backups made with garden %s's schema, newest first (copy one to %s):"
+                 % (recovery["target"], recovery["database"]))
+        for path in recovery["older_backups"]:
+            out.info("  " + path)
+    out.info("To go back to garden %s: %s" % (recovery["current"], recovery["go_back"]))

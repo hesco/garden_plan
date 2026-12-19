@@ -1793,6 +1793,27 @@ varieties,Strawberry 'Alexandria Alpine',sun_fit_6hr,estimated,"inherited from '
 varieties,Strawberry 'Alexandria Alpine',sun_hours_needed,estimated,"inherited from 'Alpine strawberry 'Regina'' (generic estimate, not on the page)"
 varieties,Strawberry 'Alexandria Alpine',thin_to_in,estimated,"inherited from 'Alpine strawberry 'Regina'' (generic estimate, not on the page)"
 varieties,Strawberry 'Alexandria Alpine',winter_slowdown_applies,estimated,"inherited from 'Alpine strawberry 'Regina'' (generic estimate, not on the page)"
+varieties,Summer squash 'Early Golden Crookneck',annual_perennial,researched,https://www.rareseeds.com/products/squash-summer-crookneck-early-golden
+varieties,Summer squash 'Early Golden Crookneck',bag_size_min_gal,estimated,"inherited from 'Summer squash (bush, variety TBD)' (generic estimate, not on the page)"
+varieties,Summer squash 'Early Golden Crookneck',bag_size_preferred_gal,estimated,"inherited from 'Summer squash (bush, variety TBD)' (generic estimate, not on the page)"
+varieties,Summer squash 'Early Golden Crookneck',bolt_risk_temp_F,estimated,"inherited from 'Summer squash (bush, variety TBD)' (generic estimate, not on the page)"
+varieties,Summer squash 'Early Golden Crookneck',cold_hardy_to_F,estimated,"inherited from 'Summer squash (bush, variety TBD)' (generic estimate, not on the page)"
+varieties,Summer squash 'Early Golden Crookneck',days_to_germinate,researched,https://www.rareseeds.com/products/squash-summer-crookneck-early-golden
+varieties,Summer squash 'Early Golden Crookneck',days_to_harvest,researched,https://www.rareseeds.com/products/squash-summer-crookneck-early-golden
+varieties,Summer squash 'Early Golden Crookneck',est_yield_lb_per_plant,estimated,"inherited from 'Summer squash (bush, variety TBD)' (generic estimate, not on the page)"
+varieties,Summer squash 'Early Golden Crookneck',food_crop,estimated,"inherited from 'Summer squash (bush, variety TBD)' (generic estimate, not on the page)"
+varieties,Summer squash 'Early Golden Crookneck',harvest_type,estimated,"inherited from 'Summer squash (bush, variety TBD)' (generic estimate, not on the page)"
+varieties,Summer squash 'Early Golden Crookneck',harvest_window_days,estimated,"inherited from 'Summer squash (bush, variety TBD)' (generic estimate, not on the page)"
+varieties,Summer squash 'Early Golden Crookneck',heat_tolerance_F,estimated,"inherited from 'Summer squash (bush, variety TBD)' (generic estimate, not on the page)"
+varieties,Summer squash 'Early Golden Crookneck',needs_push_into_sun,estimated,"inherited from 'Summer squash (bush, variety TBD)' (generic estimate, not on the page)"
+varieties,Summer squash 'Early Golden Crookneck',planting_depth_in,researched,https://www.rareseeds.com/products/squash-summer-crookneck-early-golden
+varieties,Summer squash 'Early Golden Crookneck',plants_per_bag,estimated,"inherited from 'Summer squash (bush, variety TBD)' (generic estimate, not on the page)"
+varieties,Summer squash 'Early Golden Crookneck',root_depth_in,estimated,"inherited from 'Summer squash (bush, variety TBD)' (generic estimate, not on the page)"
+varieties,Summer squash 'Early Golden Crookneck',spacing_in,researched,https://www.rareseeds.com/products/squash-summer-crookneck-early-golden
+varieties,Summer squash 'Early Golden Crookneck',sun_fit_6hr,estimated,"inherited from 'Summer squash (bush, variety TBD)' (generic estimate, not on the page)"
+varieties,Summer squash 'Early Golden Crookneck',sun_hours_needed,estimated,"inherited from 'Summer squash (bush, variety TBD)' (generic estimate, not on the page)"
+varieties,Summer squash 'Early Golden Crookneck',thin_to_in,estimated,"inherited from 'Summer squash (bush, variety TBD)' (generic estimate, not on the page)"
+varieties,Summer squash 'Early Golden Crookneck',winter_slowdown_applies,estimated,"inherited from 'Summer squash (bush, variety TBD)' (generic estimate, not on the page)"
 varieties,"Summer squash (bush, variety TBD)",annual_perennial,estimated,generalized 8b estimate
 varieties,"Summer squash (bush, variety TBD)",bag_size_min_gal,estimated,generalized 8b estimate
 varieties,"Summer squash (bush, variety TBD)",bag_size_preferred_gal,estimated,generalized 8b estimate

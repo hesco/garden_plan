@@ -5,7 +5,7 @@ set -euo pipefail
 apk=$(ls dist/*.apk | head -1)
 package="io.github.hesco.garden_phone"
 shots="screenshots"
-sdk="${HOME}/.cache/briefcase/tools/android_sdk"
+sdk="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-${HOME}/.cache/briefcase/tools/android_sdk}}"
 adb="${sdk}/platform-tools/adb"
 mkdir -p "$shots"
 
@@ -50,7 +50,8 @@ fi
 # apk, package
 #   The debug APK Briefcase packaged, and the app's Android package name (bundle + app name in pyproject.toml).
 # sdk, adb
-#   Briefcase's own Android SDK, with the beePhone emulator it made for the test run.
+#   The Android SDK Briefcase used: ANDROID_HOME when set (GitHub's runners set it), else Briefcase's own download.
+#   The beePhone emulator Briefcase made for the test run is in ~/.android/avd either way.
 # Boot
 #   Starts the emulator with no window and waits until Android says it has finished booting.
 # Screenshots

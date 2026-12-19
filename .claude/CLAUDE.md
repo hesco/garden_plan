@@ -187,8 +187,12 @@ The linked issue gets a one-line comment pointing to the PR's recipe.
 @hesco, 2026-12-12: "Can we set up the roadmap so its updated by overstriking tickets and pull requests as they are
 closed. Then when an audit's responses have been completed, I want to archive that work on an audit ticket where that
 work does not get lost, but we get to declutter the pinned #81."
-- **Struck through as they close.** `.github/workflows/roadmap.yml` runs `garden dev roadmap strike` whenever a
-  ticket or PR closes. Run it yourself after editing the roadmap, so what you just wrote is current too.
+- **Removed when done, struck elsewhere** (#378; @hesco, 2026-12-19: "once those tickets hit master, they should no
+  longer be on my to do list"). `.github/workflows/roadmap.yml` runs `garden dev roadmap prune` and then `strike`
+  whenever a ticket or PR closes, on every push to master and the client branches, and daily. `prune` removes the
+  items whose leading tickets are all closed from Your next actions, Ready for master, Open pull requests, Open
+  tickets by kind and Claude: working on now; `strike` strikes the mentions left anywhere. Run both yourself after
+  editing the roadmap, so what you just wrote is current too.
 - **"Waiting on you" is generated** (#365; @hesco, 2026-12-18: "I never want to open a ticket in that queue which is
   not waiting on me to make a decision or further describe the application and how it should operate"). It holds
   exactly the open tickets with an unchecked Questions on Design box. `.github/workflows/roadmap.yml` runs `garden dev

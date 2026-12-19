@@ -1,4 +1,4 @@
-# The roadmap (#81) keeps itself current (#235, #319, #365): `garden dev roadmap strike` and `waiting`. Notes at the bottom.
+# The roadmap (#81) keeps itself current (#235, #319, #365, #378): `garden dev roadmap prune`, `strike` and `waiting`. Notes at the bottom.
 name: Roadmap
 
 on:
@@ -28,6 +28,12 @@ jobs:
         with:
           ref: master
 
+      # exit 3 means nothing to remove, which is fine
+      - name: Remove what's merged or closed from the to-do lists
+        run: python3 -m garden dev roadmap prune || test $? -eq 3
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
       # exit 3 means nothing to strike, which is fine
       - name: Strike through what's closed
         run: python3 -m garden dev roadmap strike || test $? -eq 3
@@ -49,8 +55,8 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
-# Roadmap workflow: strike through, on #81, every ticket and pull request that has closed, and keep "Waiting on you"
-# to exactly the tickets with an open question for @hesco.
+# Roadmap workflow: remove from #81's to-do lists what is merged or closed, strike through the mentions left, and
+# keep "Waiting on you" to exactly the tickets with an open question for @hesco.
 #
 # on
 #   issues: a ticket is opened, edited (a box ticked), labeled, closed or reopened. Closing and reopening also strike.
@@ -69,5 +75,5 @@ jobs:
 #   One edit of #81 at a time; a second run waits for the first.
 #
 # jobs
-#   strike: on everything but an issue being opened, edited or labeled.
+#   strike: prune, then strike; on everything but an issue being opened, edited or labeled.
 #   waiting: after strike (or when strike is skipped), on everything but an edit of #81 itself.

@@ -95,3 +95,22 @@ def test_every_word_typed_must_match(data):
     found = notebook.find_varieties(data, "summer squash")
 
     assert found and all("summer" in name.lower() and "squash" in name.lower() for name in found)
+
+
+def test_a_withdrawn_entry_leaves_the_log_and_a_correction_replaces_it(data):
+    wrong = notebook.record(data, "harvest", crop="Kale (variety TBD)", quantity="15", unit="lb")
+    notebook.withdraw(data, wrong["id"])
+    assert all(entry["id"] != wrong["id"] for entry in notebook.recent_entries(data))
+
+    first = notebook.record(data, "harvest", crop="Kale (variety TBD)", quantity="1.5", unit="lb")
+    fixed = notebook.record(data, "harvest", crop="Kale (variety TBD)", quantity="2.5", unit="lb", replaces=first["id"])
+    ids = [entry["id"] for entry in notebook.recent_entries(data)]
+    assert fixed["id"] in ids and first["id"] not in ids
+
+
+def test_form_values_bring_an_entry_back_into_the_form(data):
+    entry = notebook.record(data, "harvest", crop="Kale (variety TBD)", quantity="1.5", unit="lb", note="first cut")
+    values = notebook.form_values(notebook.recent_entries(data)[0])
+
+    assert values["kind"] == "harvest" and values["crop"] == "Kale (variety TBD)"
+    assert values["unit"] == "lb" and values["note"] == "first cut"

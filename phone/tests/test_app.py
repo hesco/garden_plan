@@ -25,7 +25,7 @@ def test_save_records_and_export_writes(app, tmp_path):
     app.pick_unit("lb")
     app.save(None)
 
-    assert "harvest  Kale (variety TBD)  1.5 lb" in app.latest.value
+    assert any("harvest  Kale (variety TBD)  1.5 lb" in child.text for child in app.latest.children)
     app.export(None)
     assert app.status.text.startswith("Exported to ")
 
@@ -61,3 +61,34 @@ def test_typing_a_crop_offers_varieties_and_tapping_one_fills_it(app):
 def test_the_form_scrolls_so_the_keyboard_never_hides_it(app):
     assert isinstance(app.main_window.content, toga.ScrollContainer)
     assert app.main_window.content.content is app.form
+
+
+@pytest.mark.skipif(os.environ.get("TOGA_BACKEND") != "toga_dummy", reason="needs Toga's test backend on a desktop")
+def test_tapping_an_entry_offers_correct_copy_and_withdraw(app):
+    app.pick_kind("harvest")
+    app.crop.value = "Kale (variety TBD)"
+    app.quantity.value = 15
+    app.pick_unit("lb")
+    app.save(None)
+    entry = app_entries(app)[0]
+
+    app.open_entry(entry)
+    labels = [child.text for child in app.main_window.content.content.children]
+    assert any(label.startswith("Correct it") for label in labels)
+    assert any(label.startswith("Copy it") for label in labels)
+    assert any(label.startswith("Withdraw it") for label in labels)
+
+    app.correct_entry(entry)
+    assert app.replacing == entry["id"] and app.save_button.text == "Save correction"
+    app.quantity.value = 1.5
+    app.save(None)
+    assert app.status.text.startswith("Corrected:")
+    assert [e["quantity"] for e in app_entries(app)] == [1.5]
+
+    app.withdraw_entry(app_entries(app)[0])
+    assert app_entries(app) == []
+
+
+def app_entries(app):
+    from garden_phone import notebook
+    return notebook.recent_entries(app.data)

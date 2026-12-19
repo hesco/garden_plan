@@ -76,14 +76,16 @@ def entry_values(entry_type_name, crop=None, quantity=None, unit=None, note=None
     return values
 
 
-def record(data, entry_type_name, happened_on=None, crop=None, quantity=None, unit=None, note=None, recorded_by=None):
-    """Record one entry. Returns it, with "warnings": what it lacks (never a refusal: rule 9)."""
+def record(data, entry_type_name, happened_on=None, crop=None, quantity=None, unit=None, note=None, recorded_by=None,
+           replaces=None):
+    """Record one entry. Returns it, with "warnings": what it lacks (never a refusal: rule 9). replaces: the id of an
+    entry this one corrects; that one then drops out of the log (it stays in the history)."""
     values = entry_values(entry_type_name, crop, quantity, unit, note)
     connection = db.connect(data)
     try:
         with connection:
             return journal.record(connection, entry_type_name, values, happened_on=happened_on or None,
-                                  recorded_by=recorded_by, source=SOURCE, move_plan=False)
+                                  recorded_by=recorded_by, source=SOURCE, supersedes=replaces, move_plan=False)
     finally:
         connection.close()
 
@@ -119,6 +121,34 @@ def recent(data, how_many=20):
     for entry in sorted(entries, key=lambda entry: (entry["happened_on"], entry["recorded_at"]), reverse=True):
         lines.append(entry_line(entry))
     return lines[:how_many]
+
+
+def recent_entries(data, how_many=20):
+    """The latest entries themselves, newest first (dicts, as journal.entries gives them), for tapping."""
+    connection = db.connect(data, readonly=True)
+    try:
+        entries = journal.entries(connection)
+    finally:
+        connection.close()
+    entries.sort(key=lambda entry: (entry["happened_on"], entry["recorded_at"]), reverse=True)
+    return entries[:how_many]
+
+
+def withdraw(data, entry_id, note="withdrawn on the phone"):
+    """Withdraw an entry made in error: a retract entry that supersedes it. Nothing is deleted; it leaves the log and
+    stays in the history (the desktop's import keeps both)."""
+    connection = db.connect(data)
+    try:
+        with connection:
+            return journal.retract(connection, entry_id, note=note, source=SOURCE)
+    finally:
+        connection.close()
+
+
+def form_values(entry):
+    """An entry's values as the form holds them: kind, date, crop, quantity, unit, note (to correct or copy it)."""
+    return {"kind": entry["entry_type"], "happened_on": entry["happened_on"], "crop": entry.get("variety") or "",
+            "quantity": entry.get("quantity"), "unit": entry.get("unit") or "", "note": entry.get("note") or ""}
 
 
 def entry_line(entry):

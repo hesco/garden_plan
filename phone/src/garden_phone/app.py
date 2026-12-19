@@ -16,7 +16,6 @@ CHOICE_HEIGHT = 56
 # The form scrolls, so the phone's keyboard never hides its lower half for good (@hesco, 2026-12-19: "my keyboard pops
 # up and leaves me no means for losing it so I can see the bottom of the form"); the latest entries get a fixed height
 # inside it.
-LATEST_HEIGHT = 240
 
 
 class GardenNotebook(toga.App):
@@ -36,8 +35,10 @@ class GardenNotebook(toga.App):
         self.unit_button = toga.Button(self.unit, on_press=self.choose_unit, style=Pack(width=110))
         self.note = toga.MultilineTextInput(placeholder="note (optional)", style=Pack(height=80))
         self.status = toga.Label("", style=Pack(margin_top=MARGIN))
-        self.latest = toga.MultilineTextInput(readonly=True, style=Pack(height=LATEST_HEIGHT))
+        self.latest = toga.Box(style=Pack(direction=COLUMN))
+        self.replacing = None
 
+        self.save_button = toga.Button("Save", on_press=self.save, style=Pack(flex=1, margin_right=MARGIN))
         self.form = toga.Box(
             children=[
                 labelled("Kind", self.kind_button),
@@ -48,7 +49,7 @@ class GardenNotebook(toga.App):
                 self.note,
                 toga.Box(
                     children=[
-                        toga.Button("Save", on_press=self.save, style=Pack(flex=1, margin_right=MARGIN)),
+                        self.save_button,
                         toga.Button("Export the log", on_press=self.export, style=Pack(flex=1)),
                     ],
                     style=Pack(direction=ROW, margin_top=MARGIN),
@@ -128,7 +129,8 @@ class GardenNotebook(toga.App):
             self.crop_suggestions.remove(child)
 
     def save(self, widget):
-        """Record the entry; say what it lacks, if anything, and clear the form for the next one."""
+        """Record the entry (or, when correcting one, its replacement); say what it lacks, if anything, and clear the
+        form for the next one."""
         quantity = self.quantity.value
         entry = notebook.record(
             self.data,
@@ -138,10 +140,14 @@ class GardenNotebook(toga.App):
             quantity=None if quantity is None else str(quantity),
             unit=self.unit,
             note=self.note.value.strip(),
+            replaces=self.replacing,
         )
 
         warnings = "; ".join(entry.get("warnings") or [])
-        self.status.text = "Saved: %s%s" % (notebook.entry_line(entry), " (%s)" % warnings if warnings else "")
+        verb = "Corrected" if self.replacing else "Saved"
+        self.status.text = "%s: %s%s" % (verb, notebook.entry_line(entry), " (%s)" % warnings if warnings else "")
+        self.replacing = None
+        self.save_button.text = "Save"
         self.crop.value = ""
         self.quantity.value = None
         self.note.value = ""
@@ -154,7 +160,69 @@ class GardenNotebook(toga.App):
         self.status.text = "Exported to %s" % path
 
     def show_latest(self):
-        self.latest.value = "\n".join(notebook.recent(self.data)) or "No entries yet."
+        """The latest entries, each a button: tap one to correct it, copy it into the form, or withdraw it."""
+        for child in list(self.latest.children):
+            self.latest.remove(child)
+
+        entries = notebook.recent_entries(self.data)
+        if not entries:
+            self.latest.add(toga.Label("No entries yet."))
+        for entry in entries:
+            self.latest.add(toga.Button(notebook.entry_line(entry), on_press=lambda widget, entry=entry: self.open_entry(entry),
+                                        style=Pack(margin_top=2)))
+
+    def open_entry(self, entry):
+        """What can be done with an entry made: correct it (its replacement takes its place), copy it as a new one,
+        or withdraw it. Nothing is deleted: a withdrawn or corrected entry stays in the history (@hesco, 2026-12-19)."""
+        def action(label, handler):
+            return toga.Button(label, on_press=lambda widget: handler(entry), style=Pack(height=CHOICE_HEIGHT, margin_top=4))
+
+        page = toga.Box(
+            children=[
+                toga.Label(notebook.entry_line(entry), style=Pack(font_weight="bold", margin_bottom=MARGIN)),
+                action("Correct it: change it in the form, Save replaces it", self.correct_entry),
+                action("Copy it: a new entry from this one", self.copy_entry),
+                action("Withdraw it: it leaves the log, stays in the history", self.withdraw_entry),
+                toga.Button("Back", on_press=lambda widget: self.back_to_form(),
+                            style=Pack(height=CHOICE_HEIGHT, margin_top=MARGIN)),
+            ],
+            style=Pack(direction=COLUMN, margin=MARGIN),
+        )
+        self.main_window.content = toga.ScrollContainer(content=page, horizontal=False)
+
+    def fill_form(self, entry):
+        values = notebook.form_values(entry)
+        self.kind = values["kind"]
+        self.kind_button.text = values["kind"]
+        self._chosen = {values["crop"]}
+        self.crop.value = values["crop"]
+        self.quantity.value = values["quantity"]
+        if values["unit"]:
+            self.unit = values["unit"]
+            self.unit_button.text = values["unit"]
+        self.note.value = values["note"]
+        self.happened_on.value = datetime.date.fromisoformat(values["happened_on"])
+
+    def correct_entry(self, entry):
+        self.fill_form(entry)
+        self.replacing = entry["id"]
+        self.save_button.text = "Save correction"
+        self.status.text = "Correcting: %s" % notebook.entry_line(entry)
+        self.back_to_form()
+
+    def copy_entry(self, entry):
+        self.fill_form(entry)
+        self.replacing = None
+        self.save_button.text = "Save"
+        self.happened_on.value = datetime.date.today()
+        self.status.text = "Copied; change what differs, then Save"
+        self.back_to_form()
+
+    def withdraw_entry(self, entry):
+        notebook.withdraw(self.data, entry["id"])
+        self.status.text = "Withdrawn: %s" % notebook.entry_line(entry)
+        self.show_latest()
+        self.back_to_form()
 
 
 def labelled(label, widget):

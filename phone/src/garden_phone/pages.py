@@ -1,0 +1,88 @@
+"""The phone's three-dot menu (#388): its entries in order, and the words on the pages that are words only."""
+
+DOWNLOAD = "https://garden.yourmessagedelivered.com/download"
+
+
+class MenuEntry:
+    """One line of the menu: its title, and, until it is built, the tickets it waits on and what it will do."""
+
+    def __init__(self, title, tickets="", will_do=""):
+        self.title = title
+        self.tickets = tickets
+        self.will_do = will_do
+
+    @property
+    def built(self):
+        return not self.tickets
+
+
+MENU = (
+    MenuEntry(
+        "Due this week",
+        "#387",
+        "What your plan has due today and over the next 7 days: seeds to start, beds to sow, seedlings to plant out, "
+        "harvests to watch for. The same list as `garden plant next` on the desktop.",
+    ),
+    MenuEntry(
+        "View plan",
+        "#387, #392",
+        "Your plan from the desktop, read-only. A switch shows it as it is, or with your wish list applied. The report "
+        "shaped for the phone (`garden report build --phone`), and the calendar (`garden cal`).",
+    ),
+    MenuEntry(
+        "Sync desktop with phone",
+        "#390",
+        "Over your home network: the log and the wish list go to the desktop, which moves your plantings along "
+        "(seed-start, direct-sow, plant-out, harvest), and the updated plan comes back to replace the one here. "
+        "This page will set the desktop's address, link the how-to, and run a sync.",
+    ),
+    MenuEntry(
+        "Wish list",
+        "#389",
+        "Seeds you'd like: paste a link from a vendor's site, browse vendors and your plan, try a sample garden, and "
+        "see the plan with your wishes applied. Sent to the desktop with a sync, where each wish becomes a variety "
+        "in your plan, with 0 bags until you choose.",
+    ),
+    MenuEntry("Export the log"),
+    MenuEntry(
+        "Documentation",
+        "#391",
+        "All of garden's documentation, readable here with no network, starting with what a phone user needs most.",
+    ),
+    MenuEntry(
+        "Configuration",
+        "#393",
+        "The desktop's address for syncs, and settings of your own: text size, units, the date format, and more.",
+    ),
+    MenuEntry("garden-plan, the desktop app, explained"),
+    MenuEntry("About"),
+)
+
+ABOUT = (
+    "A Garden notebook that works with no network.",
+    "This phone app is designed to work in tandem with garden-plan, a free desktop application for the people who "
+    "put hands in dirt intent on feeding themselves and others.",
+    "Download either or both at " + DOWNLOAD + ".",
+)
+
+DESKTOP_EXPLAINED = (
+    "garden-plan is the desktop half of garden: free, open source, for Linux and Windows.",
+    "It keeps your plan: what you'll grow, in how many bags or beds, and when. From your site's frost dates it "
+    "works out when to start seeds, sow, plant out and harvest, how much each planting should yield, and what it "
+    "costs against what the food is worth.",
+    "It builds a report of the season, a calendar you can import into your phone's calendar, and keeps your seed "
+    "records: vendors, prices, and the lots you've bought or saved.",
+    "This phone app is its notebook in the garden. What you record here goes to the desktop's log "
+    "(`garden log import`), and harvests, sowings and plantings move your plan along there. Soon the plan will come "
+    "back to the phone too, so the phone knows what's due.",
+    "Download it at " + DOWNLOAD + ".",
+)
+
+
+def dust_page_lines(entry):
+    """What an entry not built yet says on its page."""
+    return (
+        "Excuse our dust: this isn't built yet.",
+        "What it will do: " + entry.will_do,
+        "Follow it on GitHub: " + entry.tickets + " at github.com/hesco/garden_plan.",
+    )

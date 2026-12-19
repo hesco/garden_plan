@@ -18,7 +18,7 @@ import xml.etree.ElementTree as ElementTree
 CHECKOUT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 sys.path[:0] = [CHECKOUT, os.path.join(CHECKOUT, "phone", "src")]
 
-from garden_phone import notebook  # noqa: E402
+from garden_phone import notebook, pages  # noqa: E402
 
 PACKAGE = "io.github.hesco.garden_phone"
 ADB = os.environ.get("ADB", "adb")
@@ -40,7 +40,7 @@ class Screen:
         for node in ElementTree.fromstring(xml_text).iter("node"):
             left, top, right, bottom = (int(number) for number in re.findall(r"\d+", node.get("bounds", "[0,0][0,0]")))
             self.nodes.append({"text": node.get("text") or "", "class": node.get("class") or "",
-                               "bounds": (left, top, right, bottom)})
+                               "description": node.get("content-desc") or "", "bounds": (left, top, right, bottom)})
 
     def find(self, text, exact=True, kind=None):
         for node in self.nodes:
@@ -181,6 +181,48 @@ def status_line():
     return ""
 
 
+def open_menu(title):
+    """The app bar's three dots, then an entry by its title."""
+    screen = look()
+    dots = next((node for node in screen.nodes if node["description"] == "More options"), None)
+    if dots is None:
+        return False
+    tap(dots)
+    entry = look().find(title)
+    if entry is None:
+        return False
+    tap(entry)
+    return True
+
+
+def first_button():
+    buttons = [node for node in look().nodes if node["class"].endswith("Button")]
+    return buttons[0]["text"] if buttons else ""
+
+
+def on_the_form():
+    screen = look()
+    return screen.find("Kind") is not None and screen.find("Save", kind="Button") is not None
+
+
+def check_menu_entry(entry):
+    """A menu entry opens its page, Back leads it, and Back returns to the form; returns what went wrong, or None."""
+    if not open_menu(entry.title):
+        return "no menu entry %r" % entry.title
+    screen = look()
+    if screen.find(entry.title) is None:
+        return "its page has no title %r" % entry.title
+    if not entry.built and screen.find("Excuse our dust: this isn't built yet.") is None:
+        return "no dust notice"
+    back = first_button()
+    if not back.endswith("Back"):
+        return "first button reads %r" % back
+    press_text(back)
+    if not on_the_form():
+        return "Back didn't return to the form"
+    return None
+
+
 def start_app():
     adb("shell", "am", "force-stop", PACKAGE)
     adb("shell", "monkey", "-p", PACKAGE, "-c", "android.intent.category.LAUNCHER", "1")
@@ -297,7 +339,8 @@ def main():
         print("1..0 # SKIP the app isn't installed on the phone (%s)" % PACKAGE)
         return 0
 
-    tap_output = Tap(len(kinds) + 5)
+    pages_to_check = [entry for entry in pages.MENU if entry.title != "Export the log"]
+    tap_output = Tap(len(kinds) + len(pages_to_check) + 7)
     started = start_app()
     tap_output.check(started, "the app starts and shows its form", "no Kind field within %ds" % WAIT_FOR_START)
     if not started:
@@ -311,6 +354,18 @@ def main():
     tap_output.check(first.endswith("Back") and first[:1] in "←→",
                      "a choice page leads with Back, its arrow first", "first button reads %r" % first)
     press_text("Back", exact=False)
+
+    for entry in pages_to_check:
+        problem = check_menu_entry(entry)
+        tap_output.check(problem is None, "menu, %s: its page leads with Back, which returns to the form" % entry.title,
+                         problem or "")
+
+    save_row = look()
+    save = save_row.find("Save", kind="Button")
+    beside = [node for node in save_row.nodes if node["class"].endswith("Button") and save
+              and node is not save and node["bounds"][1] == save["bounds"][1]]
+    tap_output.check(save is not None and not beside, "Save stands alone; Export the log isn't beside it",
+                     "beside Save: %r" % [node["text"] for node in beside])
 
     for name in kinds:
         problem = make_entry(name)
@@ -327,9 +382,14 @@ def main():
     tap_output.check(copied and status_line().startswith("Copied"),
                      "tapping an entry, Copy it: the form is filled in for a new one", status_line())
 
-    exported = press_text("Export the log")
+    exported = press_text("Export the log", exact=False)
     named = any("garden-log_phone" in node["text"] for node in look().nodes)
-    tap_output.check(exported and named, "Export the log writes a file", "no file named on the screen")
+    tap_output.check(exported and named, "Export the log, at the bottom of the page, writes a file",
+                     "no file named on the screen")
+
+    exported = open_menu("Export the log")
+    named = any("garden-log_phone" in node["text"] for node in look().nodes)
+    tap_output.check(exported and named, "Export the log, from the menu, writes a file", "no file named on the screen")
 
     if options.keep:
         tap_output.check(True, "test entries kept (--keep)")
@@ -363,6 +423,10 @@ if __name__ == "__main__":
 # Your log
 #   Each test entry's note carries MARKER ("acceptance HHMMSS"), and they're withdrawn at the end (they stay in the
 #   history, as any withdrawn entry does). --keep leaves them.
+# The menu (#388)
+#   Every entry in pages.MENU (the app's own list): opened from the app bar's three dots ("More options"), its page
+#   titled, a dust notice where it isn't built, Back first, and Back returning to the form. Export the log is checked
+#   both from the menu and from its button at the bottom of the form, and Save is checked to stand alone.
 # Needs
 #   adb, the phone with USB debugging on and this computer allowed, the app installed, the screen unlocked and awake
 #   (Settings, Developer options, Stay awake helps), and this checkout's garden/ and phone/src (for the kinds).

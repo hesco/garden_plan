@@ -5,7 +5,7 @@ import os
 import toga
 from toga.style.pack import COLUMN, ROW, Pack
 
-from garden_phone import notebook
+from garden_phone import notebook, pages
 
 MARGIN = 8
 
@@ -18,6 +18,10 @@ LOGO_SIZE = 40
 # Back's own colour: Okabe-Ito blue, readable with every colour-vision deficiency; its arrow and its place first are
 # the other cues.
 BACK_COLOUR = "#0072B2"
+
+# Export the log, away from Save and unlike it (@hesco, 2026-12-19: "should not be immediately next to the Save ...
+# a distinctively designed button at the bottom of the view, after the list of the log entries"): Okabe-Ito orange.
+EXPORT_COLOUR = "#E69F00"
 RIGHT_TO_LEFT_LANGUAGES = {"ar", "he", "iw", "fa", "ur", "yi", "ps", "sd", "ug", "dv", "ckb"}
 
 # Android's drop-down menus drew their open lists in type too small to read on a Galaxy S21 FE, whatever font size they
@@ -51,7 +55,8 @@ class GardenNotebook(toga.App):
         self.latest = toga.Box(style=Pack(direction=COLUMN))
         self.replacing = None
 
-        self.save_button = toga.Button("Save", on_press=self.save, style=Pack(flex=1, margin_right=MARGIN))
+        self.save_button = toga.Button("Save", on_press=self.save, style=Pack(flex=1))
+        self.history = []
         self.form = toga.Box(
             children=[
                 header(),
@@ -62,26 +67,72 @@ class GardenNotebook(toga.App):
                 self.crop_suggestions,
                 labelled("Amount", toga.Box(children=[self.quantity, self.unit_button], style=Pack(direction=ROW, flex=1))),
                 labelled("Note", self.note),
-                toga.Box(
-                    children=[
-                        self.save_button,
-                        toga.Button("Export the log", on_press=self.export, style=Pack(flex=1)),
-                    ],
-                    style=Pack(direction=ROW, margin_top=MARGIN),
-                ),
+                toga.Box(children=[self.save_button], style=Pack(direction=ROW, margin_top=MARGIN)),
                 self.status,
                 toga.Label("Latest entries", style=Pack(margin_top=MARGIN, font_weight="bold")),
                 self.latest,
+                toga.Button("⇪  Export the log", on_press=self.export,
+                            style=Pack(height=CHOICE_HEIGHT, margin_top=PAGE_MARGIN, font_weight="bold",
+                                       background_color=EXPORT_COLOUR, color="#000000")),
             ],
             style=Pack(direction=COLUMN, margin=PAGE_MARGIN),
         )
         self.form_page = toga.ScrollContainer(content=self.form, horizontal=False)
 
         self.main_window = toga.MainWindow(title=self.formal_name)
+        self.add_menu()
         self.main_window.content = self.form_page
         self.main_window.show()
         self.show_extra_fields()
         self.show_latest()
+
+    def add_menu(self):
+        """The three-dot menu, every entry in it from the start (#388): built ones open their page, the others a page
+        that says what they will do. Toga's own About gives way to the app's."""
+        if toga.Command.ABOUT in self.commands:
+            del self.commands[toga.Command.ABOUT]
+
+        for position, entry in enumerate(pages.MENU):
+            self.commands.add(toga.Command(lambda command, entry=entry: self.open_menu_entry(entry), text=entry.title,
+                                           group=toga.Group.COMMANDS, order=position))
+
+    def open_menu_entry(self, entry):
+        if entry.title == "Export the log":
+            self.export(None)
+        elif entry.title == "About":
+            self.open_page(entry.title, pages.ABOUT + ("Version " + str(self.version or "") + ".",))
+        elif entry.title.startswith("garden-plan"):
+            self.open_page(entry.title, pages.DESKTOP_EXPLAINED)
+        else:
+            self.open_page(entry.title, pages.dust_page_lines(entry))
+
+    def open_page(self, title, lines=(), rows=()):
+        """A page over the current one: the header, Back, its title, its paragraphs and any rows. Back returns to the
+        page it was opened from (#388)."""
+        heading = toga.Label(title, style=Pack(font_weight="bold", font_size=18, margin_bottom=MARGIN))
+        paragraphs = [toga.Label(line, style=Pack(margin_bottom=MARGIN)) for line in lines]
+        page = toga.Box(children=[header(), self.back_button(), heading] + paragraphs + list(rows),
+                        style=Pack(direction=COLUMN, margin=PAGE_MARGIN))
+
+        self.history.append(self.main_window.content)
+        self.main_window.content = toga.ScrollContainer(content=page, horizontal=False)
+        self.follow_system_back()
+
+    def go_back(self):
+        """Back: to the page this one was opened from; the form, if there's nothing before it."""
+        self.main_window.content = self.history.pop() if self.history else self.form_page
+        self.follow_system_back()
+
+    def follow_system_back(self):
+        """Android's own Back (the gesture, or the key) does what the Back button does while there's a page to go
+        back to; on the form it leaves the app, as usual. Toga's Android back callback; nothing elsewhere."""
+        native_app = getattr(self, "_impl", None)
+        back_callback = getattr(native_app, "back_callback", None)
+        if back_callback is None:
+            return
+
+        native_app.android_handleOnBackPressed = self.go_back
+        back_callback.setEnabled(bool(self.history))
 
     def choose_kind(self, widget):
         """First the groups (Everyday, The life of a planting, Care …); a group's page then lists its kinds. One choice
@@ -96,7 +147,7 @@ class GardenNotebook(toga.App):
         self.kind = name
         self.kind_button.text = name
         self.show_extra_fields()
-        self.main_window.content = self.form_page
+        self.back_to_form()
 
     def show_extra_fields(self):
         """The fields this kind asks for beyond crop, amount and note (a purchase's item, category, vendor and cost; a
@@ -165,11 +216,11 @@ class GardenNotebook(toga.App):
     def pick_unit(self, name):
         self.unit = name
         self.unit_button.text = name
-        self.main_window.content = self.form_page
+        self.back_to_form()
 
     def show_choices(self, title, sections, pick):
         """Replace the form with a scrolling page: a heading per section, a full-width button per choice, and Back."""
-        rows = [self.back_button(), toga.Label(title, style=Pack(font_weight="bold", margin_bottom=MARGIN))]
+        rows = []
         for heading, names in sections:
             if heading:
                 rows.append(toga.Label(heading, style=Pack(font_weight="bold", margin_top=MARGIN)))
@@ -177,20 +228,22 @@ class GardenNotebook(toga.App):
                 rows.append(toga.Button(name, on_press=lambda widget, name=name: pick(name),
                                         style=Pack(height=CHOICE_HEIGHT, margin_top=4)))
 
-        page = toga.Box(children=[header()] + rows, style=Pack(direction=COLUMN, margin=PAGE_MARGIN))
-        self.main_window.content = toga.ScrollContainer(content=page, horizontal=False)
+        self.open_page(title, rows=rows)
 
     def back_button(self):
         """Back, first on every page and unlike the other buttons: an arrow, and its own colour (colour is never the
         only cue: @hesco, 2026-12-19, "it should lead, as the very first option ... look different than all the other
         buttons, and it should include an arrow pointing left; maybe in the rtl languages, it ought to point right")."""
         arrow = "→" if reads_right_to_left() else "←"
-        return toga.Button("%s  Back" % arrow, on_press=lambda widget: self.back_to_form(),
+        return toga.Button("%s  Back" % arrow, on_press=lambda widget: self.go_back(),
                            style=Pack(height=CHOICE_HEIGHT, margin_bottom=MARGIN, font_weight="bold",
                                       background_color=BACK_COLOUR, color="#FFFFFF"))
 
     def back_to_form(self):
+        """Done with the pages over the form (a choice made, an entry saved): the form, with nothing to go back to."""
+        self.history.clear()
         self.main_window.content = self.form_page
+        self.follow_system_back()
 
     def offer_varieties(self, widget):
         """As the Crop field is typed in, offer the garden's varieties that match, as buttons under it (up to 8)."""
@@ -245,6 +298,7 @@ class GardenNotebook(toga.App):
         folder = outbox_folder(self.paths.data)
         path = notebook.export(self.data, folder)
         self.status.text = "Exported to %s" % path
+        self.back_to_form()
 
     def show_latest(self):
         """The latest entries, each a button: tap one to correct it, copy it into the form, or withdraw it."""
@@ -264,18 +318,11 @@ class GardenNotebook(toga.App):
         def action(label, handler):
             return toga.Button(label, on_press=lambda widget: handler(entry), style=Pack(height=CHOICE_HEIGHT, margin_top=4))
 
-        page = toga.Box(
-            children=[
-                header(),
-                self.back_button(),
-                toga.Label(notebook.entry_line(entry), style=Pack(font_weight="bold", margin_bottom=MARGIN)),
-                action("Correct it: change it in the form, Save replaces it", self.correct_entry),
-                action("Copy it: a new entry from this one", self.copy_entry),
-                action("Withdraw it: it leaves the log, stays in the history", self.withdraw_entry),
-            ],
-            style=Pack(direction=COLUMN, margin=PAGE_MARGIN),
-        )
-        self.main_window.content = toga.ScrollContainer(content=page, horizontal=False)
+        self.open_page(notebook.entry_line(entry), rows=[
+            action("Correct it: change it in the form, Save replaces it", self.correct_entry),
+            action("Copy it: a new entry from this one", self.copy_entry),
+            action("Withdraw it: it leaves the log, stays in the history", self.withdraw_entry),
+        ])
 
     def fill_form(self, entry):
         values = notebook.form_values(entry)

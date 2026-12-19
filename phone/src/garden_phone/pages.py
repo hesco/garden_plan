@@ -29,13 +29,7 @@ MENU = (
         "Your plan from the desktop, read-only. A switch shows it as it is, or with your wish list applied. The report "
         "shaped for the phone (`garden report build --phone`), and the calendar (`garden cal`).",
     ),
-    MenuEntry(
-        "Sync desktop with phone",
-        "#390",
-        "Over your home network: the log and the wish list go to the desktop, which moves your plantings along "
-        "(seed-start, direct-sow, plant-out, harvest), and the updated plan comes back to replace the one here. "
-        "This page will set the desktop's address, link the how-to, and run a sync.",
-    ),
+    MenuEntry("Sync desktop with phone"),
     MenuEntry(
         "Wish list",
         "#389",
@@ -49,11 +43,7 @@ MENU = (
         "#391",
         "All of garden's documentation, readable here with no network, starting with what a phone user needs most.",
     ),
-    MenuEntry(
-        "Configuration",
-        "#393",
-        "The desktop's address for syncs, and settings of your own: text size, units, the date format, and more.",
-    ),
+    MenuEntry("Configuration"),
     MenuEntry("garden-plan, the desktop app, explained"),
     MenuEntry("About"),
 )
@@ -86,3 +76,14 @@ def dust_page_lines(entry):
         "What it will do: " + entry.will_do,
         "Follow it on GitHub: " + entry.tickets + " at github.com/hesco/garden_plan.",
     )
+
+
+SYNC_COMING = (
+    "Syncing itself is coming (#390): the log and the wish list go to the desktop, which moves your plantings "
+    "along, and the updated plan comes back to the phone. For now this page finds your desktop."
+)
+SYNC_HOW = (
+    "On the desktop, start garden's server: in the desktop window, turn on Sync; or in a terminal, "
+    "`garden server run`. Then look again."
+)
+SETTINGS_COMING = "Settings of your own are coming (#393): text size, units, the date format, Everyday, handedness."

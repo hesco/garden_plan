@@ -11,10 +11,15 @@ toga = pytest.importorskip("toga")
 def app(tmp_path, monkeypatch):
     from garden_phone import app as app_module
 
+    monkeypatch.setattr(app_module.discovery, "look_for_gardens", lambda port: [])
+    monkeypatch.setattr(app_module.discovery, "own_address", lambda: "192.168.1.37")
+
     ensure_garden = app_module.notebook.ensure_garden
     monkeypatch.setattr(app_module.notebook, "ensure_garden", lambda app_data: ensure_garden(tmp_path / "app"))
     monkeypatch.setattr(app_module, "outbox_folder", lambda app_data: str(tmp_path / "outbox"))
-    return app_module.GardenNotebook(formal_name="Garden", app_id="io.github.hesco.garden_phone")
+    app = app_module.GardenNotebook(formal_name="Garden", app_id="io.github.hesco.garden_phone")
+    app.settings_folder = tmp_path / "app"
+    return app
 
 
 @pytest.mark.skipif(os.environ.get("TOGA_BACKEND") != "toga_dummy", reason="needs Toga's test backend on a desktop")
@@ -27,7 +32,7 @@ def test_save_records_and_export_writes(app, tmp_path):
 
     assert any("harvest  Kale (variety TBD)  1.5 lb" in child.text for child in app.latest.children)
     app.export(None)
-    assert app.status.text.startswith("Exported to ")
+    assert shown(app.status).startswith("Exported to ")
 
 
 @pytest.mark.skipif(os.environ.get("TOGA_BACKEND") != "toga_dummy", reason="needs Toga's test backend on a desktop")
@@ -83,12 +88,17 @@ def test_tapping_an_entry_offers_correct_copy_and_withdraw(app):
     assert app.replacing == entry["id"] and app.save_button.text == "Save correction"
     app.quantity.value = 1.5
     app.save(None)
-    assert app.status.text.startswith("Corrected:")
+    assert shown(app.status).startswith("Corrected:")
     assert [e["quantity"] for e in app_entries(app)] == [1.5]
 
     app.withdraw_entry(app_entries(app)[0])
     assert app_entries(app) == []
 
+
+
+def shown(label):
+    """A label's text as read: the app wraps it to the screen (#388), so line breaks read as spaces."""
+    return " ".join(label.text.split())
 
 def app_entries(app):
     from garden_phone import notebook
@@ -104,7 +114,7 @@ def test_choosing_purchase_shows_vendor_and_cost_fields(app):
     app.extra_fields["vendor"].value = "Baker Creek Heirloom Seeds"
     app.extra_fields["cost"].value = 3.25
     app.save(None)
-    assert app.status.text.startswith("Saved:")
+    assert shown(app.status).startswith("Saved:")
 
     app.pick_kind("harvest")
     assert app.extra_fields == {}
@@ -194,9 +204,9 @@ def test_back_returns_to_the_page_the_menu_was_opened_from(app):
 
 @pytest.mark.skipif(os.environ.get("TOGA_BACKEND") != "toga_dummy", reason="needs Toga's test backend on a desktop")
 def test_entries_not_built_yet_say_so_and_name_their_ticket(app):
-    menu_command(app, "Sync desktop with phone").action()
+    menu_command(app, "Wish list").action()
     texts = " ".join(page_texts(app))
-    assert "Excuse our dust" in texts and "#390" in texts
+    assert "Excuse our dust" in texts and "#389" in texts
     buttons = [child for child in app.main_window.content.content.children if isinstance(child, toga.Button)]
     assert len(buttons) == 1
 
@@ -218,7 +228,7 @@ def test_export_is_in_the_menu_and_at_the_bottom_not_beside_save(app):
 
     menu_command(app, "Wish list").action()
     menu_command(app, "Export the log").action()
-    assert app.status.text.startswith("Exported to ")
+    assert shown(app.status).startswith("Exported to ")
     assert app.main_window.content is app.form_page
 
 
@@ -243,3 +253,63 @@ def test_text_is_wrapped_to_the_screen_as_labels_wont():
     assert max(len(line) for line in wrapped.split("\n")) < len(paragraph)
     assert all(len(line) <= 37 for line in wrapped.split("\n"))
     assert fit_to_width("one\n\ntwo", 412) == "one\n\ntwo"
+
+
+def found(name, last_number):
+    from garden_phone import discovery
+
+    return discovery.Found("192.168.1.%d" % last_number, 8000, name, "marcus012", "0.40.0")
+
+
+@pytest.mark.skipif(os.environ.get("TOGA_BACKEND") != "toga_dummy", reason="needs Toga's test backend on a desktop")
+def test_sync_says_which_port_it_scans_and_links_to_configuration(app):
+    menu_command(app, "Sync desktop with phone").action()
+    texts = page_texts(app)
+    assert "Looking for garden on port 8000 at 192.168.1.1 to 192.168.1.254." in texts
+    assert "Change the port: Configuration" in texts
+
+    configuration = next(child for child in app.main_window.content.content.children
+                         if getattr(child, "text", "") == "Change the port: Configuration")
+    configuration.on_press()
+    assert "Configuration" in page_texts(app)
+    app.go_back()
+    assert "Sync desktop with phone" in page_texts(app)
+
+
+@pytest.mark.skipif(os.environ.get("TOGA_BACKEND") != "toga_dummy", reason="needs Toga's test backend on a desktop")
+def test_one_garden_found_is_used_several_are_offered_none_says_how(app, tmp_path):
+    from garden_phone import settings
+
+    menu_command(app, "Sync desktop with phone").action()
+
+    app.show_found(8000, [])
+    assert "No garden answered on port 8000" in shown(app.sync_status) and "garden server run" in shown(app.sync_status)
+
+    app.show_found(8000, [found("Kitchen garden", 20)])
+    assert shown(app.sync_status) == "Found Kitchen garden, on marcus012 (192.168.1.20:8000)."
+    assert settings.load(tmp_path / "app")["desktop"] == "http://192.168.1.20:8000"
+
+    app.show_found(8000, [found("Kitchen garden", 20), found("Orchard", 31)])
+    choices = [child.text for child in app.sync_found.children]
+    assert choices == ["Kitchen garden, on marcus012 (192.168.1.20:8000)", "Orchard, on marcus012 (192.168.1.31:8000)"]
+    app.sync_found.children[1].on_press()
+    assert settings.load(tmp_path / "app")["desktop"] == "http://192.168.1.31:8000"
+
+
+@pytest.mark.skipif(os.environ.get("TOGA_BACKEND") != "toga_dummy", reason="needs Toga's test backend on a desktop")
+def test_configuration_changes_the_port_the_sync_scans(app, tmp_path):
+    from garden_phone import settings
+
+    menu_command(app, "Configuration").action()
+    app.port_field.value = 8123
+    app.save_configuration()
+    assert shown(app.configuration_status) == "Saved: port 8123."
+    assert settings.load(tmp_path / "app")["sync_port"] == 8123
+
+    app.port_field.value = None
+    app.save_configuration()
+    assert settings.load(tmp_path / "app")["sync_port"] == 8123
+
+    app.go_back()
+    menu_command(app, "Sync desktop with phone").action()
+    assert "Looking for garden on port 8123 at 192.168.1.1 to 192.168.1.254." in page_texts(app)

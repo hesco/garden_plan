@@ -281,12 +281,31 @@ def check_menu_entry(entry):
     return None
 
 
+<<<<<<< HEAD
 def text_past_the_edge(screen):
     """The app's text views that reach the screen's right edge: uiautomator clips a view to the screen, so text laid
     out wider than the screen ends exactly there, where the page's margin should have kept it (#388)."""
     return [node for node in screen.nodes
             if node["package"] == PACKAGE and node["class"].endswith("TextView") and node["text"]
             and node["bounds"][2] >= WIDTH]
+=======
+def check_sync_finds(garden_name):
+    """Sync announces its port and finds a garden answering on the network; returns what went wrong, or None."""
+    return_to_form()
+    if not open_menu("Sync desktop with phone"):
+        return "no Sync in the menu"
+    if look().find("Looking for garden on port", exact=False) is None and look().find("Found", exact=False) is None:
+        return "Sync didn't say which port it scans"
+
+    deadline = time.time() + 30
+    while time.time() < deadline:
+        if look(2).find("Found %s" % garden_name, exact=False):
+            return_to_form()
+            return None
+    shown = [node["text"] for node in look().nodes if node["text"]][:8]
+    return_to_form()
+    return "not found within 30s; the page shows %r" % shown
+>>>>>>> f046719 (Phone: Sync finds garden on the home network, saying which port it scans, with Configuration to change it (#390))
 
 
 def start_app():
@@ -418,6 +437,8 @@ def main():
     parser.add_argument("--only", help="kinds to test, comma-separated (default: every kind)")
     parser.add_argument("--list", action="store_true", help="print the plan; touch nothing")
     parser.add_argument("--keep", action="store_true", help="leave the test entries in the phone's log")
+    parser.add_argument("--expect-garden", metavar="NAME",
+                        help="a garden of this name answers on the network: Sync must find it (#390)")
     options = parser.parse_args()
 
     kinds = list(notebook.journal.ENTRY_TYPES)
@@ -437,7 +458,7 @@ def main():
         return 0
 
     pages_to_check = [entry for entry in pages.MENU if entry.title != "Export the log"]
-    tap_output = Tap(len(kinds) + len(pages_to_check) + 8)
+    tap_output = Tap(len(kinds) + len(pages_to_check) + 8 + (1 if options.expect_garden else 0))
     started = start_app()
     tap_output.check(started, "the app starts and shows its form", "no Kind field within %ds" % WAIT_FOR_START)
     if not started:
@@ -456,6 +477,11 @@ def main():
         problem = check_menu_entry(entry)
         tap_output.check(problem is None, "menu, %s: its page leads with Back, which returns to the form" % entry.title,
                          problem or "")
+
+    if options.expect_garden:
+        problem = check_sync_finds(options.expect_garden)
+        tap_output.check(problem is None, "Sync says which port it scans, and finds %r on the network"
+                         % options.expect_garden, problem or "")
 
     save_row = look()
     save = save_row.find("Save", kind="Button")

@@ -258,6 +258,20 @@ With `prove` (as the other acceptance tests run):
 prove --exec python3 phone/tools/phone_acceptance.py
 ```
 
+### Finding the desktop (#390)
+
+The Sync page asks every address of the phone's network (x.x.x.1 to 254) on the sync port, 8000 unless changed
+on Configuration: `GET /api/v1/garden`, one ordinary HTTP request each, 64 at a time, about 3 to 4 seconds in all
+(`phone/src/garden_phone/discovery.py`). Until `garden server run` exists, a stub answers as it will:
+
+```
+python3 phone/tools/garden_identity_stub.py --port 8000
+```
+
+With it running on your desktop, the phone on the same Wi-Fi finds "Emulator test garden, on the test runner".
+An emulator reaches the computer it runs on at 10.0.2.2, on its own /24, so the emulator job runs the stub and
+`phone_acceptance.py --expect-garden "Emulator test garden"`.
+
 ### How it sees the screen
 
 `adb shell uiautomator dump` lists every view with its text and place. A field is the text box on its label's row; a

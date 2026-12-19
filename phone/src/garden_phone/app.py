@@ -6,7 +6,7 @@ import textwrap
 import toga
 from toga.style.pack import COLUMN, ROW, Pack
 
-from garden_phone import notebook, pages
+from garden_phone import discovery, notebook, pages, settings
 
 MARGIN = 8
 
@@ -48,6 +48,7 @@ class GardenNotebook(toga.App):
 
     def startup(self):
         self.data = notebook.ensure_garden(self.paths.data)
+        self.settings_folder = self.paths.data
 
         self.kind = notebook.entry_types_in(notebook.EVERYDAY)[0]
         self.kind_button = toga.Button(self.kind, on_press=self.choose_kind, style=Pack(flex=1))
@@ -115,6 +116,10 @@ class GardenNotebook(toga.App):
             self.open_page(entry.title, pages.ABOUT + ("Version " + str(self.version or "") + ".",))
         elif entry.title.startswith("garden-plan"):
             self.open_page(entry.title, pages.DESKTOP_EXPLAINED)
+        elif entry.title == "Sync desktop with phone":
+            self.open_sync()
+        elif entry.title == "Configuration":
+            self.open_configuration()
         else:
             self.open_page(entry.title, pages.dust_page_lines(entry))
 
@@ -153,6 +158,88 @@ class GardenNotebook(toga.App):
     def show_status(self, text):
         """The line above the form that says what just happened, wrapped to the screen."""
         self.status.text = self.fitted(text)
+
+    def open_sync(self):
+        """Sync: find the desktop on the home network (#390), saying first which port it looks on, with the way to
+        change it (@hesco, 2026-12-19: "It should announce that it is scanning port 8000, and include link to config
+        for changing that")."""
+        values = settings.load(self.settings_folder)
+        port = values["sync_port"]
+        self.sync_status = toga.Label(self.fitted(discovery.scanning_message(port, discovery.own_address())),
+                                      style=Pack(margin_bottom=MARGIN))
+        self.sync_found = toga.Box(style=Pack(direction=COLUMN))
+        chosen = toga.Label(self.fitted("Desktop: " + (values["desktop"] or "none chosen yet")),
+                            style=Pack(margin_bottom=MARGIN))
+        self.sync_chosen = chosen
+
+        rows = [
+            self.sync_status,
+            toga.Button("Change the port: Configuration", on_press=lambda widget: self.open_configuration(),
+                        style=Pack(height=CHOICE_HEIGHT, margin_bottom=MARGIN)),
+            self.sync_found,
+            chosen,
+            toga.Button("Look again", on_press=lambda widget: self.start_looking(),
+                        style=Pack(height=CHOICE_HEIGHT, margin_top=MARGIN)),
+        ]
+        self.open_page("Sync desktop with phone", (pages.SYNC_COMING,), rows=rows)
+        self.start_looking()
+
+    def start_looking(self):
+        """Ask the network in the background, so the page stays usable; the answers fill it in when they come."""
+        port = settings.load(self.settings_folder)["sync_port"]
+        self.sync_status.text = self.fitted(discovery.scanning_message(port, discovery.own_address()))
+        try:
+            future = self.loop.run_in_executor(None, discovery.look_for_gardens, port)
+        except Exception:
+            return
+        future.add_done_callback(lambda done: self.loop.call_soon_threadsafe(self.show_found, port, done.result()))
+
+    def show_found(self, port, found):
+        """One garden: use it. Several: a button each, to choose. None: say so, and how to start one."""
+        for child in list(self.sync_found.children):
+            self.sync_found.remove(child)
+
+        if not found:
+            self.sync_status.text = self.fitted("No garden answered on port %d. %s" % (port, pages.SYNC_HOW))
+        elif len(found) == 1:
+            self.sync_status.text = self.fitted("Found %s." % found[0].describe())
+            self.choose_desktop(found[0])
+        else:
+            self.sync_status.text = self.fitted("Found %d gardens on port %d: which is yours?" % (len(found), port))
+            for garden in found:
+                self.sync_found.add(toga.Button(garden.describe(),
+                                                on_press=lambda widget, garden=garden: self.choose_desktop(garden),
+                                                style=Pack(height=CHOICE_HEIGHT, margin_top=4)))
+
+    def choose_desktop(self, garden):
+        settings.save(self.settings_folder, desktop=garden.url)
+        self.sync_chosen.text = self.fitted("Desktop: %s" % garden.describe())
+
+    def open_configuration(self):
+        """Configuration: the sync port and the desktop's address, typed by hand when finding it doesn't work."""
+        values = settings.load(self.settings_folder)
+        self.port_field = toga.NumberInput(value=values["sync_port"], min=1, max=65535, step=1, style=Pack(flex=1))
+        self.desktop_field = toga.TextInput(value=values["desktop"], placeholder="http://192.168.1.20:8000",
+                                            style=Pack(flex=1))
+        self.configuration_status = toga.Label("", style=Pack(margin_top=MARGIN))
+        rows = [
+            labelled("Port", self.port_field),
+            labelled("Desktop", self.desktop_field),
+            toga.Button("Save the settings", on_press=lambda widget: self.save_configuration(),
+                        style=Pack(height=CHOICE_HEIGHT, margin_top=MARGIN)),
+            self.configuration_status,
+        ]
+        self.open_page("Configuration", ("The port garden's server listens on, on your desktop (8000 unless you "
+                                         "changed it there).", pages.SETTINGS_COMING), rows=rows)
+
+    def save_configuration(self):
+        port = settings.valid_port(self.port_field.value)
+        if port is None:
+            kept = settings.load(self.settings_folder)["sync_port"]
+            self.configuration_status.text = self.fitted("A port is a number from 1 to 65535; kept %d." % kept)
+            return
+        settings.save(self.settings_folder, sync_port=port, desktop=(self.desktop_field.value or "").strip())
+        self.configuration_status.text = self.fitted("Saved: port %d." % port)
 
     def go_back(self):
         """Back: to the page this one was opened from; the form, if there's nothing before it."""

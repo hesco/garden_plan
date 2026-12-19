@@ -18,8 +18,8 @@ Each change to the app is built on GitHub, which keeps the result for 90 days.
    - the branch beside it: `phone_client` once the app is merged, a pull request's branch before then.
 
    Take the **top line with a green tick**: the newest build that worked.
-3. Open it. At the bottom of its page, under **Artifacts**, click **garden-android-apk**. It downloads as a zip;
-   inside is the app, `Garden-0.1.0.debug.apk` (about 25 MB). Builds are kept for 90 days.
+3. Open it. At the bottom of its page, under **Artifacts**, click **garden-android-apk**. It downloads as a zip of about
+   25 MB; inside is the app, `Garden-0.1.0.debug.apk`, about 50 MB. Builds are kept for 90 days.
 
 ## 2. Put it on the phone, and install it
 

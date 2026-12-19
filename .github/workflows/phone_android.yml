@@ -92,6 +92,18 @@ jobs:
           path: phone/dist/*.apk
           if-no-files-found: error
 
+      # The app as a gardener sees it: its first screen and its first menu open, with Android's log.
+      - name: Take screenshots of the app on the emulator
+        run: tools/android_screenshots.sh
+
+      - name: Keep the screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: android-screenshots
+          path: phone/screenshots/
+          if-no-files-found: warn
+
       - name: Keep Briefcase's logs, if something failed
         if: failure()
         uses: actions/upload-artifact@v4

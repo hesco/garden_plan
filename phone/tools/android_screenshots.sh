@@ -1,0 +1,60 @@
+#!/usr/bin/env bash
+# Screenshots of the installed app on an Android emulator, for reading the screen as a gardener sees it (#359).
+set -euo pipefail
+
+apk=$(ls dist/*.apk | head -1)
+package="io.github.hesco.garden_phone"
+shots="screenshots"
+sdk="${HOME}/.cache/briefcase/tools/android_sdk"
+adb="${sdk}/platform-tools/adb"
+mkdir -p "$shots"
+
+"${sdk}/emulator/emulator" -avd beePhone -no-window -no-snapshot -no-audio -no-boot-anim >"$shots/emulator.log" 2>&1 &
+"$adb" wait-for-device
+until [ "$("$adb" shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = "1" ]; do
+    sleep 2
+done
+
+"$adb" install -r "$apk"
+"$adb" shell monkey -p "$package" -c android.intent.category.LAUNCHER 1
+sleep 30
+"$adb" exec-out screencap -p >"$shots/1_start.png"
+
+"$adb" shell uiautomator dump /sdcard/screen.xml
+"$adb" pull /sdcard/screen.xml "$shots/screen.xml"
+
+first_menu=$(python3 - "$shots/screen.xml" <<'PY'
+import re
+import sys
+
+screen = open(sys.argv[1], encoding="utf-8").read()
+menu = re.search(r'class="android\.widget\.Spinner"[^>]*bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', screen)
+if menu:
+    left, top, right, bottom = (int(number) for number in menu.groups())
+    print((left + right) // 2, (top + bottom) // 2)
+PY
+)
+
+if [ -n "$first_menu" ]; then
+    "$adb" shell input tap $first_menu
+    sleep 3
+    "$adb" exec-out screencap -p >"$shots/2_kind_menu_open.png"
+fi
+
+"$adb" logcat -d >"$shots/logcat.txt"
+"$adb" emu kill || true
+
+# android_screenshots.sh: run from phone/ after `briefcase package android`; leaves screenshots/ for the workflow
+# to keep as an artifact.
+#
+# apk, package
+#   The debug APK Briefcase packaged, and the app's Android package name (bundle + app name in pyproject.toml).
+# sdk, adb
+#   Briefcase's own Android SDK, with the beePhone emulator it made for the test run.
+# Boot
+#   Starts the emulator with no window and waits until Android says it has finished booting.
+# Screenshots
+#   1_start.png: the app's first screen, 30 seconds after launch (its Python takes a while to start).
+#   2_kind_menu_open.png: the same with the first menu (Kind) opened, found from the screen's layout dump.
+# logcat.txt
+#   Android's log, for any font or rendering warning behind unreadable text.

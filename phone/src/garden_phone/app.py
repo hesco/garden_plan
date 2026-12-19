@@ -20,7 +20,10 @@ class GardenNotebook(toga.App):
     def startup(self):
         self.data = notebook.ensure_garden(self.paths.data)
 
-        self.entry_type = toga.Selection(items=notebook.entry_type_names(), style=Pack(flex=1, font_size=MENU_TEXT_SIZE))
+        self.entry_group = toga.Selection(items=notebook.entry_groups(), on_change=self.show_kinds_of_group,
+                                          style=Pack(flex=1, font_size=MENU_TEXT_SIZE))
+        self.entry_type = toga.Selection(items=notebook.entry_types_in(notebook.EVERYDAY),
+                                         style=Pack(flex=1, font_size=MENU_TEXT_SIZE))
         self.happened_on = toga.DateInput(value=datetime.date.today(), style=Pack(flex=1))
         self.crop = toga.TextInput(placeholder="crop or variety (optional)", style=Pack(flex=1))
         self.quantity = toga.NumberInput(step=0.1, min=0, style=Pack(flex=1))
@@ -31,6 +34,7 @@ class GardenNotebook(toga.App):
 
         form = toga.Box(
             children=[
+                labelled("Group", self.entry_group),
                 labelled("Kind", self.entry_type),
                 labelled("Date", self.happened_on),
                 labelled("Crop", self.crop),
@@ -54,6 +58,11 @@ class GardenNotebook(toga.App):
         self.main_window.content = form
         self.main_window.show()
         self.show_latest()
+
+    def show_kinds_of_group(self, widget):
+        """Two short menus instead of one long one (@hesco, 2026-12-19: "allowing folks to drill down"): choosing a
+        group fills the Kind menu with that group's kinds."""
+        self.entry_type.items = notebook.entry_types_in(self.entry_group.value)
 
     def save(self, widget):
         """Record the entry; say what it lacks, if anything, and clear the form for the next one."""

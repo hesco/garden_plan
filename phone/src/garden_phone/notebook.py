@@ -14,6 +14,7 @@ GARDEN_NAME = "Phone garden"
 SOURCE = "phone"
 EXPORT_PREFIX = "garden-log_phone"
 CHOSEN_FIRST = ("harvest", "direct-sow", "seed-start", "plant-out", "water", "note")
+EVERYDAY = "Everyday"
 UNITS = ("lb", "oz", "kg", "g", "each", "heads", "bunches", "fruits", "plants", "seeds")
 
 
@@ -32,6 +33,23 @@ def ensure_garden(app_data):
     if not os.path.exists(db.db_path(data)):
         workspace.create(target, {"garden.name": GARDEN_NAME}, set_default=False)
     return data
+
+
+def entry_groups():
+    """The groups of kinds, as menu titles, in garden's order ("The life of a planting", "Care" …), with an
+    "Everyday" group first: the kinds used most, so one short menu covers most days."""
+    titles = [EVERYDAY] + [title[0].upper() + title[1:] for title in journal.GROUPS.values()]
+    return titles
+
+
+def entry_types_in(group_title):
+    """The kinds in one group, by its menu title: Everyday's own order, else garden's (garden log types)."""
+    if group_title == EVERYDAY:
+        return [name for name in CHOSEN_FIRST if name in journal.ENTRY_TYPES]
+    for group, title in journal.GROUPS.items():
+        if title[0].upper() + title[1:] == group_title:
+            return [name for name, kind in journal.ENTRY_TYPES.items() if kind.group == group]
+    return []
 
 
 def entry_type_names():

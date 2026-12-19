@@ -69,3 +69,13 @@ def test_the_export_is_what_garden_log_import_reads(data, tmp_path):
         document = json.load(export_file)
     assert document["format"] == "garden-log"
     assert [entry["entry_type"] for entry in document["entries"]] == ["harvest"]
+
+
+def test_every_kind_is_in_a_group_and_everyday_comes_first():
+    groups = notebook.entry_groups()
+    in_groups = {name for title in groups[1:] for name in notebook.entry_types_in(title)}
+
+    assert groups[0] == notebook.EVERYDAY
+    assert in_groups == set(notebook.journal.ENTRY_TYPES)
+    assert notebook.entry_types_in(notebook.EVERYDAY)[0] == "harvest"
+    assert all(len(notebook.entry_types_in(title)) <= 12 for title in groups)

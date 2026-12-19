@@ -28,3 +28,14 @@ def test_save_records_and_export_writes(app, tmp_path):
     assert "harvest  Kale (variety TBD)  1.5 lb" in app.latest.value
     app.export(None)
     assert app.status.text.startswith("Exported to ")
+
+
+@pytest.mark.skipif(os.environ.get("TOGA_BACKEND") != "toga_dummy", reason="needs Toga's test backend on a desktop")
+def test_choosing_a_group_fills_the_kind_menu(app):
+    assert list(app.entry_type.items)[0].value == "harvest"
+
+    app.entry_group.value = "Care"
+    app.show_kinds_of_group(app.entry_group)
+
+    kinds = [item.value for item in app.entry_type.items]
+    assert "water" in kinds and "harvest" not in kinds

@@ -170,9 +170,15 @@ Every PR's description has a **How to test this PR** section, between `<!-- how-
    says so and why. The same checks go into `tests/acceptance/NNNN_<topic>.t` (above). A stacked PR says "merge #M first". Anything odd found while running it goes in a short
    "Notes from running this" list, or gets fixed on the branch before the recipe is posted.
    **Laid out for reading** (@hesco, 2026-12-12: "This is code I have to evaluate before I apply it"): one
-   check per block, under a bold line naming the acceptance test; one command per line and one thought per line (no
-   `;` or `&&` chains); long commands and pipes continued with `\` on indented lines, one option or pipe stage per
-   line; a blank line between commands. The copied block holds only commands: the output to expect goes on the page
+   check per block, under a bold line naming the acceptance test; one command per line and one thought per line. A
+   chain (`&&`) where the logic calls for it: a short one of plain commands may sit on one line (`cd path && git
+   checkout $branch && git pull origin $branch`); one whose parts are long (a pipe, a command substitution, many
+   options) goes one command per line, each `&&` starting an indented line after a `\` (@hesco, 2026-12-17: "I
+   object them coded without the white space which human code reviewers require to quickly grasp what those if true
+   chains are doing"; 2026-12-18: "if every element of the && chain turns into a log pipe that takes a moment to
+   decipher, i'd prefer to do it a line at a time"). Long commands and pipes continue the same way, one option or pipe
+   stage per line, and a long or complicated regular expression gets a line of its own too (@hesco, 2026-12-18:
+   "a long or complicated regex might demand its own line as well"); a blank line between commands. The copied block holds only commands: the output to expect goes on the page
    right under it, not as comments in what gets copied (@hesco, 2026-12-12): "Expect:", then quoted lines of
    inline code (`> `line`<br>`), which have no copy button, since GitHub puts one on every code block. Prefer real names from the shipped data
    (so the output has no incidental warnings) and capture ids in a named variable rather than "use your own id".

@@ -16,7 +16,7 @@ from .cli import OK
 TARGET, NAME, HELP = "dev", "recipe", "put the \"How to test this PR\" section into a pull request's description"
 START, END = "<!-- how-to-test: start -->", "<!-- how-to-test: end -->"
 CHECK_PLACEHOLDER = re.compile(r"\*\*2\. Check\*\*\n.*?(?=\n\*\*3\. Clean up)", re.S)
-REPRODUCE_PLACEHOLDER = re.compile(r"\*\*0\. How to reproduce the issue\*\*.*?\n```\n.*?```\n\n", re.S)
+REPRODUCE_PLACEHOLDER = re.compile(r"\*\*0\. How to reproduce the issue\*\*.*?(?=\*\*1\. Set up)", re.S)
 
 
 def add_arguments(parser):
@@ -38,8 +38,10 @@ def template_section(code_root=None):
 def recipe_section(pr, checks, empty=False, note="", reproduce=None, code_root=None):
     """The template's section with this PR's number, garden kind, note, steps to reproduce and checks filled in."""
     section = template_section(code_root).replace("NN", str(pr))
-    section = re.sub(r"^garden dev try %d( .*)?$" % pr, "garden dev try %d%s   # sets up, then opens the try shell"
-                     % (pr, " --empty" if empty else ""), section, count=1, flags=re.M)
+
+    # the template's comment on the try line becomes this PR's, on its own line (#315)
+    try_line = "# sets up, then opens the try shell\ngarden dev try %d%s" % (pr, " --empty" if empty else "")
+    section = re.sub(r"^(# [^\n]*\n)?garden dev try %d( .*)?$" % pr, lambda match: try_line, section, count=1, flags=re.M)
 
     garden_kind = "a new, empty garden (`garden init`)" if empty else "the 2027 fixture garden (your workbook's plan)"
     section = section.replace("You start in the try garden.", "You start in the try garden, %s." % garden_kind)

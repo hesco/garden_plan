@@ -131,6 +131,12 @@ Remote `hesco/garden_plan`, default branch master; the user tags releases (`git 
   `cli_client` or `desktop_client` as above, and the phone ticket names it.
 - As things settle, @hesco merges `cli_client`, `desktop_client` and `phone_client` into master, for builds and
   distribution.
+- **Tools that configure GitHub get a PR for master too** (@hesco, in chat, 2026-12-19 01:56: "wherever else we
+  might merge these infrastructure tools that configure github, lets make sure they have a PR for master as well, so
+  they can bypass the queue"). GitHub reads its workflows, issue and PR templates from master, so a change to
+  `.github/`, the roadmap tool, `garden dev recipe` or this file goes to its client branch as usual and, as well, as
+  its own PR into master: the same commits on a branch cut from `origin/master` (`git cherry-pick`), or the same
+  files where the work underneath isn't on master yet (#375). Both PRs name each other.
 - GitHub closes a ticket only when its PR merges into master. A ticket merged into its client branch stays open, and
   the roadmap (#81) lists it under "Ready for master" for that branch; the PR that merges the branch into master
   names those tickets (`Closes #N`), so they close then.

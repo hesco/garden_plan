@@ -141,6 +141,52 @@ secrets; a release build needs the signing key, from the credentials store, neve
 | Both | Toga's test backend (`toga_dummy`) | any desktop | the window's logic, with no screen |
 | Both | Appium | Linux, macOS | drives the app's screens like a person; for later, when there are screens to click through |
 
+## Putting a build on your own phone: three ways, the surest first
+
+From @hesco's first installs on a Samsung Galaxy S21 FE, from a Debian 13 desktop with KDE (2026-12-18 and 19).
+
+**Over your own Wi-Fi, from the desktop (worked first time).** Python's built-in web server, no venv and nothing to
+install. Serve a folder that holds only the app: while the server runs, anyone on the Wi-Fi can fetch any file in
+the folder it serves.
+
+```
+mkdir -p ~/apk_share
+cp Garden-0.1.0.debug.apk ~/apk_share/
+hostname -I
+python3 -m http.server 8000 --directory ~/apk_share
+```
+
+On the phone, on the same Wi-Fi, open Chrome at `http://DESKTOP_ADDRESS:8000/` (the first address `hostname -I`
+printed) and tap the `.apk`. Chrome downloads it whole: no zip, no sign-in. Stop the server with Ctrl+C. If the phone
+can't reach it, the desktop's firewall is in the way: `sudo ufw allow 8000/tcp`, and `sudo ufw delete allow 8000/tcp`
+afterwards.
+
+**From GitHub on the phone (didn't work here).** The build's download (`garden-android-apk`) needs a signed-in
+GitHub, and GitHub's download button on a phone copied the link instead of downloading, in Chrome and a second
+browser. Long-pressing the link and choosing "Download link", or Chrome's "Desktop site", may get round it. The zip
+then opens in Samsung's My Files (Extract).
+
+**By USB cable (unreliable here).** Over MTP the phone mounted in Dolphin, but:
+
+- Android starts every connection as "charging only"; choose "File transfer", and tap Allow on Samsung's
+  "Allow access to phone data?".
+- Copying over a file of the same name failed ("Could not write to …"), and Dolphin couldn't rename or delete files
+  on the phone; deleting on the phone worked.
+- `adb install` (with USB debugging on) saw the phone, then lost it mid-install, with no reason printed. Samsung's
+  Auto Blocker (Settings, Security and privacy) blocks installs over USB; Dolphin holding the phone may also drop it.
+- KDE reaches phones through KIO (`mtp:/`), so nothing appears under `/run/user/UID/gvfs/` as it would on GNOME.
+
+What this means for the cable import is on #345.
+
+**Telling builds apart.** Every build's file is `Garden-0.1.0.debug.apk`. The build number is in the download's
+page, and the time inside the zip (`unzip -l`) is the build's, in UTC: `unzip` writes it as if it were local time,
+so `ls` may show a file "from the future" with its year instead of its time (`ls -l --time-style=full-iso` shows it
+all). Builds will carry their build number in their version and name (#362).
+
+**Installing over an earlier build** doesn't work yet: each build is signed with a new key, so the old app has to be
+uninstalled first (Settings, Apps, Garden, Uninstall), which deletes its entries. Export the log first. A fixed
+signing key ends this (#362).
+
 ## Sources
 
 1. Anaconda, "Bringing Python to iOS and Android": https://anaconda.com/blog/bringing-python-to-ios-and-android

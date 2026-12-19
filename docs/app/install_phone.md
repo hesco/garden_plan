@@ -23,6 +23,9 @@ Each change to the app is built on GitHub, which keeps the result for 90 days.
 
 ## 2. Put it on the phone, and install it
 
+The surest way, if the cable gives trouble: serve the file to the phone over your own Wi-Fi from the desktop, as
+`docs/dev/phone_client.md` describes ("Putting a build on your own phone").
+
 Either way works; the first needs nothing but a cable or a card.
 
 **By the phone's own Files app:**

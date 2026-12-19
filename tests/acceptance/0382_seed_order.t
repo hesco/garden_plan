@@ -7,8 +7,25 @@ here=$(cd "$(dirname "$0")" && pwd)
 code=$(cd "$here/../.." && pwd)
 data="$code/data"
 
-# variety, vendor, catalog number: one line per item of the order
-order="Summer squash 'Early Golden Crookneck'|Baker Creek Heirloom Seeds|SSQ116
+# variety, vendor, catalog number: one line per item of the order (Baker Creek's 18 paid lines, by SKU; Johnny's)
+order="Winter squash 'Butternut-Waltham'|Baker Creek Heirloom Seeds|SQ112
+Winter squash 'Warsaw Pasta'|Baker Creek Heirloom Seeds|SQ300
+Pea 'Sugar Daddy Snap'|Baker Creek Heirloom Seeds|SN116
+Winter squash 'Honeynut Butternut'|Baker Creek Heirloom Seeds|SQ191
+Summer squash 'Early Golden Crookneck'|Baker Creek Heirloom Seeds|SSQ116
+Zucchini 'Black Beauty'|Baker Creek Heirloom Seeds|SSQ120
+Radish 'French Breakfast'|Baker Creek Heirloom Seeds|RD108
+Purslane 'Green'|Baker Creek Heirloom Seeds|HB151
+Rosemary 'Rosy'|Baker Creek Heirloom Seeds|HB218
+Mizuna 'Early'|Baker Creek Heirloom Seeds|OR152
+Cilantro 'Slo-Bolt'|Baker Creek Heirloom Seeds|HB143
+Mustard 'Japanese Giant Red'|Baker Creek Heirloom Seeds|OR107
+Spinach 'Green Malabar'|Baker Creek Heirloom Seeds|SP113
+Brussels Sprouts 'Long Island Improved'|Baker Creek Heirloom Seeds|BS101
+Corn Salad 'Green Full Heart'|Baker Creek Heirloom Seeds|OG116
+Arugula 'Wild Rocket'|Baker Creek Heirloom Seeds|OG107
+Strawberry 'Alexandria Alpine'|Baker Creek Heirloom Seeds|GR221
+Mint 'Hairy Mountain'|Baker Creek Heirloom Seeds|HB270
 Green 'Joi Choi'|Johnny's Selected Seeds|507.11
 Turnip 'Hakurei'|Johnny's Selected Seeds|706.11
 Green 'Vit'|Johnny's Selected Seeds|419.11"

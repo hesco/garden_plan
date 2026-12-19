@@ -98,3 +98,7 @@ ord,variety,annual_perennial,planting_depth_in,bag_size_min_gal,bag_size_preferr
 970,Corn salad / mache (variety TBD),annual,0.25,3,5,6,3,3,10,10,50,60,,yes,cut-and-come-again,0,70,75,4-6,good,no,0.05,yes,OSU PNW 548; other fields estimated
 980,Rhubarb (crowns),perennial,2,15,20,24,36,36,1,n/a,365,56,,no,cut-and-come-again,-20,n/a,85,6,good,no,2,yes,K-State MF315; other fields estimated
 990,Summer squash 'Early Golden Crookneck',annual,1.0,10,15,18,30.0,24,1,7.5,55.0,35,,yes,cut-and-come-again,32,n/a,95,6-8,marginal,yes,8,yes,"vendor listing (rareseeds.com, 2026-12-19); unlisted fields from 'Summer squash (bush, variety TBD)'"
+1000,Winter squash 'Butternut-Waltham',annual,0.75,15,20,18,27.0,36,1,7.5,100.0,14,,yes,one-time,32,n/a,95,6-8,marginal,yes,5,yes,"vendor listing (rareseeds.com, 2026-12-19); unlisted fields from 'Winter squash (variety TBD)'"
+1010,Winter squash 'Warsaw Pasta',annual,0.75,15,20,18,27.0,36,1,7.5,100.0,14,,yes,one-time,32,n/a,95,6-8,marginal,yes,5,yes,"vendor listing (rareseeds.com, 2026-12-19); unlisted fields from 'Winter squash (variety TBD)'"
+1020,Winter squash 'Honeynut Butternut',annual,0.75,15,20,18,27.0,36,1,7.5,100.0,14,,yes,one-time,32,n/a,95,6-8,marginal,yes,5,yes,"vendor listing (rareseeds.com, 2026-12-19); unlisted fields from 'Winter squash (variety TBD)'"
+1030,Zucchini 'Black Beauty',annual,1.0,10,15,18,30.0,24,1,7.5,55.0,35,,yes,cut-and-come-again,32,n/a,95,6-8,marginal,yes,8,yes,"vendor listing (rareseeds.com, 2026-12-19); unlisted fields from 'Zucchini (bush, variety TBD)'"

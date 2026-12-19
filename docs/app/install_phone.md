@@ -9,10 +9,17 @@ not in the Play Store, and not yet for iPhone (#360).
 
 Each change to the app is built on GitHub, which keeps the result for 90 days.
 
-1. Sign in to GitHub, and open the repository's **Actions** tab:
+1. Sign in to GitHub (the download needs it), and open the Android builds:
    <https://github.com/hesco/garden_plan/actions/workflows/phone_android.yml>
-2. Open the latest run with a green tick on `phone_client`.
-3. Under **Artifacts**, download **garden-android-apk**. It is a zip; inside is the app, `Garden-0.1.0.debug.apk` (about 25 MB).
+2. Each line there is one build. They often look alike: every build of a pull request is named after the pull
+   request, so three pushes to one pull request make three lines with the same name. Tell them apart by:
+   - the mark at the left: a green tick built, a red cross failed (skip those);
+   - the number after the name (#1, #2, #3): the higher, the newer;
+   - the branch beside it: `phone_client` once the app is merged, a pull request's branch before then.
+
+   Take the **top line with a green tick**: the newest build that worked.
+3. Open it. At the bottom of its page, under **Artifacts**, click **garden-android-apk**. It downloads as a zip;
+   inside is the app, `Garden-0.1.0.debug.apk` (about 25 MB). Builds are kept for 90 days.
 
 ## 2. Put it on the phone, and install it
 

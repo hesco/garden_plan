@@ -33,7 +33,7 @@ cat > "$tmp/roadmap.md" <<'EOF'
 - #183 (see `garden find #232`, and https://github.com/hesco/garden_plan/issues/232#issuecomment-1)
 EOF
 
-plan 8
+plan 9
 
 struck=$(g dev roadmap --body "$tmp/roadmap.md" strike --closed 232,228)
 like "$(printf '%s' "$struck" | grep -c '~~#232~~') $(printf '%s' "$struck" | grep -c '#154 (part 1 merged: ~~#228~~)') | $(printf '%s' "$struck" | grep -c '#229)\|`garden find #232`\|issues/232#issuecomment\|^1\. ~~#228~~: merged')" \
@@ -58,8 +58,12 @@ like "$(printf '%s' "$struck" | head -3 | tail -1)" "^- ~~#232~~ \(short codes, 
      "--body FILE --closed N,N does the same offline, on a saved copy, for tests"
 
 workflow="$code/.github/workflows/roadmap.yml"
-like "$(tr '\n' ' ' < "$workflow" 2>/dev/null)" "issues:.*closed.*pull_request_target:.*closed.*issues: write.*garden dev roadmap strike" \
+like "$(tr '\n' ' ' < "$workflow" 2>/dev/null)" "issues:.*closed.*push:.*branches: \[master, cli_client, desktop_client\].*schedule:.*issues: write.*garden dev roadmap strike" \
      "When a ticket or PR closes, a GitHub Actions workflow runs garden dev roadmap strike, so the roadmap follows without anyone running it"
+
+# #319: GitHub blocks pull_request_target in public repositories (since 2026-12-02), so a merge is caught as a push
+unlike "$(grep -v '^ *#' "$workflow")" "pull_request_target" \
+       "The roadmap workflow doesn't use pull_request_target (#319)"
 # By hand: close a ticket the roadmap mentions; the workflow's run (Actions tab) strikes it on #81 within a minute.
 
 archived=$(g dev roadmap --body "$tmp/roadmap.md" archive "Open tickets" --number 236)

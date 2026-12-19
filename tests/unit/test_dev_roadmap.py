@@ -98,3 +98,102 @@ class ArchiveTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+WAITING_ROADMAP = """**Last updated:** 2026-12-18, 20:00 ET.
+
+<a id="waiting"></a>
+
+## 🔴 Waiting on you
+
+Each has a **Questions on Design** section and is assigned to you.
+
+**New today**
+
+- #366 (the desktop epic: Q4)
+- #336 (off-site backups: Q8)
+
+**Samples and the report**
+
+- #283 (samples grouped: Q2 to Q4)
+
+<a id="tickets"></a>
+
+## Open tickets
+
+- #366 (stays here: only Waiting on you is rebuilt)
+"""
+
+
+def ticket(number, body, labels=(), assignees=("hesco",)):
+    return {"number": number, "body": body, "labels": list(labels), "assignees": list(assignees)}
+
+
+class WaitingTest(unittest.TestCase):
+    """#365: Waiting on you holds exactly the tickets with an open question, and never an iOS ticket."""
+
+    def test_open_questions_in_every_spelling(self):
+        body = ("- [ ] **Q1.** short\n- [x] **Q2.** answered\n- [ ] **Q3. Where:** titled\n"
+                "- [ ] **Q4 (from #85).** with a note\n- [ ] A plain acceptance test\n")
+
+        self.assertEqual(roadmap.open_questions(body), ["Q1", "Q3", "Q4"])
+        self.assertEqual(roadmap.answered_questions(body), ["Q2"])
+
+    def test_answered_tickets_leave_and_new_ones_arrive_under_new_today(self):
+        waiting = {336: ["Q8"], 283: ["Q2"], 373: ["Q1", "Q2"]}
+
+        body, added, removed = roadmap.rewrite_waiting(WAITING_ROADMAP, waiting)
+
+        self.assertEqual(added, [373])
+        self.assertEqual(removed, [366])
+        self.assertIn("**New today**\n\n- #373 (open: Q1, Q2)\n- #336 (off-site backups: Q8)", body)
+        self.assertIn("- #283 (samples grouped: Q2 to Q4)", body)
+        self.assertIn("- #366 (stays here: only Waiting on you is rebuilt)", body)
+
+    def test_a_group_left_empty_loses_its_heading(self):
+        body, _, removed = roadmap.rewrite_waiting(WAITING_ROADMAP, {366: ["Q4"], 336: ["Q8"]})
+
+        self.assertEqual(removed, [283])
+        self.assertNotIn("**Samples and the report**", body)
+        self.assertNotIn("\n\n\n", body)
+
+    def test_a_second_run_changes_nothing(self):
+        waiting = {336: ["Q8"], 373: ["Q1"]}
+        once, _, _ = roadmap.rewrite_waiting(WAITING_ROADMAP, waiting)
+        twice, added, removed = roadmap.rewrite_waiting(once, waiting)
+
+        self.assertEqual(once, twice)
+        self.assertEqual((added, removed), ([], []))
+
+    def test_no_new_today_group_is_made_when_needed(self):
+        without = WAITING_ROADMAP.replace("**New today**\n\n- #366 (the desktop epic: Q4)\n- #336 (off-site backups: Q8)\n\n", "")
+
+        body, added, _ = roadmap.rewrite_waiting(without, {283: ["Q2"], 400: ["Q1"]})
+
+        self.assertEqual(added, [400])
+        self.assertLess(body.index("**New today**"), body.index("**Samples and the report**"))
+
+    def test_plan_assigns_unassigns_and_hides_ios(self):
+        tickets = [
+            ticket(366, "- [x] **Q1.** done\n- [x] **Q4.** done"),
+            ticket(373, "- [ ] **Q1.** open", assignees=()),
+            ticket(360, "- [ ] **Q1.** open", labels=["phone_client", "phone_client_ios"], assignees=()),
+            ticket(359, "- [ ] **Q1.** open", labels=["phone_client_android", "phone_client_ios"]),
+            ticket(200, "no questions at all", assignees=("hesco",)),
+        ]
+
+        planned = roadmap.plan_waiting(tickets)
+
+        self.assertEqual(planned["waiting"], {373: ["Q1"]})
+        self.assertEqual(planned["assign"], [373])
+        self.assertEqual(planned["unassign"], [366])
+        self.assertEqual(planned["both_labels"], [359])
+
+    def test_last_updated_is_stamped(self):
+        body = roadmap.stamp_updated(WAITING_ROADMAP, "2026-12-18, 23:59 ET")
+
+        self.assertTrue(body.startswith("**Last updated:** 2026-12-18, 23:59 ET.\n"))
+
+    def test_a_roadmap_without_the_anchor_says_so(self):
+        with self.assertRaises(GardenError):
+            roadmap.rewrite_waiting("## No anchor here\n", {})

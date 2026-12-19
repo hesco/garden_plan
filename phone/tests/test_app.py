@@ -42,7 +42,7 @@ def test_choosing_a_kind_goes_group_first_then_kinds(app):
 
     app.pick_kind("water")
     assert app.kind == "water" and app.kind_button.text == "water"
-    assert app.main_window.content is app.form
+    assert app.main_window.content is app.form_page
 
 
 @pytest.mark.skipif(os.environ.get("TOGA_BACKEND") != "toga_dummy", reason="needs Toga's test backend on a desktop")
@@ -55,3 +55,9 @@ def test_typing_a_crop_offers_varieties_and_tapping_one_fills_it(app):
     app.pick_variety(offered[0])
     assert app.crop.value == offered[0]
     assert list(app.crop_suggestions.children) == []
+
+
+@pytest.mark.skipif(os.environ.get("TOGA_BACKEND") != "toga_dummy", reason="needs Toga's test backend on a desktop")
+def test_the_form_scrolls_so_the_keyboard_never_hides_it(app):
+    assert isinstance(app.main_window.content, toga.ScrollContainer)
+    assert app.main_window.content.content is app.form

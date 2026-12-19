@@ -13,6 +13,11 @@ MARGIN = 8
 # were given (@hesco, 2026-12-19, screenshots on #362). So choices open a page of ordinary buttons instead.
 CHOICE_HEIGHT = 56
 
+# The form scrolls, so the phone's keyboard never hides its lower half for good (@hesco, 2026-12-19: "my keyboard pops
+# up and leaves me no means for losing it so I can see the bottom of the form"); the latest entries get a fixed height
+# inside it.
+LATEST_HEIGHT = 240
+
 
 class GardenNotebook(toga.App):
     """A garden notebook on the phone, with no network: garden's own Python keeps the log."""
@@ -24,14 +29,14 @@ class GardenNotebook(toga.App):
         self.kind_button = toga.Button(self.kind, on_press=self.choose_kind, style=Pack(flex=1))
         self.happened_on = toga.DateInput(value=datetime.date.today(), style=Pack(flex=1))
         self.crop = toga.TextInput(placeholder="crop or variety (optional)", on_change=self.offer_varieties,
-                                   style=Pack(flex=1))
+                                   on_confirm=lambda widget: self.quantity.focus(), style=Pack(flex=1))
         self.crop_suggestions = toga.Box(style=Pack(direction=COLUMN))
         self.quantity = toga.NumberInput(step=0.1, min=0, style=Pack(flex=1))
         self.unit = notebook.UNITS[0]
         self.unit_button = toga.Button(self.unit, on_press=self.choose_unit, style=Pack(width=110))
         self.note = toga.MultilineTextInput(placeholder="note (optional)", style=Pack(height=80))
         self.status = toga.Label("", style=Pack(margin_top=MARGIN))
-        self.latest = toga.MultilineTextInput(readonly=True, style=Pack(flex=1))
+        self.latest = toga.MultilineTextInput(readonly=True, style=Pack(height=LATEST_HEIGHT))
 
         self.form = toga.Box(
             children=[
@@ -52,11 +57,12 @@ class GardenNotebook(toga.App):
                 toga.Label("Latest entries", style=Pack(margin_top=MARGIN, font_weight="bold")),
                 self.latest,
             ],
-            style=Pack(direction=COLUMN, margin=MARGIN, flex=1),
+            style=Pack(direction=COLUMN, margin=MARGIN),
         )
+        self.form_page = toga.ScrollContainer(content=self.form, horizontal=False)
 
         self.main_window = toga.MainWindow(title=self.formal_name)
-        self.main_window.content = self.form
+        self.main_window.content = self.form_page
         self.main_window.show()
         self.show_latest()
 
@@ -72,7 +78,7 @@ class GardenNotebook(toga.App):
     def pick_kind(self, name):
         self.kind = name
         self.kind_button.text = name
-        self.main_window.content = self.form
+        self.main_window.content = self.form_page
 
     def choose_unit(self, widget):
         self.show_choices("Unit", [("", list(notebook.UNITS))], self.pick_unit)
@@ -80,7 +86,7 @@ class GardenNotebook(toga.App):
     def pick_unit(self, name):
         self.unit = name
         self.unit_button.text = name
-        self.main_window.content = self.form
+        self.main_window.content = self.form_page
 
     def show_choices(self, title, sections, pick):
         """Replace the form with a scrolling page: a heading per section, a full-width button per choice, and Back."""
@@ -98,7 +104,7 @@ class GardenNotebook(toga.App):
         self.main_window.content = toga.ScrollContainer(content=page, horizontal=False)
 
     def back_to_form(self):
-        self.main_window.content = self.form
+        self.main_window.content = self.form_page
 
     def offer_varieties(self, widget):
         """As the Crop field is typed in, offer the garden's varieties that match, as buttons under it (up to 8)."""

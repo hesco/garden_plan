@@ -129,7 +129,9 @@ def test_back_comes_first_with_an_arrow(app):
 def test_back_points_right_in_right_to_left_languages(monkeypatch):
     from garden_phone import app as app_module
 
-    monkeypatch.setenv("LANG", "ar_EG.UTF-8")
+    assert app_module.reads_right_to_left("ar")
+    assert app_module.reads_right_to_left("he")
+    assert not app_module.reads_right_to_left("en")
+
+    monkeypatch.setattr(app_module, "phone_language", lambda: "fa")
     assert app_module.reads_right_to_left()
-    monkeypatch.setenv("LANG", "en_US.UTF-8")
-    assert not app_module.reads_right_to_left()

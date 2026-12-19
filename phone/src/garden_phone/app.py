@@ -321,16 +321,20 @@ class GardenNotebook(toga.App):
         self.back_to_form()
 
 
-def reads_right_to_left():
+def reads_right_to_left(language=None):
     """True when the phone's language is written right to left (Arabic, Hebrew, Persian, Urdu …), so Back points right.
     Android's own setting where it can be read (Chaquopy), else the LANG environment variable."""
-    language = ""
+    if language is None:
+        language = phone_language()
+    return language.lower() in RIGHT_TO_LEFT_LANGUAGES
+
+
+def phone_language():
     try:
         from java.util import Locale
-        language = str(Locale.getDefault().getLanguage())
+        return str(Locale.getDefault().getLanguage())
     except Exception:
-        language = (os.environ.get("LANG") or "").split("_")[0].split(".")[0]
-    return language.lower() in RIGHT_TO_LEFT_LANGUAGES
+        return (os.environ.get("LANG") or "").split("_")[0].split(".")[0]
 
 
 def header():

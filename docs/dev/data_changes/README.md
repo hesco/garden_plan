@@ -9,6 +9,7 @@ and dumps the text back over `data/`.
 |---|---|---|
 | `0286_add_crops.py` | #286 | Adds 16 crops the planting calendars rely on (peas, beans, turnips, radishes, chard, the cabbage family, leeks, parsnips, winter squash, eggplant, cantaloupe, corn salad, rhubarb), with their sources |
 | `0292_melon_windows.py` | #292 | Melon's names (melon, muskmelon, honeydew, Cucumis melo …) find the cantaloupe row; a start-indoors window beside its direct sowing |
+| `0322_sweet_potato_harvest.py` | #322 | Sweet potato's days to harvest (90) and harvest window (60) from Clemson HGIC and Purdue HO-136-W, marked researched |
 
 Run from the repository's root: `python3 docs/dev/data_changes/0286_add_crops.py`. A script stops when its rows are
 already there.

@@ -252,12 +252,13 @@ def make_sample(kind, started_years=0, replace=False, borrow_from=None, osname=N
 
     year: a seasonal sample's season (winter 2028 is the one ending in March 2028); by default the one coming up,
     and then each crop whose planting time for it has passed is listed in "too_late", not planted for the season
-    after (@hesco, 2026-12-16).
+    after (@hesco, 2026-12-16); a crop still in time that harvests before or after the season is listed in
+    "outside_season" (#322).
 
     bags: how many bags of every planting (#305; @hesco: "N for each variety"), 1 by default.
 
     Returns {"kind", "name", "folder", "data", "purpose", "season", "year", "bags", "plantings": [SamplePlanting],
-    "too_late": [SamplePlanting], "borrowed_from", "harvest": {"lb", "lb_in_season", "metric"}}. Each planting
+    "too_late": [SamplePlanting], "outside_season": [SamplePlanting], "borrowed_from", "harvest": {"lb", "lb_in_season", "metric"}}. Each planting
     carries its projected harvest (harvest_lb, and harvest_lb_in_season for a seasonal sample). The sample goes in your list of gardens; it never becomes the
     default."""
     kind = kind_name(kind)
@@ -288,9 +289,10 @@ def make_sample(kind, started_years=0, replace=False, borrow_from=None, osname=N
     summary = workspace.create(folder, {**answers, "garden.name": name}, set_default=False, start=start)
     connection = db.connect(summary["data"])
     too_late = []
+    outside_season = []
     with connection:
         if season:
-            made, too_late = enable_best_windows(connection, curated(kind), season)
+            made, too_late, outside_season = enable_best_windows(connection, curated(kind), season, today)
         else:
             made = enable_curated(connection, curated(kind))
     if started_years:
@@ -302,15 +304,15 @@ def make_sample(kind, started_years=0, replace=False, borrow_from=None, osname=N
     dated(connection, made)
     harvest = projected_harvest(connection, made, season, is_metric(folder))
     variety_codes = codes.codes_by_name(connection, "variety")
-    for late in too_late:
-        late.code = variety_codes.get(late.crop)
+    for left_out in too_late + outside_season:
+        left_out.code = variety_codes.get(left_out.crop)
     model.update(connection, summary["data"], force=True)
     connection.close()
 
     return {"kind": kind, "name": name, "folder": folder, "data": summary["data"], "purpose": PURPOSE[kind],
             "season": season, "year": year, "bags": bags, "plantings": made, "harvest": harvest,
             "coming": bool(season) and (year is None or year <= coming_season_year(kind, today)),
-            "too_late": too_late, "borrowed_from": borrow_from,
+            "too_late": too_late, "outside_season": outside_season, "borrowed_from": borrow_from,
             "started_years": started_years}
 
 
@@ -351,10 +353,15 @@ def days_in(first_harvest, last_harvest, season):
                for season_first, season_last in season)
 
 
-def enable_best_windows(connection, rows, season):
-    """Each curated crop in its window that harvests most in `season`, at one bag (#278 Q3); a crop none of whose
-    windows can feed that season any more goes in the second list, too late, with its curated window's dates.
-    Returns ([SamplePlanting] kept, [SamplePlanting] too late), in curated order."""
+def enable_best_windows(connection, rows, season, today=None):
+    """Each curated crop in its window that harvests most in `season`, at one bag (#278 Q3). A crop none of whose
+    windows harvests a week in that season is left out, and named in one of two lists (#322):
+    too late, when its last planting date is before today, with the dates it would have harvested had it been
+    planted on time; or outside the season, when it is still in time but harvests before or after the season,
+    with its latest planting that comes nearest the season (or, when none reaches it, its curated window's dates).
+    Returns ([SamplePlanting] kept, [SamplePlanting] too late, [SamplePlanting] outside the season), in curated
+    order."""
+    today = today or datetime.date.today()
     delta = plant.year_delta(connection)
     for row in rows:
         windows = plant.windows(connection, row["crop"], delta)
@@ -367,14 +374,17 @@ def enable_best_windows(connection, rows, season):
     results = model.calculate_from_inputs(inputs)
     harvests = {}
     planting_ids = {}
+    planting_dates = {}
     for planting, calculated in zip(inputs.plantings, results.plantings):
+        crop = calculated["variety"]
         window = (planting["anchor"], planting["start_method"])
-        planting_ids.setdefault(calculated["variety"], {}).setdefault(window, set()).add(planting["planting_id"])
+        planting_ids.setdefault(crop, {}).setdefault(window, set()).add(planting["planting_id"])
         if calculated["first_harvest_date"] is not None:
-            harvests.setdefault((calculated["variety"], window),
+            harvests.setdefault((crop, window),
                                 (calculated["first_harvest_date"], calculated["harvest_window_end"]))
+            planting_dates.setdefault((crop, window), calculated.get("action_date"))
 
-    kept, too_late = [], []
+    kept, too_late, outside_season = [], [], []
     for row in rows:
         crop = row["crop"]
         scored = {window: days_in(first, last, season) for (variety, window), (first, last) in harvests.items()
@@ -391,11 +401,48 @@ def enable_best_windows(connection, rows, season):
             why = row["why"] if best == curated_window else "its window that feeds most in this season"
             kept.append(SamplePlanting(crop, "%s %s" % best, why, perennial))
         else:
-            late = SamplePlanting(crop, "%s %s" % curated_window, row["why"], perennial)
+            left_out = SamplePlanting(crop, "%s %s" % curated_window, row["why"], perennial)
             first, last = harvests.get((crop, curated_window), (None, None))
-            late.first_harvest_date, late.harvest_window_end = as_if_on_time(first, last, season)
-            too_late.append(late)
-    return kept, too_late
+            planted_on, nearest_first, nearest_last = last_planting_for(crop, harvests, planting_dates, season)
+            if planting_time_has_passed(planted_on, today):
+                left_out.first_harvest_date, left_out.harvest_window_end = as_if_on_time(first, last, season)
+                too_late.append(left_out)
+            elif planted_on is not None:
+                left_out.action_date = planted_on
+                left_out.first_harvest_date, left_out.harvest_window_end = nearest_first, nearest_last
+                outside_season.append(left_out)
+            else:
+                left_out.first_harvest_date, left_out.harvest_window_end = first, last
+                outside_season.append(left_out)
+    return kept, too_late, outside_season
+
+
+def last_planting_for(crop, harvests, planting_dates, season):
+    """The latest planting of the crop that could harvest in `season` (#322): (planting date, first harvest,
+    last harvest), or (None, None, None) when none of its windows reaches the season at all. The model dates each
+    window in the plan's year, often the year after the season, so each is moved back by the whole years that bring
+    its harvest into the season, as as_if_on_time does."""
+    latest = (None, None, None)
+    for (variety, window), (first, last) in harvests.items():
+        planted_on = planting_dates.get((variety, window))
+        if variety != crop or planted_on is None:
+            continue
+
+        years = years_back_to_feed(first, last, season)
+        moved_first, moved_last = years_before(first, years), years_before(last, years)
+        if days_in(moved_first, moved_last, season) == 0:
+            continue
+
+        moved_planting = years_before(planted_on, years)
+        if latest[0] is None or moved_planting > latest[0]:
+            latest = (moved_planting, moved_first, moved_last)
+    return latest
+
+
+def planting_time_has_passed(last_planting_date, today):
+    """True when a crop's last planting date is before today (#322: "too late" only when it really is).
+    A crop with no planting date at all is not called too late: nothing says its time has passed."""
+    return last_planting_date is not None and last_planting_date < today
 
 
 def as_if_on_time(first_harvest, last_harvest, season):
@@ -405,14 +452,20 @@ def as_if_on_time(first_harvest, last_harvest, season):
     if first_harvest is None or last_harvest is None:
         return first_harvest, last_harvest
 
-    best = (first_harvest, last_harvest)
+    years = years_back_to_feed(first_harvest, last_harvest, season)
+    return years_before(first_harvest, years), years_before(last_harvest, years)
+
+
+def years_back_to_feed(first_harvest, last_harvest, season):
+    """How many whole years (0 to 3) to move a harvest window back so it feeds `season` most; 0 when moving it
+    back doesn't help."""
+    best_years = 0
     best_days = days_in(first_harvest, last_harvest, season)
     for years in (1, 2, 3):
-        moved = (years_before(first_harvest, years), years_before(last_harvest, years))
-        moved_days = days_in(moved[0], moved[1], season)
+        moved_days = days_in(years_before(first_harvest, years), years_before(last_harvest, years), season)
         if moved_days > best_days:
-            best, best_days = moved, moved_days
-    return best
+            best_years, best_days = years, moved_days
+    return best_years
 
 
 def variety_kind(connection, variety):

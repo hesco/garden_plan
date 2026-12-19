@@ -46,7 +46,7 @@ ord,variety,annual_perennial,planting_depth_in,bag_size_min_gal,bag_size_preferr
 450,Sunchoke / Jerusalem artichoke,perennial,4,15,20,18,12,12,2,14,220,120,,no,one-time,-30,n/a,95,6-8,good,no,3,yes,generalized 8b estimate
 460,Sunflower (variety TBD),annual,1,7,15,24,9,12,3,7,85,14,,yes,one-time,28,n/a,100,6-8,marginal,yes,0.3,yes,generalized 8b estimate
 470,Sweet corn (variety TBD),annual,1,15,20,18,10,10,4,7,75,7,,yes,one-time,32,n/a,95,8+,marginal,yes,0.8,yes,generalized 8b estimate
-480,"Sweet potato (slips, variety TBD)",tender perennial (grown as annual),3,10,20,18,12,12,2,n/a,110,21,,no,one-time,32,n/a,100,6-8,marginal,yes,2,yes,generalized 8b estimate
+480,"Sweet potato (slips, variety TBD)",tender perennial (grown as annual),3,10,20,18,12,12,2,n/a,90,60,,no,one-time,32,n/a,100,6-8,marginal,yes,2,yes,"Clemson HGIC, Purdue HO-136-W (days to harvest, harvest window); other fields estimated"
 490,Tatsoi (variety TBD),annual,0.25,3,5,6,6,6,6,4,40,28,,yes,cut-and-come-again,10,75,80,3-5,good,no,0.3,yes,generalized 8b estimate
 500,"Tomato (indeterminate, variety TBD)",tender perennial (grown as annual),0.25,10,20,24,24,24,1,7,70,40,28,yes,cut-and-come-again,32,n/a,90,8+,poor,yes,10,yes,generalized 8b estimate
 510,"Tomato (paste/salsa, determinate, variety TBD)",tender perennial (grown as annual),0.25,10,15,18,24,24,1,7,70,30,42,yes,one-time,32,n/a,90,8+,poor,yes,9,yes,generalized 8b estimate

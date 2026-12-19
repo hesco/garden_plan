@@ -9,9 +9,9 @@ from garden_phone import notebook
 
 MARGIN = 8
 
-# Menus set their own text size: left to Toga's default, a Samsung Galaxy S21 FE drew the open list's items too small
-# to read (@hesco, 2026-12-19, screenshot on #362).
-MENU_TEXT_SIZE = 18
+# Android's drop-down menus drew their open lists in type too small to read on a Galaxy S21 FE, whatever font size they
+# were given (@hesco, 2026-12-19, screenshots on #362). So choices open a page of ordinary buttons instead.
+CHOICE_HEIGHT = 56
 
 
 class GardenNotebook(toga.App):
@@ -20,25 +20,23 @@ class GardenNotebook(toga.App):
     def startup(self):
         self.data = notebook.ensure_garden(self.paths.data)
 
-        self.entry_group = toga.Selection(items=notebook.entry_groups(), on_change=self.show_kinds_of_group,
-                                          style=Pack(flex=1, font_size=MENU_TEXT_SIZE))
-        self.entry_type = toga.Selection(items=notebook.entry_types_in(notebook.EVERYDAY),
-                                         style=Pack(flex=1, font_size=MENU_TEXT_SIZE))
+        self.kind = notebook.entry_types_in(notebook.EVERYDAY)[0]
+        self.kind_button = toga.Button(self.kind, on_press=self.choose_kind, style=Pack(flex=1))
         self.happened_on = toga.DateInput(value=datetime.date.today(), style=Pack(flex=1))
         self.crop = toga.TextInput(placeholder="crop or variety (optional)", style=Pack(flex=1))
         self.quantity = toga.NumberInput(step=0.1, min=0, style=Pack(flex=1))
-        self.unit = toga.Selection(items=list(notebook.UNITS), style=Pack(width=110, font_size=MENU_TEXT_SIZE))
+        self.unit = notebook.UNITS[0]
+        self.unit_button = toga.Button(self.unit, on_press=self.choose_unit, style=Pack(width=110))
         self.note = toga.MultilineTextInput(placeholder="note (optional)", style=Pack(height=80))
         self.status = toga.Label("", style=Pack(margin_top=MARGIN))
         self.latest = toga.MultilineTextInput(readonly=True, style=Pack(flex=1))
 
-        form = toga.Box(
+        self.form = toga.Box(
             children=[
-                labelled("Group", self.entry_group),
-                labelled("Kind", self.entry_type),
+                labelled("Kind", self.kind_button),
                 labelled("Date", self.happened_on),
                 labelled("Crop", self.crop),
-                toga.Box(children=[self.quantity, self.unit], style=Pack(direction=ROW, margin_bottom=MARGIN)),
+                toga.Box(children=[self.quantity, self.unit_button], style=Pack(direction=ROW, margin_bottom=MARGIN)),
                 self.note,
                 toga.Box(
                     children=[
@@ -55,25 +53,56 @@ class GardenNotebook(toga.App):
         )
 
         self.main_window = toga.MainWindow(title=self.formal_name)
-        self.main_window.content = form
+        self.main_window.content = self.form
         self.main_window.show()
         self.show_latest()
 
-    def show_kinds_of_group(self, widget):
-        """Two short menus instead of one long one (@hesco, 2026-12-19: "allowing folks to drill down"): choosing a
-        group fills the Kind menu with that group's kinds."""
-        self.entry_type.items = notebook.entry_types_in(self.entry_group.value)
+    def choose_kind(self, widget):
+        """A page of buttons, grouped as `garden log types` groups them (Everyday first): tap one to choose it."""
+        sections = [(title, notebook.entry_types_in(title)) for title in notebook.entry_groups()]
+        self.show_choices("Kind of entry", sections, self.pick_kind)
+
+    def pick_kind(self, name):
+        self.kind = name
+        self.kind_button.text = name
+        self.main_window.content = self.form
+
+    def choose_unit(self, widget):
+        self.show_choices("Unit", [("", list(notebook.UNITS))], self.pick_unit)
+
+    def pick_unit(self, name):
+        self.unit = name
+        self.unit_button.text = name
+        self.main_window.content = self.form
+
+    def show_choices(self, title, sections, pick):
+        """Replace the form with a scrolling page: a heading per section, a full-width button per choice, and Back."""
+        rows = [toga.Label(title, style=Pack(font_weight="bold", margin_bottom=MARGIN))]
+        for heading, names in sections:
+            if heading:
+                rows.append(toga.Label(heading, style=Pack(font_weight="bold", margin_top=MARGIN)))
+            for name in names:
+                rows.append(toga.Button(name, on_press=lambda widget, name=name: pick(name),
+                                        style=Pack(height=CHOICE_HEIGHT, margin_top=4)))
+        rows.append(toga.Button("Back", on_press=lambda widget: self.back_to_form(),
+                                style=Pack(height=CHOICE_HEIGHT, margin_top=MARGIN)))
+
+        page = toga.Box(children=rows, style=Pack(direction=COLUMN, margin=MARGIN))
+        self.main_window.content = toga.ScrollContainer(content=page, horizontal=False)
+
+    def back_to_form(self):
+        self.main_window.content = self.form
 
     def save(self, widget):
         """Record the entry; say what it lacks, if anything, and clear the form for the next one."""
         quantity = self.quantity.value
         entry = notebook.record(
             self.data,
-            self.entry_type.value,
+            self.kind,
             happened_on=self.happened_on.value.isoformat() if self.happened_on.value else None,
             crop=self.crop.value.strip(),
             quantity=None if quantity is None else str(quantity),
-            unit=self.unit.value,
+            unit=self.unit,
             note=self.note.value.strip(),
         )
 

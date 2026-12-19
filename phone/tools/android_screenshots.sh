@@ -34,7 +34,7 @@ import re
 import sys
 
 screen = open(sys.argv[1], encoding="utf-8").read()
-menu = re.search(r'class="android\.widget\.Spinner"[^>]*bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', screen)
+menu = re.search(r'text="harvest"[^>]*bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', screen)
 if menu:
     left, top, right, bottom = (int(number) for number in menu.groups())
     print((left + right) // 2, (top + bottom) // 2)
@@ -44,7 +44,7 @@ PY
 if [ -n "$first_menu" ]; then
     "$adb" shell input tap $first_menu
     sleep 3
-    "$adb" exec-out screencap -p >"$shots/2_kind_menu_open.png"
+    "$adb" exec-out screencap -p >"$shots/2_kind_choices.png"
 fi
 
 "$adb" exec-out screencap -p >"$shots/3_last.png"
@@ -64,7 +64,7 @@ grep -iE "python|toga|font|textview|garden" "$shots/logcat.txt" | tail -60 || tr
 #   Starts the emulator with no window and waits until Android says it has finished booting.
 # Screenshots
 #   1_start.png: the app's first screen, 30 seconds after launch (its Python takes a while to start).
-#   2_kind_menu_open.png: the same with the first menu (Kind) opened, found from the screen's layout dump.
+#   2_kind_choices.png: the page of kinds, opened by tapping the Kind button (found by its text, harvest).
 #   3_last.png: the screen at the end, whatever happened before.
 # logcat.txt
 #   Android's log, for any font or rendering warning behind unreadable text; its Python, Toga and font lines are

@@ -19,10 +19,10 @@ def app(tmp_path, monkeypatch):
 
 @pytest.mark.skipif(os.environ.get("TOGA_BACKEND") != "toga_dummy", reason="needs Toga's test backend on a desktop")
 def test_save_records_and_export_writes(app, tmp_path):
-    app.entry_type.value = "harvest"
+    app.pick_kind("harvest")
     app.crop.value = "Kale (variety TBD)"
     app.quantity.value = 1.5
-    app.unit.value = "lb"
+    app.pick_unit("lb")
     app.save(None)
 
     assert "harvest  Kale (variety TBD)  1.5 lb" in app.latest.value
@@ -31,11 +31,12 @@ def test_save_records_and_export_writes(app, tmp_path):
 
 
 @pytest.mark.skipif(os.environ.get("TOGA_BACKEND") != "toga_dummy", reason="needs Toga's test backend on a desktop")
-def test_choosing_a_group_fills_the_kind_menu(app):
-    assert list(app.entry_type.items)[0].value == "harvest"
+def test_choosing_a_kind_opens_a_page_of_buttons_and_comes_back(app):
+    app.choose_kind(None)
+    page = app.main_window.content.content
+    labels = [getattr(child, "text", None) for child in page.children]
 
-    app.entry_group.value = "Care"
-    app.show_kinds_of_group(app.entry_group)
-
-    kinds = [item.value for item in app.entry_type.items]
-    assert "water" in kinds and "harvest" not in kinds
+    assert "Everyday" in labels and "Care" in labels and "water" in labels
+    app.pick_kind("water")
+    assert app.kind == "water" and app.kind_button.text == "water"
+    assert app.main_window.content is app.form

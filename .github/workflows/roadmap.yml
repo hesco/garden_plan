@@ -1,13 +1,15 @@
-# The roadmap (#81) follows what closes (#235): when a ticket or pull request closes (or reopens), strike through its
-# mentions on the roadmap. The same command anyone can run by hand: `garden dev roadmap strike`.
+# The roadmap (#81) keeps itself current: closed tickets and pull requests struck through (#235), and "Waiting on you"
+# holding exactly the tickets with an open question for @hesco (#365). The same commands anyone can run by hand:
+# `garden dev roadmap strike` and `garden dev roadmap waiting`.
 #
 # pull_request_target runs this file as it is on master, never a pull request's own copy, so a pull request can't
-# change what runs with the repository's token. The token may only write issues (the roadmap is an issue).
+# change what runs with the repository's token. The token may only write issues (the roadmap is an issue). Edits made
+# with this token don't start workflows, so the roadmap's own updates don't set this off again.
 name: Roadmap
 
 on:
   issues:
-    types: [closed, reopened]
+    types: [opened, edited, closed, reopened, labeled, unlabeled]
   pull_request_target:
     types: [closed]
   workflow_dispatch:
@@ -17,17 +19,37 @@ permissions:
   pull-requests: read
 
 concurrency:
-  group: roadmap            # one edit of #81 at a time; a second waits for the first
+  # one edit of #81 at a time; a second waits for the first
+  group: roadmap
   cancel-in-progress: false
 
 jobs:
   strike:
+    if: github.event_name != 'issues' || github.event.action == 'closed' || github.event.action == 'reopened'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
         with:
           ref: master
+      # exit 3: nothing to strike, which is fine
       - name: Strike through what's closed
-        run: python3 -m garden dev roadmap strike || test $? -eq 3      # 3: nothing to strike, which is fine
+        run: python3 -m garden dev roadmap strike || test $? -eq 3
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+  waiting:
+    needs: strike
+    if: >-
+      always() &&
+      (github.event_name != 'issues' || github.event.issue.number != 81) &&
+      github.event_name != 'pull_request_target'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: master
+      # exit 3: the list is current, which is fine
+      - name: List what waits on @hesco
+        run: python3 -m garden dev roadmap waiting || test $? -eq 3
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

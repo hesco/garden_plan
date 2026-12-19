@@ -13,7 +13,8 @@ positional arguments:
   SUBCOMMAND
     try           try a pull request in a throwaway worktree, venv and HOME, then open its shell
     recipe        put the "How to test this PR" section into a pull request's description
-    roadmap       keep the roadmap current: strike through what's closed, archive finished audits
+    roadmap       keep the roadmap current: strike through what's closed, list what waits on
+                  @hesco, archive audits
 
 options:
   -h, --help      show this help message and exit
@@ -122,21 +123,32 @@ usage: garden dev roadmap [-h] [--data-dir DIR] [--dry-run] [-y] [-v] [-q] [--no
                           [--issue N] [--body FILE]
                           ACTION ...
 
-`garden dev roadmap strike|archive`: keep the roadmap (#81) current (#235).
+`garden dev roadmap strike|waiting|archive`: keep the roadmap (#81) current (#235, #365).
 
     garden dev roadmap strike                      # strike through every closed ticket and PR the roadmap mentions
     garden dev roadmap strike --dry-run            # say what would be struck; change nothing
+    garden dev roadmap waiting                     # "Waiting on you": exactly the tickets with open questions
+    garden dev roadmap waiting --dry-run           # say what would change; change nothing
     garden dev roadmap archive "Ticket audit"      # move a finished audit to a new, closed audit ticket
     garden dev roadmap archive "Ticket audit" --to 142    # ... or into an existing ticket, as a comment
 
-`strike` also runs by itself whenever a ticket or pull request closes (.github/workflows/roadmap.yml). `archive` is
-for when an audit's responses are all in and @hesco says so: the section moves, whole, to the audit ticket (labeled
-`roadmap`), and the roadmap keeps one line pointing to it. Through `gh` when it's signed in, else GITHUB_TOKEN.
-`--body FILE` works on a saved copy instead of #81, offline (with `--closed N,N` for strike), and prints the result.
+`strike` also runs by itself whenever a ticket or pull request closes, and `waiting` whenever a ticket is opened,
+edited, labeled, closed or reopened (.github/workflows/roadmap.yml).
+
+`waiting` lists every open ticket with an unchecked Questions on Design box (never one labeled phone_client_ios),
+assigns @hesco to it, unassigns @hesco from any whose questions are all answered, and sets "Last updated".
+
+`archive` is for when an audit's responses are all in and @hesco says so: the section moves, whole, to the audit
+ticket (labeled `roadmap`), and the roadmap keeps one line pointing to it.
+
+Through `gh` when it's signed in, else GITHUB_TOKEN. `--body FILE` works on a saved copy instead of #81, offline
+(with `--closed N,N` for strike, `--tickets FILE` for waiting), and prints the result; with --dry-run, what would
+change instead.
 
 positional arguments:
   ACTION
     strike        strike through every closed ticket and pull request it mentions
+    waiting       rebuild Waiting on you from the tickets' open questions
     archive       move a finished audit's section to an audit ticket
 
 options:
@@ -180,17 +192,23 @@ PR" section into pull request N's description, with CHECKS.md (the commands to r
 expect) and STEPS.md (step 0: the issue's steps to reproduce, on master), replacing an earlier recipe. `--dry-run`
 prints the new description instead. It uses `gh` when it's signed in, else `GITHUB_TOKEN` (or `GH_TOKEN`).
 
-### `garden dev roadmap strike|archive`
+### `garden dev roadmap strike|waiting|archive`
 
-Keeps the pinned roadmap (#81) current (#235).
+Keeps the pinned roadmap (#81) current (#235, #365).
 
 - **`strike`** strikes through (`~~#N~~`) every ticket and pull request the roadmap mentions that has closed. It leaves
   open ones alone, along with ones already struck and `#N` inside code or a link's address, so running it again
   changes nothing. It runs by itself whenever a ticket or pull request closes (`.github/workflows/roadmap.yml`).
+- **`waiting`** rebuilds "Waiting on you" from the tickets themselves: every open ticket with an unchecked Questions
+  on Design box (`- [ ] **Q1.** …`), and nothing else. A ticket already listed keeps its line and its group; a new one
+  goes under "New today"; an answered one leaves, and a group left empty loses its heading. It assigns @hesco to each
+  ticket listed and unassigns @hesco from any whose questions are all answered. Tickets labeled `phone_client_ios`
+  never appear, and one carrying both `phone_client_android` and `phone_client_ios` is warned about. It runs by itself
+  whenever a ticket is opened, edited, labeled, closed or reopened.
 - **`archive "HEADING"`** is for an audit whose responses are all in. It moves that section of the roadmap, whole, to
   a new audit ticket: closed, labeled `roadmap`, with the date and a link back. The roadmap keeps one line pointing
   to it. `--to N` adds the section to ticket N as a comment instead. A heading's start will do, any case, without its
   emoji.
 
 `--dry-run` says what would change. `--body FILE` works on a saved copy instead of #81, offline, and prints the result
-(with `--closed N,N` for `strike`). It uses `gh` when it's signed in, else `GITHUB_TOKEN` (or `GH_TOKEN`).
+(with `--closed N,N` for `strike`, `--tickets FILE` for `waiting`: the open tickets as JSON). It uses `gh` when it's signed in, else `GITHUB_TOKEN` (or `GH_TOKEN`).

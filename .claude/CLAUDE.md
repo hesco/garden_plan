@@ -189,6 +189,15 @@ closed. Then when an audit's responses have been completed, I want to archive th
 work does not get lost, but we get to declutter the pinned #81."
 - **Struck through as they close.** `.github/workflows/roadmap.yml` runs `garden dev roadmap strike` whenever a
   ticket or PR closes. Run it yourself after editing the roadmap, so what you just wrote is current too.
+- **"Waiting on you" is generated** (#365; @hesco, 2026-12-18: "I never want to open a ticket in that queue which is
+  not waiting on me to make a decision or further describe the application and how it should operate"). It holds
+  exactly the open tickets with an unchecked Questions on Design box. `.github/workflows/roadmap.yml` runs `garden dev
+  roadmap waiting` whenever a ticket is opened, edited, labeled, closed or reopened: it adds new ones under "New
+  today", drops answered ones, assigns and unassigns @hesco, and sets "Last updated". Don't add or remove its tickets
+  by hand; a ticket's line may be reworded, and it keeps its group.
+- **iOS stays out of sight** (@hesco, 2026-12-18 20:39). An iOS ticket is specified as usual and labeled
+  `phone_client_ios`, but never appears on #81, only the one masthead link to the label's list, and gets no work for
+  now. Phone work is labeled `phone_client`, plus `phone_client_android` or `phone_client_ios`, never both.
 - **Archived when finished.** When an audit's responses are complete and @hesco says so, `garden dev roadmap archive
   "HEADING"` moves that section to a new audit ticket (closed, labeled `roadmap`; `--to N` adds it to an existing
   one), and the roadmap keeps one line pointing to it. Ask before archiving; the roadmap's standing sections (Your next

@@ -4,8 +4,12 @@
 closed. Then when an audit's responses have been completed, I want to archive that work on an audit ticket where that
 work does not get lost, but we get to declutter the pinned #81."
 
-The text work is plain functions (strike_closed, find_section, archive_section) that take and return text, so they
-are tested offline; the GitHub calls are kept apart (closed_numbers, issue_body, ...), through garden/github.py.
+@hesco, 2026-12-18 20:15 (#365): "I never want to open a ticket in that queue which is not waiting on me to make a
+decision or further describe the application and how it should operate." So "Waiting on you" is rebuilt from the
+tickets themselves: open, an unchecked Questions on Design box, and not labeled phone_client_ios.
+
+The text work is plain functions (strike_closed, find_section, archive_section, rewrite_waiting, plan_waiting) that
+take and return text, so they are tested offline; the GitHub calls are kept apart (closed_numbers, issue_body, ...), through garden/github.py.
 """
 import datetime
 import re
@@ -15,6 +19,24 @@ from .db import GardenError
 
 ROADMAP = 81
 LABEL = "roadmap"
+MAINTAINER = "hesco"
+
+# Kept off the roadmap altogether, open questions or not; the roadmap links to the label's list instead (#365).
+HIDDEN_LABEL = "phone_client_ios"
+EXCLUSIVE_LABELS = ("phone_client_android", "phone_client_ios")
+
+WAITING_ANCHOR = '<a id="waiting"></a>'
+NEW_GROUP = "New today"
+
+# A ticket's Questions on Design, in every spelling the tickets use ("**Q3.**", "**Q3. Where:**", "**Q3 (from #85).**"):
+# "- [ ] **Q3..." open, "- [x] **Q3..." answered.
+OPEN_QUESTION = re.compile(r"^\s*- \[ \] \*\*(Q\d+)\b", re.M)
+ANSWERED_QUESTION = re.compile(r"^\s*- \[[xX]\] \*\*(Q\d+)\b", re.M)
+
+# A ticket's line in a list: "- #366 (...)", struck or not.
+LISTED_TICKET = re.compile(r"^- (?:~~)?#(\d+)\b")
+
+LAST_UPDATED = re.compile(r"\*\*Last updated:\*\*[^\n]*")
 
 # Code, which is never changed: fenced blocks first, then inline spans (`#12`, ``#12``), then a link's address.
 CODE_OR_ADDRESS = re.compile(r"```.*?```|(`+).*?\1|\]\([^)]*\)|https?://\S+", re.S)
@@ -154,6 +176,158 @@ def archive_ticket_body(title, section, on_date, roadmap=ROADMAP):
     ])
 
 
+# ---------------------------------------------------------------------------------------------- waiting on @hesco
+def open_questions(ticket_body):
+    """["Q1", "Q4"]: the ticket's Questions on Design still unchecked."""
+    return OPEN_QUESTION.findall(ticket_body or "")
+
+
+def answered_questions(ticket_body):
+    return ANSWERED_QUESTION.findall(ticket_body or "")
+
+
+def waiting_section(body):
+    """(first line, line after the last) of "Waiting on you": from its anchor to the next anchor."""
+    lines = body.split("\n")
+    starts = [index for index, line in enumerate(lines) if line.strip() == WAITING_ANCHOR]
+    if not starts:
+        raise GardenError("The roadmap has no %s anchor, so there is no Waiting on you section to keep." % WAITING_ANCHOR)
+
+    first = starts[0]
+    for index in range(first + 1, len(lines)):
+        if lines[index].strip().startswith("<a id="):
+            return first, index
+    return first, len(lines)
+
+
+def rewrite_waiting(body, waiting):
+    """The roadmap with "Waiting on you" holding exactly the tickets in `waiting` ({number: ["Q1", ...]}).
+
+    A ticket already listed keeps its line and its group; one no longer waiting loses its line; a new one goes under
+    "New today", naming its open questions. A group left with no tickets loses its heading. Returns (new body, numbers
+    added, numbers removed)."""
+    lines = body.split("\n")
+    first, end = waiting_section(body)
+    section = lines[first:end]
+
+    kept, listed, removed = _drop_tickets_not_waiting(section, waiting)
+    added = sorted(number for number in waiting if number not in listed)
+    kept = _add_new_tickets(kept, added, waiting)
+    kept = _drop_empty_groups(kept)
+
+    new_lines = lines[:first] + kept + lines[end:]
+    return "\n".join(new_lines), added, sorted(removed)
+
+
+def _drop_tickets_not_waiting(section, waiting):
+    """(the section's lines without tickets that aren't waiting, the numbers still listed, the numbers dropped)."""
+    kept = []
+    listed = set()
+    removed = set()
+
+    for line in section:
+        match = LISTED_TICKET.match(line)
+        if not match:
+            kept.append(line)
+            continue
+
+        number = int(match.group(1))
+        if number in waiting and number not in listed:
+            kept.append(line)
+            listed.add(number)
+        else:
+            removed.add(number)
+
+    return kept, listed, removed - listed
+
+
+def _add_new_tickets(section, added, waiting):
+    """The section with a line for each new ticket under "New today" (the group is made when it isn't there)."""
+    if not added:
+        return section
+
+    new_lines = ["- #%d (open: %s)" % (number, ", ".join(waiting[number])) for number in added]
+    headings = [index for index, line in enumerate(section) if _heading(line) == (7, NEW_GROUP)]
+
+    if headings:
+        insert_at = headings[0] + 1
+        while insert_at < len(section) and not section[insert_at].strip():
+            insert_at += 1
+        return section[:insert_at] + new_lines + section[insert_at:]
+
+    first_group = next((index for index, line in enumerate(section) if index > 0 and _heading(line)
+                        and _heading(line)[0] == 7), len(section))
+    group = ["**%s**" % NEW_GROUP, ""] + new_lines + [""]
+    return section[:first_group] + group + section[first_group:]
+
+
+def _drop_empty_groups(section):
+    """The section without bold group headings that have no ticket under them any more."""
+    kept = []
+    index = 0
+    while index < len(section):
+        line = section[index]
+        heading = _heading(line)
+        if heading and heading[0] == 7:
+            following = index + 1
+            while following < len(section) and not _heading(section[following]) \
+                    and not section[following].strip().startswith("<a id="):
+                following += 1
+            has_ticket = any(LISTED_TICKET.match(item) for item in section[index + 1:following])
+            if not has_ticket:
+                index = following
+                continue
+        kept.append(line)
+        index += 1
+    return _squeeze_blank_lines(kept)
+
+
+def _squeeze_blank_lines(lines):
+    squeezed = []
+    for line in lines:
+        if not line.strip() and squeezed and not squeezed[-1].strip():
+            continue
+        squeezed.append(line)
+    return squeezed
+
+
+def stamp_updated(body, moment):
+    """The body with its "**Last updated:**" line set to `moment` (text); unchanged when it has none."""
+    return LAST_UPDATED.sub("**Last updated:** %s." % moment, body, count=1)
+
+
+def plan_waiting(tickets, maintainer=MAINTAINER):
+    """What keeping "Waiting on you" means for these tickets ([{number, body, labels, assignees}]).
+
+    Returns {"waiting": {number: open questions}, "assign": [...], "unassign": [...], "both_labels": [...]}:
+    waiting: open, not hidden, with an unchecked question; assign: waiting and not yet assigned to the maintainer;
+    unassign: assigned to the maintainer with every question answered; both_labels: carrying both phone platforms."""
+    waiting = {}
+    assign = []
+    unassign = []
+    both_labels = []
+
+    for ticket in tickets:
+        labels = set(ticket.get("labels") or ())
+        assigned = maintainer in (ticket.get("assignees") or ())
+        unanswered = open_questions(ticket.get("body"))
+
+        if all(label in labels for label in EXCLUSIVE_LABELS):
+            both_labels.append(ticket["number"])
+        if HIDDEN_LABEL in labels:
+            continue
+
+        if unanswered:
+            waiting[ticket["number"]] = unanswered
+            if not assigned:
+                assign.append(ticket["number"])
+        elif assigned and answered_questions(ticket.get("body")):
+            unassign.append(ticket["number"])
+
+    return {"waiting": waiting, "assign": sorted(assign), "unassign": sorted(unassign),
+            "both_labels": sorted(both_labels)}
+
+
 # ---------------------------------------------------------------------------------------------- GitHub
 def closed_numbers():
     """Every closed ticket and pull request in the repository (the issues list holds both)."""
@@ -165,6 +339,31 @@ def closed_numbers():
             return closed
         closed.update(item["number"] for item in batch)
         page += 1
+
+
+def open_tickets():
+    """Every open ticket, not pull requests: [{number, body, labels, assignees}]."""
+    tickets = []
+    page = 1
+    while True:
+        batch = github.request("GET", "repos/%s/issues?state=open&per_page=100&page=%d" % (github.REPOSITORY, page))
+        if not batch:
+            return tickets
+        for item in batch:
+            if "pull_request" in item:
+                continue
+            tickets.append({"number": item["number"], "body": item.get("body") or "",
+                            "labels": [label["name"] for label in item.get("labels") or ()],
+                            "assignees": [person["login"] for person in item.get("assignees") or ()]})
+        page += 1
+
+
+def assign(number, login=MAINTAINER):
+    github.request("POST", "repos/%s/issues/%d/assignees" % (github.REPOSITORY, number), {"assignees": [login]})
+
+
+def unassign(number, login=MAINTAINER):
+    github.request("DELETE", "repos/%s/issues/%d/assignees" % (github.REPOSITORY, number), {"assignees": [login]})
 
 
 def issue_body(number):
@@ -190,3 +389,13 @@ def add_comment(number, text):
 
 def today():
     return datetime.date.today().isoformat()
+
+
+def now_on_the_roadmap():
+    """The time as the roadmap writes it: "2026-12-18, 23:40 ET" (the maintainer's clock), UTC without zoneinfo."""
+    try:
+        from zoneinfo import ZoneInfo
+        moment = datetime.datetime.now(ZoneInfo("America/New_York"))
+        return moment.strftime("%Y-%m-%d, %H:%M ET")
+    except Exception:
+        return datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%d, %H:%M UTC")

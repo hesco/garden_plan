@@ -186,7 +186,10 @@ def start_app():
     adb("shell", "monkey", "-p", PACKAGE, "-c", "android.intent.category.LAUNCHER", "1")
     deadline = time.time() + WAIT_FOR_START
     while time.time() < deadline:
-        screen = look(2)
+        try:
+            screen = look(2)
+        except RuntimeError:
+            continue
         if screen.find("Kind"):
             return True
     return False
@@ -295,7 +298,11 @@ def main():
         return 0
 
     tap_output = Tap(len(kinds) + 5)
-    tap_output.check(start_app(), "the app starts and shows its form", "no Kind field within %ds" % WAIT_FOR_START)
+    started = start_app()
+    tap_output.check(started, "the app starts and shows its form", "no Kind field within %ds" % WAIT_FOR_START)
+    if not started:
+        print("Bail out! the app didn't start (adb logcat shows why)")
+        return 1
 
     press("Kind", [])
     screen = look()

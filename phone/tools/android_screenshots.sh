@@ -15,7 +15,11 @@ until [ "$("$adb" shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = 
     sleep 2
 done
 
-"$adb" install -r "$apk"
+# The emulator still has the test build from `briefcase run android --test`; installed over it, the debug APK
+# found that build's unpacked Python and died at start ("failed to get the Python codec of the filesystem
+# encoding"). A clean install, as on a phone.
+"$adb" uninstall "$package" || true
+"$adb" install "$apk"
 "$adb" shell monkey -p "$package" -c android.intent.category.LAUNCHER 1
 sleep 30
 "$adb" exec-out screencap -p >"$shots/1_start.png"

@@ -9,6 +9,12 @@ from garden_phone import notebook
 
 MARGIN = 8
 
+# White space around every page's content, and the logo's place at the top left (a placeholder until garden has its
+# own: @hesco, 2026-12-19, "We need a logo in top left corner, at least a place holder for it, a small bit of padding").
+PAGE_MARGIN = 16
+LOGO = os.path.join(os.path.dirname(__file__), "resources", "logo.png")
+LOGO_SIZE = 40
+
 # Android's drop-down menus drew their open lists in type too small to read on a Galaxy S21 FE, whatever font size they
 # were given (@hesco, 2026-12-19, screenshots on #362). So choices open a page of ordinary buttons instead.
 CHOICE_HEIGHT = 56
@@ -43,6 +49,7 @@ class GardenNotebook(toga.App):
         self.save_button = toga.Button("Save", on_press=self.save, style=Pack(flex=1, margin_right=MARGIN))
         self.form = toga.Box(
             children=[
+                header(),
                 labelled("Kind", self.kind_button),
                 self.extras,
                 labelled("Date", self.happened_on),
@@ -61,7 +68,7 @@ class GardenNotebook(toga.App):
                 toga.Label("Latest entries", style=Pack(margin_top=MARGIN, font_weight="bold")),
                 self.latest,
             ],
-            style=Pack(direction=COLUMN, margin=MARGIN),
+            style=Pack(direction=COLUMN, margin=PAGE_MARGIN),
         )
         self.form_page = toga.ScrollContainer(content=self.form, horizontal=False)
 
@@ -167,7 +174,7 @@ class GardenNotebook(toga.App):
         rows.append(toga.Button("Back", on_press=lambda widget: self.back_to_form(),
                                 style=Pack(height=CHOICE_HEIGHT, margin_top=MARGIN)))
 
-        page = toga.Box(children=rows, style=Pack(direction=COLUMN, margin=MARGIN))
+        page = toga.Box(children=[header()] + rows, style=Pack(direction=COLUMN, margin=PAGE_MARGIN))
         self.main_window.content = toga.ScrollContainer(content=page, horizontal=False)
 
     def back_to_form(self):
@@ -247,6 +254,7 @@ class GardenNotebook(toga.App):
 
         page = toga.Box(
             children=[
+                header(),
                 toga.Label(notebook.entry_line(entry), style=Pack(font_weight="bold", margin_bottom=MARGIN)),
                 action("Correct it: change it in the form, Save replaces it", self.correct_entry),
                 action("Copy it: a new entry from this one", self.copy_entry),
@@ -254,7 +262,7 @@ class GardenNotebook(toga.App):
                 toga.Button("Back", on_press=lambda widget: self.back_to_form(),
                             style=Pack(height=CHOICE_HEIGHT, margin_top=MARGIN)),
             ],
-            style=Pack(direction=COLUMN, margin=MARGIN),
+            style=Pack(direction=COLUMN, margin=PAGE_MARGIN),
         )
         self.main_window.content = toga.ScrollContainer(content=page, horizontal=False)
 
@@ -300,6 +308,17 @@ class GardenNotebook(toga.App):
         self.status.text = "Withdrawn: %s" % notebook.entry_line(entry)
         self.show_latest()
         self.back_to_form()
+
+
+def header():
+    """The logo at the top left, and the app's name beside it."""
+    return toga.Box(
+        children=[
+            toga.ImageView(toga.Image(LOGO), style=Pack(width=LOGO_SIZE, height=LOGO_SIZE, margin_right=MARGIN)),
+            toga.Label("garden", style=Pack(font_size=20, font_weight="bold")),
+        ],
+        style=Pack(direction=ROW, align_items="center", margin_bottom=PAGE_MARGIN),
+    )
 
 
 def labelled(label, widget):

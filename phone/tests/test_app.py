@@ -73,7 +73,7 @@ def test_tapping_an_entry_offers_correct_copy_and_withdraw(app):
     entry = app_entries(app)[0]
 
     app.open_entry(entry)
-    labels = [child.text for child in app.main_window.content.content.children]
+    labels = [getattr(child, "text", "") for child in app.main_window.content.content.children]
     assert any(label.startswith("Correct it") for label in labels)
     assert any(label.startswith("Copy it") for label in labels)
     assert any(label.startswith("Withdraw it") for label in labels)
@@ -107,3 +107,13 @@ def test_choosing_purchase_shows_vendor_and_cost_fields(app):
 
     app.pick_kind("harvest")
     assert app.extra_fields == {}
+
+
+@pytest.mark.skipif(os.environ.get("TOGA_BACKEND") != "toga_dummy", reason="needs Toga's test backend on a desktop")
+def test_the_logo_sits_at_the_top_left_with_space_around_the_page(app):
+    from garden_phone import app as app_module
+
+    first = app.form.children[0]
+    assert isinstance(first.children[0], toga.ImageView)
+    assert os.path.isfile(app_module.LOGO)
+    assert app.form.style.margin_top == app_module.PAGE_MARGIN

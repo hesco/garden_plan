@@ -187,6 +187,83 @@ all). Builds will carry their build number in their version and name (#362).
 uninstalled first (Settings, Apps, Garden, Uninstall), which deletes its entries. Export the log first. A fixed
 signing key ends this (#362).
 
+## Acceptance tests on your own phone, over adb
+
+`phone/tools/phone_acceptance.py` drives the installed app through its own screens and prints TAP, so the
+coverage is something you read in code rather than days of tapping. It takes its list of kinds from garden itself
+(`garden/journal.py`, the same list as `garden log types`), and each kind's extra fields from the same function the
+app draws them with, so a new kind is tested without touching the script.
+
+For each kind it:
+
+- taps **Kind**, the kind's group, then the kind
+- fills every field the kind adds (text "test", numbers 1, the first of any choices)
+- types "kale" into **Crop** and taps the first suggestion, for kinds that take a crop
+- fills **Amount** and **Note** (the note carries a marker, `acceptance HHMMSS`)
+- taps **Save**, and checks the status says "Saved: KIND" and the entry is under Latest entries
+
+Then it checks that a choice page leads with Back and its arrow, Correct it, Copy it and Export the log, and at the
+end withdraws every entry the run made. Withdrawn entries leave the log but stay in its history, as any withdrawal
+does; `--keep` leaves them in the log.
+
+### Once, on the phone
+
+1. Settings, About phone, Software information: tap **Build number** seven times (Developer options).
+2. Settings, Developer options: turn on **USB debugging**, and **Stay awake** (the screen stays on while charging).
+3. Settings, Security and privacy: turn **Auto Blocker** off while you test (it blocks USB commands).
+4. Plug the phone in, and allow this computer when the phone asks.
+
+### Once, on the desktop
+
+```
+sudo apt install adb
+```
+
+Close any Dolphin window showing the phone: it holds the connection, and `adb devices` then shows nothing.
+
+### Each time
+
+```
+adb devices
+```
+
+Expect one line ending in `device` (not `unauthorized`: answer the prompt on the phone).
+
+From a checkout of the branch the APK was built from, with the phone unlocked:
+
+```
+python3 phone/tools/phone_acceptance.py
+```
+
+Expect `1..33`, then a line per check: `ok 3 - seed-start: made through the app, saved, listed`. A `not ok` line
+says what it couldn't find or what the status said instead. About ten minutes for every kind.
+
+Other ways to run it:
+
+```
+python3 phone/tools/phone_acceptance.py --list
+```
+
+The plan (each kind, its group and the fields it adds), touching nothing.
+
+```
+python3 phone/tools/phone_acceptance.py --only purchase,soil-test
+```
+
+Only those kinds.
+
+With `prove` (as the other acceptance tests run):
+
+```
+prove --exec python3 phone/tools/phone_acceptance.py
+```
+
+### How it sees the screen
+
+`adb shell uiautomator dump` lists every view with its text and place. A field is the text box on its label's row; a
+choice is a button by its text. Long pages are scrolled until the view is on screen. If a run fails on a page, the
+screen as it was is easiest to see with `adb exec-out screencap -p > screen.png`.
+
 ## Sources
 
 1. Anaconda, "Bringing Python to iOS and Android": https://anaconda.com/blog/bringing-python-to-ios-and-android

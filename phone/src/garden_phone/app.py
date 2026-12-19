@@ -26,6 +26,8 @@ class GardenNotebook(toga.App):
 
         self.kind = notebook.entry_types_in(notebook.EVERYDAY)[0]
         self.kind_button = toga.Button(self.kind, on_press=self.choose_kind, style=Pack(flex=1))
+        self.extras = toga.Box(style=Pack(direction=COLUMN))
+        self.extra_fields = {}
         self.happened_on = toga.DateInput(value=datetime.date.today(), style=Pack(flex=1))
         self.crop = toga.TextInput(placeholder="crop or variety (optional)", on_change=self.offer_varieties,
                                    on_confirm=lambda widget: self.quantity.focus(), style=Pack(flex=1))
@@ -42,6 +44,7 @@ class GardenNotebook(toga.App):
         self.form = toga.Box(
             children=[
                 labelled("Kind", self.kind_button),
+                self.extras,
                 labelled("Date", self.happened_on),
                 labelled("Crop", self.crop),
                 self.crop_suggestions,
@@ -65,6 +68,7 @@ class GardenNotebook(toga.App):
         self.main_window = toga.MainWindow(title=self.formal_name)
         self.main_window.content = self.form_page
         self.main_window.show()
+        self.show_extra_fields()
         self.show_latest()
 
     def choose_kind(self, widget):
@@ -79,7 +83,69 @@ class GardenNotebook(toga.App):
     def pick_kind(self, name):
         self.kind = name
         self.kind_button.text = name
+        self.show_extra_fields()
         self.main_window.content = self.form_page
+
+    def show_extra_fields(self):
+        """The fields this kind asks for beyond crop, amount and note (a purchase's item, category, vendor and cost; a
+        reading's number), rebuilt when the kind changes (@hesco, 2026-12-19: a purchase needs a vendor and a cost)."""
+        for child in list(self.extras.children):
+            self.extras.remove(child)
+        self.extra_fields = {}
+
+        for detail in notebook.extra_details(self.kind):
+            field = self.field_for(detail)
+            self.extra_fields[detail.name] = field
+            self.extras.add(labelled(notebook.detail_label(detail), field))
+            if detail.name == "vendor":
+                self.vendor_suggestions = toga.Box(style=Pack(direction=COLUMN))
+                self.extras.add(self.vendor_suggestions)
+
+    def field_for(self, detail):
+        """A number field for a number, a switch for a yes/no, a button opening the choices for a list, else text."""
+        if detail.choices:
+            button = toga.Button(detail.choices[0], style=Pack(flex=1))
+            button.on_press = lambda widget: self.show_choices(
+                notebook.detail_label(detail), [("", list(detail.choices))],
+                lambda name: self.pick_choice(button, name))
+            return button
+        if detail.kind == "number":
+            return toga.NumberInput(step=0.01, style=Pack(flex=1))
+        if detail.kind == "flag":
+            return toga.Switch("", style=Pack(flex=1))
+        if detail.name == "vendor":
+            return toga.TextInput(placeholder=detail.ask, on_change=self.offer_vendors, style=Pack(flex=1))
+        return toga.TextInput(placeholder=detail.ask, style=Pack(flex=1))
+
+    def pick_choice(self, button, name):
+        button.text = name
+        self.back_to_form()
+
+    def offer_vendors(self, widget):
+        for child in list(self.vendor_suggestions.children):
+            self.vendor_suggestions.remove(child)
+        typed = widget.value or ""
+        for name in notebook.find_vendors(self.data, typed):
+            if name == typed:
+                continue
+            self.vendor_suggestions.add(toga.Button(name, on_press=lambda button, name=name: self.pick_vendor(widget, name),
+                                                    style=Pack(margin_top=2)))
+
+    def pick_vendor(self, field, name):
+        field.value = name
+        for child in list(self.vendor_suggestions.children):
+            self.vendor_suggestions.remove(child)
+
+    def extra_values(self):
+        values = {}
+        for name, field in self.extra_fields.items():
+            if isinstance(field, toga.Button):
+                values[name] = field.text
+            elif isinstance(field, toga.Switch):
+                values[name] = "yes" if field.value else ""
+            else:
+                values[name] = field.value
+        return values
 
     def choose_unit(self, widget):
         self.show_choices("Unit", [("", list(notebook.UNITS))], self.pick_unit)
@@ -141,6 +207,7 @@ class GardenNotebook(toga.App):
             unit=self.unit,
             note=self.note.value.strip(),
             replaces=self.replacing,
+            extra=self.extra_values(),
         )
 
         warnings = "; ".join(entry.get("warnings") or [])
@@ -151,6 +218,7 @@ class GardenNotebook(toga.App):
         self.crop.value = ""
         self.quantity.value = None
         self.note.value = ""
+        self.show_extra_fields()
         self.show_latest()
 
     def export(self, widget):
@@ -202,6 +270,15 @@ class GardenNotebook(toga.App):
             self.unit_button.text = values["unit"]
         self.note.value = values["note"]
         self.happened_on.value = datetime.date.fromisoformat(values["happened_on"])
+        self.show_extra_fields()
+        for name, value in values["extra"].items():
+            field = self.extra_fields.get(name)
+            if isinstance(field, toga.Button):
+                field.text = str(value)
+            elif isinstance(field, toga.Switch):
+                field.value = bool(value)
+            elif field is not None:
+                field.value = value
 
     def correct_entry(self, entry):
         self.fill_form(entry)

@@ -114,3 +114,25 @@ def test_form_values_bring_an_entry_back_into_the_form(data):
 
     assert values["kind"] == "harvest" and values["crop"] == "Kale (variety TBD)"
     assert values["unit"] == "lb" and values["note"] == "first cut"
+
+
+def test_a_purchase_asks_for_item_category_vendor_and_cost(data):
+    names = [detail.name for detail in notebook.extra_details("purchase")]
+    assert names == ["item", "category", "vendor", "cost"]
+    assert [detail.name for detail in notebook.extra_details("harvest")] == []
+
+
+def test_a_purchase_keeps_its_vendor_and_cost(data):
+    entry = notebook.record(data, "purchase", crop="Kale (variety TBD)", quantity="200", unit="seeds",
+                            extra={"item": "Kale seeds", "category": "seed", "vendor": "Baker Creek Heirloom Seeds",
+                                   "cost": "3.25"})
+    values = notebook.form_values(notebook.recent_entries(data)[0])
+
+    assert values["extra"]["vendor"] == "Baker Creek Heirloom Seeds"
+    assert float(values["extra"]["cost"]) == 3.25
+    assert not entry.get("warnings")
+
+
+def test_typing_finds_the_gardens_vendors(data):
+    found = notebook.find_vendors(data, "baker")
+    assert found and all("baker" in name.lower() for name in found)

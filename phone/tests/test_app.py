@@ -92,3 +92,18 @@ def test_tapping_an_entry_offers_correct_copy_and_withdraw(app):
 def app_entries(app):
     from garden_phone import notebook
     return notebook.recent_entries(app.data)
+
+
+@pytest.mark.skipif(os.environ.get("TOGA_BACKEND") != "toga_dummy", reason="needs Toga's test backend on a desktop")
+def test_choosing_purchase_shows_vendor_and_cost_fields(app):
+    app.pick_kind("purchase")
+    assert set(app.extra_fields) == {"item", "category", "vendor", "cost"}
+
+    app.extra_fields["item"].value = "Kale seeds"
+    app.extra_fields["vendor"].value = "Baker Creek Heirloom Seeds"
+    app.extra_fields["cost"].value = 3.25
+    app.save(None)
+    assert app.status.text.startswith("Saved:")
+
+    app.pick_kind("harvest")
+    assert app.extra_fields == {}

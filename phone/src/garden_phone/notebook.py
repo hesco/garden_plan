@@ -15,6 +15,9 @@ SOURCE = "phone"
 EXPORT_PREFIX = "garden-log_phone"
 CHOSEN_FIRST = ("harvest", "direct-sow", "seed-start", "plant-out", "water", "note")
 EVERYDAY = "Everyday"
+# Details the form always has, and ones the phone can't fill yet (a planting needs the desktop's plan, #347).
+FORM_DETAILS = ("variety", "quantity", "unit", "note")
+NOT_ON_THE_PHONE = ("planting",)
 UNITS = ("lb", "oz", "kg", "g", "each", "heads", "bunches", "fruits", "plants", "seeds")
 
 
@@ -58,7 +61,37 @@ def entry_type_names():
     return [name for name in CHOSEN_FIRST if name in journal.ENTRY_TYPES] + rest
 
 
-def entry_values(entry_type_name, crop=None, quantity=None, unit=None, note=None):
+def extra_details(entry_type_name):
+    """The details a kind asks for beyond the form's own (crop, amount, note): a purchase's item, category, vendor and
+    cost; a reading's number; a use's what-became-of-it. Each is a journal.Detail (name, ask, kind, choices)."""
+    kind = journal.entry_type(entry_type_name)
+    return [detail for detail in kind.details if detail.name not in FORM_DETAILS + NOT_ON_THE_PHONE]
+
+
+def detail_label(detail):
+    """A field's label: 'from_space' -> 'From space'."""
+    words = detail.name.replace("_", " ")
+    return words[0].upper() + words[1:]
+
+
+def find_vendors(data, typed, how_many=8):
+    """The vendors garden knows (its seed vendors) matching what was typed, as find_varieties does for crops."""
+    words = typed.lower().split()
+    if not words:
+        return []
+
+    connection = db.connect(data, readonly=True)
+    try:
+        names = [row[0] for row in connection.execute("SELECT vendor FROM seed_vendors")]
+    finally:
+        connection.close()
+
+    matches = [name for name in names if all(word in name.lower() for word in words)]
+    matches.sort(key=lambda name: (not name.lower().startswith(words[0]), name.lower()))
+    return matches[:how_many]
+
+
+def entry_values(entry_type_name, crop=None, quantity=None, unit=None, note=None, extra=None):
     """What journal.record expects for this kind of entry: the crop goes where the kind keeps it (its variety), or
     into the note when the kind has no place for one."""
     kind = journal.entry_type(entry_type_name)
@@ -73,14 +106,18 @@ def entry_values(entry_type_name, crop=None, quantity=None, unit=None, note=None
     if quantity not in (None, "") and "quantity" in detail_names:
         values["quantity"] = str(quantity)
         values["unit"] = unit
+
+    for name, value in (extra or {}).items():
+        if name in detail_names and value not in (None, ""):
+            values[name] = str(value)
     return values
 
 
 def record(data, entry_type_name, happened_on=None, crop=None, quantity=None, unit=None, note=None, recorded_by=None,
-           replaces=None):
+           replaces=None, extra=None):
     """Record one entry. Returns it, with "warnings": what it lacks (never a refusal: rule 9). replaces: the id of an
     entry this one corrects; that one then drops out of the log (it stays in the history)."""
-    values = entry_values(entry_type_name, crop, quantity, unit, note)
+    values = entry_values(entry_type_name, crop, quantity, unit, note, extra)
     connection = db.connect(data)
     try:
         with connection:
@@ -123,6 +160,14 @@ def recent(data, how_many=20):
     return lines[:how_many]
 
 
+def detail_value(entry, detail):
+    """A detail's value from an entry as journal.entries gives it: a journal column, or its related table's row."""
+    if detail.table == "journal":
+        return entry.get(detail.column)
+    rows = (entry.get("related") or {}).get(detail.table) or []
+    return rows[0].get(detail.column) if rows else None
+
+
 def recent_entries(data, how_many=20):
     """The latest entries themselves, newest first (dicts, as journal.entries gives them), for tapping."""
     connection = db.connect(data, readonly=True)
@@ -147,8 +192,14 @@ def withdraw(data, entry_id, note="withdrawn on the phone"):
 
 def form_values(entry):
     """An entry's values as the form holds them: kind, date, crop, quantity, unit, note (to correct or copy it)."""
+    extra = {}
+    for detail in extra_details(entry["entry_type"]):
+        value = detail_value(entry, detail)
+        if value not in (None, ""):
+            extra[detail.name] = value
     return {"kind": entry["entry_type"], "happened_on": entry["happened_on"], "crop": entry.get("variety") or "",
-            "quantity": entry.get("quantity"), "unit": entry.get("unit") or "", "note": entry.get("note") or ""}
+            "quantity": entry.get("quantity"), "unit": entry.get("unit") or "", "note": entry.get("note") or "",
+            "extra": extra}
 
 
 def entry_line(entry):
@@ -157,7 +208,15 @@ def entry_line(entry):
     if entry.get("quantity") is not None:
         amount = "%g %s" % (entry["quantity"], entry.get("unit") or "")
 
-    parts = [entry["happened_on"], entry["entry_type"], entry.get("variety") or "", amount.strip(), entry.get("note") or ""]
+    extras = []
+    for detail in extra_details(entry["entry_type"]):
+        value = detail_value(entry, detail)
+        if value in (None, ""):
+            continue
+        extras.append("$%.2f" % float(value) if detail.name == "cost" else str(value))
+
+    parts = [entry["happened_on"], entry["entry_type"], entry.get("variety") or "", amount.strip()] + extras + [
+        entry.get("note") or ""]
     return "  ".join(part for part in parts if part)
 
 

@@ -1,0 +1,79 @@
+{
+ "source_url": "https://www.rareseeds.com/products/squash-winter-honeynut-butternut",
+ "retrieved": "2026-11-11",
+ "retrieved_via": "page read by Claude (WebFetch) for #382",
+ "vendor": {
+  "name": "Baker Creek Heirloom Seeds",
+  "domain": "rareseeds.com",
+  "website": "https://rareseeds.com"
+ },
+ "product": {
+  "name": "Winter Squash Seeds, Honeynut Butternut",
+  "crop_guess": "Winter squash",
+  "cultivar_guess": "Honeynut Butternut"
+ },
+ "images": [
+  "https://www.rareseeds.com/cdn/shop/files/squash_winter_honeynut_butternut.jpg?v=1782404364&width=800",
+  "https://www.rareseeds.com/cdn/shop/files/cld_693c488b24964_SQ191-Winter_Squash_Seeds_-_Honeynut_Butternut_2_vntuui.jpg?v=1782404370&width=800",
+  "https://www.rareseeds.com/cdn/shop/files/squash-honeynut-butternut---zs013.jpg?v=1782404376&width=800"
+ ],
+ "offers": [
+  {
+   "sku": "SQ191",
+   "label": "Winter Squash Seeds, Honeynut Butternut",
+   "price_usd": 4.0,
+   "seed_count": 20,
+   "weight_g": null,
+   "in_stock": true
+  }
+ ],
+ "facts": {
+  "days_to_maturity": {
+   "text": "Days to Maturity\n100",
+   "num": 100.0
+  },
+  "days_to_germination": {
+   "text": "Days to Germinate\n5–10",
+   "num": 7.5
+  },
+  "planting_depth_in": {
+   "text": "Planting Depth\n½–1 in.",
+   "num": 0.75
+  },
+  "spacing_in": {
+   "text": "Plant Spacing\n18–36 in.",
+   "num": 27.0
+  },
+  "annual_perennial": {
+   "text": "Life Cycle\nAnnual",
+   "value": "annual"
+  },
+  "sun": {
+   "text": "6–8 hr."
+  },
+  "frost_hardy": {
+   "text": "Frost Hardy\nNo",
+   "value": "no"
+  },
+  "latin_name": {
+   "text": "Cucurbita moschata"
+  }
+ },
+ "found": [
+  "days_to_maturity",
+  "days_to_germination",
+  "planting_depth_in",
+  "spacing_in",
+  "annual_perennial",
+  "sun",
+  "frost_hardy",
+  "latin_name"
+ ],
+ "missing": [
+  "thin_to_in",
+  "row_spacing_in",
+  "sowing_season",
+  "height",
+  "seeds_per_lb"
+ ]
+}

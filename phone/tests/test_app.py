@@ -117,3 +117,19 @@ def test_the_logo_sits_at_the_top_left_with_space_around_the_page(app):
     assert isinstance(first.children[0], toga.ImageView)
     assert os.path.isfile(app_module.LOGO)
     assert app.form.style.margin_top == app_module.PAGE_MARGIN
+
+
+@pytest.mark.skipif(os.environ.get("TOGA_BACKEND") != "toga_dummy", reason="needs Toga's test backend on a desktop")
+def test_back_comes_first_with_an_arrow(app):
+    app.choose_kind(None)
+    first = app.main_window.content.content.children[1]
+    assert first.text.endswith("Back") and first.text[0] in "←→"
+
+
+def test_back_points_right_in_right_to_left_languages(monkeypatch):
+    from garden_phone import app as app_module
+
+    monkeypatch.setenv("LANG", "ar_EG.UTF-8")
+    assert app_module.reads_right_to_left()
+    monkeypatch.setenv("LANG", "en_US.UTF-8")
+    assert not app_module.reads_right_to_left()

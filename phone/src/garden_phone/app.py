@@ -15,6 +15,11 @@ PAGE_MARGIN = 16
 LOGO = os.path.join(os.path.dirname(__file__), "resources", "logo.png")
 LOGO_SIZE = 40
 
+# Back's own colour: Okabe-Ito blue, readable with every colour-vision deficiency; its arrow and its place first are
+# the other cues.
+BACK_COLOUR = "#0072B2"
+RIGHT_TO_LEFT_LANGUAGES = {"ar", "he", "iw", "fa", "ur", "yi", "ps", "sd", "ug", "dv", "ckb"}
+
 # Android's drop-down menus drew their open lists in type too small to read on a Galaxy S21 FE, whatever font size they
 # were given (@hesco, 2026-12-19, screenshots on #362). So choices open a page of ordinary buttons instead.
 CHOICE_HEIGHT = 56
@@ -41,7 +46,7 @@ class GardenNotebook(toga.App):
         self.quantity = toga.NumberInput(step=0.1, min=0, style=Pack(flex=1))
         self.unit = notebook.UNITS[0]
         self.unit_button = toga.Button(self.unit, on_press=self.choose_unit, style=Pack(width=110))
-        self.note = toga.MultilineTextInput(placeholder="note (optional)", style=Pack(height=80))
+        self.note = toga.MultilineTextInput(placeholder="note (optional)", style=Pack(height=80, flex=1))
         self.status = toga.Label("", style=Pack(margin_top=MARGIN))
         self.latest = toga.Box(style=Pack(direction=COLUMN))
         self.replacing = None
@@ -55,8 +60,8 @@ class GardenNotebook(toga.App):
                 labelled("Date", self.happened_on),
                 labelled("Crop", self.crop),
                 self.crop_suggestions,
-                toga.Box(children=[self.quantity, self.unit_button], style=Pack(direction=ROW, margin_bottom=MARGIN)),
-                self.note,
+                labelled("Amount", toga.Box(children=[self.quantity, self.unit_button], style=Pack(direction=ROW, flex=1))),
+                labelled("Note", self.note),
                 toga.Box(
                     children=[
                         self.save_button,
@@ -164,18 +169,25 @@ class GardenNotebook(toga.App):
 
     def show_choices(self, title, sections, pick):
         """Replace the form with a scrolling page: a heading per section, a full-width button per choice, and Back."""
-        rows = [toga.Label(title, style=Pack(font_weight="bold", margin_bottom=MARGIN))]
+        rows = [self.back_button(), toga.Label(title, style=Pack(font_weight="bold", margin_bottom=MARGIN))]
         for heading, names in sections:
             if heading:
                 rows.append(toga.Label(heading, style=Pack(font_weight="bold", margin_top=MARGIN)))
             for name in names:
                 rows.append(toga.Button(name, on_press=lambda widget, name=name: pick(name),
                                         style=Pack(height=CHOICE_HEIGHT, margin_top=4)))
-        rows.append(toga.Button("Back", on_press=lambda widget: self.back_to_form(),
-                                style=Pack(height=CHOICE_HEIGHT, margin_top=MARGIN)))
 
         page = toga.Box(children=[header()] + rows, style=Pack(direction=COLUMN, margin=PAGE_MARGIN))
         self.main_window.content = toga.ScrollContainer(content=page, horizontal=False)
+
+    def back_button(self):
+        """Back, first on every page and unlike the other buttons: an arrow, and its own colour (colour is never the
+        only cue: @hesco, 2026-12-19, "it should lead, as the very first option ... look different than all the other
+        buttons, and it should include an arrow pointing left; maybe in the rtl languages, it ought to point right")."""
+        arrow = "→" if reads_right_to_left() else "←"
+        return toga.Button("%s  Back" % arrow, on_press=lambda widget: self.back_to_form(),
+                           style=Pack(height=CHOICE_HEIGHT, margin_bottom=MARGIN, font_weight="bold",
+                                      background_color=BACK_COLOUR, color="#FFFFFF"))
 
     def back_to_form(self):
         self.main_window.content = self.form_page
@@ -255,12 +267,11 @@ class GardenNotebook(toga.App):
         page = toga.Box(
             children=[
                 header(),
+                self.back_button(),
                 toga.Label(notebook.entry_line(entry), style=Pack(font_weight="bold", margin_bottom=MARGIN)),
                 action("Correct it: change it in the form, Save replaces it", self.correct_entry),
                 action("Copy it: a new entry from this one", self.copy_entry),
                 action("Withdraw it: it leaves the log, stays in the history", self.withdraw_entry),
-                toga.Button("Back", on_press=lambda widget: self.back_to_form(),
-                            style=Pack(height=CHOICE_HEIGHT, margin_top=MARGIN)),
             ],
             style=Pack(direction=COLUMN, margin=PAGE_MARGIN),
         )
@@ -308,6 +319,18 @@ class GardenNotebook(toga.App):
         self.status.text = "Withdrawn: %s" % notebook.entry_line(entry)
         self.show_latest()
         self.back_to_form()
+
+
+def reads_right_to_left():
+    """True when the phone's language is written right to left (Arabic, Hebrew, Persian, Urdu …), so Back points right.
+    Android's own setting where it can be read (Chaquopy), else the LANG environment variable."""
+    language = ""
+    try:
+        from java.util import Locale
+        language = str(Locale.getDefault().getLanguage())
+    except Exception:
+        language = (os.environ.get("LANG") or "").split("_")[0].split(".")[0]
+    return language.lower() in RIGHT_TO_LEFT_LANGUAGES
 
 
 def header():

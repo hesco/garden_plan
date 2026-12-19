@@ -44,13 +44,13 @@ class Screen:
 
     def find(self, text, exact=True, kind=None):
         for node in self.nodes:
-            matches = node["text"] == text if exact else text in node["text"]
+            matches = same(node["text"], text) if exact else text.casefold() in node["text"].casefold()
             if matches and (kind is None or node["class"].endswith(kind)):
                 return node
         return None
 
     def starting(self, prefix):
-        return [node for node in self.nodes if node["text"].startswith(prefix)]
+        return [node for node in self.nodes if node["text"].casefold().startswith(prefix.casefold())]
 
     def in_row_of(self, label_node, kind):
         """The view of a kind (EditText, Button) on the same row as a label, to its right."""
@@ -65,6 +65,11 @@ class Screen:
     def visible(self, node):
         top, bottom = node["bounds"][1], node["bounds"][3]
         return 0 < top and bottom < self.height * 0.85
+
+
+def same(shown, expected):
+    """Android draws button text in capitals (SAVE, ←  BACK): compare without case."""
+    return shown.casefold() == expected.casefold()
 
 
 def adb(*arguments):
@@ -174,7 +179,7 @@ def press_text(text, exact=True):
 
 def status_line():
     screen = look()
-    for prefix in ("Saved:", "Corrected:", "Withdrawn:", "Copied", "Correcting:"):
+    for prefix in ("Saved:", "Corrected:", "Withdrawn:", "Copied", "Correcting:", "Exported to"):
         found = screen.starting(prefix)
         if found:
             return found[0]["text"]
@@ -215,7 +220,7 @@ def check_menu_entry(entry):
     if not entry.built and screen.find("Excuse our dust: this isn't built yet.") is None:
         return "no dust notice"
     back = first_button()
-    if not back.endswith("Back"):
+    if not back.casefold().endswith("back"):
         return "first button reads %r" % back
     press_text(back)
     if not on_the_form():
@@ -340,7 +345,7 @@ def main():
         return 0
 
     pages_to_check = [entry for entry in pages.MENU if entry.title != "Export the log"]
-    tap_output = Tap(len(kinds) + len(pages_to_check) + 7)
+    tap_output = Tap(len(kinds) + len(pages_to_check) + 8)
     started = start_app()
     tap_output.check(started, "the app starts and shows its form", "no Kind field within %ds" % WAIT_FOR_START)
     if not started:
@@ -351,7 +356,7 @@ def main():
     screen = look()
     buttons = [node for node in screen.nodes if node["class"].endswith("Button")]
     first = buttons[0]["text"] if buttons else ""
-    tap_output.check(first.endswith("Back") and first[:1] in "←→",
+    tap_output.check(first.casefold().endswith("back") and first[:1] in "←→",
                      "a choice page leads with Back, its arrow first", "first button reads %r" % first)
     press_text("Back", exact=False)
 

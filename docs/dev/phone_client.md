@@ -235,7 +235,7 @@ From a checkout of the branch the APK was built from, with the phone unlocked:
 python3 phone/tools/phone_acceptance.py
 ```
 
-Expect `1..43`, then a line per check: `ok 12 - seed-start: made through the app, saved, listed`; the menu's pages come first (`ok 3 - menu, Due this week: its page leads with Back, which returns to the form`). A `not ok` line
+Expect `1..44`, then a line per check: `ok 12 - seed-start: made through the app, saved, listed`; the menu's pages come first (`ok 3 - menu, Due this week: its page leads with Back, which returns to the form`). A `not ok` line
 says what it couldn't find or what the status said instead. About ten minutes for every kind.
 
 Other ways to run it:

@@ -342,7 +342,7 @@ def closed_numbers():
 
 
 def open_tickets():
-    """Every open ticket, not pull requests: [{number, body, labels, assignees}]."""
+    """Every open ticket, not pull requests: [{number, title, body, labels, assignees}]."""
     tickets = []
     page = 1
     while True:
@@ -352,7 +352,7 @@ def open_tickets():
         for item in batch:
             if "pull_request" in item:
                 continue
-            tickets.append({"number": item["number"], "body": item.get("body") or "",
+            tickets.append({"number": item["number"], "title": item.get("title") or "", "body": item.get("body") or "",
                             "labels": [label["name"] for label in item.get("labels") or ()],
                             "assignees": [person["login"] for person in item.get("assignees") or ()]})
         page += 1

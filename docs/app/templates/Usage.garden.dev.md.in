@@ -45,7 +45,8 @@ Keeps the pinned roadmap (#81) current (#235, #365).
   goes under "New today"; an answered one leaves, and a group left empty loses its heading. It assigns @hesco to each
   ticket listed and unassigns @hesco from any whose questions are all answered. Tickets labeled `phone_client_ios`
   never appear, and one carrying both `phone_client_android` and `phone_client_ios` is warned about. It runs by itself
-  whenever a ticket is opened, edited, labeled, closed or reopened.
+  whenever a ticket is opened, edited, labeled, closed or reopened. It prints what waits, newest first, one line per
+  ticket (number, open questions, title), then what it changed on #81.
 - **`archive "HEADING"`** is for an audit whose responses are all in. It moves that section of the roadmap, whole, to
   a new audit ticket: closed, labeled `roadmap`, with the date and a link back. The roadmap keeps one line pointing
   to it. `--to N` adds the section to ticket N as a comment instead. A heading's start will do, any case, without its

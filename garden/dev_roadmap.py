@@ -87,8 +87,9 @@ def strike(issue, body, closed=None, write=True):
 def waiting(issue, body, tickets=None, write=True):
     """Keep "Waiting on you" to exactly the tickets that wait on @hesco (#365).
 
-    tickets: [{number, body, labels, assignees}] (default: GitHub's open tickets). Returns {"new_body", "added",
-    "removed", "assign", "unassign", "both_labels", "changed"}. With write, the roadmap and the assignments are
+    tickets: [{number, title, body, labels, assignees}] (default: GitHub's open tickets). Returns {"new_body",
+    "added", "removed", "assign", "unassign", "both_labels", "changed", "waiting"}; waiting lists each ticket that
+    waits, newest first: {"number", "open", "title"}. With write, the roadmap and the assignments are
     changed on GitHub; "Last updated" is set only when the list changed."""
     if tickets is None:
         tickets = roadmap.open_tickets()
@@ -107,8 +108,13 @@ def waiting(issue, body, tickets=None, write=True):
         for number in planned["unassign"]:
             roadmap.unassign(number)
 
+    titles = {ticket["number"]: ticket.get("title") or "" for ticket in tickets}
+    listed = [{"number": number, "open": planned["waiting"][number], "title": titles.get(number, "")}
+              for number in sorted(planned["waiting"], reverse=True)]
+
     return {"new_body": new_body, "added": added, "removed": removed, "assign": planned["assign"],
-            "unassign": planned["unassign"], "both_labels": planned["both_labels"], "changed": changed}
+            "unassign": planned["unassign"], "both_labels": planned["both_labels"], "changed": changed,
+            "waiting": listed}
 
 
 def archive(issue, body, heading, to=None, title=None, placeholder=None, write=True):
@@ -148,13 +154,16 @@ def print_strike(out, issue, new_body, struck, as_body=False, dry_run=False):
 
 
 def print_waiting(out, issue, result, as_body=False, dry_run=False):
-    """What waiting did, for the command line: the new body itself with --body, else a line per kind of change."""
+    """What waits on @hesco, a line per ticket with its open questions, then what changed on #81 (with --body and
+    no --dry-run: the new body itself)."""
     for number in result["both_labels"]:
         out.err("#%d carries both phone_client_android and phone_client_ios; it should carry one." % number)
 
     if as_body and not dry_run:
         out.raw(result["new_body"])
         return OK
+
+    print_waiting_list(out, result["waiting"])
 
     changes = [("Added to Waiting on you", "Would add to Waiting on you", result["added"]),
                ("Taken off Waiting on you", "Would take off Waiting on you", result["removed"]),
@@ -167,9 +176,23 @@ def print_waiting(out, issue, result, as_body=False, dry_run=False):
             said = True
 
     if not said:
-        out.info("Waiting on you on #%d is current: every ticket listed has an open question, and none is missing." % issue)
+        out.info("No change to #%d: its Waiting on you already lists exactly these." % issue)
         return NOTHING
     return OK
+
+
+def print_waiting_list(out, waiting):
+    """Waiting on you: N tickets, then one line each: number, open questions, title."""
+    out.info("Waiting on you: %d ticket%s" % (len(waiting), "" if len(waiting) == 1 else "s"))
+    question_width = max([len(", ".join(ticket["open"])) for ticket in waiting] or [0])
+
+    for ticket in waiting:
+        questions = ", ".join(ticket["open"])
+        title = ticket["title"]
+        if len(title) > 70:
+            title = title[:69] + "…"
+        out.info("  #%-4d %-*s  %s" % (ticket["number"], question_width, questions, title))
+    out.info("")
 
 
 def print_archive(out, issue, moved, as_body=False, dry_run=False, to=None):

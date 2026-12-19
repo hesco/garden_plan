@@ -61,7 +61,8 @@ said=$(g dev roadmap --body "$tmp/roadmap.md" waiting --tickets "$tmp/tickets.js
 body=$(g dev roadmap --body "$tmp/roadmap.md" waiting --tickets "$tmp/tickets.json")
 listed=$(printf '%s\n' "$body" | sed -n '/<a id="waiting">/,/<a id="tickets">/p' | grep -oE '^- #[0-9]+' | tr '\n' ' ')
 
-like "$listed | $(printf '%s' "$body" | grep -c '^- #373 (open: Q1, Q2)$')" "^- #336 - #373 - #283 $| ^- #373 - #336 - #283 \| 1$|^- #373 - #336 - #283  ?\| 1$" \
+like "$listed | $(printf '%s' "$body" | grep -c '^- #373 (open: Q1, Q2)$') | $(printf '%s\n' "$said" | grep -E '^ +#[0-9]+' | tr -s ' ' | tr '\n' '|')" \
+     "^(- #[0-9]+ ){3} *\| 1 \| +#373 Q1, Q2 \| #336 Q8 \| #283 Q2 \|$" \
      "garden dev roadmap waiting --dry-run lists every open ticket with an unchecked Questions on Design box, with the open question numbers, and nothing else"
 
 like "$(printf '%s' "$said" | tr '\n' ' ')" "Would take off Waiting on you: #251, #366 .*Would unassign @hesco: #366" \

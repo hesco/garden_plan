@@ -83,7 +83,7 @@ options:
 ```text
 $ garden dev recipe --help
 usage: garden dev recipe [-h] [--data-dir DIR] [--dry-run] [-y] [-v] [-q] [--no-color]
-                         [--reproduce STEPS.md] [--empty] [--note NOTE]
+                         [--reproduce STEPS.md] [--empty] [--note NOTE] [--no-docs-review]
                          N CHECKS.md
 
 `garden dev recipe N CHECKS.md [--reproduce STEPS.md]`: put the "How to test this PR" section into
@@ -111,6 +111,7 @@ options:
   --reproduce STEPS.md  step 0: the issue's steps to reproduce, on master
   --empty               the checks start from a new, empty garden
   --note NOTE           one more sentence after the set-up
+  --no-docs-review      leave out the steps to inspect the PR's changes to docs/ by hand (#326)
 ```
 
 ## About `garden dev`

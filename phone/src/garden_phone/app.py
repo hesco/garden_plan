@@ -1,0 +1,348 @@
+"""The phone app's window (#359): record an entry, see the latest, export the log. The work is in notebook.py."""
+import datetime
+import os
+
+import toga
+from toga.style.pack import COLUMN, ROW, Pack
+
+from garden_phone import notebook
+
+MARGIN = 8
+
+# White space around every page's content, and the logo's place at the top left (a placeholder until garden has its
+# own: @hesco, 2026-12-19, "We need a logo in top left corner, at least a place holder for it, a small bit of padding").
+PAGE_MARGIN = 16
+LOGO = os.path.join(os.path.dirname(__file__), "resources", "logo.png")
+LOGO_SIZE = 40
+
+# Android's drop-down menus drew their open lists in type too small to read on a Galaxy S21 FE, whatever font size they
+# were given (@hesco, 2026-12-19, screenshots on #362). So choices open a page of ordinary buttons instead.
+CHOICE_HEIGHT = 56
+
+# The form scrolls, so the phone's keyboard never hides its lower half for good (@hesco, 2026-12-19: "my keyboard pops
+# up and leaves me no means for losing it so I can see the bottom of the form"); the latest entries get a fixed height
+# inside it.
+
+
+class GardenNotebook(toga.App):
+    """A garden notebook on the phone, with no network: garden's own Python keeps the log."""
+
+    def startup(self):
+        self.data = notebook.ensure_garden(self.paths.data)
+
+        self.kind = notebook.entry_types_in(notebook.EVERYDAY)[0]
+        self.kind_button = toga.Button(self.kind, on_press=self.choose_kind, style=Pack(flex=1))
+        self.extras = toga.Box(style=Pack(direction=COLUMN))
+        self.extra_fields = {}
+        self.happened_on = toga.DateInput(value=datetime.date.today(), style=Pack(flex=1))
+        self.crop = toga.TextInput(placeholder="crop or variety (optional)", on_change=self.offer_varieties,
+                                   on_confirm=lambda widget: self.quantity.focus(), style=Pack(flex=1))
+        self.crop_suggestions = toga.Box(style=Pack(direction=COLUMN))
+        self.quantity = toga.NumberInput(step=0.1, min=0, style=Pack(flex=1))
+        self.unit = notebook.UNITS[0]
+        self.unit_button = toga.Button(self.unit, on_press=self.choose_unit, style=Pack(width=110))
+        self.note = toga.MultilineTextInput(placeholder="note (optional)", style=Pack(height=80))
+        self.status = toga.Label("", style=Pack(margin_top=MARGIN))
+        self.latest = toga.Box(style=Pack(direction=COLUMN))
+        self.replacing = None
+
+        self.save_button = toga.Button("Save", on_press=self.save, style=Pack(flex=1, margin_right=MARGIN))
+        self.form = toga.Box(
+            children=[
+                header(),
+                labelled("Kind", self.kind_button),
+                self.extras,
+                labelled("Date", self.happened_on),
+                labelled("Crop", self.crop),
+                self.crop_suggestions,
+                toga.Box(children=[self.quantity, self.unit_button], style=Pack(direction=ROW, margin_bottom=MARGIN)),
+                self.note,
+                toga.Box(
+                    children=[
+                        self.save_button,
+                        toga.Button("Export the log", on_press=self.export, style=Pack(flex=1)),
+                    ],
+                    style=Pack(direction=ROW, margin_top=MARGIN),
+                ),
+                self.status,
+                toga.Label("Latest entries", style=Pack(margin_top=MARGIN, font_weight="bold")),
+                self.latest,
+            ],
+            style=Pack(direction=COLUMN, margin=PAGE_MARGIN),
+        )
+        self.form_page = toga.ScrollContainer(content=self.form, horizontal=False)
+
+        self.main_window = toga.MainWindow(title=self.formal_name)
+        self.main_window.content = self.form_page
+        self.main_window.show()
+        self.show_extra_fields()
+        self.show_latest()
+
+    def choose_kind(self, widget):
+        """First the groups (Everyday, The life of a planting, Care …); a group's page then lists its kinds. One choice
+        at a time (@hesco, 2026-12-19: "a choice at one level populated the specific choices at the next level")."""
+        groups = notebook.entry_groups()
+        self.show_choices("Kind of entry: which group?", [("", groups)], self.choose_kind_in)
+
+    def choose_kind_in(self, group_title):
+        self.show_choices(group_title, [("", notebook.entry_types_in(group_title))], self.pick_kind)
+
+    def pick_kind(self, name):
+        self.kind = name
+        self.kind_button.text = name
+        self.show_extra_fields()
+        self.main_window.content = self.form_page
+
+    def show_extra_fields(self):
+        """The fields this kind asks for beyond crop, amount and note (a purchase's item, category, vendor and cost; a
+        reading's number), rebuilt when the kind changes (@hesco, 2026-12-19: a purchase needs a vendor and a cost)."""
+        for child in list(self.extras.children):
+            self.extras.remove(child)
+        self.extra_fields = {}
+
+        for detail in notebook.extra_details(self.kind):
+            field = self.field_for(detail)
+            self.extra_fields[detail.name] = field
+            self.extras.add(labelled(notebook.detail_label(detail), field))
+            if detail.name == "vendor":
+                self.vendor_suggestions = toga.Box(style=Pack(direction=COLUMN))
+                self.extras.add(self.vendor_suggestions)
+
+    def field_for(self, detail):
+        """A number field for a number, a switch for a yes/no, a button opening the choices for a list, else text."""
+        if detail.choices:
+            button = toga.Button(detail.choices[0], style=Pack(flex=1))
+            button.on_press = lambda widget: self.show_choices(
+                notebook.detail_label(detail), [("", list(detail.choices))],
+                lambda name: self.pick_choice(button, name))
+            return button
+        if detail.kind == "number":
+            return toga.NumberInput(step=0.01, style=Pack(flex=1))
+        if detail.kind == "flag":
+            return toga.Switch("", style=Pack(flex=1))
+        if detail.name == "vendor":
+            return toga.TextInput(placeholder=detail.ask, on_change=self.offer_vendors, style=Pack(flex=1))
+        return toga.TextInput(placeholder=detail.ask, style=Pack(flex=1))
+
+    def pick_choice(self, button, name):
+        button.text = name
+        self.back_to_form()
+
+    def offer_vendors(self, widget):
+        for child in list(self.vendor_suggestions.children):
+            self.vendor_suggestions.remove(child)
+        typed = widget.value or ""
+        for name in notebook.find_vendors(self.data, typed):
+            if name == typed:
+                continue
+            self.vendor_suggestions.add(toga.Button(name, on_press=lambda button, name=name: self.pick_vendor(widget, name),
+                                                    style=Pack(margin_top=2)))
+
+    def pick_vendor(self, field, name):
+        field.value = name
+        for child in list(self.vendor_suggestions.children):
+            self.vendor_suggestions.remove(child)
+
+    def extra_values(self):
+        values = {}
+        for name, field in self.extra_fields.items():
+            if isinstance(field, toga.Button):
+                values[name] = field.text
+            elif isinstance(field, toga.Switch):
+                values[name] = "yes" if field.value else ""
+            else:
+                values[name] = field.value
+        return values
+
+    def choose_unit(self, widget):
+        self.show_choices("Unit", [("", list(notebook.UNITS))], self.pick_unit)
+
+    def pick_unit(self, name):
+        self.unit = name
+        self.unit_button.text = name
+        self.main_window.content = self.form_page
+
+    def show_choices(self, title, sections, pick):
+        """Replace the form with a scrolling page: a heading per section, a full-width button per choice, and Back."""
+        rows = [toga.Label(title, style=Pack(font_weight="bold", margin_bottom=MARGIN))]
+        for heading, names in sections:
+            if heading:
+                rows.append(toga.Label(heading, style=Pack(font_weight="bold", margin_top=MARGIN)))
+            for name in names:
+                rows.append(toga.Button(name, on_press=lambda widget, name=name: pick(name),
+                                        style=Pack(height=CHOICE_HEIGHT, margin_top=4)))
+        rows.append(toga.Button("Back", on_press=lambda widget: self.back_to_form(),
+                                style=Pack(height=CHOICE_HEIGHT, margin_top=MARGIN)))
+
+        page = toga.Box(children=[header()] + rows, style=Pack(direction=COLUMN, margin=PAGE_MARGIN))
+        self.main_window.content = toga.ScrollContainer(content=page, horizontal=False)
+
+    def back_to_form(self):
+        self.main_window.content = self.form_page
+
+    def offer_varieties(self, widget):
+        """As the Crop field is typed in, offer the garden's varieties that match, as buttons under it (up to 8)."""
+        for child in list(self.crop_suggestions.children):
+            self.crop_suggestions.remove(child)
+
+        typed = self.crop.value or ""
+        if typed in self.chosen_varieties():
+            return
+        for name in notebook.find_varieties(self.data, typed):
+            self.crop_suggestions.add(toga.Button(name, on_press=lambda widget, name=name: self.pick_variety(name),
+                                                  style=Pack(margin_top=2)))
+
+    def chosen_varieties(self):
+        return getattr(self, "_chosen", set())
+
+    def pick_variety(self, name):
+        self._chosen = {name}
+        self.crop.value = name
+        for child in list(self.crop_suggestions.children):
+            self.crop_suggestions.remove(child)
+
+    def save(self, widget):
+        """Record the entry (or, when correcting one, its replacement); say what it lacks, if anything, and clear the
+        form for the next one."""
+        quantity = self.quantity.value
+        entry = notebook.record(
+            self.data,
+            self.kind,
+            happened_on=self.happened_on.value.isoformat() if self.happened_on.value else None,
+            crop=self.crop.value.strip(),
+            quantity=None if quantity is None else str(quantity),
+            unit=self.unit,
+            note=self.note.value.strip(),
+            replaces=self.replacing,
+            extra=self.extra_values(),
+        )
+
+        warnings = "; ".join(entry.get("warnings") or [])
+        verb = "Corrected" if self.replacing else "Saved"
+        self.status.text = "%s: %s%s" % (verb, notebook.entry_line(entry), " (%s)" % warnings if warnings else "")
+        self.replacing = None
+        self.save_button.text = "Save"
+        self.crop.value = ""
+        self.quantity.value = None
+        self.note.value = ""
+        self.show_extra_fields()
+        self.show_latest()
+
+    def export(self, widget):
+        """Write the log as a file for `garden log import` on the computer, and say where it is."""
+        folder = outbox_folder(self.paths.data)
+        path = notebook.export(self.data, folder)
+        self.status.text = "Exported to %s" % path
+
+    def show_latest(self):
+        """The latest entries, each a button: tap one to correct it, copy it into the form, or withdraw it."""
+        for child in list(self.latest.children):
+            self.latest.remove(child)
+
+        entries = notebook.recent_entries(self.data)
+        if not entries:
+            self.latest.add(toga.Label("No entries yet."))
+        for entry in entries:
+            self.latest.add(toga.Button(notebook.entry_line(entry), on_press=lambda widget, entry=entry: self.open_entry(entry),
+                                        style=Pack(margin_top=2)))
+
+    def open_entry(self, entry):
+        """What can be done with an entry made: correct it (its replacement takes its place), copy it as a new one,
+        or withdraw it. Nothing is deleted: a withdrawn or corrected entry stays in the history (@hesco, 2026-12-19)."""
+        def action(label, handler):
+            return toga.Button(label, on_press=lambda widget: handler(entry), style=Pack(height=CHOICE_HEIGHT, margin_top=4))
+
+        page = toga.Box(
+            children=[
+                header(),
+                toga.Label(notebook.entry_line(entry), style=Pack(font_weight="bold", margin_bottom=MARGIN)),
+                action("Correct it: change it in the form, Save replaces it", self.correct_entry),
+                action("Copy it: a new entry from this one", self.copy_entry),
+                action("Withdraw it: it leaves the log, stays in the history", self.withdraw_entry),
+                toga.Button("Back", on_press=lambda widget: self.back_to_form(),
+                            style=Pack(height=CHOICE_HEIGHT, margin_top=MARGIN)),
+            ],
+            style=Pack(direction=COLUMN, margin=PAGE_MARGIN),
+        )
+        self.main_window.content = toga.ScrollContainer(content=page, horizontal=False)
+
+    def fill_form(self, entry):
+        values = notebook.form_values(entry)
+        self.kind = values["kind"]
+        self.kind_button.text = values["kind"]
+        self._chosen = {values["crop"]}
+        self.crop.value = values["crop"]
+        self.quantity.value = values["quantity"]
+        if values["unit"]:
+            self.unit = values["unit"]
+            self.unit_button.text = values["unit"]
+        self.note.value = values["note"]
+        self.happened_on.value = datetime.date.fromisoformat(values["happened_on"])
+        self.show_extra_fields()
+        for name, value in values["extra"].items():
+            field = self.extra_fields.get(name)
+            if isinstance(field, toga.Button):
+                field.text = str(value)
+            elif isinstance(field, toga.Switch):
+                field.value = bool(value)
+            elif field is not None:
+                field.value = value
+
+    def correct_entry(self, entry):
+        self.fill_form(entry)
+        self.replacing = entry["id"]
+        self.save_button.text = "Save correction"
+        self.status.text = "Correcting: %s" % notebook.entry_line(entry)
+        self.back_to_form()
+
+    def copy_entry(self, entry):
+        self.fill_form(entry)
+        self.replacing = None
+        self.save_button.text = "Save"
+        self.happened_on.value = datetime.date.today()
+        self.status.text = "Copied; change what differs, then Save"
+        self.back_to_form()
+
+    def withdraw_entry(self, entry):
+        notebook.withdraw(self.data, entry["id"])
+        self.status.text = "Withdrawn: %s" % notebook.entry_line(entry)
+        self.show_latest()
+        self.back_to_form()
+
+
+def header():
+    """The logo at the top left, and the app's name beside it."""
+    return toga.Box(
+        children=[
+            toga.ImageView(toga.Image(LOGO), style=Pack(width=LOGO_SIZE, height=LOGO_SIZE, margin_right=MARGIN)),
+            toga.Label("garden", style=Pack(font_size=20, font_weight="bold")),
+        ],
+        style=Pack(direction=ROW, align_items="center", margin_bottom=PAGE_MARGIN),
+    )
+
+
+def labelled(label, widget):
+    """A row: a fixed-width label, then the widget."""
+    return toga.Box(
+        children=[toga.Label(label, style=Pack(width=60)), widget],
+        style=Pack(direction=ROW, margin_bottom=MARGIN),
+    )
+
+
+def outbox_folder(app_data):
+    """Where an exported log goes: on Android, Documents/garden/outbox, which a USB cable reaches; elsewhere, or if
+    Android won't allow it, the app's own folder."""
+    try:
+        from java import jclass
+
+        environment = jclass("android.os.Environment")
+        documents = environment.getExternalStoragePublicDirectory(environment.DIRECTORY_DOCUMENTS).getAbsolutePath()
+        folder = os.path.join(str(documents), "garden", "outbox")
+        os.makedirs(folder, exist_ok=True)
+        return folder
+    except Exception:
+        return os.path.join(str(app_data), "outbox")
+
+
+def main():
+    return GardenNotebook()

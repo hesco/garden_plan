@@ -6,6 +6,7 @@ For contributors and reviewers: how garden is built, and why. `garden docs dev` 
 - [Development principles](principles.md), including [what we know, and what we don't](principles.md#what-we-know-and-what-we-dont)
 - [Architecture and file layout](architecture.md)
 - Design notes: [garden location](garden_location.md) (what depends on where you garden, #41), [growing spaces](growing_spaces.md), [growing units](growing_units.md), [writing the workbook without LibreOffice](odfpy_workbook.md), [packaging](Package.md)
+- [The phone apps: choosing a framework](phone_client.md) (#341; on `phone_client`)
 - [Development history](development_history.md), and the [design records](issues/) it refers to
 - [Changes to the shipped data](data_changes/README.md): the script behind each one, named for its ticket
 

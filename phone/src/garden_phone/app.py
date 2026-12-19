@@ -9,6 +9,10 @@ from garden_phone import notebook
 
 MARGIN = 8
 
+# Menus set their own text size: left to Toga's default, a Samsung Galaxy S21 FE drew the open list's items too small
+# to read (@hesco, 2026-12-19, screenshot on #362).
+MENU_TEXT_SIZE = 18
+
 
 class GardenNotebook(toga.App):
     """A garden notebook on the phone, with no network: garden's own Python keeps the log."""
@@ -16,11 +20,11 @@ class GardenNotebook(toga.App):
     def startup(self):
         self.data = notebook.ensure_garden(self.paths.data)
 
-        self.entry_type = toga.Selection(items=notebook.entry_type_names(), style=Pack(flex=1))
+        self.entry_type = toga.Selection(items=notebook.entry_type_names(), style=Pack(flex=1, font_size=MENU_TEXT_SIZE))
         self.happened_on = toga.DateInput(value=datetime.date.today(), style=Pack(flex=1))
         self.crop = toga.TextInput(placeholder="crop or variety (optional)", style=Pack(flex=1))
         self.quantity = toga.NumberInput(step=0.1, min=0, style=Pack(flex=1))
-        self.unit = toga.Selection(items=list(notebook.UNITS), style=Pack(width=110))
+        self.unit = toga.Selection(items=list(notebook.UNITS), style=Pack(width=110, font_size=MENU_TEXT_SIZE))
         self.note = toga.MultilineTextInput(placeholder="note (optional)", style=Pack(height=80))
         self.status = toga.Label("", style=Pack(margin_top=MARGIN))
         self.latest = toga.MultilineTextInput(readonly=True, style=Pack(flex=1))

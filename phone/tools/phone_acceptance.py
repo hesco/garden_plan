@@ -54,14 +54,17 @@ class Screen:
         return [node for node in self.nodes if node["text"].casefold().startswith(prefix.casefold())]
 
     def in_row_of(self, label_node, kind):
-        """The view of a kind (EditText, Button) on the same row as a label, to its right."""
+        """The view of a kind (EditText, Button) on the same row as a label, to its right: the nearest one whose
+        height overlaps the label's. (A one-line label sits at the top of a taller field, so its middle can be
+        above the field.)"""
         left, top, right, bottom = label_node["bounds"]
-        middle = (top + bottom) // 2
+        candidates = []
         for node in self.nodes:
             node_left, node_top, node_right, node_bottom = node["bounds"]
-            if node["class"].endswith(kind) and node_top <= middle <= node_bottom and node_left >= right - 4:
-                return node
-        return None
+            overlaps = node_top < bottom and top < node_bottom
+            if node["class"].endswith(kind) and overlaps and node_left >= right - 4:
+                candidates.append((node_left - right, node))
+        return min(candidates, key=lambda pair: pair[0])[1] if candidates else None
 
     def visible(self, node):
         """On screen enough to tap: uiautomator clips a view's bounds to what shows, so a view half under the edge

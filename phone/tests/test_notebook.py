@@ -79,3 +79,19 @@ def test_every_kind_is_in_a_group_and_everyday_comes_first():
     assert in_groups == set(notebook.journal.ENTRY_TYPES)
     assert notebook.entry_types_in(notebook.EVERYDAY)[0] == "harvest"
     assert all(len(notebook.entry_types_in(title)) <= 12 for title in groups)
+
+
+def test_typing_finds_the_gardens_varieties(data):
+    found = notebook.find_varieties(data, "squa")
+
+    assert found, "the shipped varieties include squashes"
+    assert all("squa" in name.lower() for name in found)
+    assert len(found) <= 8
+    assert notebook.find_varieties(data, "") == []
+    assert notebook.find_varieties(data, "zzzz no such crop") == []
+
+
+def test_every_word_typed_must_match(data):
+    found = notebook.find_varieties(data, "summer squash")
+
+    assert found and all("summer" in name.lower() and "squash" in name.lower() for name in found)

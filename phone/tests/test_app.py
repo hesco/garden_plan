@@ -31,12 +31,27 @@ def test_save_records_and_export_writes(app, tmp_path):
 
 
 @pytest.mark.skipif(os.environ.get("TOGA_BACKEND") != "toga_dummy", reason="needs Toga's test backend on a desktop")
-def test_choosing_a_kind_opens_a_page_of_buttons_and_comes_back(app):
+def test_choosing_a_kind_goes_group_first_then_kinds(app):
     app.choose_kind(None)
-    page = app.main_window.content.content
-    labels = [getattr(child, "text", None) for child in page.children]
+    groups = [getattr(child, "text", None) for child in app.main_window.content.content.children]
+    assert "Everyday" in groups and "Care" in groups and "water" not in groups
 
-    assert "Everyday" in labels and "Care" in labels and "water" in labels
+    app.choose_kind_in("Care")
+    kinds = [getattr(child, "text", None) for child in app.main_window.content.content.children]
+    assert "water" in kinds and "harvest" not in kinds
+
     app.pick_kind("water")
     assert app.kind == "water" and app.kind_button.text == "water"
     assert app.main_window.content is app.form
+
+
+@pytest.mark.skipif(os.environ.get("TOGA_BACKEND") != "toga_dummy", reason="needs Toga's test backend on a desktop")
+def test_typing_a_crop_offers_varieties_and_tapping_one_fills_it(app):
+    app.crop.value = "squa"
+    app.offer_varieties(app.crop)
+    offered = [child.text for child in app.crop_suggestions.children]
+    assert offered and all("squa" in name.lower() for name in offered)
+
+    app.pick_variety(offered[0])
+    assert app.crop.value == offered[0]
+    assert list(app.crop_suggestions.children) == []

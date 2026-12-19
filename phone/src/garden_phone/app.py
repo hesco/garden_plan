@@ -23,7 +23,9 @@ class GardenNotebook(toga.App):
         self.kind = notebook.entry_types_in(notebook.EVERYDAY)[0]
         self.kind_button = toga.Button(self.kind, on_press=self.choose_kind, style=Pack(flex=1))
         self.happened_on = toga.DateInput(value=datetime.date.today(), style=Pack(flex=1))
-        self.crop = toga.TextInput(placeholder="crop or variety (optional)", style=Pack(flex=1))
+        self.crop = toga.TextInput(placeholder="crop or variety (optional)", on_change=self.offer_varieties,
+                                   style=Pack(flex=1))
+        self.crop_suggestions = toga.Box(style=Pack(direction=COLUMN))
         self.quantity = toga.NumberInput(step=0.1, min=0, style=Pack(flex=1))
         self.unit = notebook.UNITS[0]
         self.unit_button = toga.Button(self.unit, on_press=self.choose_unit, style=Pack(width=110))
@@ -36,6 +38,7 @@ class GardenNotebook(toga.App):
                 labelled("Kind", self.kind_button),
                 labelled("Date", self.happened_on),
                 labelled("Crop", self.crop),
+                self.crop_suggestions,
                 toga.Box(children=[self.quantity, self.unit_button], style=Pack(direction=ROW, margin_bottom=MARGIN)),
                 self.note,
                 toga.Box(
@@ -58,9 +61,13 @@ class GardenNotebook(toga.App):
         self.show_latest()
 
     def choose_kind(self, widget):
-        """A page of buttons, grouped as `garden log types` groups them (Everyday first): tap one to choose it."""
-        sections = [(title, notebook.entry_types_in(title)) for title in notebook.entry_groups()]
-        self.show_choices("Kind of entry", sections, self.pick_kind)
+        """First the groups (Everyday, The life of a planting, Care …); a group's page then lists its kinds. One choice
+        at a time (@hesco, 2026-12-19: "a choice at one level populated the specific choices at the next level")."""
+        groups = notebook.entry_groups()
+        self.show_choices("Kind of entry: which group?", [("", groups)], self.choose_kind_in)
+
+    def choose_kind_in(self, group_title):
+        self.show_choices(group_title, [("", notebook.entry_types_in(group_title))], self.pick_kind)
 
     def pick_kind(self, name):
         self.kind = name
@@ -92,6 +99,27 @@ class GardenNotebook(toga.App):
 
     def back_to_form(self):
         self.main_window.content = self.form
+
+    def offer_varieties(self, widget):
+        """As the Crop field is typed in, offer the garden's varieties that match, as buttons under it (up to 8)."""
+        for child in list(self.crop_suggestions.children):
+            self.crop_suggestions.remove(child)
+
+        typed = self.crop.value or ""
+        if typed in self.chosen_varieties():
+            return
+        for name in notebook.find_varieties(self.data, typed):
+            self.crop_suggestions.add(toga.Button(name, on_press=lambda widget, name=name: self.pick_variety(name),
+                                                  style=Pack(margin_top=2)))
+
+    def chosen_varieties(self):
+        return getattr(self, "_chosen", set())
+
+    def pick_variety(self, name):
+        self._chosen = {name}
+        self.crop.value = name
+        for child in list(self.crop_suggestions.children):
+            self.crop_suggestions.remove(child)
 
     def save(self, widget):
         """Record the entry; say what it lacks, if anything, and clear the form for the next one."""

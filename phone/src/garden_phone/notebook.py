@@ -88,6 +88,25 @@ def record(data, entry_type_name, happened_on=None, crop=None, quantity=None, un
         connection.close()
 
 
+def find_varieties(data, typed, how_many=8):
+    """The garden's varieties matching what was typed, for the Crop field to offer as it's typed (@hesco, 2026-12-19:
+    "prompt me with options derived from a search of the db"). Every word typed must appear, in any case; names that
+    start with the first word come first, then the rest alphabetically. Nothing typed, nothing offered."""
+    words = typed.lower().split()
+    if not words:
+        return []
+
+    connection = db.connect(data, readonly=True)
+    try:
+        names = [row[0] for row in connection.execute("SELECT variety FROM varieties")]
+    finally:
+        connection.close()
+
+    matches = [name for name in names if all(word in name.lower() for word in words)]
+    matches.sort(key=lambda name: (not name.lower().startswith(words[0]), name.lower()))
+    return matches[:how_many]
+
+
 def recent(data, how_many=20):
     """The latest entries, newest first, each as one line: date, kind, crop, amount, note."""
     connection = db.connect(data, readonly=True)

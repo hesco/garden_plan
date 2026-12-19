@@ -184,15 +184,27 @@ def print_waiting(out, issue, result, as_body=False, dry_run=False):
 def print_waiting_list(out, waiting):
     """Waiting on you: N tickets, then one line each: number, open questions, title."""
     out.info("Waiting on you: %d ticket%s" % (len(waiting), "" if len(waiting) == 1 else "s"))
-    question_width = max([len(", ".join(ticket["open"])) for ticket in waiting] or [0])
+    question_width = max([len(question_ranges(ticket["open"])) for ticket in waiting] or [0])
 
     for ticket in waiting:
-        questions = ", ".join(ticket["open"])
+        questions = question_ranges(ticket["open"])
         title = ticket["title"]
         if len(title) > 70:
             title = title[:69] + "…"
         out.info("  #%-4d %-*s  %s" % (ticket["number"], question_width, questions, title))
     out.info("")
+
+
+def question_ranges(questions):
+    """["Q1", "Q2", "Q3", "Q5"] as "Q1-Q3, Q5": runs shortened, so the column stays narrow."""
+    numbers = sorted(int(question[1:]) for question in questions)
+    runs = []
+    for number in numbers:
+        if runs and number == runs[-1][1] + 1:
+            runs[-1][1] = number
+        else:
+            runs.append([number, number])
+    return ", ".join("Q%d" % first if first == last else "Q%d-Q%d" % (first, last) for first, last in runs)
 
 
 def print_archive(out, issue, moved, as_body=False, dry_run=False, to=None):

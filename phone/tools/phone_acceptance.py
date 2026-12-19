@@ -40,7 +40,8 @@ class Screen:
         for node in ElementTree.fromstring(xml_text).iter("node"):
             left, top, right, bottom = (int(number) for number in re.findall(r"\d+", node.get("bounds", "[0,0][0,0]")))
             self.nodes.append({"text": node.get("text") or "", "class": node.get("class") or "",
-                               "description": node.get("content-desc") or "", "bounds": (left, top, right, bottom)})
+                               "description": node.get("content-desc") or "",
+                               "package": node.get("package") or "", "bounds": (left, top, right, bottom)})
 
     def find(self, text, exact=True, kind=None):
         for node in self.nodes:
@@ -63,8 +64,11 @@ class Screen:
         return None
 
     def visible(self, node):
+        """On screen enough to tap: uiautomator clips a view's bounds to what shows, so a view half under the edge
+        is still tappable at its middle. (The last button of a page sits at the very bottom, never above 85%.)"""
         top, bottom = node["bounds"][1], node["bounds"][3]
-        return 0 < top and bottom < self.height * 0.85
+        middle = (top + bottom) // 2
+        return bottom - top >= 20 and 0 < middle < self.height * 0.95
 
 
 def same(shown, expected):
@@ -206,8 +210,11 @@ def first_button():
 
 
 def on_the_form():
+    """The app is showing and has no Back button: every page but the form leads with Back."""
     screen = look()
-    return screen.find("Kind") is not None and screen.find("Save", kind="Button") is not None
+    showing = any(node["package"] == PACKAGE for node in screen.nodes)
+    back = any(node["class"].endswith("Button") and node["text"].casefold().endswith("back") for node in screen.nodes)
+    return showing and not back
 
 
 def check_menu_entry(entry):
@@ -242,8 +249,19 @@ def start_app():
     return False
 
 
+def return_to_form():
+    """Back to the form from wherever a failed check left the app, so one miss doesn't fail every check after it.
+    Android's Back, which on the form would leave the app, so the form is checked first."""
+    for times in range(6):
+        if on_the_form():
+            return True
+        adb("shell", "input", "keyevent", "4")
+    return on_the_form()
+
+
 def make_entry(kind_name):
     """Make one entry of a kind through the app's screens; returns what went wrong, or None."""
+    return_to_form()
     group = group_of(kind_name)
     if not press("Kind", [group, kind_name]):
         return "couldn't choose %s / %s" % (group, kind_name)
@@ -378,15 +396,18 @@ def main():
             problem = "saved, but not under Latest entries"
         tap_output.check(problem is None, "%s: made through the app, saved, listed" % name, problem or "")
 
+    return_to_form()
     corrected = press_text(MARKER, exact=False) and press_text("Correct it", exact=False)
     corrected = corrected and fill("Note", " corrected") and press_text("Save correction")
     tap_output.check(corrected and status_line().startswith("Corrected:"),
                      "tapping an entry, Correct it: Save replaces it", status_line())
 
+    return_to_form()
     copied = press_text(MARKER, exact=False) and press_text("Copy it", exact=False)
     tap_output.check(copied and status_line().startswith("Copied"),
                      "tapping an entry, Copy it: the form is filled in for a new one", status_line())
 
+    return_to_form()
     exported = press_text("Export the log", exact=False)
     named = any("garden-log_phone" in node["text"] for node in look().nodes)
     tap_output.check(exported and named, "Export the log, at the bottom of the page, writes a file",

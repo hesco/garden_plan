@@ -33,7 +33,10 @@ Either way works; the first needs nothing but a cable or a card.
 3. The first time, Android asks to allow **Install unknown apps** for Files: allow it, go back, and tap the file
    again. You can turn it off afterwards, in Settings (on most phones: Apps, Special app access,
    Install unknown apps).
-4. Play Protect may warn that it doesn't recognize the app: choose **Install anyway**.
+4. Play Protect may warn that it doesn't recognize the app, or say it's blocked. **Install anyway** is hidden at
+   first: open the warning's small **More details** or **Advanced** link, and the option appears under it. It is
+   easy to miss (@hesco missed it twice, 2026-12-19). On Samsung phones, also check **Settings, Security and
+   privacy, Auto Blocker**: while it's on, it refuses every app from outside the Galaxy and Play stores.
 
 **By `adb` from your computer** (Debian: `sudo apt install adb`):
 

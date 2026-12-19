@@ -1,25 +1,21 @@
-# The roadmap (#81) keeps itself current: closed tickets and pull requests struck through (#235), and "Waiting on you"
-# holding exactly the tickets with an open question for @hesco (#365). The same commands anyone can run by hand:
-# `garden dev roadmap strike` and `garden dev roadmap waiting`.
-#
-# pull_request_target runs this file as it is on master, never a pull request's own copy, so a pull request can't
-# change what runs with the repository's token. The token may only write issues (the roadmap is an issue). Edits made
-# with this token don't start workflows, so the roadmap's own updates don't set this off again.
+# The roadmap (#81) keeps itself current (#235, #319, #365): `garden dev roadmap strike` and `waiting`. Notes at the bottom.
 name: Roadmap
 
 on:
   issues:
     types: [opened, edited, closed, reopened, labeled, unlabeled]
-  pull_request_target:
-    types: [closed]
+  push:
+    branches: [master, cli_client, desktop_client]
+  schedule:
+    - cron: "17 9 * * *"
   workflow_dispatch:
 
 permissions:
+  contents: read
   issues: write
   pull-requests: read
 
 concurrency:
-  # one edit of #81 at a time; a second waits for the first
   group: roadmap
   cancel-in-progress: false
 
@@ -31,7 +27,8 @@ jobs:
       - uses: actions/checkout@v4
         with:
           ref: master
-      # exit 3: nothing to strike, which is fine
+
+      # exit 3 means nothing to strike, which is fine
       - name: Strike through what's closed
         run: python3 -m garden dev roadmap strike || test $? -eq 3
         env:
@@ -39,17 +36,38 @@ jobs:
 
   waiting:
     needs: strike
-    if: >-
-      always() &&
-      (github.event_name != 'issues' || github.event.issue.number != 81) &&
-      github.event_name != 'pull_request_target'
+    if: always() && (github.event_name != 'issues' || github.event.issue.number != 81)
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
         with:
           ref: master
-      # exit 3: the list is current, which is fine
+
+      # exit 3 means the list is current, which is fine
       - name: List what waits on @hesco
         run: python3 -m garden dev roadmap waiting || test $? -eq 3
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+# Roadmap workflow: strike through, on #81, every ticket and pull request that has closed, and keep "Waiting on you"
+# to exactly the tickets with an open question for @hesco.
+#
+# on
+#   issues: a ticket is opened, edited (a box ticked), labeled, closed or reopened. Closing and reopening also strike.
+#   push to master, cli_client or desktop_client: every merge, into the branch where work lands first (@hesco,
+#     2026-12-18) and later into master, including a pull request that closes no ticket. This replaces pull_request_target,
+#     which GitHub blocks by default in public repositories since 2026-12-02 (#319). A push runs master's own
+#     code, never a pull request's, so the token is safe to use.
+#   schedule: once a day (09:17 UTC), for a pull request closed without merging and anything else missed.
+#   workflow_dispatch: by hand, from the Actions tab.
+#
+# permissions
+#   The token may only write issues; the roadmap is an issue. Edits made with this token start no workflow, so the
+#   roadmap's own updates don't set this off again.
+#
+# concurrency
+#   One edit of #81 at a time; a second run waits for the first.
+#
+# jobs
+#   strike: on everything but an issue being opened, edited or labeled.
+#   waiting: after strike (or when strike is skipped), on everything but an edit of #81 itself.

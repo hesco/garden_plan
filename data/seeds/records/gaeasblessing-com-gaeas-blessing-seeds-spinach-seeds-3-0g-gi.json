@@ -1,0 +1,71 @@
+{
+ "source_url": "https://gaeasblessing.com/products/gaeas-blessing-seeds-spinach-seeds-3-0g-giant-winter-spinach-non-gmo-seeds-with-easy-to-follow-planting-instructions-open-pollinated-heirloom-95-germination-rate",
+ "retrieved": "2026-12-20",
+ "retrieved_via": "page saved by @hesco in his browser, parsed by garden/seedpage.py; for #440",
+ "vendor": {
+  "name": "Gaea's Blessing Seeds",
+  "domain": "gaeasblessing.com",
+  "website": "https://gaeasblessing.com"
+ },
+ "product": {
+  "name": "Spinach Seeds - Giant Winter Spinach - Spinacia oleracea",
+  "crop_guess": "Spinach",
+  "cultivar_guess": "Giant Winter"
+ },
+ "offers": [
+  {
+   "sku": "GB-GWSOS",
+   "label": "Spinach Seeds - Giant Winter Spinach - Spinacia oleracea",
+   "price_usd": 5.99,
+   "seed_count": null,
+   "weight_g": null,
+   "in_stock": true
+  }
+ ],
+ "facts": {
+  "days_to_maturity": {
+   "text": "maturing in about 45 days",
+   "num": 45
+  },
+  "planting_depth_in": {
+   "text": "Seed Depth: Plant seeds 1/2 inch deep",
+   "num": 0.5
+  },
+  "thin_to_in": {
+   "text": "thin them to a final spacing of 4-6 inch",
+   "num": 5
+  },
+  "row_spacing_in": {
+   "text": "rows that are 12 to 18 inches apart",
+   "num": 15
+  },
+  "sun": {
+   "text": "full sun"
+  },
+  "spacing_in": {
+   "text": "seeds about 1 inch apart",
+   "num": 1
+  },
+  "latin_name": {
+   "text": "Spinacia oleracea"
+  }
+ },
+ "found": [
+  "days_to_maturity",
+  "planting_depth_in",
+  "thin_to_in",
+  "spacing_in",
+  "row_spacing_in",
+  "sun",
+  "latin_name"
+ ],
+ "missing": [
+  "days_to_germination",
+  "annual_perennial",
+  "frost_hardy",
+  "sowing_season",
+  "height",
+  "seeds_per_lb"
+ ],
+ "images": []
+}

@@ -23,6 +23,7 @@ vendors' terms.
 | Ferry-Morse | ferrymorse.com | 1 (`ferrymorse-com-watermelon-sugar-baby-organic-seeds`), the parts the parser reads, from the page as read in a browser (#431); a Shopify store, so `garden seed fetch` also reads its product JSON (`tests/fixtures/ferrymorse_watermelon_sugar_baby_shop.json`) |
 | Outsidepride | outsidepride.com | 1 (`outsidepride-com-purslane-golden-html`), the parts the parser reads, from the page as read in a browser (#434); sizes and prices are lines of their own, the price without a `$` |
 | Palm Beach Seed Company (on Etsy) | etsy.com | 1 (`etsy-com-good-king-henry-seeds-chenopodium-bonus`), the parts the parser reads, from the listing as read in a browser (#436). On Etsy the shop is the vendor; needs `--name`, as every marketplace does |
+| Gaea's Blessing Seeds | gaeasblessing.com | 1 (`gaeasblessing-com-giant-winter-spinach`), saved by @hesco in a browser (#440); a Shopify store. Its growing facts are in sentences: "maturing in about 45 days", "Sow seeds about 1 inch apart in rows that are 12 to 18 inches apart" (a sowing spacing beside the thin-to), "thin them to a final spacing of 4-6 inches"; the Latin name is the last part of the product's name |
 | Amazon (marketplace) | amazon.com | 3 (`amazon-com-*`); needs `--name`, and the page must be saved from a browser (Amazon refuses automated requests) |
 
 The parser is not vendor-specific: it tries the shop's product JSON (Shopify), then schema.org JSON-LD, then labeled

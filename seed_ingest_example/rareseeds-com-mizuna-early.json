@@ -55,6 +55,10 @@
   },
   "latin_name": {
    "text": "Brassica rapa subsp. nipposinica"
+  },
+  "row_spacing_in": {
+   "text": "rows that are 12-18 inches apart",
+   "num": 15
   }
  },
  "found": [
@@ -62,13 +66,13 @@
   "days_to_germination",
   "planting_depth_in",
   "thin_to_in",
+  "row_spacing_in",
   "annual_perennial",
   "frost_hardy",
   "latin_name"
  ],
  "missing": [
   "spacing_in",
-  "row_spacing_in",
   "sun",
   "sowing_season",
   "height",

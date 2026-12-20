@@ -656,7 +656,10 @@ def page_values_over_profile(records, profile, report):
     for column, fact in FACT_FOR_COLUMN.items():
         numbers = fact_numbers(records, fact)
         if numbers:
-            values[column] = round(statistics.median(numbers), 3)
+            median = round(statistics.median(numbers), 3)
+
+            # two sources that agree on 1 inch give 1, as one source does, not 1.0 (#440)
+            values[column] = int(median) if float(median).is_integer() else median
             sources[column] = fact_sources(records, fact) + (" (median of %d sources)" % len(numbers)
                                                               if len(numbers) > 1 else "")
     life_cycles = [record["facts"]["annual_perennial"]["value"] for record in records

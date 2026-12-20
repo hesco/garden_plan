@@ -61,7 +61,7 @@ def parse_page(page_html, url, shop_json=None, today=None):
 
     record["facts"] = facts_from_text(text, page_html)
     if "latin_name" not in record["facts"]:
-        add_latin_name_from_product_name(record["facts"], name)
+        add_latin_name_from_product_name(record["facts"], name, text)
     if "seeds_per_lb" not in record["facts"]:          # Seed Savers Exchange gives "±1,100 seeds/oz" only in JSON-LD
         seeds_per_lb = find_seeds_per_lb(record["product"]["description"])
         if seeds_per_lb:
@@ -501,17 +501,24 @@ def facts_from_text(text, page_html):
 
     if "days_to_maturity" not in facts:
         add_baby_and_mature_days(facts, text)
+
+    if "days_to_maturity" not in facts:
+        # "full-sized plants maturing in about 45 days" (Gaea's Blessing, #440)
+        number_fact("days_to_maturity", r"(?:matur\w*|ready\s+(?:for|to)\s+harvest)\s+in\s+"
+                    r"(?:about\s+|approximately\s+|roughly\s+)?(\d+)" + RANGE_TAIL + r"\s*days")
     if "days_to_maturity" not in facts:               # Victory Seed opens the description with "110 days - "
         number_fact("days_to_maturity", r"(?m)^\s*(\d+)" + RANGE_TAIL + r"\s*days\s+[-–—]\s")
-    germination_time = re.search(r"germ(?:ination)?\s+time\s*[:\-]?\s*\n?\s*(\d+" + RANGE_TAIL + r"\s*days)",
-                                 text, re.I)
+    germination_time = re.search(r"(?:germ(?:ination)?\s+time|days?\s+to\s+(?:sprout|emerge\w*|germinat\w*))"
+                                 r"\s*[:\-]?\s*\n?\s*(\d+" + RANGE_TAIL + r"\s*days)", text, re.I)
     if "days_to_maturity" not in facts:               # Seed Savers Exchange lists "80-90 days" on a line of its own
         number_fact("days_to_maturity", r"(?m)^\s*(\d+)" + RANGE_TAIL + r"\s*days\s*$")
         if germination_time and facts.get("days_to_maturity", {}).get("text") == germination_time.group(1).strip():
             # that line was the germination time's (Outsidepride, #434), not the days to maturity
             del facts["days_to_maturity"]
 
-    number_fact("days_to_germination", r"days?\s+to\s+germinat\w*\s*[:\-]?\s*(\d+)" + RANGE_TAIL)
+    # "Days to Sprout", "7-21 days" (Gaea's Blessing's packet, #440)
+    number_fact("days_to_germination", r"days?\s+to\s+(?:germinat\w*|sprout|emerge\w*)\s*[:\-]?\s*\n?\s*(\d+)"
+                + RANGE_TAIL)
     if "days_to_germination" not in facts:          # "AVERAGE GERM TIME", "14 - 21 days" (Outsidepride, #434)
         number_fact("days_to_germination", r"germ(?:ination)?\s+time\s*[:\-]?\s*(\d+)" + RANGE_TAIL + r"\s*days")
     if "days_to_germination" not in facts:
@@ -528,8 +535,12 @@ def facts_from_text(text, page_html):
     if "latin_name" not in facts:
         add_shop_field_latin_name(facts, page_html)
 
-    seeds_apart = re.search(r"seeds?\s+([\d./⅛¼½¾]{1,6})\s*(?:\"|in\b|inch(?:es)?)\s*apart", text, re.I)
-    if (seeds_apart and "spacing_in" not in facts and "thin_to_in" not in facts
+    seeds_apart = re.search(r"seeds?\s+(?:about\s+|approximately\s+)?([\d./⅛¼½¾]{1,6})\s*(?:\"|in\b|inch(?:es)?)\s*apart",
+                            text, re.I)
+    # "Sow seeds about 1 inch apart", then "thin them to ... 4-6 inches": both (Gaea's Blessing, #440)
+    sown_apart = seeds_apart and re.match(r"sow\b", text[max(0, seeds_apart.start() - 4):seeds_apart.start()].strip(),
+                                          re.I)
+    if (seeds_apart and "spacing_in" not in facts and ("thin_to_in" not in facts or sown_apart)
             and inches(seeds_apart.group(1)) is not None):
         facts["spacing_in"] = {"text": seeds_apart.group(0)[:80], "num": inches(seeds_apart.group(1))}
 
@@ -607,8 +618,9 @@ def add_length_facts(facts, text):
         surface = re.search(r"depth\s*:?\s*\n?\s*([^\n]{0,60})", text, re.I)
         facts["planting_depth_in"] = {"text": surface.group(0).strip()[:80], "num": 0}
 
-    thin = re.search(r"thin(?:ned)?\s+(?:the\s+)?(?:plants?\s+|seedlings?\s+)?to\s+(?:about\s+)?([^\n.;,]{1,28}?(?:inch|in\b|\"|cm))",
-                     text, re.I)
+    # "thin them to a final spacing of 4-6 inches apart" (Gaea's Blessing, #440)
+    thin = re.search(r"thin(?:ned)?\s+(?:the\s+|them\s+)?(?:plants?\s+|seedlings?\s+)?to\s+"
+                     r"(?:about\s+|a\s+final\s+spacing\s+of\s+)?([^\n.;,]{1,28}?(?:inch|in\b|\"|cm))", text, re.I)
     if not thin:                                         # "Thin: 6-12" Apart" (Seed Savers Exchange)
         thin = re.search(r"thin\s*:\s*(\d[^\n.;]{0,10}?(?:inch|in\b|\"))\s*apart", text, re.I)
     if thin and inches(thin.group(1)) is not None:
@@ -642,7 +654,7 @@ def add_length_facts(facts, text):
         facts["row_spacing_in"] = {"text": rows_feet.group(0).strip()[:80],
                                    "num": whole_if_whole(midpoint(rows_feet.group(1), rows_feet.group(2)) * 12)}
 
-    rows = (re.search(r"rows?\s+(?:spaced\s+)?(\d+)" + RANGE_TAIL + r"\s*(?:inches|in\b|\")\s*apart", text, re.I)
+    rows = (re.search(r"rows?\s+(?:spaced\s+|that\s+are\s+)?(\d+)" + RANGE_TAIL + r"\s*(?:inches|in\b|\")\s*apart", text, re.I)
             or re.search(r"rows?\s+apart\s*:\s*(\d+)" + RANGE_TAIL + r"\s*(?:inches|in\b|\")", text, re.I))
     if rows and "row_spacing_in" not in facts:
         facts["row_spacing_in"] = {"text": rows.group(0).strip()[:80], "num": midpoint(rows.group(1), rows.group(2))}
@@ -688,9 +700,17 @@ def add_word_facts(facts, text):
 LATIN_IN_NAME = re.compile(r"\(([A-Z][a-z]+\s+[a-z][a-z\-]+(?:\s+(?:var|subsp)\.\s+[a-z\-]+)?)\)", re.I)
 
 
-def add_latin_name_from_product_name(facts, name):
-    """"Good King Henry Seeds (Chenopodium bonus-henricus) Packet of 30" (Palm Beach Seed Company on Etsy, #436)."""
+LATIN_LAST_IN_NAME = re.compile(r"\s[-–—]\s([A-Z][a-z]+\s[a-z][a-z\-]+)\s*$")
+
+
+def add_latin_name_from_product_name(facts, name, text=""):
+    """"Good King Henry Seeds (Chenopodium bonus-henricus) Packet of 30" (Palm Beach Seed Company on Etsy, #436);
+    "Spinach Seeds - Giant Winter Spinach - Spinacia oleracea", the name also on the page (Gaea's Blessing, #440)."""
     latin = LATIN_IN_NAME.search(name or "")
+    if not latin:
+        last = LATIN_LAST_IN_NAME.search(name or "")
+        named_again = last and (text or "").replace(name, "").count(last.group(1)) > 0
+        latin = last if named_again else None
     if latin:
         found = latin.group(1).strip()
         facts["latin_name"] = {"text": found[0].upper() + found[1:].lower()}
@@ -769,8 +789,15 @@ def guess_crop_and_cultivar(record, url, text=""):
     parts = [part.strip(" ,-") for part in re.split(r",|\s[-–—]\s", name) if part.strip(" ,-")]
     # the packet's size isn't part of the name: "Watermelon, Sugar Baby Organic Seeds, 1.9g" (Ferry-Morse, #431)
     parts = [part for part in parts if not PACKET_SIZE_PART.match(part)] or parts
+    # "Spinach Seeds - Giant Winter Spinach - Spinacia oleracea": the Latin name isn't the cultivar (#440)
+    latin = (record["facts"].get("latin_name") or {}).get("text", "")
+    parts = [part for part in parts if part.lower() != latin.lower()] or parts
     product["crop_guess"] = parts[0] if parts else ""
     product["cultivar_guess"] = ", ".join(parts[1:])
+    crop_word = " " + product["crop_guess"].lower()
+    if product["cultivar_guess"].lower().endswith(crop_word) and len(parts) == 2:
+        # "Giant Winter Spinach" under crop Spinach: cultivar Giant Winter
+        product["cultivar_guess"] = product["cultivar_guess"][:-len(crop_word)]
 
     if len(parts) == 1 and split_crop_named_last(product, parts[0], text):
         return

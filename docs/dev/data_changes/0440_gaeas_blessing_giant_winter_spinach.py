@@ -1,12 +1,13 @@
-"""#440: Gaea's Blessing's Giant Winter Spinach, from its packet, into garden's shipped data.
+"""#440: Gaea's Blessing's Giant Winter Spinach, from its website and its packet, into garden's shipped data.
 
     python3 docs/dev/data_changes/0440_gaeas_blessing_giant_winter_spinach.py   # from the repository's root
 
 Giant Winter Spinach is a variety garden ships already, added from an Amazon listing of Gaea's Blessing Seeds that
-said only "Full Sun": every other value was the generic spinach estimate. The packet's back (photographed by @hesco on
-2026-12-20) gives depth, spacing, days to sprout and sun. This adds Gaea's Blessing Seeds as a vendor, the packet's
-record, and refreshes the variety from both records (`garden seed apply --update`), so those values become researched
-and the rest stay marked as estimates. Running it again changes nothing.
+said only "Full Sun": every other value was the generic spinach estimate. Gaea's Blessing's own page (saved by @hesco
+on 2026-12-20) gives its price, days to maturity, depth, spacing and thin-to; the packet's back (photographed the same
+day) gives days to sprout. This adds Gaea's Blessing Seeds as a vendor with its dated price, both records, and refreshes
+the variety from them and the Amazon listing (`garden seed apply --update`), so those values become researched and the
+rest stay marked as estimates. Running it again changes nothing.
 """
 import json
 import os
@@ -23,9 +24,50 @@ from garden import seed  # noqa: E402
 
 READ_ON = "2026-12-20"
 READ_VIA = "the packet's back, photographed by @hesco and read by Claude; for #440"
+PAGE_VIA = "page saved by @hesco in his browser, parsed by garden/seedpage.py; for #440"
 EARLIER_RECORD = "amazon-com-b08l4ndsh3"
 
-ORDER = [{'catalog_number': '9368143815662',
+ORDER = [{'catalog_number': 'GB-GWSOS',
+  'record_name': 'gaeasblessing-com-gaeas-blessing-seeds-spinach-seeds-3-0g-gi',
+  'name': 'Giant Winter Spinach',
+  'base': 'Spinach (variety TBD)',
+  'record': {'source_url': 'https://gaeasblessing.com/products/gaeas-blessing-seeds-spinach-seeds-3-0g-giant-winter-spinach-non-gmo-seeds-with-easy-to-follow-planting-instructions-open-pollinated-heirloom-95-germination-rate',
+             'retrieved': READ_ON,
+             'retrieved_via': PAGE_VIA,
+             'vendor': {'name': "Gaea's Blessing Seeds",
+                        'domain': 'gaeasblessing.com',
+                        'website': 'https://gaeasblessing.com'},
+             'product': {'name': 'Spinach Seeds - Giant Winter Spinach - Spinacia oleracea',
+                         'crop_guess': 'Spinach',
+                         'cultivar_guess': 'Giant Winter'},
+             'offers': [{'sku': 'GB-GWSOS',
+                         'label': 'Spinach Seeds - Giant Winter Spinach - Spinacia oleracea',
+                         'price_usd': 5.99,
+                         'seed_count': None,
+                         'weight_g': None,
+                         'in_stock': True}],
+             'facts': {'days_to_maturity': {'text': 'maturing in about 45 days', 'num': 45},
+                       'planting_depth_in': {'text': 'Seed Depth: Plant seeds 1/2 inch deep', 'num': 0.5},
+                       'thin_to_in': {'text': 'thin them to a final spacing of 4-6 inch', 'num': 5},
+                       'row_spacing_in': {'text': 'rows that are 12 to 18 inches apart', 'num': 15},
+                       'sun': {'text': 'full sun'},
+                       'spacing_in': {'text': 'seeds about 1 inch apart', 'num': 1},
+                       'latin_name': {'text': 'Spinacia oleracea'}},
+             'found': ['days_to_maturity',
+                       'planting_depth_in',
+                       'thin_to_in',
+                       'spacing_in',
+                       'row_spacing_in',
+                       'sun',
+                       'latin_name'],
+             'missing': ['days_to_germination',
+                         'annual_perennial',
+                         'frost_hardy',
+                         'sowing_season',
+                         'height',
+                         'seeds_per_lb'],
+             'images': []}},
+ {'catalog_number': '9368143815662',
   'record_name': 'gaeasblessing-com-giant-winter-spinach-packet',
   'name': 'Giant Winter Spinach',
   'base': 'Spinach (variety TBD)',
@@ -84,20 +126,22 @@ def main():
     reference = os.path.join(data, "crops", "crop_reference.json")
 
     added = []
-    for item, path in zip(ORDER, record_paths):
-        record = seed.read_record(path)
-        vendor = record["vendor"]["name"]
-        priced = connection.execute("SELECT 1 FROM seed_vendors WHERE vendor = ?", (vendor,)).fetchone()
-        if priced:
-            print("already in data/: %s from %s (%s)" % (item["name"], vendor, item["catalog_number"]))
-            continue
+    website = ORDER[0]
+    priced = connection.execute("SELECT 1 FROM seed_costs WHERE vendor = ? AND sku = ?",
+                                (website["record"]["vendor"]["name"], website["catalog_number"])).fetchone()
+    if priced:
+        print("already in data/: %s from %s (%s)" % (website["name"], website["record"]["vendor"]["name"],
+                                                    website["catalog_number"]))
+    else:
         earlier = seed.read_record(os.path.join(ROOT, "data", "seeds", "records", EARLIER_RECORD + ".json"))
 
         # Its facts only: its price is in data/seeds/costs.csv already, as corrected there.
         earlier["offers"] = []
-        report = seed.apply_records(connection, [earlier, record], reference, name=item["name"], base=item["base"],
+
+        records = [earlier] + [seed.read_record(path) for path in record_paths]
+        report = seed.apply_records(connection, records, reference, name=website["name"], base=website["base"],
                                     update=True, today=None)
-        added.append("%s (%s)" % (report.variety, item["catalog_number"]))
+        added.append("%s (%s)" % (report.variety, website["catalog_number"]))
         for warning in report.warnings:
             print("  warning: %s" % warning)
     connection.close()
@@ -119,13 +163,13 @@ if __name__ == "__main__":
 # 0440_gaeas_blessing_giant_winter_spinach.py: the packet's facts for a variety garden ships.
 #
 # ORDER
-#   catalog_number: the packet's barcode, kept in its note (the packet gives no price, so no seed_costs row yet).
+#   catalog_number: the website's SKU (GB-GWSOS); the packet's barcode, kept in its note.
 #   name: the variety it belongs to.
 #   base: the generic row the variety's other values come from.
-#   record: what the packet's back says, as `garden seed fetch` writes a record, each fact saying "(the packet)".
+#   record: what the page showed on READ_ON; what the packet's back says, each fact saying "(the packet)".
 # EARLIER_RECORD
 #   The Amazon listing the variety came from; applied again with the packet so --update keeps its "Full Sun".
 #   Without its offers: its seed_costs row (4.99, corrected since) is left as it is.
 # main
-#   A scratch copy of data/, both records applied there with update, codes given, crops/ and seeds/ copied back.
-#   Already done when Gaea's Blessing Seeds is a vendor.
+#   A scratch copy of data/, the three records applied there with update, codes given, crops/ and seeds/ copied back.
+#   Already done when the website's price (GB-GWSOS) is in seed_costs.

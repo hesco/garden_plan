@@ -140,6 +140,11 @@ class Out:
         if self.level >= 2:
             print(self.coloured(m))
 
+    def raw(self, text):
+        """Text written to stdout exactly as given, whatever the verbosity: output another program reads, such as
+        a document a command produced (#145: helpers don't print)."""
+        sys.stdout.write(text)
+
     def err(self, *m):
         """An error, on stderr. stdout is flushed first: into a pipe or file Python buffers stdout but not stderr,
         so without it an error (or confirm's "pass --yes") lands ahead of the lines that led to it."""

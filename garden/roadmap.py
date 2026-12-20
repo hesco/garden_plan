@@ -4,17 +4,56 @@
 closed. Then when an audit's responses have been completed, I want to archive that work on an audit ticket where that
 work does not get lost, but we get to declutter the pinned #81."
 
-The text work is plain functions (strike_closed, find_section, archive_section) that take and return text, so they
-are tested offline; the GitHub calls are kept apart (closed_numbers, issue_body, ...), through garden/github.py.
+@hesco, 2026-12-18 20:15 (#365): "I never want to open a ticket in that queue which is not waiting on me to make a
+decision or further describe the application and how it should operate." So "Waiting on you" is rebuilt from the
+tickets themselves: open, an unchecked Questions on Design box, and not labeled phone_client_ios.
+
+The text work is plain functions (strike_closed, find_section, archive_section, rewrite_waiting, plan_waiting) that
+take and return text, so they are tested offline; the GitHub calls are kept apart (closed_numbers, issue_body, ...), through garden/github.py.
 """
 import datetime
 import re
+import subprocess
 
 from . import github
 from .db import GardenError
 
 ROADMAP = 81
 LABEL = "roadmap"
+MAINTAINER = "hesco"
+
+# Kept off the roadmap altogether, open questions or not; the roadmap links to the label's list instead (#365).
+HIDDEN_LABEL = "phone_client_ios"
+EXCLUSIVE_LABELS = ("phone_client_android", "phone_client_ios")
+
+WAITING_ANCHOR = '<a id="waiting"></a>'
+NEW_GROUP = "New today"
+
+# A ticket's Questions on Design, in every spelling the tickets use ("**Q3.**", "**Q3. Where:**", "**Q3 (from #85).**"):
+# "- [ ] **Q3..." open, "- [x] **Q3..." answered.
+OPEN_QUESTION = re.compile(r"^\s*- \[ \] \*\*(Q\d+)\b", re.M)
+ANSWERED_QUESTION = re.compile(r"^\s*- \[[xX]\] \*\*(Q\d+)\b", re.M)
+
+# A ticket's line in a list: "- #366 (...)", struck or not.
+LISTED_TICKET = re.compile(r"^- (?:~~)?#(\d+)\b")
+
+LAST_UPDATED = re.compile(r"\*\*Last updated:\*\*[^\n]*")
+
+# The sections whose lists hold only what is still to do; done items are removed from them, not struck (#378).
+PRUNED_SECTIONS = ("merges", "next", "tickets", "prs", "claude")
+
+# Where work lands before master (@hesco, 2026-12-18), and the roadmap's list of what each carries into master (#415).
+CLIENT_BRANCHES = ("cli_client", "desktop_client", "phone_client")
+MERGES_ANCHOR = '<a id="merges"></a>'
+CARRIED_HEADING = "### Carried into master by the next merge of `%s`"
+MERGE_SUBJECT = re.compile(r"^Merge pull request #(\d+) from [^/\s]+/(\S+)")
+BRANCH_TICKET = re.compile(r"^issue-(\d+)(?:-|$)")
+KEPT_SUBSECTIONS = ("Done since",)
+NONE_OPEN = "- (none open)"
+
+# A list item: "- ...", "1. ...", indented or not.
+LIST_ITEM = re.compile(r"^(\s*)(?:[-*]|\d+\.) ")
+ANY_REFERENCE = re.compile(r"#(\d+)\b")
 
 # Code, which is never changed: fenced blocks first, then inline spans (`#12`, ``#12``), then a link's address.
 CODE_OR_ADDRESS = re.compile(r"```.*?```|(`+).*?\1|\]\([^)]*\)|https?://\S+", re.S)
@@ -154,6 +193,359 @@ def archive_ticket_body(title, section, on_date, roadmap=ROADMAP):
     ])
 
 
+# ---------------------------------------------------------------------------------------------- waiting on @hesco
+def open_questions(ticket_body):
+    """["Q1", "Q4"]: the ticket's Questions on Design still unchecked."""
+    return OPEN_QUESTION.findall(ticket_body or "")
+
+
+def answered_questions(ticket_body):
+    return ANSWERED_QUESTION.findall(ticket_body or "")
+
+
+def waiting_section(body):
+    """(first line, line after the last) of "Waiting on you": from its anchor to the next anchor."""
+    lines = body.split("\n")
+    starts = [index for index, line in enumerate(lines) if line.strip() == WAITING_ANCHOR]
+    if not starts:
+        raise GardenError("The roadmap has no %s anchor, so there is no Waiting on you section to keep." % WAITING_ANCHOR)
+
+    first = starts[0]
+    for index in range(first + 1, len(lines)):
+        if lines[index].strip().startswith("<a id="):
+            return first, index
+    return first, len(lines)
+
+
+def rewrite_waiting(body, waiting):
+    """The roadmap with "Waiting on you" holding exactly the tickets in `waiting` ({number: ["Q1", ...]}).
+
+    A ticket already listed keeps its line and its group; one no longer waiting loses its line; a new one goes under
+    "New today", naming its open questions. A group left with no tickets loses its heading. Returns (new body, numbers
+    added, numbers removed)."""
+    lines = body.split("\n")
+    first, end = waiting_section(body)
+    section = lines[first:end]
+
+    kept, listed, removed = _drop_tickets_not_waiting(section, waiting)
+    added = sorted(number for number in waiting if number not in listed)
+    kept = _add_new_tickets(kept, added, waiting)
+    kept = _drop_empty_groups(kept)
+
+    new_lines = lines[:first] + kept + lines[end:]
+    return "\n".join(new_lines), added, sorted(removed)
+
+
+def _drop_tickets_not_waiting(section, waiting):
+    """(the section's lines without tickets that aren't waiting, the numbers still listed, the numbers dropped)."""
+    kept = []
+    listed = set()
+    removed = set()
+
+    for line in section:
+        match = LISTED_TICKET.match(line)
+        if not match:
+            kept.append(line)
+            continue
+
+        number = int(match.group(1))
+        if number in waiting and number not in listed:
+            kept.append(line)
+            listed.add(number)
+        else:
+            removed.add(number)
+
+    return kept, listed, removed - listed
+
+
+def _add_new_tickets(section, added, waiting):
+    """The section with a line for each new ticket under "New today" (the group is made when it isn't there)."""
+    if not added:
+        return section
+
+    new_lines = ["- #%d (open: %s)" % (number, ", ".join(waiting[number])) for number in added]
+    headings = [index for index, line in enumerate(section) if _heading(line) == (7, NEW_GROUP)]
+
+    if headings:
+        insert_at = headings[0] + 1
+        while insert_at < len(section) and not section[insert_at].strip():
+            insert_at += 1
+        return section[:insert_at] + new_lines + section[insert_at:]
+
+    first_group = next((index for index, line in enumerate(section) if index > 0 and _heading(line)
+                        and _heading(line)[0] == 7), len(section))
+    group = ["**%s**" % NEW_GROUP, ""] + new_lines + [""]
+    return section[:first_group] + group + section[first_group:]
+
+
+def _drop_empty_groups(section):
+    """The section without bold group headings that have no ticket under them any more."""
+    kept = []
+    index = 0
+    while index < len(section):
+        line = section[index]
+        heading = _heading(line)
+        if heading and heading[0] == 7:
+            following = index + 1
+            while following < len(section) and not _heading(section[following]) \
+                    and not section[following].strip().startswith("<a id="):
+                following += 1
+            has_ticket = any(LISTED_TICKET.match(item) for item in section[index + 1:following])
+            if not has_ticket:
+                index = following
+                continue
+        kept.append(line)
+        index += 1
+    return _squeeze_blank_lines(kept)
+
+
+def _squeeze_blank_lines(lines):
+    squeezed = []
+    for line in lines:
+        if not line.strip() and squeezed and not squeezed[-1].strip():
+            continue
+        squeezed.append(line)
+    return squeezed
+
+
+def stamp_updated(body, moment):
+    """The body with its "**Last updated:**" line set to `moment` (text); unchanged when it has none."""
+    return LAST_UPDATED.sub("**Last updated:** %s." % moment, body, count=1)
+
+
+def plan_waiting(tickets, maintainer=MAINTAINER):
+    """What keeping "Waiting on you" means for these tickets ([{number, body, labels, assignees}]).
+
+    Returns {"waiting": {number: open questions}, "assign": [...], "unassign": [...], "both_labels": [...]}:
+    waiting: open, not hidden, with an unchecked question; assign: waiting and not yet assigned to the maintainer;
+    unassign: assigned to the maintainer with every question answered; both_labels: carrying both phone platforms."""
+    waiting = {}
+    assign = []
+    unassign = []
+    both_labels = []
+
+    for ticket in tickets:
+        labels = set(ticket.get("labels") or ())
+        assigned = maintainer in (ticket.get("assignees") or ())
+        unanswered = open_questions(ticket.get("body"))
+
+        if all(label in labels for label in EXCLUSIVE_LABELS):
+            both_labels.append(ticket["number"])
+        if HIDDEN_LABEL in labels:
+            continue
+
+        if unanswered:
+            waiting[ticket["number"]] = unanswered
+            if not assigned:
+                assign.append(ticket["number"])
+        elif assigned and answered_questions(ticket.get("body")):
+            unassign.append(ticket["number"])
+
+    return {"waiting": waiting, "assign": sorted(assign), "unassign": sorted(unassign),
+            "both_labels": sorted(both_labels)}
+
+
+# ---------------------------------------------------------------------------------------------- pruning what's done
+def leading_references(item_line):
+    """The tickets an item is about: the #N it starts with, before its first "(" or ":" (markup and strikes ignored)."""
+    text = LIST_ITEM.sub("", item_line, count=1)
+    text = text.replace("**", "").replace("~~", "")
+    lead = re.split(r"\s\(|:\s|:$", text, maxsplit=1)[0]
+    return [int(number) for number in ANY_REFERENCE.findall(lead)]
+
+
+def prune_closed(body, closed):
+    """The roadmap without the list items whose leading tickets are all closed, in PRUNED_SECTIONS (but not their
+    KEPT_SUBSECTIONS). Returns (new body, the numbers removed)."""
+    lines = body.split("\n")
+    removed = set()
+    kept = []
+    in_pruned_section = False
+    in_kept_subsection = False
+    skip_deeper_than = None
+
+    for line in lines:
+        stripped = line.strip()
+
+        if stripped.startswith("<a id="):
+            anchor = re.search(r'id="([^"]+)"', stripped)
+            in_pruned_section = bool(anchor) and anchor.group(1) in PRUNED_SECTIONS
+            in_kept_subsection = False
+            skip_deeper_than = None
+        elif stripped.startswith("#"):
+            heading = _heading(line)
+            if heading and heading[0] >= 3:
+                in_kept_subsection = any(heading[1].startswith(name) for name in KEPT_SUBSECTIONS)
+                skip_deeper_than = None
+
+        if skip_deeper_than is not None:
+            indent = len(line) - len(line.lstrip())
+            if stripped and indent > skip_deeper_than:
+                continue
+            skip_deeper_than = None
+
+        item = LIST_ITEM.match(line)
+        if item and in_pruned_section and not in_kept_subsection:
+            references = leading_references(line)
+            if references and all(number in closed for number in references):
+                removed.update(references)
+                skip_deeper_than = len(item.group(1))
+                continue
+
+        kept.append(line)
+
+    kept = _renumber(kept)
+    kept = _mark_empty_groups(kept)
+    return "\n".join(kept), sorted(removed)
+
+
+def _renumber(lines):
+    """Numbered lists counted 1, 2, 3 again after items were removed (each run of items at one indent)."""
+    renumbered = []
+    counters = {}
+    for line in lines:
+        match = re.match(r"^(\s*)(\d+)\. ", line)
+        if match:
+            indent = len(match.group(1))
+            counters = {depth: count for depth, count in counters.items() if depth <= indent}
+            counters[indent] = counters.get(indent, 0) + 1
+            renumbered.append("%s%d. %s" % (match.group(1), counters[indent], line[match.end():]))
+            continue
+        if line.strip() and not line.startswith(" ") and not LIST_ITEM.match(line):
+            counters = {}
+        renumbered.append(line)
+    return renumbered
+
+
+def _mark_empty_groups(lines):
+    """A heading in a pruned section with no list item anywhere under it (up to the next heading of its level or
+    higher) gets "(none open)"."""
+    marked = []
+    in_pruned_section = False
+    for index, line in enumerate(lines):
+        stripped = line.strip()
+        if stripped.startswith("<a id="):
+            anchor = re.search(r'id="([^"]+)"', stripped)
+            in_pruned_section = bool(anchor) and anchor.group(1) in PRUNED_SECTIONS
+        marked.append(line)
+
+        heading = _heading(line) if stripped else None
+        if in_pruned_section and heading and heading[0] >= 3 and not _has_items_under(lines, index, heading[0]):
+            marked.extend(["", NONE_OPEN])
+    return marked
+
+
+def _has_items_under(lines, heading_index, level):
+    for line in lines[heading_index + 1:]:
+        if line.strip().startswith("<a id="):
+            return False
+        heading = _heading(line) if line.strip() else None
+        if heading and heading[0] <= level:
+            return False
+        if LIST_ITEM.match(line):
+            return True
+    return False
+
+
+# ---------------------------------------------------------------------------------------------- carried into master
+def parse_merges(log_subjects):
+    """[(pull request, ticket or None)] from `git log --merges --format=%s` subjects, in the order given. The ticket is
+    the one the pull request's branch names (issue-317-gh-auth: 317)."""
+    merges = []
+    for subject in log_subjects.splitlines():
+        merge = MERGE_SUBJECT.match(subject.strip())
+        if not merge:
+            continue
+        ticket = BRANCH_TICKET.match(merge.group(2))
+        merges.append((int(merge.group(1)), int(ticket.group(1)) if ticket else None))
+    return merges
+
+
+def fetch_origin(repo, remote="origin"):
+    """Bring the remote's branches up to date, so the carried lists are current (#415)."""
+    try:
+        subprocess.run(["git", "-C", repo, "fetch", "--quiet", remote], check=True, capture_output=True, text=True)
+    except (OSError, subprocess.CalledProcessError) as problem:
+        raise GardenError("git fetch %s failed in %s: %s" % (remote, repo, getattr(problem, "stderr", "") or problem))
+
+
+def carried_into_master(repo, remote="origin"):
+    """{branch: [(pull request, ticket)]}: the pull requests merged into each client branch and not yet into master.
+    Raises GardenError when git or the branches can't be read; the caller goes on without them (rule 9)."""
+    carried = {}
+    for branch in CLIENT_BRANCHES:
+        result = subprocess.run(["git", "-C", repo, "log", "--merges", "--format=%s",
+                                 "%s/master..%s/%s" % (remote, remote, branch)], capture_output=True, text=True)
+        if result.returncode != 0:
+            raise GardenError("can't read %s/%s with git: %s" % (remote, branch, result.stderr.strip()))
+        merges = parse_merges(result.stdout)
+
+        # As in @hesco's pipe: the issue-N branches merged into the client branch and not into master, for work that
+        # arrived without a pull request's merge commit (a stacked chain merged branch into branch).
+        listed = subprocess.run(["git", "-C", repo, "branch", "-r", "--merged", "%s/%s" % (remote, branch),
+                                 "--no-merged", "%s/master" % remote, "--list", "%s/issue-*" % remote],
+                                capture_output=True, text=True)
+        known = {ticket for pull_request, ticket in merges}
+        for line in listed.stdout.splitlines():
+            ticket = BRANCH_TICKET.match(line.strip()[len(remote) + 1:])
+            if ticket and int(ticket.group(1)) not in known:
+                known.add(int(ticket.group(1)))
+                merges.append((None, int(ticket.group(1))))
+        carried[branch] = merges
+    return carried
+
+
+def carried_numbers(carried):
+    """Every pull request and ticket carried: done, as far as the to-do lists go."""
+    numbers = set()
+    for merges in carried.values():
+        for pull_request, ticket in merges:
+            numbers.update(number for number in (pull_request, ticket) if number)
+    return numbers
+
+
+def carried_lines(branch, merges):
+    """The roadmap's list for one branch: a ticket per line (its pull request after it), by ticket number."""
+    lines = [CARRIED_HEADING % branch, ""]
+    by_ticket = {}
+    for pull_request, ticket in merges:
+        by_ticket.setdefault(ticket, []).append(pull_request)
+    for ticket in sorted(by_ticket, key=lambda number: (number is None, number or 0)):
+        pulls = ", ".join("#%d" % number for number in sorted(number for number in by_ticket[ticket] if number))
+        if ticket and pulls:
+            lines.append("- #%d (in %s)" % (ticket, pulls))
+        elif ticket:
+            lines.append("- #%d" % ticket)
+        else:
+            lines.append("- %s (no ticket)" % pulls)
+    if len(lines) == 2:
+        lines.append("- (nothing yet)")
+    return lines
+
+
+def rewrite_carried(body, carried):
+    """The roadmap with its Where work merges section's lists rebuilt from carried: everything from the first ###
+    heading under that anchor to the next anchor is replaced. Unchanged when the anchor isn't there."""
+    lines = body.split("\n")
+    if MERGES_ANCHOR not in [line.strip() for line in lines]:
+        return body
+
+    start = [line.strip() for line in lines].index(MERGES_ANCHOR)
+    end = next((index for index in range(start + 1, len(lines)) if lines[index].strip().startswith("<a id=")),
+               len(lines))
+    first_list = next((index for index in range(start, end) if lines[index].startswith("### ")), end)
+
+    tail = lines[first_list:end]
+    while tail and tail[-1].strip() in ("", "---"):
+        tail.pop()
+    separator = lines[first_list + len(tail):end]
+
+    generated = []
+    for branch in CLIENT_BRANCHES:
+        generated += carried_lines(branch, carried.get(branch, [])) + [""]
+    return "\n".join(lines[:first_list] + generated[:-1] + separator + lines[end:])
+
+
 # ---------------------------------------------------------------------------------------------- GitHub
 def closed_numbers():
     """Every closed ticket and pull request in the repository (the issues list holds both)."""
@@ -165,6 +557,31 @@ def closed_numbers():
             return closed
         closed.update(item["number"] for item in batch)
         page += 1
+
+
+def open_tickets():
+    """Every open ticket, not pull requests: [{number, title, body, labels, assignees}]."""
+    tickets = []
+    page = 1
+    while True:
+        batch = github.request("GET", "repos/%s/issues?state=open&per_page=100&page=%d" % (github.REPOSITORY, page))
+        if not batch:
+            return tickets
+        for item in batch:
+            if "pull_request" in item:
+                continue
+            tickets.append({"number": item["number"], "title": item.get("title") or "", "body": item.get("body") or "",
+                            "labels": [label["name"] for label in item.get("labels") or ()],
+                            "assignees": [person["login"] for person in item.get("assignees") or ()]})
+        page += 1
+
+
+def assign(number, login=MAINTAINER):
+    github.request("POST", "repos/%s/issues/%d/assignees" % (github.REPOSITORY, number), {"assignees": [login]})
+
+
+def unassign(number, login=MAINTAINER):
+    github.request("DELETE", "repos/%s/issues/%d/assignees" % (github.REPOSITORY, number), {"assignees": [login]})
 
 
 def issue_body(number):
@@ -190,3 +607,13 @@ def add_comment(number, text):
 
 def today():
     return datetime.date.today().isoformat()
+
+
+def now_on_the_roadmap():
+    """The time as the roadmap writes it: "2026-12-18, 23:40 ET" (the maintainer's clock), UTC without zoneinfo."""
+    try:
+        from zoneinfo import ZoneInfo
+        moment = datetime.datetime.now(ZoneInfo("America/New_York"))
+        return moment.strftime("%Y-%m-%d, %H:%M ET")
+    except Exception:
+        return datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%d, %H:%M UTC")

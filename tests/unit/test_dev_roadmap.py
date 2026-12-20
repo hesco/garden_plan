@@ -1,7 +1,8 @@
 """The roadmap kept current (#235): closed tickets struck through, finished audits archived. Text only, offline."""
 import unittest
+from unittest import mock
 
-from garden import roadmap
+from garden import dev_roadmap, roadmap
 from garden.db import GardenError
 
 ROADMAP = """## ▶ Your next task
@@ -98,3 +99,267 @@ class ArchiveTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+WAITING_ROADMAP = """**Last updated:** 2026-12-18, 20:00 ET.
+
+<a id="waiting"></a>
+
+## 🔴 Waiting on you
+
+Each has a **Questions on Design** section and is assigned to you.
+
+**New today**
+
+- #366 (the desktop epic: Q4)
+- #336 (off-site backups: Q8)
+
+**Samples and the report**
+
+- #283 (samples grouped: Q2 to Q4)
+
+<a id="tickets"></a>
+
+## Open tickets
+
+- #366 (stays here: only Waiting on you is rebuilt)
+"""
+
+
+def ticket(number, body, labels=(), assignees=("hesco",)):
+    return {"number": number, "body": body, "labels": list(labels), "assignees": list(assignees)}
+
+
+class WaitingTest(unittest.TestCase):
+    """#365: Waiting on you holds exactly the tickets with an open question, and never an iOS ticket."""
+
+    def test_open_questions_in_every_spelling(self):
+        body = ("- [ ] **Q1.** short\n- [x] **Q2.** answered\n- [ ] **Q3. Where:** titled\n"
+                "- [ ] **Q4 (from #85).** with a note\n- [ ] A plain acceptance test\n")
+
+        self.assertEqual(roadmap.open_questions(body), ["Q1", "Q3", "Q4"])
+        self.assertEqual(roadmap.answered_questions(body), ["Q2"])
+
+    def test_answered_tickets_leave_and_new_ones_arrive_under_new_today(self):
+        waiting = {336: ["Q8"], 283: ["Q2"], 373: ["Q1", "Q2"]}
+
+        body, added, removed = roadmap.rewrite_waiting(WAITING_ROADMAP, waiting)
+
+        self.assertEqual(added, [373])
+        self.assertEqual(removed, [366])
+        self.assertIn("**New today**\n\n- #373 (open: Q1, Q2)\n- #336 (off-site backups: Q8)", body)
+        self.assertIn("- #283 (samples grouped: Q2 to Q4)", body)
+        self.assertIn("- #366 (stays here: only Waiting on you is rebuilt)", body)
+
+    def test_a_group_left_empty_loses_its_heading(self):
+        body, _, removed = roadmap.rewrite_waiting(WAITING_ROADMAP, {366: ["Q4"], 336: ["Q8"]})
+
+        self.assertEqual(removed, [283])
+        self.assertNotIn("**Samples and the report**", body)
+        self.assertNotIn("\n\n\n", body)
+
+    def test_a_second_run_changes_nothing(self):
+        waiting = {336: ["Q8"], 373: ["Q1"]}
+        once, _, _ = roadmap.rewrite_waiting(WAITING_ROADMAP, waiting)
+        twice, added, removed = roadmap.rewrite_waiting(once, waiting)
+
+        self.assertEqual(once, twice)
+        self.assertEqual((added, removed), ([], []))
+
+    def test_no_new_today_group_is_made_when_needed(self):
+        without = WAITING_ROADMAP.replace("**New today**\n\n- #366 (the desktop epic: Q4)\n- #336 (off-site backups: Q8)\n\n", "")
+
+        body, added, _ = roadmap.rewrite_waiting(without, {283: ["Q2"], 400: ["Q1"]})
+
+        self.assertEqual(added, [400])
+        self.assertLess(body.index("**New today**"), body.index("**Samples and the report**"))
+
+    def test_plan_assigns_unassigns_and_hides_ios(self):
+        tickets = [
+            ticket(366, "- [x] **Q1.** done\n- [x] **Q4.** done"),
+            ticket(373, "- [ ] **Q1.** open", assignees=()),
+            ticket(360, "- [ ] **Q1.** open", labels=["phone_client", "phone_client_ios"], assignees=()),
+            ticket(359, "- [ ] **Q1.** open", labels=["phone_client_android", "phone_client_ios"]),
+            ticket(200, "no questions at all", assignees=("hesco",)),
+        ]
+
+        planned = roadmap.plan_waiting(tickets)
+
+        self.assertEqual(planned["waiting"], {373: ["Q1"]})
+        self.assertEqual(planned["assign"], [373])
+        self.assertEqual(planned["unassign"], [366])
+        self.assertEqual(planned["both_labels"], [359])
+
+    def test_last_updated_is_stamped(self):
+        body = roadmap.stamp_updated(WAITING_ROADMAP, "2026-12-18, 23:59 ET")
+
+        self.assertTrue(body.startswith("**Last updated:** 2026-12-18, 23:59 ET.\n"))
+
+    def test_a_roadmap_without_the_anchor_says_so(self):
+        with self.assertRaises(GardenError):
+            roadmap.rewrite_waiting("## No anchor here\n", {})
+
+
+PRUNE_ROADMAP = """<a id="merges"></a>
+
+## Where work merges
+
+- A ticket merged into its branch stays open (#300 is an example in prose).
+
+### Ready for master: from `cli_client`
+
+- #253 (code coverage; PR ~~#254~~ merged)
+- ~~#365~~ and ~~#319~~ (the roadmap tool)
+
+<a id="next"></a>
+
+## Your next actions
+
+### Infrastructure
+
+1. **~~#375~~** (the roadmap tool, into master)
+2. **#376, then ~~#377~~** (one still open)
+3. **Post the baseline** (no ticket to go by)
+
+### cli_client
+
+1. **The #145 chain, in this order**
+   - ~~#258~~ (the test)
+   - ~~#265~~ (`init`)
+2. ~~#337~~: built (closed)
+   with a continuation line
+3. #340 (still open; mentions ~~#337~~ further on)
+
+### Done since 2026-12-17
+
+- ~~#330~~ merged
+
+<a id="waiting"></a>
+
+## Waiting on you
+
+- #366 (stays: not a pruned section)
+
+<a id="prs"></a>
+
+## Open pull requests
+
+**Infrastructure**
+
+- ~~#375~~ (#365)
+"""
+
+
+class PruneTest(unittest.TestCase):
+    """#378: what's merged or closed leaves the to-do lists; mentions elsewhere are only struck."""
+
+    def setUp(self):
+        self.closed = {365, 319, 375, 377, 258, 265, 337, 330, 300, 254}
+        self.body, self.removed = roadmap.prune_closed(PRUNE_ROADMAP, self.closed)
+
+    def test_items_whose_leading_tickets_are_all_closed_go(self):
+        self.assertNotIn("the roadmap tool, into master", self.body)
+        self.assertNotIn("~~#365~~ and ~~#319~~", self.body)
+        self.assertNotIn("built (closed)", self.body)
+        self.assertEqual(self.removed, [258, 265, 319, 337, 365, 375])
+
+    def test_items_with_an_open_leading_ticket_or_none_stay(self):
+        self.assertIn("**#376, then ~~#377~~** (one still open)", self.body)
+        self.assertIn("**Post the baseline**", self.body)
+        self.assertIn("#340 (still open; mentions ~~#337~~ further on)", self.body)
+        self.assertIn("- #253 (code coverage", self.body)
+
+    def test_sub_items_and_continuations_go_with_their_item(self):
+        self.assertNotIn("with a continuation line", self.body)
+        self.assertNotIn("(`init`)", self.body)
+        self.assertIn("**The #145 chain, in this order**", self.body)
+
+    def test_numbered_lists_are_renumbered(self):
+        self.assertIn("1. **#376, then ~~#377~~**", self.body)
+        self.assertIn("2. **Post the baseline**", self.body)
+        self.assertIn("2. #340 (still open", self.body)
+
+    def test_done_since_prose_and_other_sections_are_kept(self):
+        self.assertIn("- ~~#330~~ merged", self.body)
+        self.assertIn("(#300 is an example in prose)", self.body)
+        self.assertIn("- #366 (stays: not a pruned section)", self.body)
+
+    def test_an_emptied_group_says_none_open(self):
+        self.assertIn("**Infrastructure**\n\n- (none open)", self.body)
+
+    def test_a_second_run_changes_nothing(self):
+        twice, removed = roadmap.prune_closed(self.body, self.closed)
+
+        self.assertEqual(twice, self.body)
+        self.assertEqual(removed, [])
+
+    def test_leading_references(self):
+        self.assertEqual(roadmap.leading_references("1. **#316, then #327** (see #400)"), [316, 327])
+        self.assertEqual(roadmap.leading_references("14. #343, #344: the bundle, see #500"), [343, 344])
+        self.assertEqual(roadmap.leading_references("- Post the baseline on #253: soon"), [253])
+        self.assertEqual(roadmap.leading_references("2. **Answer the questions** (#322)"), [])
+
+
+class CarriedIntoMasterTest(unittest.TestCase):
+    """#415: what a client branch has and master doesn't leaves the to-do lists, and is listed apart, from git."""
+
+    SUBJECTS = "\n".join([
+        "Merge pull request #411 from hesco/issue-317-gh-auth",
+        "Merge remote-tracking branch 'origin/master' into fix254",
+        "Merge pull request #254 from hesco/issue-253-coverage",
+        "Merge pull request #500 from hesco/tidy-docs",
+    ])
+
+    BODY = "\n".join([
+        "<a id=\"next\"></a>",
+        "## Your next actions",
+        "1. **#411** (#317: gh-auth). Merge it.",
+        "2. **#500** (docs).",
+        "3. **#600** (still open).",
+        "",
+        "<a id=\"merges\"></a>",
+        "## Where work merges",
+        "- the rules",
+        "",
+        "### Carried into master by the next merge of `cli_client`",
+        "",
+        "- #1 (stale)",
+        "",
+        "---",
+        "",
+        "<a id=\"story\"></a>",
+        "## User story",
+    ])
+
+    def test_merge_subjects_give_the_pull_request_and_its_branchs_ticket(self):
+        self.assertEqual(roadmap.parse_merges(self.SUBJECTS), [(411, 317), (254, 253), (500, None)])
+
+    def test_carried_tickets_and_pull_requests_leave_the_to_do_lists(self):
+        carried = {"cli_client": roadmap.parse_merges(self.SUBJECTS)}
+        new_body, removed = roadmap.prune_closed(self.BODY, roadmap.carried_numbers(carried))
+        self.assertNotIn("#411", new_body.split("<a id=\"merges\">")[0])
+        self.assertIn("#600", new_body)
+        self.assertEqual(removed, [411, 500])
+
+    def test_the_lists_of_what_master_waits_for_are_rebuilt_from_git(self):
+        carried = {"cli_client": roadmap.parse_merges(self.SUBJECTS), "phone_client": [(362, 359), (None, 341)]}
+        new_body = roadmap.rewrite_carried(self.BODY, carried)
+        merges = new_body.split("<a id=\"merges\"></a>")[1].split("<a id=\"story\"></a>")[0]
+
+        self.assertIn("- the rules", merges)
+        self.assertNotIn("#1 (stale)", merges)
+        self.assertIn("- #253 (in #254)\n- #317 (in #411)\n- #500 (no ticket)", merges)
+        self.assertIn("### Carried into master by the next merge of `desktop_client`\n\n- (nothing yet)", merges)
+        self.assertIn("- #341\n- #359 (in #362)", merges)
+        self.assertTrue(merges.rstrip().endswith("---"))
+
+    def test_an_empty_branch_empties_its_list(self):
+        new_body = roadmap.rewrite_carried(self.BODY, {"cli_client": []})
+        self.assertIn("next merge of `cli_client`\n\n- (nothing yet)", new_body)
+
+    def test_without_git_prune_goes_on_and_says_why(self):
+        said = []
+        with mock.patch.object(roadmap, "carried_into_master", side_effect=GardenError("no git here")):
+            new_body, removed = dev_roadmap.prune(81, self.BODY, closed={600}, write=False, say=said.append)
+        self.assertEqual(removed, [600])
+        self.assertIn("no git here", said[0])

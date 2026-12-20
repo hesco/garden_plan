@@ -76,8 +76,9 @@ def shell_follows(try_folder):
 
 
 SHIM = """#!/bin/sh
-# garden dev gh-auth (#317): the real gh, with your own sign-in while this try is granted it.
-if [ -f "{grant}" ]; then
+# garden dev gh-auth (#317): the real gh, with your own sign-in while this try is granted it. A GH_CONFIG_DIR set
+# already (by hand, by the try shell's prompt, or by a test) is left as it is.
+if [ -z "$GH_CONFIG_DIR" ] && [ -f "{grant}" ]; then
     GH_CONFIG_DIR="$(cat "{grant}")"
     export GH_CONFIG_DIR
 fi

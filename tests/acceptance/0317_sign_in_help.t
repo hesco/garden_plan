@@ -15,8 +15,10 @@ mkdir -p "$HOME" "$tmp/real_home"
 echo "the checks" > "$tmp/checks.md"
 
 # any command that needs GitHub; --dry-run still reads the PR's description
+# GH_CONFIG_DIR names an empty folder, so no gh sign-in can be found: not even through a try's gh-auth, when
+# this runs inside a granted try shell.
 needs_github() {
-    (cd "$tmp" && "$GARDEN" dev recipe 1 "$tmp/checks.md" --dry-run 2>&1 </dev/null)
+    (cd "$tmp" && GH_CONFIG_DIR="$tmp/no_gh_settings" "$GARDEN" dev recipe 1 "$tmp/checks.md" --dry-run 2>&1 </dev/null)
 }
 
 # as in a try shell made from a real home at $tmp/real_home

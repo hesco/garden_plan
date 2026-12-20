@@ -27,8 +27,9 @@ Expect (what goes wrong today):
 
 **1. Set up** (in your own shell, not a try shell):
 ```
-# garden dev try comes with master
-cd ~/sandbox/garden_plan && git checkout master && git pull
+# any branch will do, so stay on the one you're on: the try takes this PR's code from the PR,
+# and only garden dev try itself from here (docs/app/Usage.garden.dev.md, What a try takes from where)
+cd ~/sandbox/garden_plan && git pull
 
 # the PR's number; add --empty for a new, empty garden instead of the 2027 fixture
 garden dev try NN

@@ -75,7 +75,10 @@ def run(a, out):
     body = _read(a.body) if a.body else roadmap.issue_body(a.issue)
     if a.action == "prune":
         closed = _numbers(a.closed) if a.body else None
-        new_body, removed = prune(a.issue, body, closed, write=not (a.body or a.dry_run), say=out.info)
+        # With --body, offline and exact: only the numbers given count as done, not what git says the branches hold.
+        carried = {} if a.body else None
+        new_body, removed = prune(a.issue, body, closed, write=not (a.body or a.dry_run), carried=carried,
+                                  say=out.info)
         return print_prune(out, a.issue, new_body, removed, as_body=bool(a.body), dry_run=a.dry_run,
                            changed=new_body != body)
 

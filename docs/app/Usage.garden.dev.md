@@ -12,6 +12,8 @@ usage: garden dev [-h] [--data-dir DIR] [--dry-run] [-y] [-v] [-q] [--no-color] 
 positional arguments:
   SUBCOMMAND
     try           try a pull request in a throwaway worktree, venv and HOME, then open its shell
+    gh-auth       in a try shell: let gh use your own sign-in, until `revoke` (status: which is
+                  on)
     recipe        put the "How to test this PR" section into a pull request's description
     roadmap       keep the roadmap current: strike through what's closed, list what waits on
                   @hesco, archive audits
@@ -78,6 +80,39 @@ options:
   --ref BRANCH    try this local branch or commit instead of fetching PR N
   --clean         remove this checkout's tries, worktrees and try-* branches
   --clean-all     remove every try on this machine
+```
+
+### `garden dev gh-auth`
+
+```text
+$ garden dev gh-auth --help
+usage: garden dev gh-auth [-h] [--data-dir DIR] [--dry-run] [-y] [-v] [-q] [--no-color]
+                          [--config-dir DIR]
+                          [{grant,revoke,status}]
+
+`garden dev gh-auth [revoke|status]`: let a try shell's `gh` use your own sign-in, until you revoke it (#317).
+
+  garden dev gh-auth            # in a try shell: gh uses your sign-in from the next prompt, and keeps it
+  garden dev gh-auth status     # which is in effect, and where your sign-in is
+  garden dev gh-auth revoke     # back to none, from the next prompt
+
+A try's HOME is its own, so `gh` there can't see the sign-in kept in your real home. A try starts without it (the PR's
+code under test can't use it unasked); this turns it on for that try, and only that one.
+
+positional arguments:
+  {grant,revoke,status}
+                        grant (the default), revoke, or status
+
+options:
+  -h, --help            show this help message and exit
+  --data-dir DIR        data folder (default: $GARDEN_HOME, the nearest garden.toml, the garden
+                        open in this shell, or your default garden)
+  --dry-run             show what would change; write nothing
+  -y, --yes             apply without prompting
+  -v, --verbose
+  -q, --quiet
+  --no-color            plain output, no color (as NO_COLOR does)
+  --config-dir DIR      your gh settings folder, if not ~/.config/gh in your real home
 ```
 
 ### `garden dev recipe`
@@ -184,6 +219,14 @@ Tries are made in the system's temporary folder, or `GARDEN_TRY_ROOT`; the check
 `GARDEN_REPO`.
 
 [Offering feedback](feedback.md) says how whoever reported a problem can try its fix this way.
+
+### `garden dev gh-auth [revoke|status]`
+
+A try's HOME is its own, so `gh` in a try shell can't see the sign-in kept in your real home, and a try starts without
+it: the code under test can't use your sign-in unless you say so. In a try shell, `garden dev gh-auth` lets `gh` use
+your own sign-in (it sets `GH_CONFIG_DIR` to your `~/.config/gh`) from the next prompt, and keeps it through `exit`
+and re-entry, until `garden dev gh-auth revoke`. `garden dev gh-auth status` says which is in effect. Outside a try it
+changes nothing: your own shell already uses your sign-in (#317).
 
 ### `garden dev recipe N CHECKS.md [--reproduce STEPS.md]`
 

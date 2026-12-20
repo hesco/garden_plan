@@ -44,14 +44,17 @@ PR" section into pull request N's description, with CHECKS.md (the commands to r
 expect) and STEPS.md (step 0: the issue's steps to reproduce, on master), replacing an earlier recipe. `--dry-run`
 prints the new description instead. It uses `gh` when it's signed in, else `GITHUB_TOKEN` (or `GH_TOKEN`).
 
-### `garden dev roadmap prune|strike|waiting|archive`
+### `garden dev roadmap prune|strike|waiting|archive|carried`
 
 Keeps the pinned roadmap (#81) current (#235, #365, #378).
 
 - **`prune`** removes what's done from the to-do lists: every list item whose leading tickets or PRs (the `#N` it
-  starts with, before its first `(` or `:`) are all closed, in Your next actions, Ready for master, Open pull
-  requests, Open tickets by kind and Claude: working on now. Its sub-items go with it, numbered lists are
-  renumbered, and a heading left empty says "(none open)". "Done since" is kept. It runs before `strike`.
+  starts with, before its first `(` or `:`) are all done, in Your next actions, Open pull requests, Open tickets by
+  kind and Claude: working on now. Done means closed, or merged into `cli_client`, `desktop_client` or `phone_client`
+  and waiting there for master (#415): those tickets stay open until master, and are listed apart under Where work
+  merges, "Carried into master by the next merge of …", which `prune` rebuilds from git each time (the pull requests
+  merged into the branch since master, and the `issue-N` branches merged into it). Its sub-items go with it, numbered
+  lists are renumbered, and a heading left empty says "(none open)". "Done since" is kept. It runs before `strike`.
 - **`strike`** strikes through (`~~#N~~`) every ticket and pull request the roadmap mentions that has closed. It leaves
   open ones alone, along with ones already struck and `#N` inside code or a link's address, so running it again
   changes nothing. It runs by itself whenever a ticket or pull request closes (`.github/workflows/roadmap.yml`).
@@ -62,6 +65,12 @@ Keeps the pinned roadmap (#81) current (#235, #365, #378).
   never appear, and one carrying both `phone_client_android` and `phone_client_ios` is warned about. It runs by itself
   whenever a ticket is opened, edited, labeled, closed or reopened. It prints what waits, newest first, one line per
   ticket (number, open questions, title), then what it changed on #81.
+- **`carried`** prints what each client branch carries into master: the same lists `prune` writes under Where work
+  merges, read from git, without touching the roadmap (#415). `--fetch` fetches origin first, so it's current:
+
+  ```
+  garden dev roadmap carried --fetch
+  ```
 - **`archive "HEADING"`** is for an audit whose responses are all in. It moves that section of the roadmap, whole, to
   a new audit ticket: closed, labeled `roadmap`, with the date and a link back. The roadmap keeps one line pointing
   to it. `--to N` adds the section to ticket N as a comment instead. A heading's start will do, any case, without its

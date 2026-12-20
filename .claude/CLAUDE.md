@@ -220,9 +220,13 @@ work does not get lost, but we get to declutter the pinned #81."
 - **Removed when done, struck elsewhere** (#378; @hesco, 2026-12-19: "once those tickets hit master, they should no
   longer be on my to do list"). `.github/workflows/roadmap.yml` runs `garden dev roadmap prune` and then `strike`
   whenever a ticket or PR closes, on every push to master and the client branches, and daily. `prune` removes the
-  items whose leading tickets are all closed from Your next actions, Ready for master, Open pull requests, Open
-  tickets by kind and Claude: working on now; `strike` strikes the mentions left anywhere. Run both yourself after
-  editing the roadmap, so what you just wrote is current too.
+  items whose leading tickets are all done from Your next actions, Open pull requests, Open tickets by kind and
+  Claude: working on now; `strike` strikes the mentions left anywhere. Run both yourself after editing the roadmap,
+  so what you just wrote is current too.
+- **Done includes merged into a client branch** (#415; @hesco, 2026-12-20: "I do not want to see tickets cluttering
+  my view of the work before us, if they relate to branches I have already merged into the *_client branches").
+  Such a ticket stays open until master, but leaves the to-do lists; Where work merges lists it under "Carried into
+  master by the next merge of `BRANCH`", which `prune` rebuilds from git each time. Don't list those by hand.
 - **"Waiting on you" is generated** (#365; @hesco, 2026-12-18: "I never want to open a ticket in that queue which is
   not waiting on me to make a decision or further describe the application and how it should operate"). It holds
   exactly the open tickets with an unchecked Questions on Design box. `.github/workflows/roadmap.yml` runs `garden dev

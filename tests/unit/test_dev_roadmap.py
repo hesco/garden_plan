@@ -1,7 +1,8 @@
 """The roadmap kept current (#235): closed tickets struck through, finished audits archived. Text only, offline."""
 import unittest
+from unittest import mock
 
-from garden import roadmap
+from garden import dev_roadmap, roadmap
 from garden.db import GardenError
 
 ROADMAP = """## ▶ Your next task
@@ -297,3 +298,68 @@ class PruneTest(unittest.TestCase):
         self.assertEqual(roadmap.leading_references("14. #343, #344: the bundle, see #500"), [343, 344])
         self.assertEqual(roadmap.leading_references("- Post the baseline on #253: soon"), [253])
         self.assertEqual(roadmap.leading_references("2. **Answer the questions** (#322)"), [])
+
+
+class CarriedIntoMasterTest(unittest.TestCase):
+    """#415: what a client branch has and master doesn't leaves the to-do lists, and is listed apart, from git."""
+
+    SUBJECTS = "\n".join([
+        "Merge pull request #411 from hesco/issue-317-gh-auth",
+        "Merge remote-tracking branch 'origin/master' into fix254",
+        "Merge pull request #254 from hesco/issue-253-coverage",
+        "Merge pull request #500 from hesco/tidy-docs",
+    ])
+
+    BODY = "\n".join([
+        "<a id=\"next\"></a>",
+        "## Your next actions",
+        "1. **#411** (#317: gh-auth). Merge it.",
+        "2. **#500** (docs).",
+        "3. **#600** (still open).",
+        "",
+        "<a id=\"merges\"></a>",
+        "## Where work merges",
+        "- the rules",
+        "",
+        "### Carried into master by the next merge of `cli_client`",
+        "",
+        "- #1 (stale)",
+        "",
+        "---",
+        "",
+        "<a id=\"story\"></a>",
+        "## User story",
+    ])
+
+    def test_merge_subjects_give_the_pull_request_and_its_branchs_ticket(self):
+        self.assertEqual(roadmap.parse_merges(self.SUBJECTS), [(411, 317), (254, 253), (500, None)])
+
+    def test_carried_tickets_and_pull_requests_leave_the_to_do_lists(self):
+        carried = {"cli_client": roadmap.parse_merges(self.SUBJECTS)}
+        new_body, removed = roadmap.prune_closed(self.BODY, roadmap.carried_numbers(carried))
+        self.assertNotIn("#411", new_body.split("<a id=\"merges\">")[0])
+        self.assertIn("#600", new_body)
+        self.assertEqual(removed, [411, 500])
+
+    def test_the_lists_of_what_master_waits_for_are_rebuilt_from_git(self):
+        carried = {"cli_client": roadmap.parse_merges(self.SUBJECTS), "phone_client": [(362, 359), (None, 341)]}
+        new_body = roadmap.rewrite_carried(self.BODY, carried)
+        merges = new_body.split("<a id=\"merges\"></a>")[1].split("<a id=\"story\"></a>")[0]
+
+        self.assertIn("- the rules", merges)
+        self.assertNotIn("#1 (stale)", merges)
+        self.assertIn("- #253 (in #254)\n- #317 (in #411)\n- #500 (no ticket)", merges)
+        self.assertIn("### Carried into master by the next merge of `desktop_client`\n\n- (nothing yet)", merges)
+        self.assertIn("- #341\n- #359 (in #362)", merges)
+        self.assertTrue(merges.rstrip().endswith("---"))
+
+    def test_an_empty_branch_empties_its_list(self):
+        new_body = roadmap.rewrite_carried(self.BODY, {"cli_client": []})
+        self.assertIn("next merge of `cli_client`\n\n- (nothing yet)", new_body)
+
+    def test_without_git_prune_goes_on_and_says_why(self):
+        said = []
+        with mock.patch.object(roadmap, "carried_into_master", side_effect=GardenError("no git here")):
+            new_body, removed = dev_roadmap.prune(81, self.BODY, closed={600}, write=False, say=said.append)
+        self.assertEqual(removed, [600])
+        self.assertIn("no git here", said[0])

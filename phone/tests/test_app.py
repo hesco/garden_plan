@@ -161,7 +161,8 @@ MENU_ORDER = [
 
 
 def page_texts(app):
-    return [getattr(child, "text", "") for child in app.main_window.content.content.children]
+    """Each line of the page as read: the app wraps text to the screen (#388), so line breaks read as spaces."""
+    return [" ".join(getattr(child, "text", "").split()) for child in app.main_window.content.content.children]
 
 
 def menu_command(app, title):

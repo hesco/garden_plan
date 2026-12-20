@@ -15,7 +15,7 @@ plan 4
 # a chained line is short and plain, or it isn't chained: no pipe, no $( ), nothing over 100 characters beside an &&
 chained=$(code_lines "$template" | grep -v '^ *#' | grep -E '[^ ].*(&&|;) *[^ \\]')
 long_chains=$(printf '%s\n' "$chained" | grep -E '\||\$\(|^.{101,}' | grep -c .)
-is "$long_chains $(code_lines "$template" | grep -c 'cd ~/sandbox/garden_plan && git checkout master && git pull')" "0 2" \
+is "$long_chains $(code_lines "$template" | grep -c 'cd ~/sandbox/garden_plan && git checkout master && git pull')" "0 1" \
    "A short chain of plain commands may sit on one line; no line in the PR template's code blocks chains commands whose parts are long (a pipe, a command substitution, over 100 characters)"
 
 is "$(code_lines "$template" | grep -cE '^[^#].* #')" 0 \

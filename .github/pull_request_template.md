@@ -77,12 +77,13 @@ Expect:
 > `Result: PASS`<br>
 > `OK`<br>
 
-**3. Clean up:**
+**3. Leave, come back, clean up:**
 ```
-# leave the try shell; you're back in your own shell
 exit
-
-# remove this checkout's try folders, their worktrees and try-* branches
+```
+Back in your own shell; the try is kept. `garden dev try NN` re-enters it where you left off, as often as you like.
+When you're done with this PR (not between sessions), remove its try:
+```
 garden dev try --clean
 ```
 <!-- how-to-test: end -->

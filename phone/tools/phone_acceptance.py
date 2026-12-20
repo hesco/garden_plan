@@ -18,7 +18,7 @@ import xml.etree.ElementTree as ElementTree
 CHECKOUT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 sys.path[:0] = [CHECKOUT, os.path.join(CHECKOUT, "phone", "src")]
 
-from garden_phone import notebook  # noqa: E402
+from garden_phone import notebook, pages  # noqa: E402
 
 PACKAGE = "io.github.hesco.garden_phone"
 ADB = os.environ.get("ADB", "adb")
@@ -40,35 +40,52 @@ class Screen:
         for node in ElementTree.fromstring(xml_text).iter("node"):
             left, top, right, bottom = (int(number) for number in re.findall(r"\d+", node.get("bounds", "[0,0][0,0]")))
             self.nodes.append({"text": node.get("text") or "", "class": node.get("class") or "",
-                               "bounds": (left, top, right, bottom)})
+                               "description": node.get("content-desc") or "",
+                               "package": node.get("package") or "", "bounds": (left, top, right, bottom)})
 
     def find(self, text, exact=True, kind=None):
         for node in self.nodes:
-            matches = node["text"] == text if exact else text in node["text"]
+            matches = same(node["text"], text) if exact else text.casefold() in " ".join(node["text"].split()).casefold()
             if matches and (kind is None or node["class"].endswith(kind)):
                 return node
         return None
 
     def starting(self, prefix):
-        return [node for node in self.nodes if node["text"].startswith(prefix)]
+        return [node for node in self.nodes if node["text"].casefold().startswith(prefix.casefold())]
 
     def in_row_of(self, label_node, kind):
-        """The view of a kind (EditText, Button) on the same row as a label, to its right."""
+        """The view of a kind (EditText, Button) on the same row as a label, to its right: the nearest one whose
+        height overlaps the label's. (A one-line label sits at the top of a taller field, so its middle can be
+        above the field.)"""
         left, top, right, bottom = label_node["bounds"]
-        middle = (top + bottom) // 2
+        candidates = []
         for node in self.nodes:
             node_left, node_top, node_right, node_bottom = node["bounds"]
-            if node["class"].endswith(kind) and node_top <= middle <= node_bottom and node_left >= right - 4:
-                return node
-        return None
+            overlaps = node_top < bottom and top < node_bottom
+            if node["class"].endswith(kind) and overlaps and node_left >= right - 4:
+                candidates.append((node_left - right, node))
+        return min(candidates, key=lambda pair: pair[0])[1] if candidates else None
 
     def visible(self, node):
+        """On screen enough to tap: uiautomator clips a view's bounds to what shows, so a view half under the edge
+        is still tappable at its middle. (The last button of a page sits at the very bottom, never above 85%.)"""
         top, bottom = node["bounds"][1], node["bounds"][3]
-        return 0 < top and bottom < self.height * 0.85
+        middle = (top + bottom) // 2
+        return bottom - top >= 20 and 0 < middle < self.height * 0.95
+
+
+def same(shown, expected):
+    """Android draws button text in capitals (SAVE, ←  BACK): compare without case. The app wraps long text to the
+    screen (#388), so line breaks compare as spaces."""
+    return " ".join(shown.split()).casefold() == " ".join(expected.split()).casefold()
 
 
 def adb(*arguments):
-    result = subprocess.run([ADB] + list(arguments), capture_output=True, text=True)
+    """One adb command; a minute at most, so a stalled phone or emulator ends the run instead of hanging it."""
+    try:
+        result = subprocess.run([ADB] + list(arguments), capture_output=True, text=True, timeout=60)
+    except subprocess.TimeoutExpired:
+        return ""
     return result.stdout
 
 
@@ -104,9 +121,23 @@ def scroll(down=True):
     adb("shell", "input", "swipe", middle, low if down else high, middle, high if down else low, "300")
 
 
+def at_the_top(screen):
+    """The page's own header (the logo's 'garden') shows near the top of the screen only when scrolled to the top."""
+    # Exactly "garden", in lower case: the app bar's title, "Garden", is always on screen and would always match.
+    headers = [node for node in screen.nodes if node["text"] == "garden" and node["class"].endswith("TextView")]
+    return any(node["bounds"][1] < screen.height * 0.25 for node in headers)
+
+
 def scroll_to_top():
-    for times in range(6):
+    """Slow swipes up until the page's header shows, six at most: a quick fling overshoots, and can land as a tap
+    (run 50587501973). A page already at the top costs one look, not six swipes."""
+    if at_the_top(look(0.3)):
+        return
+    for times in range(3):
         scroll(down=False)
+        scroll(down=False)
+        if at_the_top(look(0.3)):
+            return
 
 
 def find_on_page(text, exact=True, kind=None):
@@ -137,10 +168,12 @@ def type_text(value):
 
 
 def fill(label, value):
-    """Type into the field on a label's row."""
-    screen, label_node = find_on_page(label)
+    """Type into the field on a label's row. The label is a TextView: Android's capitals make the Kind button RAIN
+    match the label Rain otherwise."""
+    screen, label_node = find_on_page(label, kind="TextView")
     field = screen.in_row_of(label_node, "EditText") if label_node else None
     if field is None:
+        describe_row(screen, label, label_node)
         return False
     tap(field)
     time.sleep(0.5)
@@ -149,9 +182,19 @@ def fill(label, value):
     return True
 
 
+def describe_row(screen, label, label_node):
+    """When a field isn't found: what is on the screen near its label, as TAP comments, to read in the log."""
+    print("# no field for %r; label %s" % (label, label_node["bounds"] if label_node else "not on screen"))
+    for node in screen.nodes:
+        if node["text"] or node["class"].endswith(("EditText", "Button", "Switch")):
+            print("#   %-28s %-22r %s" % (node["class"].split(".")[-1], node["text"][:22], node["bounds"]))
+    sys.stdout.flush()
+
+
 def press(label, value):
-    """Tap the button on a label's row (Kind, Category …), then a choice on the page it opens."""
-    screen, label_node = find_on_page(label)
+    """Tap the button on a label's row (Kind, Category …), then a choice on the page it opens. A tap made while
+    the page is still settling can be lost, so a choice still on screen afterwards is tapped once more."""
+    screen, label_node = find_on_page(label, kind="TextView")
     button = screen.in_row_of(label_node, "Button") if label_node else None
     if button is None:
         return False
@@ -161,6 +204,9 @@ def press(label, value):
         if choice is None:
             return False
         tap(choice)
+        still_there = look().find(name, kind="Button")
+        if still_there is not None and still_there["bounds"] == choice["bounds"]:
+            tap(still_there)
     return True
 
 
@@ -172,13 +218,75 @@ def press_text(text, exact=True):
     return True
 
 
+STATUS_PREFIXES = ("Saved:", "Corrected:", "Withdrawn:", "Copied", "Correcting:", "Exported to")
+
+
 def status_line():
+    """The form's status line: above the scrolling form, so one look finds it (#388)."""
     screen = look()
-    for prefix in ("Saved:", "Corrected:", "Withdrawn:", "Copied", "Correcting:"):
+    for prefix in STATUS_PREFIXES:
         found = screen.starting(prefix)
         if found:
-            return found[0]["text"]
+            return " ".join(found[0]["text"].split())
     return ""
+
+
+def open_menu(title):
+    """The app bar's three dots, then an entry by its title."""
+    screen = look()
+    dots = next((node for node in screen.nodes if node["description"] == "More options"), None)
+    if dots is None:
+        return False
+    tap(dots)
+    entry = look().find(title)
+    if entry is None:
+        return False
+    tap(entry)
+    return True
+
+
+def first_button():
+    buttons = [node for node in look().nodes if node["class"].endswith("Button")]
+    return buttons[0]["text"] if buttons else ""
+
+
+def on_the_form():
+    """The app is showing and has no Back button: every page but the form leads with Back. Looked for from the top
+    of the page, where Back is, since a long page scrolled down hides it."""
+    scroll_to_top()
+    screen = look()
+    showing = any(node["package"] == PACKAGE for node in screen.nodes)
+    back = any(node["class"].endswith("Button") and node["text"].casefold().endswith("back") for node in screen.nodes)
+    return showing and not back
+
+
+def check_menu_entry(entry):
+    """A menu entry opens its page, Back leads it, and Back returns to the form; returns what went wrong, or None."""
+    if not open_menu(entry.title):
+        return "no menu entry %r" % entry.title
+    screen = look()
+    if screen.find(entry.title) is None:
+        return "its page has no title %r" % entry.title
+    if not entry.built and screen.find("Excuse our dust: this isn't built yet.") is None:
+        return "no dust notice"
+    too_wide = text_past_the_edge(screen)
+    if too_wide:
+        return "text runs past the screen's edge: %r" % too_wide[0]["text"][:40]
+    back = first_button()
+    if not back.casefold().endswith("back"):
+        return "first button reads %r" % back
+    press_text(back)
+    if not on_the_form():
+        return "Back didn't return to the form"
+    return None
+
+
+def text_past_the_edge(screen):
+    """The app's text views that reach the screen's right edge: uiautomator clips a view to the screen, so text laid
+    out wider than the screen ends exactly there, where the page's margin should have kept it (#388)."""
+    return [node for node in screen.nodes
+            if node["package"] == PACKAGE and node["class"].endswith("TextView") and node["text"]
+            and node["bounds"][2] >= WIDTH]
 
 
 def start_app():
@@ -195,10 +303,22 @@ def start_app():
     return False
 
 
+def return_to_form():
+    """Back to the form from wherever a failed check left the app, so one miss doesn't fail every check after it.
+    Android's Back, which on the form would leave the app, so the form is checked first."""
+    for times in range(6):
+        if on_the_form():
+            return True
+        adb("shell", "input", "keyevent", "4")
+    return on_the_form()
+
+
 def make_entry(kind_name):
     """Make one entry of a kind through the app's screens; returns what went wrong, or None."""
+    return_to_form()
     group = group_of(kind_name)
     if not press("Kind", [group, kind_name]):
+        describe_row(look(), "Kind / %s / %s" % (group, kind_name), None)
         return "couldn't choose %s / %s" % (group, kind_name)
 
     for detail in notebook.extra_details(kind_name):
@@ -271,7 +391,26 @@ class Tap:
         self.failed += 0 if passed else 1
         print("%s %d - %s%s" % ("ok" if passed else "not ok", self.number, description,
                                 "" if passed else "  # " + reason))
+        if not passed:
+            explain_failure()
         sys.stdout.flush()
+
+
+def explain_failure():
+    """After a miss: what's on the screen, and what the app's Python said (its errors land in logcat), as TAP
+    comments, so a run on GitHub can be read without its artifacts."""
+    try:
+        screen = look(0.5)
+        for node in screen.nodes:
+            if node["text"]:
+                print("#   screen: %-10s %r" % (node["class"].split(".")[-1], node["text"][:60]))
+    except RuntimeError:
+        print("#   screen: unreadable")
+
+    said = adb("logcat", "-d", "-t", "400", "python.stderr:W", "*:S")
+    for line in said.splitlines()[-25:]:
+        print("#   python: " + line[-150:])
+    adb("logcat", "-c")
 
 
 def main():
@@ -297,7 +436,8 @@ def main():
         print("1..0 # SKIP the app isn't installed on the phone (%s)" % PACKAGE)
         return 0
 
-    tap_output = Tap(len(kinds) + 5)
+    pages_to_check = [entry for entry in pages.MENU if entry.title != "Export the log"]
+    tap_output = Tap(len(kinds) + len(pages_to_check) + 8)
     started = start_app()
     tap_output.check(started, "the app starts and shows its form", "no Kind field within %ds" % WAIT_FOR_START)
     if not started:
@@ -308,9 +448,21 @@ def main():
     screen = look()
     buttons = [node for node in screen.nodes if node["class"].endswith("Button")]
     first = buttons[0]["text"] if buttons else ""
-    tap_output.check(first.endswith("Back") and first[:1] in "←→",
+    tap_output.check(first.casefold().endswith("back") and first[:1] in "←→",
                      "a choice page leads with Back, its arrow first", "first button reads %r" % first)
     press_text("Back", exact=False)
+
+    for entry in pages_to_check:
+        problem = check_menu_entry(entry)
+        tap_output.check(problem is None, "menu, %s: its page leads with Back, which returns to the form" % entry.title,
+                         problem or "")
+
+    save_row = look()
+    save = save_row.find("Save", kind="Button")
+    beside = [node for node in save_row.nodes if node["class"].endswith("Button") and save
+              and node is not save and node["bounds"][1] == save["bounds"][1]]
+    tap_output.check(save is not None and not beside, "Save stands alone; Export the log isn't beside it",
+                     "beside Save: %r" % [node["text"] for node in beside])
 
     for name in kinds:
         problem = make_entry(name)
@@ -318,18 +470,26 @@ def main():
             problem = "saved, but not under Latest entries"
         tap_output.check(problem is None, "%s: made through the app, saved, listed" % name, problem or "")
 
+    return_to_form()
     corrected = press_text(MARKER, exact=False) and press_text("Correct it", exact=False)
     corrected = corrected and fill("Note", " corrected") and press_text("Save correction")
     tap_output.check(corrected and status_line().startswith("Corrected:"),
                      "tapping an entry, Correct it: Save replaces it", status_line())
 
+    return_to_form()
     copied = press_text(MARKER, exact=False) and press_text("Copy it", exact=False)
     tap_output.check(copied and status_line().startswith("Copied"),
                      "tapping an entry, Copy it: the form is filled in for a new one", status_line())
 
-    exported = press_text("Export the log")
-    named = any("garden-log_phone" in node["text"] for node in look().nodes)
-    tap_output.check(exported and named, "Export the log writes a file", "no file named on the screen")
+    return_to_form()
+    exported = press_text("Export the log", exact=False)
+    named = "garden-log_phone" in status_line().replace(" ", "")
+    tap_output.check(exported and named, "Export the log, at the bottom of the page, writes a file",
+                     "no file named on the screen")
+
+    exported = open_menu("Export the log")
+    named = "garden-log_phone" in status_line().replace(" ", "")
+    tap_output.check(exported and named, "Export the log, from the menu, writes a file", "no file named on the screen")
 
     if options.keep:
         tap_output.check(True, "test entries kept (--keep)")
@@ -363,6 +523,11 @@ if __name__ == "__main__":
 # Your log
 #   Each test entry's note carries MARKER ("acceptance HHMMSS"), and they're withdrawn at the end (they stay in the
 #   history, as any withdrawn entry does). --keep leaves them.
+# The menu (#388)
+#   Every entry in pages.MENU (the app's own list): opened from the app bar's three dots ("More options"), its page
+#   titled, a dust notice where it isn't built, no text running past the screen's edge (Toga's labels don't wrap:
+#   the app wraps them), Back first, and Back returning to the form. Export the log is checked
+#   both from the menu and from its button at the bottom of the form, and Save is checked to stand alone.
 # Needs
 #   adb, the phone with USB debugging on and this computer allowed, the app installed, the screen unlocked and awake
 #   (Settings, Developer options, Stay awake helps), and this checkout's garden/ and phone/src (for the kinds).

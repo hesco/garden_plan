@@ -52,6 +52,23 @@ if [ -n "$first_menu" ]; then
 fi
 
 "$adb" exec-out screencap -p >"$shots/3_last.png"
+
+# The three-dot menu open (#388).
+"$adb" shell input keyevent 4
+sleep 2
+"$adb" shell input keyevent 82
+sleep 2
+"$adb" exec-out screencap -p >"$shots/4_menu.png"
+"$adb" shell input keyevent 4
+
+# The acceptance tests through the app's own screens (phone_acceptance.py, #359, #388); the workflow's next step
+# reads their result, so a failure here still leaves the screenshots and the log.
+set +e
+ADB="$adb" python3 tools/phone_acceptance.py >"$shots/acceptance.tap" 2>&1
+echo $? >"$shots/acceptance.status"
+set -e
+cat "$shots/acceptance.tap"
+"$adb" exec-out screencap -p >"$shots/5_after_acceptance.png"
 "$adb" logcat -d >"$shots/logcat.txt"
 grep -iE "python|toga|font|textview|garden" "$shots/logcat.txt" | tail -60 || true
 "$adb" emu kill || true

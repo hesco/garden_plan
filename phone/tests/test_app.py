@@ -59,8 +59,9 @@ def test_typing_a_crop_offers_varieties_and_tapping_one_fills_it(app):
 
 @pytest.mark.skipif(os.environ.get("TOGA_BACKEND") != "toga_dummy", reason="needs Toga's test backend on a desktop")
 def test_the_form_scrolls_so_the_keyboard_never_hides_it(app):
-    assert isinstance(app.main_window.content, toga.ScrollContainer)
-    assert app.main_window.content.content is app.form
+    assert isinstance(app.form_scroll, toga.ScrollContainer)
+    assert app.form_scroll.content is app.form
+    assert app.main_window.content.children == [app.status, app.form_scroll]
 
 
 @pytest.mark.skipif(os.environ.get("TOGA_BACKEND") != "toga_dummy", reason="needs Toga's test backend on a desktop")
@@ -135,3 +136,110 @@ def test_back_points_right_in_right_to_left_languages(monkeypatch):
 
     monkeypatch.setattr(app_module, "phone_language", lambda: "fa")
     assert app_module.reads_right_to_left()
+
+
+MENU_ORDER = [
+    "Due this week",
+    "View plan",
+    "Sync desktop with phone",
+    "Wish list",
+    "Export the log",
+    "Documentation",
+    "Configuration",
+    "garden-plan, the desktop app, explained",
+    "About",
+]
+
+
+def page_texts(app):
+    return [getattr(child, "text", "") for child in app.main_window.content.content.children]
+
+
+def menu_command(app, title):
+    return next(command for command in app.commands if getattr(command, "text", "") == title)
+
+
+@pytest.mark.skipif(os.environ.get("TOGA_BACKEND") != "toga_dummy", reason="needs Toga's test backend on a desktop")
+def test_the_menu_lists_every_entry_in_order(app):
+    titles = [command.text for command in app.commands if command.group == toga.Group.COMMANDS]
+    assert titles == MENU_ORDER
+    assert not any(getattr(command, "text", "").startswith("About Garden") for command in app.commands)
+
+
+@pytest.mark.skipif(os.environ.get("TOGA_BACKEND") != "toga_dummy", reason="needs Toga's test backend on a desktop")
+@pytest.mark.parametrize("title", [title for title in MENU_ORDER if title != "Export the log"])
+def test_each_menu_page_leads_with_back_and_back_returns_to_the_form(app, title):
+    menu_command(app, title).action()
+
+    texts = page_texts(app)
+    assert texts[1].endswith("Back") and title in texts
+    app.go_back()
+    assert app.main_window.content is app.form_page
+
+
+@pytest.mark.skipif(os.environ.get("TOGA_BACKEND") != "toga_dummy", reason="needs Toga's test backend on a desktop")
+def test_back_returns_to_the_page_the_menu_was_opened_from(app):
+    app.choose_kind(None)
+    groups_page = app.main_window.content
+    menu_command(app, "Wish list").action()
+    app.go_back()
+    assert app.main_window.content is groups_page
+
+    app.choose_kind_in("Care")
+    app.go_back()
+    assert app.main_window.content is groups_page
+    app.go_back()
+    assert app.main_window.content is app.form_page
+
+
+@pytest.mark.skipif(os.environ.get("TOGA_BACKEND") != "toga_dummy", reason="needs Toga's test backend on a desktop")
+def test_entries_not_built_yet_say_so_and_name_their_ticket(app):
+    menu_command(app, "Sync desktop with phone").action()
+    texts = " ".join(page_texts(app))
+    assert "Excuse our dust" in texts and "#390" in texts
+    buttons = [child for child in app.main_window.content.content.children if isinstance(child, toga.Button)]
+    assert len(buttons) == 1
+
+
+@pytest.mark.skipif(os.environ.get("TOGA_BACKEND") != "toga_dummy", reason="needs Toga's test backend on a desktop")
+def test_about_and_the_desktop_explained_have_their_words(app):
+    menu_command(app, "About").action()
+    assert "A Garden notebook that works with no network." in page_texts(app)
+    app.go_back()
+    menu_command(app, "garden-plan, the desktop app, explained").action()
+    assert "Excuse our dust" not in " ".join(page_texts(app))
+
+
+@pytest.mark.skipif(os.environ.get("TOGA_BACKEND") != "toga_dummy", reason="needs Toga's test backend on a desktop")
+def test_export_is_in_the_menu_and_at_the_bottom_not_beside_save(app):
+    save_row = next(child for child in app.form.children if app.save_button in getattr(child, "children", []))
+    assert len(save_row.children) == 1
+    assert app.form.children[-1].text.endswith("Export the log")
+
+    menu_command(app, "Wish list").action()
+    menu_command(app, "Export the log").action()
+    assert app.status.text.startswith("Exported to ")
+    assert app.main_window.content is app.form_page
+
+
+@pytest.mark.skipif(os.environ.get("TOGA_BACKEND") != "toga_dummy", reason="needs Toga's test backend on a desktop")
+def test_a_yes_or_no_field_is_a_button_that_flips_and_saves(app):
+    app.pick_kind("note")
+    flag = app.extra_fields["next_season"]
+    assert flag.text == "No" and app.extra_values()["next_season"] == ""
+
+    flag.on_press()
+    assert flag.text == "Yes" and app.extra_values()["next_season"] == "yes"
+    assert not any(isinstance(field, toga.Switch) for field in app.extra_fields.values())
+
+
+def test_text_is_wrapped_to_the_screen_as_labels_wont():
+    from garden_phone.app import fit_to_width
+
+    paragraph = "garden keeps your plan and your notes about the garden on your own computer, not on anyone's server."
+    wrapped = fit_to_width(paragraph, 412)
+
+    assert wrapped.replace("\n", " ") == paragraph
+    assert max(len(line) for line in wrapped.split("\n")) < len(paragraph)
+    assert all(len(line) <= 37 for line in wrapped.split("\n"))
+    assert fit_to_width("one\n\ntwo", 412) == "one\n\ntwo"

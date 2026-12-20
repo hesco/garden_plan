@@ -80,7 +80,11 @@ def same(shown, expected):
 
 
 def adb(*arguments):
-    result = subprocess.run([ADB] + list(arguments), capture_output=True, text=True)
+    """One adb command; a minute at most, so a stalled phone or emulator ends the run instead of hanging it."""
+    try:
+        result = subprocess.run([ADB] + list(arguments), capture_output=True, text=True, timeout=60)
+    except subprocess.TimeoutExpired:
+        return ""
     return result.stdout
 
 
@@ -232,7 +236,9 @@ def first_button():
 
 
 def on_the_form():
-    """The app is showing and has no Back button: every page but the form leads with Back."""
+    """The app is showing and has no Back button: every page but the form leads with Back. Looked for from the top
+    of the page, where Back is, since a long page scrolled down hides it."""
+    scroll_to_top()
     screen = look()
     showing = any(node["package"] == PACKAGE for node in screen.nodes)
     back = any(node["class"].endswith("Button") and node["text"].casefold().endswith("back") for node in screen.nodes)

@@ -177,7 +177,9 @@ class GardenNotebook(toga.App):
         if detail.kind == "number":
             return toga.NumberInput(step=0.01, style=Pack(flex=1))
         if detail.kind == "flag":
-            return toga.Switch("", style=Pack(flex=1))
+            # No style here: on Android, Toga 0.6 fails to build a Switch given a style at once ("Node should be
+            # sufficiently initialized to apply its style"), found by the emulator's tests choosing `note` (#388).
+            return toga.Switch("Yes")
         if detail.name == "vendor":
             return toga.TextInput(placeholder=detail.ask, on_change=self.offer_vendors, style=Pack(flex=1))
         return toga.TextInput(placeholder=detail.ask, style=Pack(flex=1))

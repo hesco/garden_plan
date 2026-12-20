@@ -1,6 +1,7 @@
 """The phone app's window (#359): record an entry, see the latest, export the log. The work is in notebook.py."""
 import datetime
 import os
+import textwrap
 
 import toga
 from toga.style.pack import COLUMN, ROW, Pack
@@ -28,6 +29,13 @@ RIGHT_TO_LEFT_LANGUAGES = {"ar", "he", "iw", "fa", "ur", "yi", "ps", "sd", "ug",
 # were given (@hesco, 2026-12-19, screenshots on #362). So choices open a page of ordinary buttons instead.
 CHOICE_HEIGHT = 56
 YES, NO = "Yes", "No"
+
+# Toga's Label never wraps: Android lays it out as wide as its text, and the page grows past the screen with no way to
+# scroll to the rest (@hesco, 2026-12-20, on 0.90.0's pages). So text is wrapped to the screen before it's shown, at a
+# letter width a little wider than Roboto's average, so a line never quite reaches the edge.
+LETTER_WIDTH_PER_POINT = 0.62
+BODY_FONT_SIZE = 14
+NARROWEST_SCREEN = 320
 
 # The form scrolls, so the phone's keyboard never hides its lower half for good (@hesco, 2026-12-19: "my keyboard pops
 # up and leaves me no means for losing it so I can see the bottom of the form"); the latest entries get a fixed height
@@ -112,14 +120,30 @@ class GardenNotebook(toga.App):
     def open_page(self, title, lines=(), rows=()):
         """A page over the current one: the header, Back, its title, its paragraphs and any rows. Back returns to the
         page it was opened from (#388)."""
-        heading = toga.Label(title, style=Pack(font_weight="bold", font_size=18, margin_bottom=MARGIN))
-        paragraphs = [toga.Label(line, style=Pack(margin_bottom=MARGIN)) for line in lines]
+        heading = toga.Label(self.fitted(title, font_size=18), style=Pack(font_weight="bold", font_size=18,
+                                                                           margin_bottom=MARGIN))
+        paragraphs = [toga.Label(self.fitted(line), style=Pack(margin_bottom=MARGIN)) for line in lines]
         page = toga.Box(children=[header(), self.back_button(), heading] + paragraphs + list(rows),
                         style=Pack(direction=COLUMN, margin=PAGE_MARGIN))
 
         self.history.append(self.main_window.content)
         self.main_window.content = toga.ScrollContainer(content=page, horizontal=False)
         self.follow_system_back()
+
+    def fitted(self, text, font_size=BODY_FONT_SIZE):
+        """The text with its lines broken to fit the screen, as Label won't (#388)."""
+        return fit_to_width(text, self.screen_width(), font_size)
+
+    def screen_width(self):
+        try:
+            width = self.main_window.size[0]
+        except (AttributeError, TypeError, IndexError):
+            width = 0
+        return width or NARROWEST_SCREEN
+
+    def show_status(self, text):
+        """The line above the form that says what just happened, wrapped to the screen."""
+        self.status.text = self.fitted(text)
 
     def go_back(self):
         """Back: to the page this one was opened from; the form, if there's nothing before it."""
@@ -295,7 +319,7 @@ class GardenNotebook(toga.App):
 
         warnings = "; ".join(entry.get("warnings") or [])
         verb = "Corrected" if self.replacing else "Saved"
-        self.status.text = "%s: %s%s" % (verb, notebook.entry_line(entry), " (%s)" % warnings if warnings else "")
+        self.show_status("%s: %s%s" % (verb, notebook.entry_line(entry), " (%s)" % warnings if warnings else ""))
         self.replacing = None
         self.save_button.text = "Save"
         self.crop.value = ""
@@ -308,7 +332,7 @@ class GardenNotebook(toga.App):
         """Write the log as a file for `garden log import` on the computer, and say where it is."""
         folder = outbox_folder(self.paths.data)
         path = notebook.export(self.data, folder)
-        self.status.text = "Exported to %s" % path
+        self.show_status("Exported to %s" % path)
         self.back_to_form()
 
     def show_latest(self):
@@ -361,7 +385,7 @@ class GardenNotebook(toga.App):
         self.fill_form(entry)
         self.replacing = entry["id"]
         self.save_button.text = "Save correction"
-        self.status.text = "Correcting: %s" % notebook.entry_line(entry)
+        self.show_status("Correcting: %s" % notebook.entry_line(entry))
         self.back_to_form()
 
     def copy_entry(self, entry):
@@ -369,12 +393,12 @@ class GardenNotebook(toga.App):
         self.replacing = None
         self.save_button.text = "Save"
         self.happened_on.value = datetime.date.today()
-        self.status.text = "Copied; change what differs, then Save"
+        self.show_status("Copied; change what differs, then Save")
         self.back_to_form()
 
     def withdraw_entry(self, entry):
         notebook.withdraw(self.data, entry["id"])
-        self.status.text = "Withdrawn: %s" % notebook.entry_line(entry)
+        self.show_status("Withdrawn: %s" % notebook.entry_line(entry))
         self.show_latest()
         self.back_to_form()
 
@@ -393,6 +417,14 @@ def phone_language():
         return str(Locale.getDefault().getLanguage())
     except Exception:
         return (os.environ.get("LANG") or "").split("_")[0].split(".")[0]
+
+
+def fit_to_width(text, screen_width, font_size=BODY_FONT_SIZE):
+    """text wrapped to the letters that fit across screen_width (in Toga's units), inside the page's margins; its own
+    line breaks are kept."""
+    usable = max(screen_width, NARROWEST_SCREEN) - 2 * PAGE_MARGIN
+    letters = max(16, int(usable / (font_size * LETTER_WIDTH_PER_POINT)))
+    return "\n".join(textwrap.fill(line, letters, break_on_hyphens=False) if line else "" for line in str(text).split("\n"))
 
 
 def header():

@@ -231,3 +231,15 @@ def test_a_yes_or_no_field_is_a_button_that_flips_and_saves(app):
     flag.on_press()
     assert flag.text == "Yes" and app.extra_values()["next_season"] == "yes"
     assert not any(isinstance(field, toga.Switch) for field in app.extra_fields.values())
+
+
+def test_text_is_wrapped_to_the_screen_as_labels_wont():
+    from garden_phone.app import fit_to_width
+
+    paragraph = "garden keeps your plan and your notes about the garden on your own computer, not on anyone's server."
+    wrapped = fit_to_width(paragraph, 412)
+
+    assert wrapped.replace("\n", " ") == paragraph
+    assert max(len(line) for line in wrapped.split("\n")) < len(paragraph)
+    assert all(len(line) <= 43 for line in wrapped.split("\n"))
+    assert fit_to_width("one\n\ntwo", 412) == "one\n\ntwo"

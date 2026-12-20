@@ -45,7 +45,7 @@ class Screen:
 
     def find(self, text, exact=True, kind=None):
         for node in self.nodes:
-            matches = same(node["text"], text) if exact else text.casefold() in node["text"].casefold()
+            matches = same(node["text"], text) if exact else text.casefold() in " ".join(node["text"].split()).casefold()
             if matches and (kind is None or node["class"].endswith(kind)):
                 return node
         return None
@@ -75,8 +75,9 @@ class Screen:
 
 
 def same(shown, expected):
-    """Android draws button text in capitals (SAVE, ←  BACK): compare without case."""
-    return shown.casefold() == expected.casefold()
+    """Android draws button text in capitals (SAVE, ←  BACK): compare without case. The app wraps long text to the
+    screen (#388), so line breaks compare as spaces."""
+    return " ".join(shown.split()).casefold() == " ".join(expected.split()).casefold()
 
 
 def adb(*arguments):
@@ -226,7 +227,7 @@ def status_line():
     for prefix in STATUS_PREFIXES:
         found = screen.starting(prefix)
         if found:
-            return found[0]["text"]
+            return " ".join(found[0]["text"].split())
     return ""
 
 
@@ -268,6 +269,9 @@ def check_menu_entry(entry):
         return "its page has no title %r" % entry.title
     if not entry.built and screen.find("Excuse our dust: this isn't built yet.") is None:
         return "no dust notice"
+    too_wide = text_past_the_edge(screen)
+    if too_wide:
+        return "text runs past the screen's edge: %r" % too_wide[0]["text"][:40]
     back = first_button()
     if not back.casefold().endswith("back"):
         return "first button reads %r" % back
@@ -275,6 +279,14 @@ def check_menu_entry(entry):
     if not on_the_form():
         return "Back didn't return to the form"
     return None
+
+
+def text_past_the_edge(screen):
+    """The app's text views that reach the screen's right edge: uiautomator clips a view to the screen, so text laid
+    out wider than the screen ends exactly there, where the page's margin should have kept it (#388)."""
+    return [node for node in screen.nodes
+            if node["package"] == PACKAGE and node["class"].endswith("TextView") and node["text"]
+            and node["bounds"][2] >= WIDTH]
 
 
 def start_app():
@@ -471,12 +483,12 @@ def main():
 
     return_to_form()
     exported = press_text("Export the log", exact=False)
-    named = "garden-log_phone" in status_line()
+    named = "garden-log_phone" in status_line().replace(" ", "")
     tap_output.check(exported and named, "Export the log, at the bottom of the page, writes a file",
                      "no file named on the screen")
 
     exported = open_menu("Export the log")
-    named = "garden-log_phone" in status_line()
+    named = "garden-log_phone" in status_line().replace(" ", "")
     tap_output.check(exported and named, "Export the log, from the menu, writes a file", "no file named on the screen")
 
     if options.keep:
@@ -513,7 +525,8 @@ if __name__ == "__main__":
 #   history, as any withdrawn entry does). --keep leaves them.
 # The menu (#388)
 #   Every entry in pages.MENU (the app's own list): opened from the app bar's three dots ("More options"), its page
-#   titled, a dust notice where it isn't built, Back first, and Back returning to the form. Export the log is checked
+#   titled, a dust notice where it isn't built, no text running past the screen's edge (Toga's labels don't wrap:
+#   the app wraps them), Back first, and Back returning to the form. Export the log is checked
 #   both from the menu and from its button at the bottom of the form, and Save is checked to stand alone.
 # Needs
 #   adb, the phone with USB debugging on and this computer allowed, the app installed, the screen unlocked and awake

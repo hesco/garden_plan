@@ -32,7 +32,8 @@ garden dev try 123          # 123: the pull request's number. Sets up a throwawa
 #   ok 1 - `which garden` found expect path: .../venv/bin/garden      <- this shell runs the fix's code
 (try #123) $ garden ...      # the recipe's commands, in the try shell
 (try #123) $ exit            # back to your own shell; your garden was never touched
-garden dev try --clean      # remove the throwaway copy
+garden dev try 123          # later: back into the same copy, where you left off (no setup)
+garden dev try --clean      # when you're done with it: remove the throwaway copy
 ```
 
 Then say on the pull request what you saw: that it works, or which step printed something else (paste it). If the

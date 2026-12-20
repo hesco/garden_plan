@@ -23,7 +23,9 @@ garden …
 
 **1. Set up** (in your own shell, not a try shell):
 ```
-cd ~/sandbox/garden_plan && git checkout master && git pull   # garden dev try comes with master
+# any branch will do, so stay on the one you're on: the try takes this PR's code from the PR,
+# and only garden dev try itself from here (docs/app/Usage.garden.dev.md, What a try takes from where)
+cd ~/sandbox/garden_plan && git pull
 garden dev try NN                # the PR number; add --empty for a new, empty garden instead of the 2027 fixture
 ```
 `garden dev try` sets up, then opens the try shell: your prompt starts `(try #NN)`, and its first line says
@@ -61,10 +63,14 @@ python3 -m unittest tests.unit.test_…
 #   OK
 ```
 
-**3. Clean up:**
+**3. Leave, come back, clean up:**
 ```
-exit                          # leave the try shell; you're back in your own shell
-garden dev try --clean        # remove this checkout's try folders, their worktrees and try-* branches
+exit
+```
+Back in your own shell; the try is kept. `garden dev try NN` re-enters it where you left off, as often as you like.
+When you're done with this PR (not between sessions), remove its try:
+```
+garden dev try --clean
 ```
 <!-- how-to-test: end -->
 

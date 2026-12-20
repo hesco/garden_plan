@@ -222,7 +222,18 @@ the shell's first line checks that `garden` is the try's own. `exit` returns you
 again re-enters the same try, saying which commit it is at and whether the pull request has moved on since (then
 `--new` makes a fresh one). Every try shell shares one history, `~/.garden_try_history`, kept by `--clean`.
 
-`--clean` removes this checkout's tries, their worktrees and `try-*` branches; `--clean-all` every try on the machine.
+**Leave and come back as often as you like.** `exit` keeps the try; `garden dev try N` re-enters it with no setup, so
+you can go back to your own work between checks and pick the recipe up where you stopped. Clean up only when you're
+done with the pull request: `--clean` removes this checkout's tries, their worktrees and `try-*` branches;
+`--clean-all` every try on the machine.
+
+**What a try takes from where.** From the pull request: its code (a worktree of its head, fetched from GitHub, or
+`--ref BRANCH`), garden installed from that code into the try's own venv, and the garden itself, made by that code's
+`garden init` and fixture import. From the checkout you run `garden dev try` in: the setup itself (that version of
+`garden dev try` makes the venv and HOME and writes the try shell's startup file, so a try opened from an old checkout
+gets the old startup file), your venv's packages after the try's own (Playwright, for the report), your postal-code
+tables (`data/zones/`, git-ignored), and the repository it fetches into. From your real home: your git identity and
+the shared try history. Which branch the checkout is on doesn't matter beyond which `garden dev try` it carries.
 Neither removes the try you are in. `--ref BRANCH` tries a local branch instead of fetching the pull request (offline).
 Tries are made in the system's temporary folder, or `GARDEN_TRY_ROOT`; the checkout is this garden's own, or
 `GARDEN_REPO`.

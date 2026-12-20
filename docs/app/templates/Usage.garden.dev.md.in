@@ -36,6 +36,13 @@ changes nothing: your own shell already uses your sign-in (#317). It works in an
 `garden dev try` too: a `gh` in the try's own venv reads the grant each time it runs (if `gh` still says you're not
 signed in, `hash -r` once makes bash find it).
 
+In a try of a PR whose code has no `garden dev gh-auth` (one built from master before #411 got there), export it by
+hand; it stays from prompt to prompt until you `exit`:
+
+```
+export GH_CONFIG_DIR="$GARDEN_TRY_REAL_HOME/.config/gh"
+```
+
 ### `garden dev recipe N CHECKS.md [--reproduce STEPS.md]`
 
 Pull requests opened through the API skip `.github/pull_request_template.md`. This puts the template's "How to test this

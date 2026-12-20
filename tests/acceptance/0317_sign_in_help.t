@@ -26,7 +26,7 @@ in_a_try() {
     GARDEN_TRY_PR=236 GIT_CONFIG_GLOBAL="$tmp/real_home/.gitconfig" needs_github
 }
 
-plan 11
+plan 13
 
 without_your_sign_in=$(in_a_try)
 mkdir -p "$tmp/real_home/.config/gh"
@@ -74,6 +74,13 @@ status=$(in_try_shell "$GARDEN dev gh-auth status")
 revoked=$(in_try_shell "$GARDEN dev gh-auth revoke" 'echo "gh: [${GH_CONFIG_DIR:-none}]"')
 like "$(printf '%s %s' "$status" "$revoked" | tr '\n' ' ')" "uses: $real_gh.*Revoked.*gh: \[none\]" \
      "garden dev gh-auth revoke turns it off from the next prompt; garden dev gh-auth status says which is in effect"
+
+by_hand=$(in_try_shell "export GH_CONFIG_DIR=\"$real_gh\"" 'echo "gh: [${GH_CONFIG_DIR:-none}]"' 'echo "gh: [${GH_CONFIG_DIR:-none}]"')
+is "$(printf '%s' "$by_hand" | tr '\n' ' ')" "gh: [$real_gh] gh: [$real_gh]" \
+   "A GH_CONFIG_DIR you export yourself stays from prompt to prompt, as the sign-in help says, even in a try of a PR with no gh-auth"
+
+started_inside=$(GH_CONFIG_DIR="$real_gh" in_try_shell 'echo "gh: [${GH_CONFIG_DIR:-none}]"')
+is "$started_inside" "gh: [none]" "A try shell opened from a shell that had GH_CONFIG_DIR still starts without your sign-in (Q1)"
 
 no_sign_in=$(in_try_shell "$GARDEN dev gh-auth")
 like "$no_sign_in" "no gh sign-in in $real_gh yet: run gh auth login in your own shell" \

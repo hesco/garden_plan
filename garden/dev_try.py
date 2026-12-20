@@ -243,14 +243,22 @@ export HISTFILE="{real_home}/{history}"                      # one history for e
 shopt -s histappend
 PROMPT_COMMAND="history -a${{PROMPT_COMMAND:+; $PROMPT_COMMAND}}"   # saved after each command
 export GARDEN_TRY_REAL_HOME="{real_home}"
-# garden dev gh-auth (#317): at every prompt, gh uses your own sign-in if this try was granted it, else none.
+# garden dev gh-auth (#317): at every prompt, gh uses your own sign-in if this try was granted it. Only a sign-in
+# the hook set is taken back on revoke: a GH_CONFIG_DIR you export yourself stays, so it works in a try of a PR
+# whose code has no gh-auth (@hesco, 2026-12-20).
 {hook}() {{
     if [ -f "{folder}/{grant}" ]; then
         export GH_CONFIG_DIR="$(cat "{folder}/{grant}")"
-    else
-        unset GH_CONFIG_DIR
+        GARDEN_TRY_GH_GRANTED="$GH_CONFIG_DIR"
+    elif [ -n "$GARDEN_TRY_GH_GRANTED" ]; then
+        if [ "$GH_CONFIG_DIR" = "$GARDEN_TRY_GH_GRANTED" ]; then
+            unset GH_CONFIG_DIR
+        fi
+        unset GARDEN_TRY_GH_GRANTED
     fi
 }}
+# A try starts without your sign-in, whatever the shell it was opened from had (#317 Q1).
+unset GH_CONFIG_DIR
 {hook}
 PROMPT_COMMAND="{hook}; $PROMPT_COMMAND"
 PS1="(try #{pr}) $PS1"

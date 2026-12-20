@@ -29,6 +29,8 @@ What garden's projections rest on: the research, what it says, and what we don't
 - [Growing through winter](ag_science/winter.md): day length, light, temperature and soil, and how garden models them
 - [Measuring soil temperature](ag_science/soil_temp.md): what to record, and why it matters
 - [When to plant](ag_science/planting_windows.md): dates counted from your frost dates, not zone profiles (#41)
+- [Starting seeds indoors](ag_science/seed_starting.md): damping-off, pasteurizing the mix, soaking, warmth, cool rooms and light (#405)
+- [Feed the soil so it can feed us](ag_science/feed_the_soil.md): the soil food web, the soil health principles, compost, and grow bags (#406)
 
 ## Developing garden
 

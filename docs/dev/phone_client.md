@@ -221,6 +221,34 @@ sudo apt install adb
 
 Close any Dolphin window showing the phone: it holds the connection, and `adb devices` then shows nothing.
 
+### Without the cable: wireless debugging
+
+Over USB, touching the phone can drop the connection (@hesco, 2026-12-20: "every time i touch phone, I lose the adb
+device connection"). Android 11 and later can debug over Wi-Fi instead; the phone and the desktop need the same
+network.
+
+Once, to pair: on the phone, Settings, Developer options, **Wireless debugging**: turn it on, then tap **Pair device
+with pairing code**. It shows an address, a port and a six-digit code. On the desktop, with that address and port:
+
+```
+adb pair 192.168.1.37:41234
+```
+
+Type the code when asked. Expect `Successfully paired to 192.168.1.37:41234`.
+
+Each time: the **Wireless debugging** screen itself shows **IP address & Port**, a different port from the pairing
+one, and a new one each time wireless debugging is turned on. Connect to that:
+
+```
+adb connect 192.168.1.37:38765
+```
+
+Expect `connected to 192.168.1.37:38765`, and `adb devices` lists the phone by that address. Everything below then
+works as over the cable. The addresses here are examples: use the ones your phone shows.
+
+If the phone sleeps or leaves the network, connect again; if the screen says pairing is gone, pair again. Wireless
+debugging turns itself off when the phone leaves the network it was turned on in.
+
 ### Each time
 
 ```

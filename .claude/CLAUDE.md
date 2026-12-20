@@ -119,6 +119,27 @@ should not make that harder:
 
 ## Git
 Remote `hesco/garden_plan`, default branch master; the user tags releases (`git describe --tags`). Commit only when asked. Keep binary workbook/PDF updates deliberate.
+
+**Branches** (@hesco, in chat, 2026-12-18 04:54): work lands on a client branch before master.
+- Enhancements and bug fixes to the command line: a ticket branch cut from the head of `origin/cli_client`, its PR
+  merging back into `cli_client`.
+- Work on the API and the desktop client: a ticket branch cut from the head of `origin/desktop_client`, its PR
+  merging back into `desktop_client`.
+- Work on the phone apps, Android and iOS (@hesco, in chat, 2026-12-18 14:25; first a place to collect notes): a
+  ticket branch cut from the head of `origin/phone_client`, its PR merging back into `phone_client`. Work a phone
+  app needs from the command line or the API (`garden log import` of a phone's bundle, an endpoint) is built on
+  `cli_client` or `desktop_client` as above, and the phone ticket names it.
+- As things settle, @hesco merges `cli_client`, `desktop_client` and `phone_client` into master, for builds and
+  distribution.
+- **Tools that configure GitHub get a PR for master too** (@hesco, in chat, 2026-12-19 01:56: "wherever else we
+  might merge these infrastructure tools that configure github, lets make sure they have a PR for master as well, so
+  they can bypass the queue"). GitHub reads its workflows, issue and PR templates from master, so a change to
+  `.github/`, the roadmap tool, `garden dev recipe` or this file goes to its client branch as usual and, as well, as
+  its own PR into master: the same commits on a branch cut from `origin/master` (`git cherry-pick`), or the same
+  files where the work underneath isn't on master yet (#375). Both PRs name each other.
+- GitHub closes a ticket only when its PR merges into master. A ticket merged into its client branch stays open, and
+  the roadmap (#81) lists it under "Ready for master" for that branch; the PR that merges the branch into master
+  names those tickets (`Closes #N`), so they close then.
 Issues: every ticket has the sections **User story**, **Steps to reproduce** and **Anticipated acceptance tests**
 (`.github/ISSUE_TEMPLATE/`, required on the web form). Tickets made through the API (`gh api .../issues`) skip the
 form, so write those three headings into the body yourself.
@@ -188,3 +209,6 @@ The browser's "New pull request" form fills in the template; PRs opened through 
 checks to a file and run `garden dev recipe N CHECKS.md --reproduce STEPS.md` (`--dry-run` to preview), which fills the template's
 section in and puts it into the PR's description, replacing an earlier one. Update the recipe when the PR changes.
 The linked issue gets a one-line comment pointing to the PR's recipe.
+A PR that changes `docs/` gets the steps to inspect those changes by hand (@hesco, 2026-12-18: "want to have
+instructions for inspecting document changes"): `garden dev recipe` adds them to its checks, listing the pages
+changed (#326); `--no-docs-review` leaves them out.

@@ -1,0 +1,81 @@
+{
+ "source_url": "https://ferrymorse.com/products/watermelon-sugar-baby-organic-seeds",
+ "retrieved": "2026-12-20",
+ "retrieved_via": "fetch",
+ "vendor": {
+  "name": "Ferry-Morse",
+  "domain": "ferrymorse.com",
+  "website": "https://ferrymorse.com"
+ },
+ "product": {
+  "name": "Watermelon Sugar Baby Organic Seeds | Organic Watermelon | Ferry-Morse",
+  "description": "Juicy, sweet, and homegrown: Sugar Baby Watermelon Organic Seeds bring the taste of summer to your garden. Shop now!",
+  "crop_guess": "Watermelon",
+  "cultivar_guess": "Sugar Baby"
+ },
+ "offers": [
+  {
+   "sku": "0821",
+   "label": "Watermelon Sugar Baby Organic Seeds | Organic Watermelon | Ferry-Morse",
+   "price_usd": 4.95,
+   "seed_count": 12,
+   "weight_g": 1.9,
+   "in_stock": null
+  }
+ ],
+ "facts": {
+  "days_to_maturity": {
+   "text": "Days to \nMaturity:\n95",
+   "num": 95
+  },
+  "days_to_germination": {
+   "text": "Days to \nGermination:\n6 - 8",
+   "num": 7
+  },
+  "planting_depth_in": {
+   "text": "Planting Depth: 0.5\"",
+   "num": 0.5
+  },
+  "spacing_in": {
+   "text": "5' apart in rows",
+   "num": 60
+  },
+  "row_spacing_in": {
+   "text": "rows approximately 6' apart",
+   "num": 72
+  },
+  "annual_perennial": {
+   "text": "Lifecycle:\nAnnual",
+   "value": "annual"
+  },
+  "sun": {
+   "text": "Full Sun"
+  },
+  "latin_name": {
+   "text": "Citrullus lanatus"
+  },
+  "height": {
+   "text": "15 - 18\""
+  }
+ },
+ "found": [
+  "days_to_maturity",
+  "days_to_germination",
+  "planting_depth_in",
+  "spacing_in",
+  "row_spacing_in",
+  "annual_perennial",
+  "sun",
+  "latin_name",
+  "height"
+ ],
+ "missing": [
+  "thin_to_in",
+  "frost_hardy",
+  "sowing_season",
+  "seeds_per_lb"
+ ],
+ "images": [
+  "http://ferrymorse.com/cdn/shop/files/Watermelon_Sugar_Baby_Organic_Seeds_USDA_logo.jpg?v=1764015335&width=800"
+ ]
+}

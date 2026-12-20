@@ -149,8 +149,9 @@ def type_text(value):
 
 
 def fill(label, value):
-    """Type into the field on a label's row."""
-    screen, label_node = find_on_page(label)
+    """Type into the field on a label's row. The label is a TextView: Android's capitals make the Kind button RAIN
+    match the label Rain otherwise."""
+    screen, label_node = find_on_page(label, kind="TextView")
     field = screen.in_row_of(label_node, "EditText") if label_node else None
     if field is None:
         describe_row(screen, label, label_node)
@@ -172,8 +173,9 @@ def describe_row(screen, label, label_node):
 
 
 def press(label, value):
-    """Tap the button on a label's row (Kind, Category …), then a choice on the page it opens."""
-    screen, label_node = find_on_page(label)
+    """Tap the button on a label's row (Kind, Category …), then a choice on the page it opens. A tap made while
+    the page is still settling can be lost, so a choice still on screen afterwards is tapped once more."""
+    screen, label_node = find_on_page(label, kind="TextView")
     button = screen.in_row_of(label_node, "Button") if label_node else None
     if button is None:
         return False
@@ -183,6 +185,9 @@ def press(label, value):
         if choice is None:
             return False
         tap(choice)
+        still_there = look().find(name, kind="Button")
+        if still_there is not None and still_there["bounds"] == choice["bounds"]:
+            tap(still_there)
     return True
 
 

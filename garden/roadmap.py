@@ -93,6 +93,48 @@ def strike_closed(body, closed):
     return "".join(pieces), sorted(set(struck))
 
 
+# A pull request's dependency lines (#422): its "Stacked" section, and any line naming what to merge first.
+DEPENDENCY_LINE = re.compile(r"[Mm]erge (~~)?#\d|[Ss]tacked on")
+STACKED_HEADING = re.compile(r"^#{2,6}\s+Stacked\b")
+
+
+def strike_dependencies(body, closed):
+    """A pull request's description with every #N in `closed` struck through in its dependency lines only (#422):
+    the lines under a "Stacked" heading, and lines saying "Merge #N ... first" or "stacked on #N". Returns (new body,
+    the numbers struck)."""
+    lines = body.split("\n")
+    struck = []
+    in_stacked_section = False
+
+    for index, line in enumerate(lines):
+        stripped = line.strip()
+        if stripped.startswith("#") and _heading(line):
+            in_stacked_section = bool(STACKED_HEADING.match(stripped))
+            continue
+        if in_stacked_section or DEPENDENCY_LINE.search(line):
+            lines[index], struck_here = strike_closed(line, closed)
+            struck.extend(struck_here)
+
+    return "\n".join(lines), sorted(set(struck))
+
+
+def open_pull_requests():
+    """Every open pull request: [{number, body}]."""
+    pull_requests = []
+    page = 1
+    while True:
+        batch = github.request("GET", "repos/%s/issues?state=open&per_page=100&page=%d" % (github.REPOSITORY, page))
+        if not batch:
+            return pull_requests
+        pull_requests.extend({"number": item["number"], "body": item.get("body") or ""}
+                             for item in batch if "pull_request" in item)
+        page += 1
+
+
+def set_pull_request_body(number, body):
+    github.request("PATCH", "repos/%s/pulls/%d" % (github.REPOSITORY, number), {"body": body})
+
+
 def _pieces(body):
     """[(text, is_code)]: the body cut into code (and addresses) and the rest, in order."""
     pieces = []

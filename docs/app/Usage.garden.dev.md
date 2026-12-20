@@ -247,6 +247,8 @@ Keeps the pinned roadmap (#81) current (#235, #365, #378).
   never appear, and one carrying both `phone_client_android` and `phone_client_ios` is warned about. It runs by itself
   whenever a ticket is opened, edited, labeled, closed or reopened. It prints what waits, newest first, one line per
   ticket (number, open questions, title), then what it changed on #81.
+- **`strike`** also strikes what's merged in every open pull request's dependency lines (its Stacked section, and
+  lines saying "Merge #N … first"), so a stacked PR shows whether what it waits on is in (#422).
 - **`carried`** prints what each client branch carries into master: the same lists `prune` writes under Where work
   merges, read from git, without touching the roadmap (#415). `--fetch` fetches origin first, so it's current:
 

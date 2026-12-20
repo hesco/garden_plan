@@ -40,6 +40,8 @@ TARGET, NAME, HELP = "dev", "try", "try a pull request in a throwaway worktree, 
 PREFIX = "garden-try-"
 HISTORY_NAME = ".garden_try_history"
 FIXTURE = os.path.join("tests", "fixtures", "garden_plan_2027.ods")
+GH_AUTH_FILE = "gh-auth"
+GH_AUTH_HOOK = "garden_try_gh_auth"
 
 
 class TryError(Exception):
@@ -240,6 +242,17 @@ export GARDEN_TRY_YOUR_VENV="{yours}"                        # the venv it was m
 export HISTFILE="{real_home}/{history}"                      # one history for every try, kept by --clean
 shopt -s histappend
 PROMPT_COMMAND="history -a${{PROMPT_COMMAND:+; $PROMPT_COMMAND}}"   # saved after each command
+export GARDEN_TRY_REAL_HOME="{real_home}"
+# garden dev gh-auth (#317): at every prompt, gh uses your own sign-in if this try was granted it, else none.
+{hook}() {{
+    if [ -f "{folder}/{grant}" ]; then
+        export GH_CONFIG_DIR="$(cat "{folder}/{grant}")"
+    else
+        unset GH_CONFIG_DIR
+    fi
+}}
+{hook}
+PROMPT_COMMAND="{hook}; $PROMPT_COMMAND"
 PS1="(try #{pr}) $PS1"
 hash -r
 found=$(type -P garden)                                      # the program on PATH, not the shell function (#266)
@@ -250,7 +263,8 @@ else
          "something in your ~/.bashrc puts another garden first on PATH"
 fi
 cd "{folder}/garden" 2>/dev/null || true
-""".format(pr=pr, folder=folder, real_home=real_home, yours=yours or "", history=HISTORY_NAME, try_garden=try_garden)
+""".format(pr=pr, folder=folder, real_home=real_home, yours=yours or "", history=HISTORY_NAME, try_garden=try_garden,
+           hook=GH_AUTH_HOOK, grant=GH_AUTH_FILE)
 
 
 def try_environment(folder):

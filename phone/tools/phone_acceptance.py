@@ -198,15 +198,12 @@ STATUS_PREFIXES = ("Saved:", "Corrected:", "Withdrawn:", "Copied", "Correcting:"
 
 
 def status_line():
-    """The form's status line, wherever the form is scrolled to: it sits under Save, often off screen after a save."""
-    scroll_to_top()
-    for times in range(12):
-        screen = look()
-        for prefix in STATUS_PREFIXES:
-            found = screen.starting(prefix)
-            if found:
-                return found[0]["text"]
-        scroll(down=True)
+    """The form's status line: above the scrolling form, so one look finds it (#388)."""
+    screen = look()
+    for prefix in STATUS_PREFIXES:
+        found = screen.starting(prefix)
+        if found:
+            return found[0]["text"]
     return ""
 
 
@@ -284,6 +281,7 @@ def make_entry(kind_name):
     return_to_form()
     group = group_of(kind_name)
     if not press("Kind", [group, kind_name]):
+        describe_row(look(), "Kind / %s / %s" % (group, kind_name), None)
         return "couldn't choose %s / %s" % (group, kind_name)
 
     for detail in notebook.extra_details(kind_name):

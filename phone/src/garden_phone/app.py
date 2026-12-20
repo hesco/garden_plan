@@ -51,7 +51,7 @@ class GardenNotebook(toga.App):
         self.unit = notebook.UNITS[0]
         self.unit_button = toga.Button(self.unit, on_press=self.choose_unit, style=Pack(width=110))
         self.note = toga.MultilineTextInput(placeholder="note (optional)", style=Pack(height=80, flex=1))
-        self.status = toga.Label("", style=Pack(margin_top=MARGIN))
+        self.status = toga.Label("", style=Pack(margin_left=PAGE_MARGIN, margin_right=PAGE_MARGIN, margin_top=4))
         self.latest = toga.Box(style=Pack(direction=COLUMN))
         self.replacing = None
 
@@ -68,7 +68,6 @@ class GardenNotebook(toga.App):
                 labelled("Amount", toga.Box(children=[self.quantity, self.unit_button], style=Pack(direction=ROW, flex=1))),
                 labelled("Note", self.note),
                 toga.Box(children=[self.save_button], style=Pack(direction=ROW, margin_top=MARGIN)),
-                self.status,
                 toga.Label("Latest entries", style=Pack(margin_top=MARGIN, font_weight="bold")),
                 self.latest,
                 toga.Button("⇪  Export the log", on_press=self.export,
@@ -77,7 +76,10 @@ class GardenNotebook(toga.App):
             ],
             style=Pack(direction=COLUMN, margin=PAGE_MARGIN),
         )
-        self.form_page = toga.ScrollContainer(content=self.form, horizontal=False)
+        # The status (Saved, Exported …) stays above the scrolling form, so it shows wherever the form is scrolled
+        # to: under Save, a save's own confirmation was often off screen (#388, found by the emulator's tests).
+        self.form_scroll = toga.ScrollContainer(content=self.form, horizontal=False, style=Pack(flex=1))
+        self.form_page = toga.Box(children=[self.status, self.form_scroll], style=Pack(direction=COLUMN))
 
         self.main_window = toga.MainWindow(title=self.formal_name)
         self.add_menu()

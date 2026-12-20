@@ -59,8 +59,9 @@ def test_typing_a_crop_offers_varieties_and_tapping_one_fills_it(app):
 
 @pytest.mark.skipif(os.environ.get("TOGA_BACKEND") != "toga_dummy", reason="needs Toga's test backend on a desktop")
 def test_the_form_scrolls_so_the_keyboard_never_hides_it(app):
-    assert isinstance(app.main_window.content, toga.ScrollContainer)
-    assert app.main_window.content.content is app.form
+    assert isinstance(app.form_scroll, toga.ScrollContainer)
+    assert app.form_scroll.content is app.form
+    assert app.main_window.content.children == [app.status, app.form_scroll]
 
 
 @pytest.mark.skipif(os.environ.get("TOGA_BACKEND") != "toga_dummy", reason="needs Toga's test backend on a desktop")

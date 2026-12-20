@@ -5,7 +5,7 @@ on:
   issues:
     types: [opened, edited, closed, reopened, labeled, unlabeled]
   push:
-    branches: [master, cli_client, desktop_client]
+    branches: [master, cli_client, desktop_client, phone_client]
   schedule:
     - cron: "17 9 * * *"
   workflow_dispatch:
@@ -24,9 +24,11 @@ jobs:
     if: github.event_name != 'issues' || github.event.action == 'closed' || github.event.action == 'reopened'
     runs-on: ubuntu-latest
     steps:
+      # Every branch's history (fetch-depth 0): prune reads what each client branch has that master doesn't (#415).
       - uses: actions/checkout@v4
         with:
           ref: master
+          fetch-depth: 0
 
       # exit 3 means nothing to remove, which is fine
       - name: Remove what's merged or closed from the to-do lists
@@ -60,7 +62,7 @@ jobs:
 #
 # on
 #   issues: a ticket is opened, edited (a box ticked), labeled, closed or reopened. Closing and reopening also strike.
-#   push to master, cli_client or desktop_client: every merge, into the branch where work lands first (@hesco,
+#   push to master, cli_client, desktop_client or phone_client: every merge, into the branch where work lands first (@hesco,
 #     2026-12-18) and later into master, including a pull request that closes no ticket. This replaces pull_request_target,
 #     which GitHub blocks by default in public repositories since 2026-12-02 (#319). A push runs master's own
 #     code, never a pull request's, so the token is safe to use.

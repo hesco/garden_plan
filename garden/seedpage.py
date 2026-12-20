@@ -544,7 +544,7 @@ def facts_from_text(text, page_html):
 
 def add_indoor_lead(facts, text):
     """'Can also be started indoors 2-3 weeks before last frost' (Seed Savers Exchange, #291) -> days ahead."""
-    lead = re.search(r"(?:start(?:ed)?|sow(?:n)?)\s+(?:[\w ]{0,40}?\s)?(?:seeds\s+)?indoors\s+(\d+)" + RANGE_TAIL +
+    lead = re.search(r"(?:start(?:ed)?|sow(?:n)?)\s+(?:[\w' ]{0,40}?\s)?(?:seeds\s+)?indoors\s+(\d+)" + RANGE_TAIL +
                      r"\s*weeks?\s+before\s+(?:the\s+|your\s+)?(?:average\s+)?(?:last\s+(?:spring\s+)?frost"
                      r"|end\s+of\s+(?:the\s+)?frost\s+season)", text, re.I)
     if lead:

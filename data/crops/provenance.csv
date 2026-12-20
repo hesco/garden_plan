@@ -543,6 +543,28 @@ varieties,Cilantro (variety TBD),sun_fit_6hr,estimated,generalized 8b estimate
 varieties,Cilantro (variety TBD),sun_hours_needed,estimated,generalized 8b estimate
 varieties,Cilantro (variety TBD),thin_to_in,estimated,generalized 8b estimate
 varieties,Cilantro (variety TBD),winter_slowdown_applies,estimated,generalized 8b estimate
+varieties,Claytonia 'Winter Purslane',annual_perennial,researched,https://www.outsidepride.com/seed/herb-seed/purslane/purslane-winter.html
+varieties,Claytonia 'Winter Purslane',bag_size_min_gal,estimated,"inherited from 'Claytonia / miner's lettuce' (generic estimate, not on the page)"
+varieties,Claytonia 'Winter Purslane',bag_size_preferred_gal,estimated,"inherited from 'Claytonia / miner's lettuce' (generic estimate, not on the page)"
+varieties,Claytonia 'Winter Purslane',bolt_risk_temp_F,estimated,"inherited from 'Claytonia / miner's lettuce' (generic estimate, not on the page)"
+varieties,Claytonia 'Winter Purslane',cold_hardy_to_F,estimated,"inherited from 'Claytonia / miner's lettuce' (generic estimate, not on the page)"
+varieties,Claytonia 'Winter Purslane',days_to_germinate,researched,https://www.outsidepride.com/seed/herb-seed/purslane/purslane-winter.html
+varieties,Claytonia 'Winter Purslane',days_to_harvest,estimated,"inherited from 'Claytonia / miner's lettuce' (generic estimate, not on the page)"
+varieties,Claytonia 'Winter Purslane',est_yield_lb_per_plant,estimated,"inherited from 'Claytonia / miner's lettuce' (generic estimate, not on the page)"
+varieties,Claytonia 'Winter Purslane',food_crop,estimated,"inherited from 'Claytonia / miner's lettuce' (generic estimate, not on the page)"
+varieties,Claytonia 'Winter Purslane',harvest_type,estimated,"inherited from 'Claytonia / miner's lettuce' (generic estimate, not on the page)"
+varieties,Claytonia 'Winter Purslane',harvest_window_days,estimated,"inherited from 'Claytonia / miner's lettuce' (generic estimate, not on the page)"
+varieties,Claytonia 'Winter Purslane',heat_tolerance_F,estimated,"inherited from 'Claytonia / miner's lettuce' (generic estimate, not on the page)"
+varieties,Claytonia 'Winter Purslane',indoor_lead_days,researched,https://www.outsidepride.com/seed/herb-seed/purslane/purslane-winter.html
+varieties,Claytonia 'Winter Purslane',needs_push_into_sun,estimated,"inherited from 'Claytonia / miner's lettuce' (generic estimate, not on the page)"
+varieties,Claytonia 'Winter Purslane',planting_depth_in,researched,https://www.outsidepride.com/seed/herb-seed/purslane/purslane-winter.html
+varieties,Claytonia 'Winter Purslane',plants_per_bag,estimated,"inherited from 'Claytonia / miner's lettuce' (generic estimate, not on the page)"
+varieties,Claytonia 'Winter Purslane',root_depth_in,estimated,"inherited from 'Claytonia / miner's lettuce' (generic estimate, not on the page)"
+varieties,Claytonia 'Winter Purslane',spacing_in,researched,https://www.outsidepride.com/seed/herb-seed/purslane/purslane-winter.html
+varieties,Claytonia 'Winter Purslane',sun_fit_6hr,estimated,"inherited from 'Claytonia / miner's lettuce' (generic estimate, not on the page)"
+varieties,Claytonia 'Winter Purslane',sun_hours_needed,estimated,"inherited from 'Claytonia / miner's lettuce' (generic estimate, not on the page)"
+varieties,Claytonia 'Winter Purslane',thin_to_in,estimated,"inherited from 'Claytonia / miner's lettuce' (generic estimate, not on the page)"
+varieties,Claytonia 'Winter Purslane',winter_slowdown_applies,estimated,"inherited from 'Claytonia / miner's lettuce' (generic estimate, not on the page)"
 varieties,Claytonia / miner's lettuce,annual_perennial,estimated,generalized 8b estimate
 varieties,Claytonia / miner's lettuce,bag_size_min_gal,estimated,generalized 8b estimate
 varieties,Claytonia / miner's lettuce,bag_size_preferred_gal,estimated,generalized 8b estimate

@@ -23,7 +23,9 @@ garden …
 
 **1. Set up** (in your own shell, not a try shell):
 ```
-cd ~/sandbox/garden_plan && git checkout master && git pull   # garden dev try comes with master
+# any branch will do, so stay on the one you're on: the try takes this PR's code from the PR,
+# and only garden dev try itself from here (docs/app/Usage.garden.dev.md, What a try takes from where)
+cd ~/sandbox/garden_plan && git pull
 garden dev try NN                # the PR number; add --empty for a new, empty garden instead of the 2027 fixture
 ```
 `garden dev try` sets up, then opens the try shell: your prompt starts `(try #NN)`, and its first line says

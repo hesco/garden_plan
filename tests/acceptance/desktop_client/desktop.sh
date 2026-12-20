@@ -16,6 +16,10 @@ platform_name() {
 
 # why these tests can't run here, or nothing when they can
 cannot_run_because() {
+    if [ "$GARDEN" != garden ] && ! command -v "$GARDEN" >/dev/null; then
+        echo "GARDEN=$GARDEN isn't there or can't run"
+        return
+    fi
     if ! command -v "$GARDEN" >/dev/null; then
         echo "no garden command on PATH (activate the venv)"
         return

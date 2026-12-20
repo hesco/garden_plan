@@ -148,7 +148,8 @@ into cli_client, desktop_client or phone_client and waiting there for master (#4
 nothing is left for @hesco to do on it but merge the branch. Those are listed apart, under Where work merges, in
 "Carried into master by the next merge of …", rebuilt each time from git: the pull requests merged into the branch
 since master (git log --merges origin/master..origin/BRANCH) and the issue-N branches merged into it. `strike` then
-strikes through the closed mentions that are left anywhere.
+strikes through the closed mentions that are left anywhere. An item of Your next actions led only by tickets with
+no pull request and no open question is Claude's to build: prune moves it to Claude: working on now (#419).
 
 `waiting` lists every open ticket with an unchecked Questions on Design box (never one labeled phone_client_ios),
 assigns @hesco to it, unassigns @hesco from any whose questions are all answered, and sets "Last updated".
@@ -233,8 +234,9 @@ Keeps the pinned roadmap (#81) current (#235, #365, #378).
   kind and Claude: working on now. Done means closed, or merged into `cli_client`, `desktop_client` or `phone_client`
   and waiting there for master (#415): those tickets stay open until master, and are listed apart under Where work
   merges, "Carried into master by the next merge of …", which `prune` rebuilds from git each time (the pull requests
-  merged into the branch since master, and the `issue-N` branches merged into it). Its sub-items go with it, numbered
-  lists are renumbered, and a heading left empty says "(none open)". "Done since" is kept. It runs before `strike`.
+  merged into the branch since master, and the `issue-N` branches merged into it). An item of Your next actions led only by tickets with no pull request and no open question is Claude's to build,
+  so it moves to Claude: working on now, under its branch (#419); an item that says `(yours)` stays. Its sub-items go
+  with it, numbered lists are renumbered, and a heading left empty says "(none open)". "Done since" is kept. It runs before `strike`.
 - **`strike`** strikes through (`~~#N~~`) every ticket and pull request the roadmap mentions that has closed. It leaves
   open ones alone, along with ones already struck and `#N` inside code or a link's address, so running it again
   changes nothing. It runs by itself whenever a ticket or pull request closes (`.github/workflows/roadmap.yml`).

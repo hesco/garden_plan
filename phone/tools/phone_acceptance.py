@@ -359,7 +359,26 @@ class Tap:
         self.failed += 0 if passed else 1
         print("%s %d - %s%s" % ("ok" if passed else "not ok", self.number, description,
                                 "" if passed else "  # " + reason))
+        if not passed:
+            explain_failure()
         sys.stdout.flush()
+
+
+def explain_failure():
+    """After a miss: what's on the screen, and what the app's Python said (its errors land in logcat), as TAP
+    comments, so a run on GitHub can be read without its artifacts."""
+    try:
+        screen = look(0.5)
+        for node in screen.nodes:
+            if node["text"]:
+                print("#   screen: %-10s %r" % (node["class"].split(".")[-1], node["text"][:60]))
+    except RuntimeError:
+        print("#   screen: unreadable")
+
+    said = adb("logcat", "-d", "-t", "400", "python.stderr:W", "*:S")
+    for line in said.splitlines()[-25:]:
+        print("#   python: " + line[-150:])
+    adb("logcat", "-c")
 
 
 def main():

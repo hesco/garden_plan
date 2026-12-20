@@ -1,0 +1,49 @@
+{
+ "source_url": "https://www.etsy.com/listing/832508819/good-king-henry-seeds-chenopodium-bonus",
+ "retrieved": "2026-12-20",
+ "retrieved_via": "fetch",
+ "vendor": {
+  "name": "Palm Beach Seed Company",
+  "domain": "etsy.com",
+  "website": "https://www.etsy.com/shop/PalmBeachSeedCompany"
+ },
+ "product": {
+  "name": "Good King Henry Seeds (Chenopodium bonus-henricus) Packet of 30 Seeds - Palm Beach Seed Company",
+  "description": "30+ GOOD KING HENRY seeds, packaged in a paper seed envelope. Germination and growing instructions are clearly displayed on each package. Blitum bonus-henricus (syn. Chenopodium bonus-henricus). Sold by PALM BEACH SEED COMPANY - A family-owned and operated small business and plant nursery based in the US.",
+  "crop_guess": "Good King Henry  (Chenopodium bonus-henricus) Packet of 30",
+  "cultivar_guess": "Palm Beach  Company"
+ },
+ "offers": [
+  {
+   "sku": "832508819",
+   "label": "Good King Henry Seeds (Chenopodium bonus-henricus) Packet of 30 Seeds - Palm Beach Seed Company",
+   "price_usd": 11.99,
+   "seed_count": 30,
+   "weight_g": null,
+   "in_stock": true
+  }
+ ],
+ "facts": {
+  "latin_name": {
+   "text": "Chenopodium bonus-henricus"
+  }
+ },
+ "found": [
+  "latin_name"
+ ],
+ "missing": [
+  "days_to_maturity",
+  "days_to_germination",
+  "planting_depth_in",
+  "thin_to_in",
+  "spacing_in",
+  "row_spacing_in",
+  "annual_perennial",
+  "sun",
+  "frost_hardy",
+  "sowing_season",
+  "height",
+  "seeds_per_lb"
+ ],
+ "images": []
+}

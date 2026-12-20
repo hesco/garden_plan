@@ -60,6 +60,8 @@ def parse_page(page_html, url, shop_json=None, today=None):
     fill_single_offer_seed_count(record, text)
 
     record["facts"] = facts_from_text(text, page_html)
+    if "latin_name" not in record["facts"]:
+        add_latin_name_from_product_name(record["facts"], name)
     if "seeds_per_lb" not in record["facts"]:          # Seed Savers Exchange gives "±1,100 seeds/oz" only in JSON-LD
         seeds_per_lb = find_seeds_per_lb(record["product"]["description"])
         if seeds_per_lb:
@@ -93,7 +95,28 @@ def vendor_of(shop, products, meta, title, domain):
         brand_value = products[0].get("brand")
         brand = (brand_value.get("name") if isinstance(brand_value, dict) else brand_value) or ""
     name = (site_name or brand or shop.get("vendor") or domain).strip()
+    etsy_seller = etsy_shop(meta, title, domain)
+    if etsy_seller:
+        return etsy_seller
     return {"name": name, "domain": domain, "website": "https://%s" % domain}
+
+
+ETSY_TITLE_SELLER = re.compile(r"\s-\s([^-]+?)\s-\sEtsy\s*$")
+ETSY_SHOP_HANDLE = re.compile(r"\bitem by (\w+)\b")
+
+
+def etsy_shop(meta, title, domain):
+    """On Etsy the vendor is the shop, not Etsy: "... Packet of 30 Seeds - Palm Beach Seed Company - Etsy", sold "by
+    PalmBeachSeedCompany" (#436). None elsewhere, or when the page doesn't name the shop."""
+    if "etsy." not in domain:
+        return None
+    seller = ETSY_TITLE_SELLER.search(meta.get("og:title") or title or "")
+    handle = ETSY_SHOP_HANDLE.search(meta.get("description") or meta.get("og:description") or "")
+    if not seller and not handle:
+        return None
+    name = seller.group(1).strip() if seller else handle.group(1)
+    website = "https://www.etsy.com/shop/%s" % handle.group(1) if handle else "https://%s" % domain
+    return {"name": name, "domain": domain, "website": website}
 
 
 def description_of(shop, products, meta):
@@ -660,6 +683,17 @@ def add_word_facts(facts, text):
                        text, re.I)
     if height:
         facts["height"] = {"text": height.group(1)}
+
+
+LATIN_IN_NAME = re.compile(r"\(([A-Z][a-z]+\s+[a-z][a-z\-]+(?:\s+(?:var|subsp)\.\s+[a-z\-]+)?)\)", re.I)
+
+
+def add_latin_name_from_product_name(facts, name):
+    """"Good King Henry Seeds (Chenopodium bonus-henricus) Packet of 30" (Palm Beach Seed Company on Etsy, #436)."""
+    latin = LATIN_IN_NAME.search(name or "")
+    if latin:
+        found = latin.group(1).strip()
+        facts["latin_name"] = {"text": found[0].upper() + found[1:].lower()}
 
 
 SHOP_FIELD_LATIN = re.compile(r'class="custom-pdp-fields-label">\s*([A-Z][a-z]+ [a-z\-]+'

@@ -242,3 +242,24 @@ class OutsidePrideTest(unittest.TestCase):
                          (self.facts["annual_perennial"]["value"], self.facts["spacing_in"]["num"],
                           self.facts["planting_depth_in"]["num"], self.facts["latin_name"]["text"],
                           self.facts["indoor_lead_days"]["num"]))
+
+
+class EtsyShopTest(unittest.TestCase):
+    """#436: an Etsy listing (Palm Beach Seed Company, read in a browser 2026-12-20): the shop is the vendor."""
+
+    URL = "https://www.etsy.com/listing/832508819/good-king-henry-seeds-chenopodium-bonus"
+
+    def setUp(self):
+        with open(os.path.join(SAMPLES, "etsy-com-good-king-henry-seeds-chenopodium-bonus.html"), encoding="utf-8") as page:
+            self.record = seedpage.parse_page(page.read(), self.URL)
+
+    def test_the_shop_is_the_vendor(self):
+        self.assertEqual(("Palm Beach Seed Company", "https://www.etsy.com/shop/PalmBeachSeedCompany"),
+                         (self.record["vendor"]["name"], self.record["vendor"]["website"]))
+
+    def test_the_latin_name_in_the_product_name(self):
+        self.assertEqual("Chenopodium bonus-henricus", self.record["facts"]["latin_name"]["text"])
+
+    def test_seed_count_and_price(self):
+        offer = self.record["offers"][0]
+        self.assertEqual((30, 11.99, "832508819"), (offer["seed_count"], offer["price_usd"], offer["sku"]))

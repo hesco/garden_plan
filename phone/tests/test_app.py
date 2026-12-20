@@ -241,5 +241,5 @@ def test_text_is_wrapped_to_the_screen_as_labels_wont():
 
     assert wrapped.replace("\n", " ") == paragraph
     assert max(len(line) for line in wrapped.split("\n")) < len(paragraph)
-    assert all(len(line) <= 43 for line in wrapped.split("\n"))
+    assert all(len(line) <= 37 for line in wrapped.split("\n"))
     assert fit_to_width("one\n\ntwo", 412) == "one\n\ntwo"

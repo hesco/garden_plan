@@ -32,8 +32,9 @@ YES, NO = "Yes", "No"
 
 # Toga's Label never wraps: Android lays it out as wide as its text, and the page grows past the screen with no way to
 # scroll to the rest (@hesco, 2026-12-20, on 0.90.0's pages). So text is wrapped to the screen before it's shown, at a
-# letter width a little wider than Roboto's average, so a line never quite reaches the edge.
-LETTER_WIDTH_PER_POINT = 0.62
+# letter width a little wider than Roboto's average, so a line never quite reaches the edge. Toga's font sizes are
+# points, a third bigger than the screen's own units (dp); the average letter is about half its size.
+LETTER_WIDTH_PER_POINT = 0.75
 BODY_FONT_SIZE = 14
 NARROWEST_SCREEN = 320
 
@@ -135,9 +136,17 @@ class GardenNotebook(toga.App):
         return fit_to_width(text, self.screen_width(), font_size)
 
     def screen_width(self):
+        """The screen's width in its own units (dp). Android's window reports physical pixels, nearly three times as
+        many on a phone (the emulator's acceptance run caught it, 2026-12-20), so Android's own display metrics come
+        first."""
+        try:
+            metrics = self._impl.native.getResources().getDisplayMetrics()
+            return metrics.widthPixels / metrics.density
+        except Exception:
+            pass
         try:
             width = self.main_window.size[0]
-        except (AttributeError, TypeError, IndexError):
+        except (AttributeError, TypeError, IndexError, ValueError):
             width = 0
         return width or NARROWEST_SCREEN
 

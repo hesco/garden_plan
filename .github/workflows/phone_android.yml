@@ -78,6 +78,13 @@ jobs:
               printf '%s\n' "${GARDEN_FOOTER_EXTRA}" >src/garden_phone/resources/footer_extra.txt
           fi
 
+      # garden's documentation, as HTML pages inside the app (#391), from every .md in docs/.
+      - name: Put the documentation into the app
+        working-directory: .
+        run: |
+          python -m pip install markdown
+          python phone/tools/build_docs.py
+
       # One step creates the project and builds it in test mode, so the test requirements (pytest) go in with it.
       - name: Create and build it, with its tests
         run: briefcase build android --test --no-input --log

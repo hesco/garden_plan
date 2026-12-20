@@ -293,3 +293,19 @@ screen as it was is easiest to see with `adb exec-out screencap -p > screen.png`
 10. Flutter, "Adding iOS app extensions": https://docs.flutter.dev/platform-integration/ios/app-extensions
 11. Google codelab, "Adding a Home Screen widget to your Flutter App":
     https://codelabs.developers.google.com/flutter-home-screen-widgets
+
+## The documentation inside the app (#391)
+
+`phone/tools/build_docs.py` writes every `.md` in `docs/` as a page of HTML into
+`phone/src/garden_phone/resources/docs/` (git-ignored), and the Android build runs it before Briefcase packs the app,
+so a page added to `docs/` is in the next build. The phone's index is `docs/app/phone/INDEX.md`: its own pages first,
+then, under its marker line, every other page by section; deleting the marker culls that list. It needs Python's
+`markdown` (Debian: `python3-markdown`). To build them for a local `briefcase run`:
+
+```
+python3 phone/tools/build_docs.py
+```
+
+The app shows a page in a web view, which wraps its text, scrolls wide code and tables on their own, and follows
+links between pages; Back retraces the links followed, then returns to the page the documentation was opened from.
+

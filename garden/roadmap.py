@@ -13,6 +13,7 @@ take and return text, so they are tested offline; the GitHub calls are kept apar
 """
 import datetime
 import re
+import subprocess
 
 from . import github
 from .db import GardenError
@@ -40,6 +41,13 @@ LAST_UPDATED = re.compile(r"\*\*Last updated:\*\*[^\n]*")
 
 # The sections whose lists hold only what is still to do; done items are removed from them, not struck (#378).
 PRUNED_SECTIONS = ("merges", "next", "tickets", "prs", "claude")
+
+# Where work lands before master (@hesco, 2026-12-18), and the roadmap's list of what each carries into master (#415).
+CLIENT_BRANCHES = ("cli_client", "desktop_client", "phone_client")
+MERGES_ANCHOR = '<a id="merges"></a>'
+CARRIED_HEADING = "### Carried into master by the next merge of `%s`"
+MERGE_SUBJECT = re.compile(r"^Merge pull request #(\d+) from [^/\s]+/(\S+)")
+BRANCH_TICKET = re.compile(r"^issue-(\d+)(?:-|$)")
 KEPT_SUBSECTIONS = ("Done since",)
 NONE_OPEN = "- (none open)"
 
@@ -437,6 +445,105 @@ def _has_items_under(lines, heading_index, level):
         if LIST_ITEM.match(line):
             return True
     return False
+
+
+# ---------------------------------------------------------------------------------------------- carried into master
+def parse_merges(log_subjects):
+    """[(pull request, ticket or None)] from `git log --merges --format=%s` subjects, in the order given. The ticket is
+    the one the pull request's branch names (issue-317-gh-auth: 317)."""
+    merges = []
+    for subject in log_subjects.splitlines():
+        merge = MERGE_SUBJECT.match(subject.strip())
+        if not merge:
+            continue
+        ticket = BRANCH_TICKET.match(merge.group(2))
+        merges.append((int(merge.group(1)), int(ticket.group(1)) if ticket else None))
+    return merges
+
+
+def fetch_origin(repo, remote="origin"):
+    """Bring the remote's branches up to date, so the carried lists are current (#415)."""
+    try:
+        subprocess.run(["git", "-C", repo, "fetch", "--quiet", remote], check=True, capture_output=True, text=True)
+    except (OSError, subprocess.CalledProcessError) as problem:
+        raise GardenError("git fetch %s failed in %s: %s" % (remote, repo, getattr(problem, "stderr", "") or problem))
+
+
+def carried_into_master(repo, remote="origin"):
+    """{branch: [(pull request, ticket)]}: the pull requests merged into each client branch and not yet into master.
+    Raises GardenError when git or the branches can't be read; the caller goes on without them (rule 9)."""
+    carried = {}
+    for branch in CLIENT_BRANCHES:
+        result = subprocess.run(["git", "-C", repo, "log", "--merges", "--format=%s",
+                                 "%s/master..%s/%s" % (remote, remote, branch)], capture_output=True, text=True)
+        if result.returncode != 0:
+            raise GardenError("can't read %s/%s with git: %s" % (remote, branch, result.stderr.strip()))
+        merges = parse_merges(result.stdout)
+
+        # As in @hesco's pipe: the issue-N branches merged into the client branch and not into master, for work that
+        # arrived without a pull request's merge commit (a stacked chain merged branch into branch).
+        listed = subprocess.run(["git", "-C", repo, "branch", "-r", "--merged", "%s/%s" % (remote, branch),
+                                 "--no-merged", "%s/master" % remote, "--list", "%s/issue-*" % remote],
+                                capture_output=True, text=True)
+        known = {ticket for pull_request, ticket in merges}
+        for line in listed.stdout.splitlines():
+            ticket = BRANCH_TICKET.match(line.strip()[len(remote) + 1:])
+            if ticket and int(ticket.group(1)) not in known:
+                known.add(int(ticket.group(1)))
+                merges.append((None, int(ticket.group(1))))
+        carried[branch] = merges
+    return carried
+
+
+def carried_numbers(carried):
+    """Every pull request and ticket carried: done, as far as the to-do lists go."""
+    numbers = set()
+    for merges in carried.values():
+        for pull_request, ticket in merges:
+            numbers.update(number for number in (pull_request, ticket) if number)
+    return numbers
+
+
+def carried_lines(branch, merges):
+    """The roadmap's list for one branch: a ticket per line (its pull request after it), by ticket number."""
+    lines = [CARRIED_HEADING % branch, ""]
+    by_ticket = {}
+    for pull_request, ticket in merges:
+        by_ticket.setdefault(ticket, []).append(pull_request)
+    for ticket in sorted(by_ticket, key=lambda number: (number is None, number or 0)):
+        pulls = ", ".join("#%d" % number for number in sorted(number for number in by_ticket[ticket] if number))
+        if ticket and pulls:
+            lines.append("- #%d (in %s)" % (ticket, pulls))
+        elif ticket:
+            lines.append("- #%d" % ticket)
+        else:
+            lines.append("- %s (no ticket)" % pulls)
+    if len(lines) == 2:
+        lines.append("- (nothing yet)")
+    return lines
+
+
+def rewrite_carried(body, carried):
+    """The roadmap with its Where work merges section's lists rebuilt from carried: everything from the first ###
+    heading under that anchor to the next anchor is replaced. Unchanged when the anchor isn't there."""
+    lines = body.split("\n")
+    if MERGES_ANCHOR not in [line.strip() for line in lines]:
+        return body
+
+    start = [line.strip() for line in lines].index(MERGES_ANCHOR)
+    end = next((index for index in range(start + 1, len(lines)) if lines[index].strip().startswith("<a id=")),
+               len(lines))
+    first_list = next((index for index in range(start, end) if lines[index].startswith("### ")), end)
+
+    tail = lines[first_list:end]
+    while tail and tail[-1].strip() in ("", "---"):
+        tail.pop()
+    separator = lines[first_list + len(tail):end]
+
+    generated = []
+    for branch in CLIENT_BRANCHES:
+        generated += carried_lines(branch, carried.get(branch, [])) + [""]
+    return "\n".join(lines[:first_list] + generated[:-1] + separator + lines[end:])
 
 
 # ---------------------------------------------------------------------------------------------- GitHub

@@ -107,6 +107,15 @@ def run(a, out):
     if a.action == "strike":
         closed = _numbers(a.closed) if a.body else None
         new_body, struck = strike(a.issue, body, closed, write=not (a.body or a.dry_run))
+        if not a.body:
+            try:
+                pull_request_changes = strike_pull_request_dependencies(write=not a.dry_run)
+            except GardenError as problem:
+                out.info("Open pull requests' dependency lines weren't checked: %s" % problem)
+                pull_request_changes = []
+            for number, struck_there in pull_request_changes:
+                verb = "Would strike" if a.dry_run else "Struck"
+                out.info("%s %s in #%d's dependencies" % (verb, ", ".join("#%d" % n for n in struck_there), number))
         return print_strike(out, a.issue, new_body, struck, as_body=bool(a.body), dry_run=a.dry_run)
 
     if a.action == "waiting":
@@ -178,6 +187,26 @@ def strike(issue, body, closed=None, write=True):
     if write and struck:
         roadmap.set_issue_body(issue, new_body)
     return new_body, struck
+
+
+def strike_pull_request_dependencies(closed=None, pull_requests=None, write=True):
+    """Strike what's closed in every open pull request's dependency lines (#422), so a stacked PR shows at a glance
+    whether what it waits on is in. Returns [(pull request, [numbers struck])]; with write, each changed description
+    is saved."""
+    if closed is None:
+        closed = roadmap.closed_numbers()
+    if pull_requests is None:
+        pull_requests = roadmap.open_pull_requests()
+
+    changes = []
+    for pull_request in pull_requests:
+        new_body, struck = roadmap.strike_dependencies(pull_request["body"], closed)
+        if not struck:
+            continue
+        if write:
+            roadmap.set_pull_request_body(pull_request["number"], new_body)
+        changes.append((pull_request["number"], struck))
+    return changes
 
 
 def waiting(issue, body, tickets=None, write=True):

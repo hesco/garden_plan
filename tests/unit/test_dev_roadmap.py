@@ -420,3 +420,42 @@ class MoveBareTicketsTest(unittest.TestCase):
     def test_without_a_claude_section_nothing_moves(self):
         body = self.BODY.split('<a id="claude"></a>')[0]
         self.assertEqual((body, []), roadmap.move_bare_tickets(body, set(), set()))
+
+
+class StrikeDependenciesTest(unittest.TestCase):
+    """#422: an open pull request's dependency lines strike what's merged; the rest of its description is left."""
+
+    BODY = "\n".join([
+        "Closes #391. Stacked on #404: merge #395, #401 and #404 first.",
+        "",
+        "## Stacked",
+        "",
+        "Merge #362, then ~~#395~~, first.",
+        "",
+        "## What's in it",
+        "",
+        "Builds on #362's menu.",
+    ])
+
+    def test_dependency_lines_strike_whats_closed(self):
+        new_body, struck = roadmap.strike_dependencies(self.BODY, {362, 395, 401})
+        self.assertIn("Stacked on #404: merge ~~#395~~, ~~#401~~ and #404 first.", new_body)
+        self.assertIn("Merge ~~#362~~, then ~~#395~~, first.", new_body)
+        self.assertEqual([362, 395, 401], struck)
+
+    def test_the_rest_of_the_description_is_left(self):
+        new_body, struck = roadmap.strike_dependencies(self.BODY, {362, 395, 401})
+        self.assertIn("Builds on #362's menu.", new_body)
+
+    def test_a_second_run_changes_nothing(self):
+        once, struck = roadmap.strike_dependencies(self.BODY, {362, 395, 401})
+        self.assertEqual((once, []), roadmap.strike_dependencies(once, {362, 395, 401}))
+
+    def test_each_open_pull_request_is_saved_only_when_something_was_struck(self):
+        saved = []
+        pull_requests = [{"number": 401, "body": "Merge #362, then #395, first."},
+                         {"number": 404, "body": "Merge #401 first."}]
+        with mock.patch.object(roadmap, "set_pull_request_body", lambda number, body: saved.append((number, body))):
+            changes = dev_roadmap.strike_pull_request_dependencies({362, 395}, pull_requests)
+        self.assertEqual([(401, [362, 395])], changes)
+        self.assertEqual([(401, "Merge ~~#362~~, then ~~#395~~, first.")], saved)

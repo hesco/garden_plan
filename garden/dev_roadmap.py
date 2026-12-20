@@ -145,7 +145,8 @@ def prune(issue, body, closed=None, write=True, carried=None, waits_on_you=None,
                 say("The lists of what master is waiting for weren't rebuilt: %s" % problem)
             carried = {}
 
-    new_body, removed = roadmap.prune_closed(body, set(closed) | roadmap.carried_numbers(carried))
+    new_body, removed = roadmap.prune_closed(body, set(closed) | roadmap.carried_numbers(carried),
+                                             keep_carried=bool(carried))
     if carried:
         new_body = roadmap.rewrite_carried(new_body, carried)
 

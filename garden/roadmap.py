@@ -359,9 +359,10 @@ def leading_references(item_line):
     return [int(number) for number in ANY_REFERENCE.findall(lead)]
 
 
-def prune_closed(body, closed):
+def prune_closed(body, closed, keep_carried=False):
     """The roadmap without the list items whose leading tickets are all closed, in PRUNED_SECTIONS (but not their
-    KEPT_SUBSECTIONS). Returns (new body, the numbers removed)."""
+    KEPT_SUBSECTIONS). keep_carried: leave the Carried into master lists alone, for rewrite_carried to rebuild, so
+    they aren't reported as removed (#415). Returns (new body, the numbers removed)."""
     lines = body.split("\n")
     removed = set()
     kept = []
@@ -381,6 +382,8 @@ def prune_closed(body, closed):
             heading = _heading(line)
             if heading and heading[0] >= 3:
                 in_kept_subsection = any(heading[1].startswith(name) for name in KEPT_SUBSECTIONS)
+                if keep_carried and stripped.startswith(CARRIED_HEADING.split("`")[0]):
+                    in_kept_subsection = True
                 skip_deeper_than = None
 
         if skip_deeper_than is not None:

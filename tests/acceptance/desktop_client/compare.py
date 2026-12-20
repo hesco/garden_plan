@@ -13,6 +13,10 @@ TOLERANCE = 0.001
 
 
 def compare(baseline_path, new_path, diff_path):
+    # A picture of differences belongs to the run that made it: an earlier run's must not outlive a match.
+    if os.path.exists(diff_path):
+        os.remove(diff_path)
+
     if not os.path.exists(baseline_path):
         shutil.copyfile(new_path, baseline_path)
         return "recorded"

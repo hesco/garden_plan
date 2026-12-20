@@ -1,0 +1,56 @@
+# The phone app (#359): Briefcase builds it for Android (and iOS, #360) around garden's own Python package.
+# Build from this folder: `briefcase create android`, `briefcase build android`, `briefcase run android`.
+
+[tool.briefcase]
+project_name = "Garden"
+bundle = "io.github.hesco"
+version = "0.1.0"
+url = "https://github.com/hesco/garden_plan"
+license.file = "../LICENSE"
+authors = [{ name = "hesco", email = "hesco@users.noreply.github.com" }]
+
+[tool.briefcase.app.garden_phone]
+formal_name = "Garden"
+description = "A Garden notebook that works with no network. This phone app is designed to work in tandem with garden-plan, a free desktop application for the people who put hands in dirt intent on feeding themselves and others. Download either or both at https://garden.yourmessagedelivered.com/download."
+long_description = "A Garden notebook that works with no network. This phone app is designed to work in tandem with garden-plan, a free desktop application for the people who put hands in dirt intent on feeding themselves and others. Download either or both at https://garden.yourmessagedelivered.com/download."
+sources = [
+    "src/garden_phone",
+    "../garden",
+    "../data",
+]
+test_sources = [
+    "tests",
+]
+requires = []
+test_requires = [
+    "pytest",
+]
+
+[tool.briefcase.app.garden_phone.linux]
+requires = [
+    "toga-gtk~=0.6.0",
+]
+
+[tool.briefcase.app.garden_phone.android]
+requires = [
+    "toga-android~=0.6.0",
+]
+base_theme = "Theme.MaterialComponents.Light.DarkActionBar"
+build_gradle_dependencies = [
+    "com.google.android.material:material:1.12.0",
+]
+
+[tool.briefcase.app.garden_phone.iOS]
+requires = [
+    "toga-iOS~=0.6.0",
+]
+
+# -------------------------------------------------------------------------------------------------------------------
+# sources          the app's own code, then garden's package and its shipped data, straight from the repository (no
+#                  copies to keep in step). Briefcase copies each folder by its own name, so on the phone `garden/`
+#                  and `data/` sit side by side, as in a checkout, and paths.shipped_data() finds the data.
+# requires         nothing beyond the standard library: garden's core needs no other package. The desktop-only ones
+#                  (dulwich, Textual, matplotlib, pypdf, Playwright, LibreOffice) are left out; the commands that
+#                  need them (history, docs, the report, the workbook) aren't offered on the phone.
+# test_sources     tests/: tests/garden_phone.py runs them with pytest on the device (`briefcase run android --test`).
+# bundle           io.github.hesco + garden_phone = the app id, io.github.hesco.garden_phone.

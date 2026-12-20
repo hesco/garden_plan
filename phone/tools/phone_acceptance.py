@@ -1,0 +1,368 @@
+#!/usr/bin/env python3
+"""Acceptance tests for the Android app on a real phone or an emulator, driven through adb: every kind of log entry
+garden knows, made through the app's own screens, with TAP output (#359). Notes at the bottom.
+
+    python3 phone/tools/phone_acceptance.py               # from a garden checkout, the phone plugged in
+    python3 phone/tools/phone_acceptance.py --only purchase,harvest
+    python3 phone/tools/phone_acceptance.py --list        # the plan, touching nothing
+"""
+import argparse
+import datetime
+import os
+import re
+import subprocess
+import sys
+import time
+import xml.etree.ElementTree as ElementTree
+
+CHECKOUT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+sys.path[:0] = [CHECKOUT, os.path.join(CHECKOUT, "phone", "src")]
+
+from garden_phone import notebook  # noqa: E402
+
+PACKAGE = "io.github.hesco.garden_phone"
+ADB = os.environ.get("ADB", "adb")
+SCREEN_FILE = "/sdcard/garden_acceptance_screen.xml"
+MARKER = "acceptance " + datetime.datetime.now().strftime("%H%M%S")
+TEXT_VALUE = "test"
+NUMBER_VALUE = "1"
+CROP_TYPED = "kale"
+WAIT_FOR_START = 90
+SETTLE = 1.0
+
+
+class Screen:
+    """What's on the phone's screen now: every view with its text, class and bounds, from uiautomator's dump."""
+
+    def __init__(self, xml_text, height):
+        self.height = height
+        self.nodes = []
+        for node in ElementTree.fromstring(xml_text).iter("node"):
+            left, top, right, bottom = (int(number) for number in re.findall(r"\d+", node.get("bounds", "[0,0][0,0]")))
+            self.nodes.append({"text": node.get("text") or "", "class": node.get("class") or "",
+                               "bounds": (left, top, right, bottom)})
+
+    def find(self, text, exact=True, kind=None):
+        for node in self.nodes:
+            matches = node["text"] == text if exact else text in node["text"]
+            if matches and (kind is None or node["class"].endswith(kind)):
+                return node
+        return None
+
+    def starting(self, prefix):
+        return [node for node in self.nodes if node["text"].startswith(prefix)]
+
+    def in_row_of(self, label_node, kind):
+        """The view of a kind (EditText, Button) on the same row as a label, to its right."""
+        left, top, right, bottom = label_node["bounds"]
+        middle = (top + bottom) // 2
+        for node in self.nodes:
+            node_left, node_top, node_right, node_bottom = node["bounds"]
+            if node["class"].endswith(kind) and node_top <= middle <= node_bottom and node_left >= right - 4:
+                return node
+        return None
+
+    def visible(self, node):
+        top, bottom = node["bounds"][1], node["bounds"][3]
+        return 0 < top and bottom < self.height * 0.85
+
+
+def adb(*arguments):
+    result = subprocess.run([ADB] + list(arguments), capture_output=True, text=True)
+    return result.stdout
+
+
+def screen_height():
+    size = re.findall(r"(\d+)x(\d+)", adb("shell", "wm", "size"))
+    return int(size[-1][1]) if size else 2000
+
+
+def screen_width():
+    size = re.findall(r"(\d+)x(\d+)", adb("shell", "wm", "size"))
+    return int(size[-1][0]) if size else 1000
+
+
+def look(settle=SETTLE):
+    time.sleep(settle)
+    for attempt in range(5):
+        adb("shell", "uiautomator", "dump", SCREEN_FILE)
+        xml_text = adb("exec-out", "cat", SCREEN_FILE)
+        if "<hierarchy" in xml_text:
+            return Screen(xml_text, HEIGHT)
+        time.sleep(1)
+    raise RuntimeError("couldn't read the phone's screen (uiautomator dump)")
+
+
+def tap(node):
+    left, top, right, bottom = node["bounds"]
+    adb("shell", "input", "tap", str((left + right) // 2), str((top + bottom) // 2))
+
+
+def scroll(down=True):
+    middle = str(WIDTH // 2)
+    low, high = str(int(HEIGHT * 0.70)), str(int(HEIGHT * 0.30))
+    adb("shell", "input", "swipe", middle, low if down else high, middle, high if down else low, "300")
+
+
+def scroll_to_top():
+    for times in range(6):
+        scroll(down=False)
+
+
+def find_on_page(text, exact=True, kind=None):
+    """Scroll from the top until a view with this text is on screen; None if the page hasn't one."""
+    scroll_to_top()
+    for times in range(12):
+        screen = look()
+        node = screen.find(text, exact, kind)
+        if node and screen.visible(node):
+            return screen, node
+        scroll(down=True)
+    return look(), None
+
+
+def keyboard_shown():
+    state = adb("shell", "dumpsys", "input_method")
+    return "mInputShown=true" in state or "isInputViewShown=true" in state
+
+
+def hide_keyboard():
+    if keyboard_shown():
+        adb("shell", "input", "keyevent", "4")
+
+
+def type_text(value):
+    escaped = re.sub(r"([\\'\"()&<>;|*$!?#])", r"\\\1", value).replace(" ", "%s")
+    adb("shell", "input", "text", escaped)
+
+
+def fill(label, value):
+    """Type into the field on a label's row."""
+    screen, label_node = find_on_page(label)
+    field = screen.in_row_of(label_node, "EditText") if label_node else None
+    if field is None:
+        return False
+    tap(field)
+    time.sleep(0.5)
+    type_text(value)
+    hide_keyboard()
+    return True
+
+
+def press(label, value):
+    """Tap the button on a label's row (Kind, Category …), then a choice on the page it opens."""
+    screen, label_node = find_on_page(label)
+    button = screen.in_row_of(label_node, "Button") if label_node else None
+    if button is None:
+        return False
+    tap(button)
+    for name in value if isinstance(value, (list, tuple)) else [value]:
+        page, choice = find_on_page(name, kind="Button")
+        if choice is None:
+            return False
+        tap(choice)
+    return True
+
+
+def press_text(text, exact=True):
+    screen, node = find_on_page(text, exact, kind="Button")
+    if node is None:
+        return False
+    tap(node)
+    return True
+
+
+def status_line():
+    screen = look()
+    for prefix in ("Saved:", "Corrected:", "Withdrawn:", "Copied", "Correcting:"):
+        found = screen.starting(prefix)
+        if found:
+            return found[0]["text"]
+    return ""
+
+
+def start_app():
+    adb("shell", "am", "force-stop", PACKAGE)
+    adb("shell", "monkey", "-p", PACKAGE, "-c", "android.intent.category.LAUNCHER", "1")
+    deadline = time.time() + WAIT_FOR_START
+    while time.time() < deadline:
+        try:
+            screen = look(2)
+        except RuntimeError:
+            continue
+        if screen.find("Kind"):
+            return True
+    return False
+
+
+def make_entry(kind_name):
+    """Make one entry of a kind through the app's screens; returns what went wrong, or None."""
+    group = group_of(kind_name)
+    if not press("Kind", [group, kind_name]):
+        return "couldn't choose %s / %s" % (group, kind_name)
+
+    for detail in notebook.extra_details(kind_name):
+        label = notebook.detail_label(detail)
+        if detail.choices:
+            if not press(label, detail.choices[0]):
+                return "couldn't choose %s" % label
+        elif detail.kind == "flag":
+            continue
+        elif not fill(label, NUMBER_VALUE if detail.kind == "number" else TEXT_VALUE):
+            return "no field for %s" % label
+
+    names = {detail.name for detail in journal_kind(kind_name).details}
+    if "variety" in names:
+        if not fill("Crop", CROP_TYPED):
+            return "no Crop field"
+        if not press_text("Kale", exact=False):
+            return "Crop offered nothing for %r" % CROP_TYPED
+    if "quantity" in names and not fill("Amount", NUMBER_VALUE):
+        return "no Amount field"
+    if not fill("Note", MARKER):
+        return "no Note field"
+
+    if not press_text("Save"):
+        return "no Save button"
+    line = status_line()
+    if not line.startswith("Saved:") or kind_name not in line:
+        return "status says %r" % line
+    return None
+
+
+def group_of(kind_name):
+    for title in notebook.entry_groups()[1:]:
+        if kind_name in notebook.entry_types_in(title):
+            return title
+    return notebook.EVERYDAY
+
+
+def journal_kind(kind_name):
+    return notebook.journal.entry_type(kind_name)
+
+
+def listed(text):
+    screen, node = find_on_page(text, exact=False, kind="Button")
+    return node is not None
+
+
+def withdraw_test_entries():
+    """Withdraw every entry this run made (its note carries MARKER): they leave the log, stay in its history."""
+    withdrawn = 0
+    for times in range(60):
+        if not press_text(MARKER, exact=False):
+            break
+        if not press_text("Withdraw it", exact=False):
+            break
+        withdrawn += 1
+    return withdrawn
+
+
+class Tap:
+    """TAP output: `ok N - …`, `not ok N - … # reason`."""
+
+    def __init__(self, planned):
+        self.number = 0
+        self.failed = 0
+        print("1..%d" % planned)
+
+    def check(self, passed, description, reason=""):
+        self.number += 1
+        self.failed += 0 if passed else 1
+        print("%s %d - %s%s" % ("ok" if passed else "not ok", self.number, description,
+                                "" if passed else "  # " + reason))
+        sys.stdout.flush()
+
+
+def main():
+    parser = argparse.ArgumentParser(description="garden's Android app, tested on a phone through adb")
+    parser.add_argument("--only", help="kinds to test, comma-separated (default: every kind)")
+    parser.add_argument("--list", action="store_true", help="print the plan; touch nothing")
+    parser.add_argument("--keep", action="store_true", help="leave the test entries in the phone's log")
+    options = parser.parse_args()
+
+    kinds = list(notebook.journal.ENTRY_TYPES)
+    if options.only:
+        kinds = [name for name in options.only.split(",") if name in notebook.journal.ENTRY_TYPES]
+    if options.list:
+        for name in kinds:
+            fields = [notebook.detail_label(detail) for detail in notebook.extra_details(name)]
+            print("%-11s %-24s %s" % (name, group_of(name), ", ".join(fields) or "-"))
+        return 0
+
+    if adb("get-state").strip() != "device":
+        print("1..0 # SKIP no phone: adb sees no device (USB debugging on? the phone unlocked?)")
+        return 0
+    if PACKAGE not in adb("shell", "pm", "list", "packages", PACKAGE):
+        print("1..0 # SKIP the app isn't installed on the phone (%s)" % PACKAGE)
+        return 0
+
+    tap_output = Tap(len(kinds) + 5)
+    started = start_app()
+    tap_output.check(started, "the app starts and shows its form", "no Kind field within %ds" % WAIT_FOR_START)
+    if not started:
+        print("Bail out! the app didn't start (adb logcat shows why)")
+        return 1
+
+    press("Kind", [])
+    screen = look()
+    buttons = [node for node in screen.nodes if node["class"].endswith("Button")]
+    first = buttons[0]["text"] if buttons else ""
+    tap_output.check(first.endswith("Back") and first[:1] in "←→",
+                     "a choice page leads with Back, its arrow first", "first button reads %r" % first)
+    press_text("Back", exact=False)
+
+    for name in kinds:
+        problem = make_entry(name)
+        if problem is None and not listed(MARKER):
+            problem = "saved, but not under Latest entries"
+        tap_output.check(problem is None, "%s: made through the app, saved, listed" % name, problem or "")
+
+    corrected = press_text(MARKER, exact=False) and press_text("Correct it", exact=False)
+    corrected = corrected and fill("Note", " corrected") and press_text("Save correction")
+    tap_output.check(corrected and status_line().startswith("Corrected:"),
+                     "tapping an entry, Correct it: Save replaces it", status_line())
+
+    copied = press_text(MARKER, exact=False) and press_text("Copy it", exact=False)
+    tap_output.check(copied and status_line().startswith("Copied"),
+                     "tapping an entry, Copy it: the form is filled in for a new one", status_line())
+
+    exported = press_text("Export the log")
+    named = any("garden-log_phone" in node["text"] for node in look().nodes)
+    tap_output.check(exported and named, "Export the log writes a file", "no file named on the screen")
+
+    if options.keep:
+        tap_output.check(True, "test entries kept (--keep)")
+    else:
+        withdrawn = withdraw_test_entries()
+        tap_output.check(withdrawn > 0 and not listed(MARKER),
+                         "the run's own entries withdrawn (%d)" % withdrawn, "some are still listed")
+
+    return 1 if tap_output.failed else 0
+
+
+HEIGHT = 2000
+WIDTH = 1000
+
+if __name__ == "__main__":
+    if "--list" not in sys.argv:
+        HEIGHT, WIDTH = screen_height(), screen_width()
+    sys.exit(main())
+
+# phone_acceptance.py: garden's Android app, tested through its own screens on a phone or an emulator.
+#
+# What it covers
+#   Every kind in garden's own list (garden/journal.py, `garden log types`), each made the way a gardener would: the
+#   Kind button, its group, the kind; every field the kind adds (notebook.extra_details, the same code the app uses to
+#   draw them); a crop found by typing; an amount; a note; Save. Then: the entry is listed; Back leads every choice
+#   page; Correct it, Copy it, Export the log; and the run's own entries withdrawn. A new kind in garden is tested
+#   without a change here.
+# How it sees the screen
+#   `adb shell uiautomator dump`: every view's text, class and bounds. A field is the EditText on its label's row; a
+#   choice is a Button by its text. Pages longer than the screen are scrolled until the view is visible.
+# Your log
+#   Each test entry's note carries MARKER ("acceptance HHMMSS"), and they're withdrawn at the end (they stay in the
+#   history, as any withdrawn entry does). --keep leaves them.
+# Needs
+#   adb, the phone with USB debugging on and this computer allowed, the app installed, the screen unlocked and awake
+#   (Settings, Developer options, Stay awake helps), and this checkout's garden/ and phone/src (for the kinds).

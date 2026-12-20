@@ -15,7 +15,8 @@ from .cli import OK
 
 TARGET, NAME, HELP = "dev", "recipe", "put the \"How to test this PR\" section into a pull request's description"
 START, END = "<!-- how-to-test: start -->", "<!-- how-to-test: end -->"
-CHECK_PLACEHOLDER = re.compile(r"\*\*2\. Check\*\*\n.*?(?=\n\*\*3\. Clean up)", re.S)
+# Step 2's placeholder runs to step 3, whatever step 3 is called (#412 renamed it).
+CHECK_PLACEHOLDER = re.compile(r"\*\*2\. Check\*\*\n.*?(?=\n\*\*3\. )", re.S)
 REPRODUCE_PLACEHOLDER = re.compile(r"\*\*0\. How to reproduce the issue\*\*.*?\n```\n.*?```\n\n", re.S)
 
 

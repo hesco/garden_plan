@@ -94,14 +94,13 @@ jobs:
 
       # The app as a gardener sees it: its first screen and its first menu open, with Android's log.
       - name: Take screenshots of the app on the emulator
-        timeout-minutes: 45
+        timeout-minutes: 60
         run: tools/android_screenshots.sh
 
-      # Every kind of entry and every menu page, through the app's screens (phone/tools/phone_acceptance.py); run
-      # by the screenshots step, its TAP kept with the screenshots. Reported apart, and not yet failing the build,
-      # until it has run clean on the emulator.
+      # Every kind of entry and every menu page, through the app's screens (phone/tools/phone_acceptance.py), run
+      # by the screenshots step; its TAP is kept with the screenshots. A failure fails the build (#388: 44 of 44 on
+      # 2026-12-20).
       - name: Acceptance tests on the emulator
-        continue-on-error: true
         run: test "$(cat screenshots/acceptance.status)" = "0"
 
       - name: Keep the screenshots

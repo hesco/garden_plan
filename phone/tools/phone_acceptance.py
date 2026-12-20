@@ -121,8 +121,13 @@ def scroll(down=True):
 
 
 def scroll_to_top():
-    for times in range(6):
-        scroll(down=False)
+    """Three quick flings up, from near the bottom of the screen to near the top: enough for the app's longest
+    page, and quicker than six slow swipes (the footer made pages longer, and runs slower, #403)."""
+    middle = str(WIDTH // 2)
+    low, high = str(int(HEIGHT * 0.85)), str(int(HEIGHT * 0.15))
+    for times in range(3):
+        adb("shell", "input", "swipe", middle, high, middle, low, "80")
+    time.sleep(0.5)
 
 
 def find_on_page(text, exact=True, kind=None):

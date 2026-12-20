@@ -281,14 +281,14 @@ def check_menu_entry(entry):
     return None
 
 
-<<<<<<< HEAD
 def text_past_the_edge(screen):
     """The app's text views that reach the screen's right edge: uiautomator clips a view to the screen, so text laid
     out wider than the screen ends exactly there, where the page's margin should have kept it (#388)."""
     return [node for node in screen.nodes
             if node["package"] == PACKAGE and node["class"].endswith("TextView") and node["text"]
             and node["bounds"][2] >= WIDTH]
-=======
+
+
 def check_sync_finds(garden_name):
     """Sync announces its port and finds a garden answering on the network; returns what went wrong, or None."""
     return_to_form()
@@ -305,7 +305,6 @@ def check_sync_finds(garden_name):
     shown = [node["text"] for node in look().nodes if node["text"]][:8]
     return_to_form()
     return "not found within 30s; the page shows %r" % shown
->>>>>>> f046719 (Phone: Sync finds garden on the home network, saying which port it scans, with Configuration to change it (#390))
 
 
 def start_app():

@@ -1,0 +1,2 @@
+# a failed comparison writes NAME.diff.png beside its baseline: to look at, not to keep
+*.diff.png

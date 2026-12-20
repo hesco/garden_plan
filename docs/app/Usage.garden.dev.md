@@ -15,8 +15,8 @@ positional arguments:
     gh-auth       in a try shell: let gh use your own sign-in, until `revoke` (status: which is
                   on)
     recipe        put the "How to test this PR" section into a pull request's description
-    roadmap       keep the roadmap current: strike through what's closed, list what waits on
-                  @hesco, archive audits
+    roadmap       keep the roadmap current: remove what's done, strike what's closed, list what
+                  waits on @hesco
 
 options:
   -h, --help      show this help message and exit
@@ -158,7 +158,10 @@ usage: garden dev roadmap [-h] [--data-dir DIR] [--dry-run] [-y] [-v] [-q] [--no
                           [--issue N] [--body FILE]
                           ACTION ...
 
-`garden dev roadmap strike|waiting|archive`: keep the roadmap (#81) current (#235, #365).
+`garden dev roadmap prune|strike|waiting|archive`: keep the roadmap (#81) current (#235, #365, #378).
+
+    garden dev roadmap prune                       # remove what's merged or closed from the to-do lists
+    garden dev roadmap prune --dry-run             # say what would go; change nothing
 
     garden dev roadmap strike                      # strike through every closed ticket and PR the roadmap mentions
     garden dev roadmap strike --dry-run            # say what would be struck; change nothing
@@ -167,8 +170,13 @@ usage: garden dev roadmap [-h] [--data-dir DIR] [--dry-run] [-y] [-v] [-q] [--no
     garden dev roadmap archive "Ticket audit"      # move a finished audit to a new, closed audit ticket
     garden dev roadmap archive "Ticket audit" --to 142    # ... or into an existing ticket, as a comment
 
-`strike` also runs by itself whenever a ticket or pull request closes, and `waiting` whenever a ticket is opened,
-edited, labeled, closed or reopened (.github/workflows/roadmap.yml).
+`prune` and `strike` run by themselves whenever a ticket or pull request closes, on every push to master and the
+client branches, and once a day; `waiting` whenever a ticket is opened, edited, labeled, closed or reopened
+(.github/workflows/roadmap.yml).
+
+`prune` removes every list item whose leading tickets (the #N it starts with) are all closed, from Your next actions,
+Ready for master, Open pull requests, Open tickets by kind and Claude: working on now; "Done since" stays. `strike`
+then strikes through the mentions that are left anywhere.
 
 `waiting` lists every open ticket with an unchecked Questions on Design box (never one labeled phone_client_ios),
 assigns @hesco to it, unassigns @hesco from any whose questions are all answered, and sets "Last updated".
@@ -177,11 +185,12 @@ assigns @hesco to it, unassigns @hesco from any whose questions are all answered
 ticket (labeled `roadmap`), and the roadmap keeps one line pointing to it.
 
 Through `gh` when it's signed in, else GITHUB_TOKEN. `--body FILE` works on a saved copy instead of #81, offline
-(with `--closed N,N` for strike, `--tickets FILE` for waiting), and prints the result; with --dry-run, what would
+(with `--closed N,N` for prune and strike, `--tickets FILE` for waiting), and prints the result; with --dry-run, what would
 change instead.
 
 positional arguments:
   ACTION
+    prune         remove merged and closed items from the to-do lists
     strike        strike through every closed ticket and pull request it mentions
     waiting       rebuild Waiting on you from the tickets' open questions
     archive       move a finished audit's section to an audit ticket
@@ -237,10 +246,14 @@ PR" section into pull request N's description, with CHECKS.md (the commands to r
 expect) and STEPS.md (step 0: the issue's steps to reproduce, on master), replacing an earlier recipe. `--dry-run`
 prints the new description instead. It uses `gh` when it's signed in, else `GITHUB_TOKEN` (or `GH_TOKEN`).
 
-### `garden dev roadmap strike|waiting|archive`
+### `garden dev roadmap prune|strike|waiting|archive`
 
-Keeps the pinned roadmap (#81) current (#235, #365).
+Keeps the pinned roadmap (#81) current (#235, #365, #378).
 
+- **`prune`** removes what's done from the to-do lists: every list item whose leading tickets or PRs (the `#N` it
+  starts with, before its first `(` or `:`) are all closed, in Your next actions, Ready for master, Open pull
+  requests, Open tickets by kind and Claude: working on now. Its sub-items go with it, numbered lists are
+  renumbered, and a heading left empty says "(none open)". "Done since" is kept. It runs before `strike`.
 - **`strike`** strikes through (`~~#N~~`) every ticket and pull request the roadmap mentions that has closed. It leaves
   open ones alone, along with ones already struck and `#N` inside code or a link's address, so running it again
   changes nothing. It runs by itself whenever a ticket or pull request closes (`.github/workflows/roadmap.yml`).
@@ -257,4 +270,4 @@ Keeps the pinned roadmap (#81) current (#235, #365).
   emoji.
 
 `--dry-run` says what would change. `--body FILE` works on a saved copy instead of #81, offline, and prints the result
-(with `--closed N,N` for `strike`, `--tickets FILE` for `waiting`: the open tickets as JSON). It uses `gh` when it's signed in, else `GITHUB_TOKEN` (or `GH_TOKEN`).
+(with `--closed N,N` for `prune` and `strike`, `--tickets FILE` for `waiting`: the open tickets as JSON). It uses `gh` when it's signed in, else `GITHUB_TOKEN` (or `GH_TOKEN`).

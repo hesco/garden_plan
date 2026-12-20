@@ -120,14 +120,22 @@ def scroll(down=True):
     adb("shell", "input", "swipe", middle, low if down else high, middle, high if down else low, "300")
 
 
+def at_the_top(screen):
+    """The page's own header (the logo's 'garden') shows near the top of the screen only when scrolled to the top."""
+    header = screen.find("garden", kind="TextView")
+    return header is not None and header["bounds"][1] < screen.height * 0.25
+
+
 def scroll_to_top():
-    """Three quick flings up, from near the bottom of the screen to near the top: enough for the app's longest
-    page, and quicker than six slow swipes (the footer made pages longer, and runs slower, #403)."""
-    middle = str(WIDTH // 2)
-    low, high = str(int(HEIGHT * 0.85)), str(int(HEIGHT * 0.15))
+    """Slow swipes up until the page's header shows, six at most: a quick fling overshoots, and can land as a tap
+    (run 50587501973). A page already at the top costs one look, not six swipes."""
+    if at_the_top(look(0.3)):
+        return
     for times in range(3):
-        adb("shell", "input", "swipe", middle, high, middle, low, "80")
-    time.sleep(0.5)
+        scroll(down=False)
+        scroll(down=False)
+        if at_the_top(look(0.3)):
+            return
 
 
 def find_on_page(text, exact=True, kind=None):

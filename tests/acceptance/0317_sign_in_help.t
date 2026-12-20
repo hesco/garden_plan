@@ -81,6 +81,11 @@ like "$outside" "already uses your gh sign-in" "Outside a try shell, it says you
 
 grep -v garden_try_gh_auth "$try_folder/env" > "$try_folder/env.old"
 mv "$try_folder/env.old" "$try_folder/env"
-old_try=$(GARDEN_TRY_FOLDER="$try_folder" GARDEN_TRY_REAL_HOME="$tmp/real_home" "$GARDEN" dev gh-auth 2>&1)
-like "$(printf '%s' "$old_try" | tr '\n' ' ')" "export GH_CONFIG_DIR=\"$real_gh\".*--new" \
-     "In a try made before this, it prints the one line to run now, and says a new try (--new) picks it up by itself"
+mkdir -p "$try_folder/venv/bin" "$tmp/fake_bin"
+printf '#!/bin/sh\necho "real gh sees: [${GH_CONFIG_DIR:-none}]"\n' > "$tmp/fake_bin/gh"
+chmod +x "$tmp/fake_bin/gh"
+old_try=$(PATH="$try_folder/venv/bin:$tmp/fake_bin:$PATH" GARDEN_TRY_FOLDER="$try_folder" \
+          GARDEN_TRY_REAL_HOME="$tmp/real_home" "$GARDEN" dev gh-auth 2>&1)
+called=$(PATH="$try_folder/venv/bin:$tmp/fake_bin:$PATH" gh auth status)
+like "$(printf '%s %s' "$old_try" "$called" | tr '\n' ' ')" "now uses your sign-in.*real gh sees: \\[$real_gh\\]" \
+     "In a try made before this (or by a garden without gh-auth), gh uses your sign-in at once, through a gh stand-in in the try's venv"

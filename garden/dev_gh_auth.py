@@ -9,6 +9,7 @@ code under test can't use it unasked); this turns it on for that try, and only t
 """
 import argparse
 import os
+import shutil
 
 from . import dev_try
 from .cli import OK
@@ -74,6 +75,39 @@ def shell_follows(try_folder):
         return False
 
 
+SHIM = """#!/bin/sh
+# garden dev gh-auth (#317): the real gh, with your own sign-in while this try is granted it.
+if [ -f "{grant}" ]; then
+    GH_CONFIG_DIR="$(cat "{grant}")"
+    export GH_CONFIG_DIR
+fi
+exec "{real_gh}" "$@"
+"""
+
+
+def real_gh(try_folder):
+    """The gh on PATH that isn't this try's own stand-in."""
+    try_bin = os.path.join(try_folder, "venv", "bin")
+    others = [folder for folder in os.environ.get("PATH", "").split(os.pathsep)
+              if folder and os.path.abspath(folder) != os.path.abspath(try_bin)]
+    return shutil.which("gh", path=os.pathsep.join(others))
+
+
+def install_shim(try_folder):
+    """A `gh` first on the try's PATH that reads the grant at every call: so the grant works at once, in any try
+    shell (one made before gh-auth too), and for garden's own calls to gh. False when there's no gh to stand in for."""
+    found = real_gh(try_folder)
+    try_bin = os.path.join(try_folder, "venv", "bin")
+    if not found or not os.path.isdir(try_bin):
+        return False
+
+    shim = os.path.join(try_bin, "gh")
+    with open(shim, "w", encoding="utf-8") as shim_file:
+        shim_file.write(SHIM.format(grant=grant_file(try_folder), real_gh=found))
+    os.chmod(shim, 0o755)
+    return True
+
+
 def change(action, try_folder, gh_settings):
     """Grant, revoke or report, for one try. Returns what to say, line by line."""
     if try_folder is None:
@@ -87,21 +121,25 @@ def change(action, try_folder, gh_settings):
     if action == "revoke":
         if os.path.exists(grant_file(try_folder)):
             os.remove(grant_file(try_folder))
-        lines = ["Revoked: from the next prompt, gh in this try has no sign-in."]
+        lines = ["Revoked: gh in this try has no sign-in."]
         if not shell_follows(try_folder):
-            lines.append("This try was made before gh-auth; run this once now:  unset GH_CONFIG_DIR")
+            lines.append("If you exported GH_CONFIG_DIR in this shell yourself, also run:  unset GH_CONFIG_DIR")
         return lines
 
     with open(grant_file(try_folder), "w", encoding="utf-8") as grant:
         grant.write(gh_settings + "\n")
-    lines = ["From the next prompt, gh in this try uses your sign-in (%s), until garden dev gh-auth revoke."
-             % gh_settings]
+    shimmed = install_shim(try_folder)
+
+    lines = ["gh in this try now uses your sign-in (%s), until garden dev gh-auth revoke." % gh_settings]
     if not signed_in(gh_settings):
         lines.append("WARN: there is no gh sign-in in %s yet: run gh auth login in your own shell (not this one)."
                      % gh_settings)
     if not shell_follows(try_folder):
-        lines.append('This try was made before gh-auth; run this once now:  export GH_CONFIG_DIR="%s"' % gh_settings)
-        lines.append("(a new try, garden dev try N --new, follows gh-auth by itself)")
+        if shimmed:
+            lines.append("If gh still says you're not logged in, run this once (bash remembers where gh was):  hash -r")
+        else:
+            lines.append('This try\'s shell can\'t follow it by itself; run once:  export GH_CONFIG_DIR="%s"'
+                         % gh_settings)
     return lines
 
 
@@ -113,9 +151,11 @@ def run(a, out):
 # dev_gh_auth.py: a try shell's gh, with or without your sign-in (#317).
 #
 # How it sticks
-#   The grant is a file in the try's folder (dev_try.GH_AUTH_FILE) holding your gh settings folder. The try shell's rc
-#   file (dev_try.env_text) runs a function at every prompt that exports GH_CONFIG_DIR from that file, or unsets it
-#   when the file is gone: so the change takes effect at the next prompt, and lasts through exit and re-entry, until
-#   revoke or garden dev try --clean.
+#   The grant is a file in the try's folder (dev_try.GH_AUTH_FILE) holding your gh settings folder. Two things read it:
+#   a `gh` stand-in in the try's venv/bin (first on the try's PATH), which sets GH_CONFIG_DIR from it before running
+#   the real gh, at every call; and, in tries made by a garden that has gh-auth, a function the try shell's rc file
+#   (dev_try.env_text) runs at every prompt, which exports GH_CONFIG_DIR or unsets it. The stand-in is what makes it
+#   work in a try shell made by an older `garden dev try` (as a PR's own try is, until the PR is merged into the
+#   checkout that makes the tries). It lasts through exit and re-entry, until revoke or garden dev try --clean.
 # Outside a try
 #   Nothing to do: your own shell's gh already finds your sign-in.

@@ -1,5 +1,6 @@
 """#317: `garden dev gh-auth` lets one try shell's gh use your own sign-in, until revoked."""
 import os
+import subprocess
 import tempfile
 import unittest
 
@@ -55,10 +56,28 @@ class GhAuthTest(unittest.TestCase):
         self.assertIn("already uses your gh sign-in", said[0])
         self.assertFalse(os.path.exists(os.path.join(self.try_folder, dev_gh_auth.dev_try.GH_AUTH_FILE)))
 
-    def test_a_try_made_before_gets_the_line_to_run_now(self):
+    def test_a_try_made_before_gets_a_gh_stand_in_that_reads_the_grant(self):
         self.write_env(follows=False)
-        said = dev_gh_auth.change("grant", self.try_folder, self.gh_settings)
-        self.assertTrue(any('export GH_CONFIG_DIR="%s"' % self.gh_settings in line for line in said))
+        try_bin = os.path.join(self.try_folder, "venv", "bin")
+        real_bin = os.path.join(self.work.name, "real_bin")
+        os.makedirs(try_bin)
+        os.makedirs(real_bin)
+        with open(os.path.join(real_bin, "gh"), "w") as real_gh:
+            real_gh.write("#!/bin/sh\necho \"sees ${GH_CONFIG_DIR:-none}\"\n")
+        os.chmod(os.path.join(real_bin, "gh"), 0o755)
+        old_path = os.environ["PATH"]
+        os.environ["PATH"] = try_bin + os.pathsep + real_bin + os.pathsep + old_path
+        try:
+            said = dev_gh_auth.change("grant", self.try_folder, self.gh_settings)
+            seen = subprocess.run(["gh"], capture_output=True, text=True).stdout.strip()
+            dev_gh_auth.change("revoke", self.try_folder, self.gh_settings)
+            seen_after = subprocess.run(["gh"], capture_output=True, text=True, env=dict(os.environ, GH_CONFIG_DIR="")).stdout.strip()
+        finally:
+            os.environ["PATH"] = old_path
+
+        self.assertEqual(seen, "sees " + self.gh_settings)
+        self.assertEqual(seen_after, "sees none")
+        self.assertTrue(any("hash -r" in line for line in said))
 
     def test_the_try_shell_follows_the_grant_at_every_prompt(self):
         text = dev_try.env_text(self.try_folder, 999, "/home/someone", "")

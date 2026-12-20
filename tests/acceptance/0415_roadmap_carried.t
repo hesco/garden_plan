@@ -5,7 +5,7 @@ here=$(cd "$(dirname "$0")" && pwd)
 code=$(cd "$here/../.." && pwd)
 tmp=$(mktemp -d); trap 'rm -rf "$tmp"' EXIT
 
-plan 6
+plan 8
 
 # A repository like garden's: master, and cli_client with two pull requests merged into it.
 repo="$tmp/origin"
@@ -57,6 +57,17 @@ like "$next_actions" "#600" "Open work that isn't merged anywhere stays"
 like "$merges" "next merge of .cli_client.  - #317 \(in #411\) - #500 \(no ticket\)" \
      "Carried into master by the next merge of cli_client is generated from git: every pull request merged into the branch since master, with the ticket its branch names"
 like "$merges" "next merge of .phone_client.  - \(nothing yet\)" "A branch with nothing waiting says so"
+
+listed=$(cd "$code" && python3 -m garden dev roadmap carried --repo "$clone" | tr '\n' ' ')
+like "$listed" "next merge of .cli_client.  - #317 \(in #411\) - #500 \(no ticket\) .*next merge of .phone_client." \
+     "garden dev roadmap carried prints the same lists, from git, without touching the roadmap"
+
+git -C "$repo" checkout -q -b issue-501-more cli_client
+git -C "$repo" -c user.name=t -c user.email=t@t commit -q --allow-empty -m "work on issue-501-more"
+git -C "$repo" checkout -q cli_client
+git -C "$repo" -c user.name=t -c user.email=t@t merge -q --no-ff issue-501-more -m "Merge pull request #502 from hesco/issue-501-more"
+fetched=$(cd "$code" && python3 -m garden dev roadmap carried --repo "$clone" --fetch | tr '\n' ' ')
+like "$fetched" "- #501 \(in #502\)" "With --fetch it fetches origin first, so what was merged since shows"
 
 git -C "$repo" checkout -q master
 git -C "$repo" merge -q --ff-only cli_client

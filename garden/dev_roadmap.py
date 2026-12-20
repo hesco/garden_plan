@@ -1,4 +1,4 @@
-"""`garden dev roadmap prune|strike|waiting|archive`: keep the roadmap (#81) current (#235, #365, #378).
+"""`garden dev roadmap prune|strike|waiting|archive|carried`: keep the roadmap (#81) current (#235, #365, #378).
 
     garden dev roadmap prune                       # remove what's merged or closed from the to-do lists
     garden dev roadmap prune --dry-run             # say what would go; change nothing
@@ -9,6 +9,8 @@
     garden dev roadmap waiting --dry-run           # say what would change; change nothing
     garden dev roadmap archive "Ticket audit"      # move a finished audit to a new, closed audit ticket
     garden dev roadmap archive "Ticket audit" --to 142    # ... or into an existing ticket, as a comment
+    garden dev roadmap carried                     # what each client branch carries into master, from git
+    garden dev roadmap carried --fetch             # ... after fetching origin first
 
 `prune` and `strike` run by themselves whenever a ticket or pull request closes, on every push to master and the
 client branches, and once a day; `waiting` whenever a ticket is opened, edited, labeled, closed or reopened
@@ -24,6 +26,10 @@ strikes through the closed mentions that are left anywhere.
 
 `waiting` lists every open ticket with an unchecked Questions on Design box (never one labeled phone_client_ios),
 assigns @hesco to it, unassigns @hesco from any whose questions are all answered, and sets "Last updated".
+
+`carried` prints those same lists, the ones prune writes under Where work merges, without touching the roadmap:
+offline, from your checkout's origin/* branches (--fetch brings them up to date first; --repo DIR to read another
+checkout).
 
 `archive` is for when an audit's responses are all in and @hesco says so: the section moves, whole, to the audit
 ticket (labeled `roadmap`), and the roadmap keeps one line pointing to it.
@@ -66,12 +72,21 @@ def add_arguments(parser):
     archive.add_argument("--title", help="the new ticket's title (default: \"Audit archive: HEADING (DATE)\")")
     archive.add_argument("--number", type=int, default=0, metavar="N",
                          help="with --body: the archive ticket's number to point to (default: N, as a placeholder)")
+    carried = actions.add_parser("carried", help="list what each client branch carries into master, from git")
+    carried.add_argument("--fetch", action="store_true", help="git fetch origin first")
+    carried.add_argument("--repo", metavar="DIR", help="the checkout to read (default: garden's own code)")
+
     for action in (prune, strike, waiting, archive):              # --dry-run after the action too, as everywhere else in garden
         action.add_argument("--dry-run", action="store_true", default=argparse.SUPPRESS,
                             help="say what would change; change nothing")
 
 
 def run(a, out):
+    if a.action == "carried":
+        lists = carried_lists(a.repo or paths.code_root(), fetch=a.fetch)
+        out.raw("\n\n".join(lists) + "\n")
+        return OK
+
     body = _read(a.body) if a.body else roadmap.issue_body(a.issue)
     if a.action == "prune":
         closed = _numbers(a.closed) if a.body else None
@@ -95,6 +110,15 @@ def run(a, out):
     moved = archive(a.issue, body, a.heading, to=a.to, title=a.title, placeholder=a.number,
                     write=not (a.body or a.dry_run))
     return print_archive(out, a.issue, moved, as_body=bool(a.body), dry_run=a.dry_run, to=a.to)
+
+
+def carried_lists(repo, fetch=False):
+    """[one Markdown list per client branch]: what its next merge carries into master (#415), as prune writes it."""
+    if fetch:
+        roadmap.fetch_origin(repo)
+
+    merges_by_branch = roadmap.carried_into_master(repo)
+    return ["\n".join(roadmap.carried_lines(branch, merges)) for branch, merges in merges_by_branch.items()]
 
 
 def prune(issue, body, closed=None, write=True, carried=None, say=None):

@@ -461,6 +461,14 @@ def parse_merges(log_subjects):
     return merges
 
 
+def fetch_origin(repo, remote="origin"):
+    """Bring the remote's branches up to date, so the carried lists are current (#415)."""
+    try:
+        subprocess.run(["git", "-C", repo, "fetch", "--quiet", remote], check=True, capture_output=True, text=True)
+    except (OSError, subprocess.CalledProcessError) as problem:
+        raise GardenError("git fetch %s failed in %s: %s" % (remote, repo, getattr(problem, "stderr", "") or problem))
+
+
 def carried_into_master(repo, remote="origin"):
     """{branch: [(pull request, ticket)]}: the pull requests merged into each client branch and not yet into master.
     Raises GardenError when git or the branches can't be read; the caller goes on without them (rule 9)."""

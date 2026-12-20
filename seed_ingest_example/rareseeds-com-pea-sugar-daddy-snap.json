@@ -35,15 +35,19 @@
   },
   "days_to_germination": {
    "text": "Days to Germinate\n10–30",
-   "num": 20.0
+   "num": 20
   },
   "planting_depth_in": {
    "text": "Planting Depth\n1 in",
-   "num": 1.0
+   "num": 1
+  },
+  "spacing_in": {
+   "text": "Plant Spacing\n4 in",
+   "num": 4
   },
   "row_spacing_in": {
    "text": "rows spaced 12-18 inches apart",
-   "num": 15.0
+   "num": 15
   },
   "annual_perennial": {
    "text": "Life Cycle\nAnnual",
@@ -61,6 +65,7 @@
   "days_to_maturity",
   "days_to_germination",
   "planting_depth_in",
+  "spacing_in",
   "row_spacing_in",
   "annual_perennial",
   "frost_hardy",
@@ -68,7 +73,6 @@
  ],
  "missing": [
   "thin_to_in",
-  "spacing_in",
   "sun",
   "sowing_season",
   "height",

@@ -31,11 +31,19 @@
  "facts": {
   "days_to_maturity": {
    "text": "Days to Maturity\n120",
-   "num": 120.0
+   "num": 120
   },
   "days_to_germination": {
    "text": "Days to Germinate\n14–48",
-   "num": 31.0
+   "num": 31
+  },
+  "planting_depth_in": {
+   "text": "Depth\nSurface sow",
+   "num": 0
+  },
+  "spacing_in": {
+   "text": "Plant Spacing\n8 in",
+   "num": 8
   },
   "annual_perennial": {
    "text": "Life Cycle\nPerennial",
@@ -52,14 +60,14 @@
  "found": [
   "days_to_maturity",
   "days_to_germination",
+  "planting_depth_in",
+  "spacing_in",
   "annual_perennial",
   "frost_hardy",
   "latin_name"
  ],
  "missing": [
-  "planting_depth_in",
   "thin_to_in",
-  "spacing_in",
   "row_spacing_in",
   "sun",
   "sowing_season",

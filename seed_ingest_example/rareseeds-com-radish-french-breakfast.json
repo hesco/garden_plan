@@ -31,7 +31,7 @@
  "facts": {
   "days_to_maturity": {
    "text": "Days to Maturity\n28",
-   "num": 28.0
+   "num": 28
   },
   "days_to_germination": {
    "text": "Days to Germinate\n3–6",
@@ -41,9 +41,13 @@
    "text": "Planting Depth\n¼ in",
    "num": 0.25
   },
+  "spacing_in": {
+   "text": "Plant Spacing\n2 in",
+   "num": 2
+  },
   "row_spacing_in": {
    "text": "rows spaced 6 inches apart",
-   "num": 6.0
+   "num": 6
   },
   "annual_perennial": {
    "text": "Life Cycle\nAnnual",
@@ -64,6 +68,7 @@
   "days_to_maturity",
   "days_to_germination",
   "planting_depth_in",
+  "spacing_in",
   "row_spacing_in",
   "annual_perennial",
   "sun",
@@ -72,7 +77,6 @@
  ],
  "missing": [
   "thin_to_in",
-  "spacing_in",
   "sowing_season",
   "height",
   "seeds_per_lb"

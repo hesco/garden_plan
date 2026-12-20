@@ -217,3 +217,28 @@ class FerryMorseTest(unittest.TestCase):
     def test_spacing_in_feet_apart_in_rows(self):
         facts = seedpage.parse_page(self.page, self.URL)["facts"]
         self.assertEqual((60, 72), (facts["spacing_in"]["num"], facts["row_spacing_in"]["num"]))
+
+class OutsidePrideTest(unittest.TestCase):
+    """#434: an Outsidepride page (read in a browser 2026-12-20): sizes and prices on lines of their own."""
+
+    URL = "https://www.outsidepride.com/seed/herb-seed/purslane/purslane-golden.html"
+
+    def setUp(self):
+        path = os.path.join(SAMPLES, "outsidepride-com-purslane-golden-html.html")
+        with open(path, encoding="utf-8") as page:
+            self.record = seedpage.parse_page(page.read(), self.URL)
+        self.facts = self.record["facts"]
+
+    def test_each_size_is_an_offer_with_its_bare_price(self):
+        self.assertEqual([(5000, 4.99), (10000, 8.99)],
+                         [(offer["seed_count"], offer["price_usd"]) for offer in self.record["offers"]])
+
+    def test_the_germination_time_is_not_the_days_to_maturity(self):
+        self.assertEqual(17.5, self.facts["days_to_germination"]["num"])
+        self.assertNotIn("days_to_maturity", self.facts)
+
+    def test_labelled_facts_on_their_own_lines(self):
+        self.assertEqual(("annual", 10.5, 0, "Portulaca oleracea sativa", 28),
+                         (self.facts["annual_perennial"]["value"], self.facts["spacing_in"]["num"],
+                          self.facts["planting_depth_in"]["num"], self.facts["latin_name"]["text"],
+                          self.facts["indoor_lead_days"]["num"]))

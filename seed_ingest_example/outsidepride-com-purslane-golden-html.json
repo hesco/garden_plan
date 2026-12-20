@@ -1,0 +1,86 @@
+{
+ "source_url": "https://www.outsidepride.com/seed/herb-seed/purslane/purslane-golden.html",
+ "retrieved": "2026-12-20",
+ "retrieved_via": "fetch",
+ "vendor": {
+  "name": "Outsidepride",
+  "domain": "outsidepride.com",
+  "website": "https://outsidepride.com"
+ },
+ "product": {
+  "name": "Purslane Seeds - Golden",
+  "description": "Purslane Golden (Portulaca Oleracea Sativa) - It is easy to grow this highly nutritious annual from herb seeds!",
+  "crop_guess": "Purslane",
+  "cultivar_guess": "Golden"
+ },
+ "offers": [
+  {
+   "sku": "",
+   "label": "5000 Seeds",
+   "price_usd": 4.99,
+   "seed_count": 5000,
+   "weight_g": null,
+   "in_stock": null
+  },
+  {
+   "sku": "",
+   "label": "10000 Seeds",
+   "price_usd": 8.99,
+   "seed_count": 10000,
+   "weight_g": null,
+   "in_stock": null
+  }
+ ],
+ "facts": {
+  "days_to_germination": {
+   "text": "GERM TIME\n14 - 21 days",
+   "num": 17.5
+  },
+  "planting_depth_in": {
+   "text": "DEPTH\nPress gently into soil but do not cover",
+   "num": 0
+  },
+  "spacing_in": {
+   "text": "PLANT SPACING\n9 - 12 inches",
+   "num": 10.5
+  },
+  "annual_perennial": {
+   "text": "SEASON\nAnnual",
+   "value": "annual"
+  },
+  "sun": {
+   "text": "Full sun"
+  },
+  "latin_name": {
+   "text": "Portulaca oleracea sativa"
+  },
+  "height": {
+   "text": "6 - 12 inches"
+  },
+  "indoor_lead_days": {
+   "text": "Start the Golden Purslane herb seeds indoors 4 weeks before the end of frost sea",
+   "num": 28
+  }
+ },
+ "found": [
+  "days_to_germination",
+  "planting_depth_in",
+  "spacing_in",
+  "annual_perennial",
+  "sun",
+  "latin_name",
+  "height"
+ ],
+ "missing": [
+  "days_to_maturity",
+  "thin_to_in",
+  "row_spacing_in",
+  "frost_hardy",
+  "sowing_season",
+  "seeds_per_lb"
+ ],
+ "images": [
+  "https://www.outsidepride.com/assets/image/products/thumbs/19146.jpg"
+ ],
+ "found_offers_from": "page text (all size options)"
+}

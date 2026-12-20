@@ -3,10 +3,10 @@
   "tables": {
     "market_prices": 57,
     "planting_templates": 281,
-    "provenance": 2176,
-    "seed_costs": 49,
+    "provenance": 2281,
+    "seed_costs": 54,
     "seed_vendors": 5,
-    "system_codes": 326,
-    "varieties": 98
+    "system_codes": 331,
+    "varieties": 103
   }
 }

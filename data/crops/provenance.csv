@@ -1793,6 +1793,27 @@ varieties,Strawberry 'Alexandria Alpine',sun_fit_6hr,estimated,"inherited from '
 varieties,Strawberry 'Alexandria Alpine',sun_hours_needed,estimated,"inherited from 'Alpine strawberry 'Regina'' (generic estimate, not on the page)"
 varieties,Strawberry 'Alexandria Alpine',thin_to_in,estimated,"inherited from 'Alpine strawberry 'Regina'' (generic estimate, not on the page)"
 varieties,Strawberry 'Alexandria Alpine',winter_slowdown_applies,estimated,"inherited from 'Alpine strawberry 'Regina'' (generic estimate, not on the page)"
+varieties,Summer squash 'Early Golden Crookneck',annual_perennial,researched,https://www.rareseeds.com/products/squash-summer-crookneck-early-golden
+varieties,Summer squash 'Early Golden Crookneck',bag_size_min_gal,estimated,"inherited from 'Summer squash (bush, variety TBD)' (generic estimate, not on the page)"
+varieties,Summer squash 'Early Golden Crookneck',bag_size_preferred_gal,estimated,"inherited from 'Summer squash (bush, variety TBD)' (generic estimate, not on the page)"
+varieties,Summer squash 'Early Golden Crookneck',bolt_risk_temp_F,estimated,"inherited from 'Summer squash (bush, variety TBD)' (generic estimate, not on the page)"
+varieties,Summer squash 'Early Golden Crookneck',cold_hardy_to_F,estimated,"inherited from 'Summer squash (bush, variety TBD)' (generic estimate, not on the page)"
+varieties,Summer squash 'Early Golden Crookneck',days_to_germinate,researched,https://www.rareseeds.com/products/squash-summer-crookneck-early-golden
+varieties,Summer squash 'Early Golden Crookneck',days_to_harvest,researched,https://www.rareseeds.com/products/squash-summer-crookneck-early-golden
+varieties,Summer squash 'Early Golden Crookneck',est_yield_lb_per_plant,estimated,"inherited from 'Summer squash (bush, variety TBD)' (generic estimate, not on the page)"
+varieties,Summer squash 'Early Golden Crookneck',food_crop,estimated,"inherited from 'Summer squash (bush, variety TBD)' (generic estimate, not on the page)"
+varieties,Summer squash 'Early Golden Crookneck',harvest_type,estimated,"inherited from 'Summer squash (bush, variety TBD)' (generic estimate, not on the page)"
+varieties,Summer squash 'Early Golden Crookneck',harvest_window_days,estimated,"inherited from 'Summer squash (bush, variety TBD)' (generic estimate, not on the page)"
+varieties,Summer squash 'Early Golden Crookneck',heat_tolerance_F,estimated,"inherited from 'Summer squash (bush, variety TBD)' (generic estimate, not on the page)"
+varieties,Summer squash 'Early Golden Crookneck',needs_push_into_sun,estimated,"inherited from 'Summer squash (bush, variety TBD)' (generic estimate, not on the page)"
+varieties,Summer squash 'Early Golden Crookneck',planting_depth_in,researched,https://www.rareseeds.com/products/squash-summer-crookneck-early-golden
+varieties,Summer squash 'Early Golden Crookneck',plants_per_bag,estimated,"inherited from 'Summer squash (bush, variety TBD)' (generic estimate, not on the page)"
+varieties,Summer squash 'Early Golden Crookneck',root_depth_in,estimated,"inherited from 'Summer squash (bush, variety TBD)' (generic estimate, not on the page)"
+varieties,Summer squash 'Early Golden Crookneck',spacing_in,researched,https://www.rareseeds.com/products/squash-summer-crookneck-early-golden
+varieties,Summer squash 'Early Golden Crookneck',sun_fit_6hr,estimated,"inherited from 'Summer squash (bush, variety TBD)' (generic estimate, not on the page)"
+varieties,Summer squash 'Early Golden Crookneck',sun_hours_needed,estimated,"inherited from 'Summer squash (bush, variety TBD)' (generic estimate, not on the page)"
+varieties,Summer squash 'Early Golden Crookneck',thin_to_in,estimated,"inherited from 'Summer squash (bush, variety TBD)' (generic estimate, not on the page)"
+varieties,Summer squash 'Early Golden Crookneck',winter_slowdown_applies,estimated,"inherited from 'Summer squash (bush, variety TBD)' (generic estimate, not on the page)"
 varieties,"Summer squash (bush, variety TBD)",annual_perennial,estimated,generalized 8b estimate
 varieties,"Summer squash (bush, variety TBD)",bag_size_min_gal,estimated,generalized 8b estimate
 varieties,"Summer squash (bush, variety TBD)",bag_size_preferred_gal,estimated,generalized 8b estimate
@@ -2111,6 +2132,69 @@ varieties,"Watermelon (icebox type, variety TBD)",sun_fit_6hr,estimated,generali
 varieties,"Watermelon (icebox type, variety TBD)",sun_hours_needed,estimated,generalized 8b estimate
 varieties,"Watermelon (icebox type, variety TBD)",thin_to_in,estimated,generalized 8b estimate
 varieties,"Watermelon (icebox type, variety TBD)",winter_slowdown_applies,estimated,generalized 8b estimate
+varieties,Winter squash 'Butternut-Waltham',annual_perennial,researched,https://www.rareseeds.com/products/squash-winter-butternut-waltham
+varieties,Winter squash 'Butternut-Waltham',bag_size_min_gal,estimated,"inherited from 'Winter squash (variety TBD)' (generic estimate, not on the page)"
+varieties,Winter squash 'Butternut-Waltham',bag_size_preferred_gal,estimated,"inherited from 'Winter squash (variety TBD)' (generic estimate, not on the page)"
+varieties,Winter squash 'Butternut-Waltham',bolt_risk_temp_F,estimated,"inherited from 'Winter squash (variety TBD)' (generic estimate, not on the page)"
+varieties,Winter squash 'Butternut-Waltham',cold_hardy_to_F,estimated,"inherited from 'Winter squash (variety TBD)' (generic estimate, not on the page)"
+varieties,Winter squash 'Butternut-Waltham',days_to_germinate,researched,https://www.rareseeds.com/products/squash-winter-butternut-waltham
+varieties,Winter squash 'Butternut-Waltham',days_to_harvest,researched,https://www.rareseeds.com/products/squash-winter-butternut-waltham
+varieties,Winter squash 'Butternut-Waltham',est_yield_lb_per_plant,estimated,"inherited from 'Winter squash (variety TBD)' (generic estimate, not on the page)"
+varieties,Winter squash 'Butternut-Waltham',food_crop,estimated,"inherited from 'Winter squash (variety TBD)' (generic estimate, not on the page)"
+varieties,Winter squash 'Butternut-Waltham',harvest_type,estimated,"inherited from 'Winter squash (variety TBD)' (generic estimate, not on the page)"
+varieties,Winter squash 'Butternut-Waltham',harvest_window_days,estimated,"inherited from 'Winter squash (variety TBD)' (generic estimate, not on the page)"
+varieties,Winter squash 'Butternut-Waltham',heat_tolerance_F,estimated,"inherited from 'Winter squash (variety TBD)' (generic estimate, not on the page)"
+varieties,Winter squash 'Butternut-Waltham',needs_push_into_sun,estimated,"inherited from 'Winter squash (variety TBD)' (generic estimate, not on the page)"
+varieties,Winter squash 'Butternut-Waltham',planting_depth_in,researched,https://www.rareseeds.com/products/squash-winter-butternut-waltham
+varieties,Winter squash 'Butternut-Waltham',plants_per_bag,estimated,"inherited from 'Winter squash (variety TBD)' (generic estimate, not on the page)"
+varieties,Winter squash 'Butternut-Waltham',root_depth_in,estimated,"inherited from 'Winter squash (variety TBD)' (generic estimate, not on the page)"
+varieties,Winter squash 'Butternut-Waltham',spacing_in,researched,https://www.rareseeds.com/products/squash-winter-butternut-waltham
+varieties,Winter squash 'Butternut-Waltham',sun_fit_6hr,estimated,"inherited from 'Winter squash (variety TBD)' (generic estimate, not on the page)"
+varieties,Winter squash 'Butternut-Waltham',sun_hours_needed,estimated,"inherited from 'Winter squash (variety TBD)' (generic estimate, not on the page)"
+varieties,Winter squash 'Butternut-Waltham',thin_to_in,estimated,"inherited from 'Winter squash (variety TBD)' (generic estimate, not on the page)"
+varieties,Winter squash 'Butternut-Waltham',winter_slowdown_applies,estimated,"inherited from 'Winter squash (variety TBD)' (generic estimate, not on the page)"
+varieties,Winter squash 'Honeynut Butternut',annual_perennial,researched,https://www.rareseeds.com/products/squash-winter-honeynut-butternut
+varieties,Winter squash 'Honeynut Butternut',bag_size_min_gal,estimated,"inherited from 'Winter squash (variety TBD)' (generic estimate, not on the page)"
+varieties,Winter squash 'Honeynut Butternut',bag_size_preferred_gal,estimated,"inherited from 'Winter squash (variety TBD)' (generic estimate, not on the page)"
+varieties,Winter squash 'Honeynut Butternut',bolt_risk_temp_F,estimated,"inherited from 'Winter squash (variety TBD)' (generic estimate, not on the page)"
+varieties,Winter squash 'Honeynut Butternut',cold_hardy_to_F,estimated,"inherited from 'Winter squash (variety TBD)' (generic estimate, not on the page)"
+varieties,Winter squash 'Honeynut Butternut',days_to_germinate,researched,https://www.rareseeds.com/products/squash-winter-honeynut-butternut
+varieties,Winter squash 'Honeynut Butternut',days_to_harvest,researched,https://www.rareseeds.com/products/squash-winter-honeynut-butternut
+varieties,Winter squash 'Honeynut Butternut',est_yield_lb_per_plant,estimated,"inherited from 'Winter squash (variety TBD)' (generic estimate, not on the page)"
+varieties,Winter squash 'Honeynut Butternut',food_crop,estimated,"inherited from 'Winter squash (variety TBD)' (generic estimate, not on the page)"
+varieties,Winter squash 'Honeynut Butternut',harvest_type,estimated,"inherited from 'Winter squash (variety TBD)' (generic estimate, not on the page)"
+varieties,Winter squash 'Honeynut Butternut',harvest_window_days,estimated,"inherited from 'Winter squash (variety TBD)' (generic estimate, not on the page)"
+varieties,Winter squash 'Honeynut Butternut',heat_tolerance_F,estimated,"inherited from 'Winter squash (variety TBD)' (generic estimate, not on the page)"
+varieties,Winter squash 'Honeynut Butternut',needs_push_into_sun,estimated,"inherited from 'Winter squash (variety TBD)' (generic estimate, not on the page)"
+varieties,Winter squash 'Honeynut Butternut',planting_depth_in,researched,https://www.rareseeds.com/products/squash-winter-honeynut-butternut
+varieties,Winter squash 'Honeynut Butternut',plants_per_bag,estimated,"inherited from 'Winter squash (variety TBD)' (generic estimate, not on the page)"
+varieties,Winter squash 'Honeynut Butternut',root_depth_in,estimated,"inherited from 'Winter squash (variety TBD)' (generic estimate, not on the page)"
+varieties,Winter squash 'Honeynut Butternut',spacing_in,researched,https://www.rareseeds.com/products/squash-winter-honeynut-butternut
+varieties,Winter squash 'Honeynut Butternut',sun_fit_6hr,estimated,"inherited from 'Winter squash (variety TBD)' (generic estimate, not on the page)"
+varieties,Winter squash 'Honeynut Butternut',sun_hours_needed,estimated,"inherited from 'Winter squash (variety TBD)' (generic estimate, not on the page)"
+varieties,Winter squash 'Honeynut Butternut',thin_to_in,estimated,"inherited from 'Winter squash (variety TBD)' (generic estimate, not on the page)"
+varieties,Winter squash 'Honeynut Butternut',winter_slowdown_applies,estimated,"inherited from 'Winter squash (variety TBD)' (generic estimate, not on the page)"
+varieties,Winter squash 'Warsaw Pasta',annual_perennial,researched,https://www.rareseeds.com/products/squash-winter-warsaw-pasta
+varieties,Winter squash 'Warsaw Pasta',bag_size_min_gal,estimated,"inherited from 'Winter squash (variety TBD)' (generic estimate, not on the page)"
+varieties,Winter squash 'Warsaw Pasta',bag_size_preferred_gal,estimated,"inherited from 'Winter squash (variety TBD)' (generic estimate, not on the page)"
+varieties,Winter squash 'Warsaw Pasta',bolt_risk_temp_F,estimated,"inherited from 'Winter squash (variety TBD)' (generic estimate, not on the page)"
+varieties,Winter squash 'Warsaw Pasta',cold_hardy_to_F,estimated,"inherited from 'Winter squash (variety TBD)' (generic estimate, not on the page)"
+varieties,Winter squash 'Warsaw Pasta',days_to_germinate,researched,https://www.rareseeds.com/products/squash-winter-warsaw-pasta
+varieties,Winter squash 'Warsaw Pasta',days_to_harvest,researched,https://www.rareseeds.com/products/squash-winter-warsaw-pasta
+varieties,Winter squash 'Warsaw Pasta',est_yield_lb_per_plant,estimated,"inherited from 'Winter squash (variety TBD)' (generic estimate, not on the page)"
+varieties,Winter squash 'Warsaw Pasta',food_crop,estimated,"inherited from 'Winter squash (variety TBD)' (generic estimate, not on the page)"
+varieties,Winter squash 'Warsaw Pasta',harvest_type,estimated,"inherited from 'Winter squash (variety TBD)' (generic estimate, not on the page)"
+varieties,Winter squash 'Warsaw Pasta',harvest_window_days,estimated,"inherited from 'Winter squash (variety TBD)' (generic estimate, not on the page)"
+varieties,Winter squash 'Warsaw Pasta',heat_tolerance_F,estimated,"inherited from 'Winter squash (variety TBD)' (generic estimate, not on the page)"
+varieties,Winter squash 'Warsaw Pasta',needs_push_into_sun,estimated,"inherited from 'Winter squash (variety TBD)' (generic estimate, not on the page)"
+varieties,Winter squash 'Warsaw Pasta',planting_depth_in,researched,https://www.rareseeds.com/products/squash-winter-warsaw-pasta
+varieties,Winter squash 'Warsaw Pasta',plants_per_bag,estimated,"inherited from 'Winter squash (variety TBD)' (generic estimate, not on the page)"
+varieties,Winter squash 'Warsaw Pasta',root_depth_in,estimated,"inherited from 'Winter squash (variety TBD)' (generic estimate, not on the page)"
+varieties,Winter squash 'Warsaw Pasta',spacing_in,researched,https://www.rareseeds.com/products/squash-winter-warsaw-pasta
+varieties,Winter squash 'Warsaw Pasta',sun_fit_6hr,estimated,"inherited from 'Winter squash (variety TBD)' (generic estimate, not on the page)"
+varieties,Winter squash 'Warsaw Pasta',sun_hours_needed,estimated,"inherited from 'Winter squash (variety TBD)' (generic estimate, not on the page)"
+varieties,Winter squash 'Warsaw Pasta',thin_to_in,estimated,"inherited from 'Winter squash (variety TBD)' (generic estimate, not on the page)"
+varieties,Winter squash 'Warsaw Pasta',winter_slowdown_applies,estimated,"inherited from 'Winter squash (variety TBD)' (generic estimate, not on the page)"
 varieties,Winter squash (variety TBD),annual_perennial,estimated,generalized 8b estimate (#286)
 varieties,Winter squash (variety TBD),bag_size_min_gal,estimated,generalized 8b estimate (#286)
 varieties,Winter squash (variety TBD),bag_size_preferred_gal,estimated,generalized 8b estimate (#286)
@@ -2154,6 +2238,27 @@ varieties,Yacon (crown divisions),sun_fit_6hr,estimated,generalized 8b estimate
 varieties,Yacon (crown divisions),sun_hours_needed,estimated,generalized 8b estimate
 varieties,Yacon (crown divisions),thin_to_in,estimated,generalized 8b estimate
 varieties,Yacon (crown divisions),winter_slowdown_applies,estimated,generalized 8b estimate
+varieties,Zucchini 'Black Beauty',annual_perennial,researched,https://www.rareseeds.com/products/squash-summer-zucchini-black-beauty
+varieties,Zucchini 'Black Beauty',bag_size_min_gal,estimated,"inherited from 'Zucchini (bush, variety TBD)' (generic estimate, not on the page)"
+varieties,Zucchini 'Black Beauty',bag_size_preferred_gal,estimated,"inherited from 'Zucchini (bush, variety TBD)' (generic estimate, not on the page)"
+varieties,Zucchini 'Black Beauty',bolt_risk_temp_F,estimated,"inherited from 'Zucchini (bush, variety TBD)' (generic estimate, not on the page)"
+varieties,Zucchini 'Black Beauty',cold_hardy_to_F,estimated,"inherited from 'Zucchini (bush, variety TBD)' (generic estimate, not on the page)"
+varieties,Zucchini 'Black Beauty',days_to_germinate,researched,https://www.rareseeds.com/products/squash-summer-zucchini-black-beauty
+varieties,Zucchini 'Black Beauty',days_to_harvest,researched,https://www.rareseeds.com/products/squash-summer-zucchini-black-beauty
+varieties,Zucchini 'Black Beauty',est_yield_lb_per_plant,estimated,"inherited from 'Zucchini (bush, variety TBD)' (generic estimate, not on the page)"
+varieties,Zucchini 'Black Beauty',food_crop,estimated,"inherited from 'Zucchini (bush, variety TBD)' (generic estimate, not on the page)"
+varieties,Zucchini 'Black Beauty',harvest_type,estimated,"inherited from 'Zucchini (bush, variety TBD)' (generic estimate, not on the page)"
+varieties,Zucchini 'Black Beauty',harvest_window_days,estimated,"inherited from 'Zucchini (bush, variety TBD)' (generic estimate, not on the page)"
+varieties,Zucchini 'Black Beauty',heat_tolerance_F,estimated,"inherited from 'Zucchini (bush, variety TBD)' (generic estimate, not on the page)"
+varieties,Zucchini 'Black Beauty',needs_push_into_sun,estimated,"inherited from 'Zucchini (bush, variety TBD)' (generic estimate, not on the page)"
+varieties,Zucchini 'Black Beauty',planting_depth_in,researched,https://www.rareseeds.com/products/squash-summer-zucchini-black-beauty
+varieties,Zucchini 'Black Beauty',plants_per_bag,estimated,"inherited from 'Zucchini (bush, variety TBD)' (generic estimate, not on the page)"
+varieties,Zucchini 'Black Beauty',root_depth_in,estimated,"inherited from 'Zucchini (bush, variety TBD)' (generic estimate, not on the page)"
+varieties,Zucchini 'Black Beauty',spacing_in,researched,https://www.rareseeds.com/products/squash-summer-zucchini-black-beauty
+varieties,Zucchini 'Black Beauty',sun_fit_6hr,estimated,"inherited from 'Zucchini (bush, variety TBD)' (generic estimate, not on the page)"
+varieties,Zucchini 'Black Beauty',sun_hours_needed,estimated,"inherited from 'Zucchini (bush, variety TBD)' (generic estimate, not on the page)"
+varieties,Zucchini 'Black Beauty',thin_to_in,estimated,"inherited from 'Zucchini (bush, variety TBD)' (generic estimate, not on the page)"
+varieties,Zucchini 'Black Beauty',winter_slowdown_applies,estimated,"inherited from 'Zucchini (bush, variety TBD)' (generic estimate, not on the page)"
 varieties,"Zucchini (bush, variety TBD)",annual_perennial,estimated,generalized 8b estimate
 varieties,"Zucchini (bush, variety TBD)",bag_size_min_gal,estimated,generalized 8b estimate
 varieties,"Zucchini (bush, variety TBD)",bag_size_preferred_gal,estimated,generalized 8b estimate

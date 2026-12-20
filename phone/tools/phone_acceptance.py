@@ -122,8 +122,9 @@ def scroll(down=True):
 
 def at_the_top(screen):
     """The page's own header (the logo's 'garden') shows near the top of the screen only when scrolled to the top."""
-    header = screen.find("garden", kind="TextView")
-    return header is not None and header["bounds"][1] < screen.height * 0.25
+    # Exactly "garden", in lower case: the app bar's title, "Garden", is always on screen and would always match.
+    headers = [node for node in screen.nodes if node["text"] == "garden" and node["class"].endswith("TextView")]
+    return any(node["bounds"][1] < screen.height * 0.25 for node in headers)
 
 
 def scroll_to_top():

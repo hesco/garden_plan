@@ -45,7 +45,7 @@ import sys
 from garden import dev_roadmap, roadmap
 body = open('$body').read()
 carried = roadmap.carried_into_master('$clone')
-new_body, removed = dev_roadmap.prune(81, body, closed=set(), write=False, carried=carried)
+new_body, removed = dev_roadmap.prune(81, body, closed=set(), write=False, carried=carried, waits_on_you=False)
 print(new_body)
 print('REMOVED', removed)")
 next_actions=$(printf '%s' "$result" | sed -n '/id="next"/,/id="merges"/p')
@@ -85,7 +85,7 @@ said = []
 def no_git(repo, remote='origin'):
     raise GardenError('git not found')
 roadmap.carried_into_master = no_git
-dev_roadmap.prune(81, open('$body').read(), closed={600}, write=False, say=said.append)
+dev_roadmap.prune(81, open('$body').read(), closed={600}, write=False, waits_on_you=False, say=said.append)
 print(said[0])")
 like "$said" "weren't rebuilt: git not found" \
      "Without git, or without the branch, prune works as before and says why the carried lists weren't rebuilt"

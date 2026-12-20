@@ -14,9 +14,13 @@
 client branches, and once a day; `waiting` whenever a ticket is opened, edited, labeled, closed or reopened
 (.github/workflows/roadmap.yml).
 
-`prune` removes every list item whose leading tickets (the #N it starts with) are all closed, from Your next actions,
-Ready for master, Open pull requests, Open tickets by kind and Claude: working on now; "Done since" stays. `strike`
-then strikes through the mentions that are left anywhere.
+`prune` removes every list item whose leading tickets (the #N it starts with) are all done, from Your next actions,
+Open pull requests, Open tickets by kind and Claude: working on now; "Done since" stays. Done means closed, or merged
+into cli_client, desktop_client or phone_client and waiting there for master (#415): such a ticket stays open, but
+nothing is left for @hesco to do on it but merge the branch. Those are listed apart, under Where work merges, in
+"Carried into master by the next merge of …", rebuilt each time from git: the pull requests merged into the branch
+since master (git log --merges origin/master..origin/BRANCH) and the issue-N branches merged into it. `strike` then
+strikes through the closed mentions that are left anywhere.
 
 `waiting` lists every open ticket with an unchecked Questions on Design box (never one labeled phone_client_ios),
 assigns @hesco to it, unassigns @hesco from any whose questions are all answered, and sets "Last updated".
@@ -31,8 +35,9 @@ change instead.
 import argparse
 import json
 
-from . import roadmap
+from . import paths, roadmap
 from .cli import NOTHING, OK
+from .db import GardenError
 
 TARGET, NAME, HELP = ("dev", "roadmap",
                       "keep the roadmap current: remove what's done, strike what's closed, list what waits on @hesco")
@@ -70,8 +75,9 @@ def run(a, out):
     body = _read(a.body) if a.body else roadmap.issue_body(a.issue)
     if a.action == "prune":
         closed = _numbers(a.closed) if a.body else None
-        new_body, removed = prune(a.issue, body, closed, write=not (a.body or a.dry_run))
-        return print_prune(out, a.issue, new_body, removed, as_body=bool(a.body), dry_run=a.dry_run)
+        new_body, removed = prune(a.issue, body, closed, write=not (a.body or a.dry_run), say=out.info)
+        return print_prune(out, a.issue, new_body, removed, as_body=bool(a.body), dry_run=a.dry_run,
+                           changed=new_body != body)
 
     if a.action == "strike":
         closed = _numbers(a.closed) if a.body else None
@@ -88,14 +94,26 @@ def run(a, out):
     return print_archive(out, a.issue, moved, as_body=bool(a.body), dry_run=a.dry_run, to=a.to)
 
 
-def prune(issue, body, closed=None, write=True):
+def prune(issue, body, closed=None, write=True, carried=None, say=None):
     """(the roadmap without the merged and closed items of its to-do lists, the numbers removed). closed: the numbers
-    to treat as closed (default: GitHub's). Writes it to the issue when write and something was removed."""
+    to treat as closed (default: GitHub's). carried: {branch: [(pull request, ticket)]} merged into a client branch
+    and not yet master (default: from git, #415); they leave the to-do lists too, and the Where work merges lists are
+    rebuilt from them. Writes it to the issue when write and something changed."""
     if closed is None:
         closed = roadmap.closed_numbers()
-    new_body, removed = roadmap.prune_closed(body, closed)
+    if carried is None:
+        try:
+            carried = roadmap.carried_into_master(paths.code_root())
+        except GardenError as problem:
+            if say:
+                say("The lists of what master is waiting for weren't rebuilt: %s" % problem)
+            carried = {}
 
-    if write and removed:
+    new_body, removed = roadmap.prune_closed(body, set(closed) | roadmap.carried_numbers(carried))
+    if carried:
+        new_body = roadmap.rewrite_carried(new_body, carried)
+
+    if write and (removed or new_body != body):
         roadmap.set_issue_body(issue, roadmap.stamp_updated(new_body, roadmap.now_on_the_roadmap()))
     return new_body, removed
 
@@ -168,10 +186,13 @@ def archive(issue, body, heading, to=None, title=None, placeholder=None, write=T
     return moved
 
 
-def print_prune(out, issue, new_body, removed, as_body=False, dry_run=False):
+def print_prune(out, issue, new_body, removed, as_body=False, dry_run=False, changed=None):
     """What prune did, for the command line: the new body itself with --body, else one line."""
     if as_body and not dry_run:
         out.raw(new_body)
+        return OK
+    if not removed and changed:
+        out.info("%s #%d's lists of what master is waiting for." % ("Would rebuild" if dry_run else "Rebuilt", issue))
         return OK
     if not removed:
         out.info("Nothing to remove from #%d's lists: everything in them is still open." % issue)

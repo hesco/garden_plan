@@ -8,7 +8,9 @@ GARDEN=$(command -v "$GARDEN")
 
 tmp=$(mktemp -d); trap 'rm -rf "$tmp"' EXIT
 export HOME="$tmp/try_home" XDG_CONFIG_HOME="$tmp/try_home/.config" XDG_CACHE_HOME="$tmp/try_home/.cache"
+# run from inside a try shell too: none of that try's own settings may leak into these
 unset GARDEN_HOME GARDEN_OPEN GARDEN_OPEN_NAME GITHUB_TOKEN GH_TOKEN GH_CONFIG_DIR GARDEN_TRY_PR GIT_CONFIG_GLOBAL
+unset GARDEN_TRY_FOLDER GARDEN_TRY_REAL_HOME GARDEN_TRY_YOUR_VENV
 mkdir -p "$HOME" "$tmp/real_home"
 echo "the checks" > "$tmp/checks.md"
 

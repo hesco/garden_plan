@@ -137,7 +137,8 @@ def change(action, try_folder, gh_settings):
                      % gh_settings)
     if not shell_follows(try_folder):
         if shimmed:
-            lines.append("If gh still says you're not logged in, run this once (bash remembers where gh was):  hash -r")
+            lines.append("This try's shell was made by an older garden dev try: run this once now (harmless if not needed):"
+                         "  hash -r")
         else:
             lines.append('This try\'s shell can\'t follow it by itself; run once:  export GH_CONFIG_DIR="%s"'
                          % gh_settings)

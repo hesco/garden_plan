@@ -12,6 +12,7 @@ and dumps the text back over `data/`.
 | `0382_seed_order_2027.py` | #382 | @hesco's 2027 seed order by catalog number: Baker Creek's SSQ116 crookneck, SQ112 Butternut-Waltham, SQ300 Warsaw Pasta, SQ191 Honeynut, SSQ120 Black Beauty zucchini (the other 13 of the order, and Johnny's four, were shipped already) |
 | `0436_palm_beach_good_king_henry.py` | #436 | Palm Beach Seed Company as a vendor of Good King Henry: its Etsy listing's price, and its packet's growing facts |
 | `0438_outsidepride_winter_purslane.py` | #438 | Outsidepride's Winter Purslane (item 19096), as Claytonia 'Winter Purslane': it's miner's lettuce, not a purslane |
+| `0440_gaeas_blessing_giant_winter_spinach.py` | #440 | Gaea's Blessing Seeds as a vendor; Giant Winter Spinach's depth, spacing and days to sprout from its packet |
 
 Run from the repository's root: `python3 docs/dev/data_changes/0286_add_crops.py`. A script stops when its rows are
 already there.

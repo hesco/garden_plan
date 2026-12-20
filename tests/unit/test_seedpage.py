@@ -244,6 +244,38 @@ class OutsidePrideTest(unittest.TestCase):
                           self.facts["indoor_lead_days"]["num"]))
 
 
+class GaeasBlessingTest(unittest.TestCase):
+    """#440: Gaea's Blessing Seeds' Giant Winter Spinach (saved by @hesco 2026-12-20): facts written in sentences."""
+
+    URL = ("https://gaeasblessing.com/products/gaeas-blessing-seeds-spinach-seeds-3-0g-giant-winter-spinach-non-gmo-"
+           "seeds-with-easy-to-follow-planting-instructions-open-pollinated-heirloom-95-germination-rate")
+
+    def setUp(self):
+        path = os.path.join(SAMPLES, "gaeasblessing-com-giant-winter-spinach.html")
+        with open(path, encoding="utf-8") as page:
+            self.record = seedpage.parse_page(page.read(), self.URL)
+        self.facts = self.record["facts"]
+
+    def test_price_and_sku(self):
+        self.assertEqual([("GB-GWSOS", 5.99)], [(offer["sku"], offer["price_usd"]) for offer in self.record["offers"]])
+
+    def test_crop_and_cultivar_leave_out_the_latin_name(self):
+        self.assertEqual(("Spinach", "Giant Winter", "Spinacia oleracea"),
+                         (self.record["product"]["crop_guess"], self.record["product"]["cultivar_guess"],
+                          self.facts["latin_name"]["text"]))
+
+    def test_facts_written_in_sentences(self):
+        self.assertEqual((45, 1, 5, 15),
+                         (self.facts["days_to_maturity"]["num"], self.facts["spacing_in"]["num"],
+                          self.facts["thin_to_in"]["num"], self.facts["row_spacing_in"]["num"]))
+
+    def test_days_to_sprout_on_a_packet_is_germination_not_maturity(self):
+        packet_back = "<main><p>Days to Sprout</p><p>7-21 days</p><p>Sun</p><p>Full</p></main>"
+        facts = seedpage.parse_page(packet_back, "https://gaeasblessing.com/")["facts"]
+        self.assertEqual(14, facts["days_to_germination"]["num"])
+        self.assertNotIn("days_to_maturity", facts)
+
+
 class EtsyShopTest(unittest.TestCase):
     """#436: an Etsy listing (Palm Beach Seed Company, read in a browser 2026-12-20): the shop is the vendor."""
 

@@ -1,0 +1,58 @@
+{
+ "source_url": "https://www.gaeasblessing.com/",
+ "retrieved": "2026-12-20",
+ "retrieved_via": "the packet's back, photographed by @hesco and read by Claude; for #440",
+ "vendor": {
+  "name": "Gaea's Blessing Seeds",
+  "domain": "gaeasblessing.com",
+  "website": "https://www.gaeasblessing.com"
+ },
+ "product": {
+  "name": "Giant Winter Spinach (Spinacia oleracea)",
+  "crop_guess": "Spinach",
+  "cultivar_guess": "Giant Winter"
+ },
+ "offers": [],
+ "facts": {
+  "latin_name": {
+   "text": "Spinacia oleracea (the packet)"
+  },
+  "planting_depth_in": {
+   "text": "Depth (in) 1/2\" (the packet)",
+   "num": 0.5
+  },
+  "spacing_in": {
+   "text": "Spacing (in) 1\" (the packet)",
+   "num": 1
+  },
+  "days_to_germination": {
+   "text": "Days to Sprout 7-21 days (the packet)",
+   "num": 14
+  },
+  "sun": {
+   "text": "Sun: Full (the packet)"
+  },
+  "sowing_season": {
+   "text": "For fall crop sow in July-Aug; to overwinter, sow late Aug-Sept. Requires cooler temperatures (below 65F to germinate); Temp (F) 45-65 (the packet)"
+  }
+ },
+ "found": [
+  "planting_depth_in",
+  "spacing_in",
+  "days_to_germination",
+  "sun",
+  "sowing_season",
+  "latin_name"
+ ],
+ "missing": [
+  "days_to_maturity",
+  "thin_to_in",
+  "row_spacing_in",
+  "annual_perennial",
+  "frost_hardy",
+  "height",
+  "seeds_per_lb"
+ ],
+ "images": [],
+ "packet_note": "Germination 95%; lot 2026-223; packed for 2026-27; barcode 9 368143 815662; do not use heat mats; bolts when days get hot and long (the packet)"
+}

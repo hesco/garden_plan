@@ -845,21 +845,21 @@ varieties,Giant Winter Spinach,bag_size_min_gal,estimated,"inherited from 'Spina
 varieties,Giant Winter Spinach,bag_size_preferred_gal,estimated,"inherited from 'Spinach (variety TBD)' (generic estimate, not on the page)"
 varieties,Giant Winter Spinach,bolt_risk_temp_F,estimated,"inherited from 'Spinach (variety TBD)' (generic estimate, not on the page)"
 varieties,Giant Winter Spinach,cold_hardy_to_F,estimated,"inherited from 'Spinach (variety TBD)' (generic estimate, not on the page)"
-varieties,Giant Winter Spinach,days_to_germinate,estimated,"inherited from 'Spinach (variety TBD)' (generic estimate, not on the page)"
-varieties,Giant Winter Spinach,days_to_harvest,estimated,"inherited from 'Spinach (variety TBD)' (generic estimate, not on the page)"
-varieties,Giant Winter Spinach,est_yield_lb_per_plant,estimated,"inherited from 'Spinach (variety TBD)' (generic estimate, not on the page)"
+varieties,Giant Winter Spinach,days_to_germinate,researched,https://www.gaeasblessing.com/
+varieties,Giant Winter Spinach,days_to_harvest,researched,https://gaeasblessing.com/products/gaeas-blessing-seeds-spinach-seeds-3-0g-giant-winter-spinach-non-gmo-seeds-with-easy-to-follow-planting-instructions-open-pollinated-heirloom-95-germination-rate
+varieties,Giant Winter Spinach,est_yield_lb_per_plant,estimated,derived: base 0.1 lb/plant x 8/3 so the yield per bag stays the same
 varieties,Giant Winter Spinach,food_crop,estimated,"inherited from 'Spinach (variety TBD)' (generic estimate, not on the page)"
 varieties,Giant Winter Spinach,harvest_type,estimated,"inherited from 'Spinach (variety TBD)' (generic estimate, not on the page)"
 varieties,Giant Winter Spinach,harvest_window_days,estimated,"inherited from 'Spinach (variety TBD)' (generic estimate, not on the page)"
 varieties,Giant Winter Spinach,heat_tolerance_F,estimated,"inherited from 'Spinach (variety TBD)' (generic estimate, not on the page)"
 varieties,Giant Winter Spinach,needs_push_into_sun,estimated,"inherited from 'Spinach (variety TBD)' (generic estimate, not on the page)"
-varieties,Giant Winter Spinach,planting_depth_in,estimated,"inherited from 'Spinach (variety TBD)' (generic estimate, not on the page)"
-varieties,Giant Winter Spinach,plants_per_bag,estimated,"inherited from 'Spinach (variety TBD)' (generic estimate, not on the page)"
+varieties,Giant Winter Spinach,planting_depth_in,researched,"https://gaeasblessing.com/products/gaeas-blessing-seeds-spinach-seeds-3-0g-giant-winter-spinach-non-gmo-seeds-with-easy-to-follow-planting-instructions-open-pollinated-heirloom-95-germination-rate, https://www.gaeasblessing.com/ (median of 2 sources)"
+varieties,Giant Winter Spinach,plants_per_bag,estimated,"derived: base 8 per bag x (base thin-to 3 in / 5 in)^2, rounded"
 varieties,Giant Winter Spinach,root_depth_in,estimated,"inherited from 'Spinach (variety TBD)' (generic estimate, not on the page)"
-varieties,Giant Winter Spinach,spacing_in,estimated,"inherited from 'Spinach (variety TBD)' (generic estimate, not on the page)"
+varieties,Giant Winter Spinach,spacing_in,researched,"https://gaeasblessing.com/products/gaeas-blessing-seeds-spinach-seeds-3-0g-giant-winter-spinach-non-gmo-seeds-with-easy-to-follow-planting-instructions-open-pollinated-heirloom-95-germination-rate, https://www.gaeasblessing.com/ (median of 2 sources)"
 varieties,Giant Winter Spinach,sun_fit_6hr,estimated,"inherited from 'Spinach (variety TBD)' (generic estimate, not on the page)"
 varieties,Giant Winter Spinach,sun_hours_needed,estimated,"inherited from 'Spinach (variety TBD)' (generic estimate, not on the page)"
-varieties,Giant Winter Spinach,thin_to_in,estimated,"inherited from 'Spinach (variety TBD)' (generic estimate, not on the page)"
+varieties,Giant Winter Spinach,thin_to_in,researched,https://gaeasblessing.com/products/gaeas-blessing-seeds-spinach-seeds-3-0g-giant-winter-spinach-non-gmo-seeds-with-easy-to-follow-planting-instructions-open-pollinated-heirloom-95-germination-rate
 varieties,Giant Winter Spinach,winter_slowdown_applies,estimated,"inherited from 'Spinach (variety TBD)' (generic estimate, not on the page)"
 varieties,Good King Henry,annual_perennial,estimated,"inherited from 'Good King Henry (variety TBD)' (generic estimate, not on the page)"
 varieties,Good King Henry,bag_size_min_gal,estimated,"inherited from 'Good King Henry (variety TBD)' (generic estimate, not on the page)"

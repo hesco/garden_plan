@@ -597,7 +597,10 @@ def show_file(web_view, path):
         settings.setAllowFileAccess(True)
         settings.setBuiltInZoomControls(True)
         settings.setDisplayZoomControls(False)
-        native.loadUrl("file://" + path)
+        # The page the documentation was opened on: Back there leaves, rather than stepping back to the blank page
+        # a new web view starts with (the emulator's run caught it, 2026-12-20).
+        web_view.first_page = "file://" + path
+        native.loadUrl(web_view.first_page)
         return
     except Exception:
         pass
@@ -613,7 +616,8 @@ def document_went_back(web_view, content):
         return False
     try:
         native = web_view._impl.native
-        if native.canGoBack():
+        on_the_first_page = str(native.getUrl()) == getattr(web_view, "first_page", None)
+        if native.canGoBack() and not on_the_first_page:
             native.goBack()
             return True
     except Exception:

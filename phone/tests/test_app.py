@@ -390,3 +390,41 @@ def test_without_the_built_documentation_the_page_says_where_to_read_it(app, tmp
     monkeypatch.setattr(app_module, "DOCS", str(tmp_path / "not-built"))
     menu_command(app, "Documentation").action()
     assert any("built without garden's documentation" in text.replace("\n", " ") for text in page_texts(app))
+
+
+def test_back_on_the_documentations_first_page_leaves_it_rather_than_stepping_back_inside():
+    from garden_phone.app import document_went_back
+
+    class NativeWebView:
+        def __init__(self, url, can_go_back):
+            self.url = url
+            self.can_go_back = can_go_back
+            self.went_back = False
+
+        def getUrl(self):
+            return self.url
+
+        def canGoBack(self):
+            return self.can_go_back
+
+        def goBack(self):
+            self.went_back = True
+
+    class Impl:
+        pass
+
+    class WebView:
+        pass
+
+    first = "file:///app/docs/app/phone/INDEX.html"
+    web_view = WebView()
+    web_view.first_page = first
+    web_view._impl = Impl()
+    page = type("Page", (), {"children": [web_view]})()
+
+    web_view._impl.native = NativeWebView(first, can_go_back=True)
+    assert document_went_back(web_view, page) is False
+
+    web_view._impl.native = NativeWebView("file:///app/docs/app/install_phone.html", can_go_back=True)
+    assert document_went_back(web_view, page) is True
+    assert web_view._impl.native.went_back

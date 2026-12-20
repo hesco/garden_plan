@@ -41,6 +41,10 @@
    "text": "Planting Depth\n¼ in",
    "num": 0.25
   },
+  "spacing_in": {
+   "text": "Plant Spacing\n36 in",
+   "num": 36
+  },
   "annual_perennial": {
    "text": "Life Cycle\nBiennial",
    "value": "biennial"
@@ -60,6 +64,7 @@
   "days_to_maturity",
   "days_to_germination",
   "planting_depth_in",
+  "spacing_in",
   "annual_perennial",
   "sun",
   "frost_hardy",
@@ -67,7 +72,6 @@
  ],
  "missing": [
   "thin_to_in",
-  "spacing_in",
   "row_spacing_in",
   "sowing_season",
   "height",

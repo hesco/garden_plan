@@ -360,6 +360,9 @@ def swatch_offers(page_html, text):
     return offers
 
 
+BARE_PRICE_LINE = re.compile(r"^\s*(\d[\d,]*\.\d{2})\s*$")
+
+
 def text_offers(text):
     """Every 'size ... $price' pair in the product's own text (stopping where 'you may also like' sections begin)."""
     related = re.search(r"you may also like|recommended|related products|customers also|recently viewed|similar items",
@@ -379,6 +382,9 @@ def text_offers(text):
         price = PRICE_TEXT.search(line[size.end():])
         if not price and index + 1 < len(lines) and not SIZE_TEXT.match(lines[index + 1]):
             price = PRICE_TEXT.search(lines[index + 1])
+        if not price and index + 2 < len(lines) and re.match(r"add to cart", lines[index + 2], re.I):
+            # "5000 Seeds", "4.99", "Add to Cart": a price without its $ (Outsidepride, #434)
+            price = BARE_PRICE_LINE.match(lines[index + 1])
         if not price:
             continue
 
@@ -474,10 +480,17 @@ def facts_from_text(text, page_html):
         add_baby_and_mature_days(facts, text)
     if "days_to_maturity" not in facts:               # Victory Seed opens the description with "110 days - "
         number_fact("days_to_maturity", r"(?m)^\s*(\d+)" + RANGE_TAIL + r"\s*days\s+[-–—]\s")
+    germination_time = re.search(r"germ(?:ination)?\s+time\s*[:\-]?\s*\n?\s*(\d+" + RANGE_TAIL + r"\s*days)",
+                                 text, re.I)
     if "days_to_maturity" not in facts:               # Seed Savers Exchange lists "80-90 days" on a line of its own
         number_fact("days_to_maturity", r"(?m)^\s*(\d+)" + RANGE_TAIL + r"\s*days\s*$")
+        if germination_time and facts.get("days_to_maturity", {}).get("text") == germination_time.group(1).strip():
+            # that line was the germination time's (Outsidepride, #434), not the days to maturity
+            del facts["days_to_maturity"]
 
     number_fact("days_to_germination", r"days?\s+to\s+germinat\w*\s*[:\-]?\s*(\d+)" + RANGE_TAIL)
+    if "days_to_germination" not in facts:          # "AVERAGE GERM TIME", "14 - 21 days" (Outsidepride, #434)
+        number_fact("days_to_germination", r"germ(?:ination)?\s+time\s*[:\-]?\s*(\d+)" + RANGE_TAIL + r"\s*days")
     if "days_to_germination" not in facts:
         number_fact("days_to_germination", r"germinat\w*\s+in\s+(\d+)" + RANGE_TAIL + r"\s*days")
     if "days_to_germination" not in facts:
@@ -508,8 +521,9 @@ def facts_from_text(text, page_html):
 
 def add_indoor_lead(facts, text):
     """'Can also be started indoors 2-3 weeks before last frost' (Seed Savers Exchange, #291) -> days ahead."""
-    lead = re.search(r"(?:start(?:ed)?|sow(?:n)?)\s+(?:seeds\s+)?indoors\s+(\d+)" + RANGE_TAIL +
-                     r"\s*weeks?\s+before\s+(?:the\s+|your\s+)?(?:average\s+)?last\s+(?:spring\s+)?frost", text, re.I)
+    lead = re.search(r"(?:start(?:ed)?|sow(?:n)?)\s+(?:[\w ]{0,40}?\s)?(?:seeds\s+)?indoors\s+(\d+)" + RANGE_TAIL +
+                     r"\s*weeks?\s+before\s+(?:the\s+|your\s+)?(?:average\s+)?(?:last\s+(?:spring\s+)?frost"
+                     r"|end\s+of\s+(?:the\s+)?frost\s+season)", text, re.I)
     if lead:
         facts["indoor_lead_days"] = {"text": lead.group(0).strip()[:80],
                                      "num": whole_if_whole(midpoint(lead.group(1), lead.group(2)) * 7)}
@@ -565,6 +579,10 @@ def add_length_facts(facts, text):
         depth = re.search(r"direct\s+seed\s*:\s*([^\n]{1,15}?(?:\"|inch|in\b))\s*deep", text, re.I)
     if depth and inches(depth.group(1)) is not None:
         facts["planting_depth_in"] = {"text": depth.group(0).strip()[:80], "num": inches_midpoint(depth.group(1))}
+    elif re.search(r"depth\s*:?\s*\n?\s*[^\n]{0,30}\b(?:do not cover|don't cover|surface sow)", text, re.I):
+        # "DEPTH", "Press gently into soil but do not cover": sown on the surface (Outsidepride, #434)
+        surface = re.search(r"depth\s*:?\s*\n?\s*([^\n]{0,60})", text, re.I)
+        facts["planting_depth_in"] = {"text": surface.group(0).strip()[:80], "num": 0}
 
     thin = re.search(r"thin(?:ned)?\s+(?:the\s+)?(?:plants?\s+|seedlings?\s+)?to\s+(?:about\s+)?([^\n.;,]{1,28}?(?:inch|in\b|\"|cm))",
                      text, re.I)
@@ -577,6 +595,12 @@ def add_length_facts(facts, text):
                         text, re.I)
     if spacing and inches(spacing.group(1)) is not None and "thin_to_in" not in facts:
         facts["spacing_in"] = {"text": spacing.group(0).strip()[:80], "num": inches(spacing.group(1))}
+
+    labelled = re.search(r"plant\s+spacing\s*[:\-]?\s*(\d[\d./]*(?:\s*(?:-|–|to)\s*\d[\d./]*)?\s*(?:inch(?:es)?|in\b|\"))",
+                         text, re.I)
+    if labelled and "spacing_in" not in facts and "thin_to_in" not in facts and inches(labelled.group(1)) is not None:
+        # "PLANT SPACING", "9 - 12 inches" (Outsidepride; Baker Creek's Plant Spacing too, #434)
+        facts["spacing_in"] = {"text": labelled.group(0).strip()[:80], "num": inches_midpoint(labelled.group(1))}
 
     hills = re.search(r"space\s+(?:the\s+)?(?:hills|mounds|plants)\s+(\d+(?:\.\d+)?)" + RANGE_TAIL +
                       r"\s*(?:'|ft\b|feet|foot)\s+apart", text, re.I)
@@ -604,6 +628,8 @@ def add_length_facts(facts, text):
 def add_word_facts(facts, text):
     """Life cycle, sun, frost hardiness, sowing season, Latin name and height."""
     life_cycle = re.search(r"life\s*cycle\s*[:\-]?\s*(annual|perennial|biennial)", text, re.I)
+    if not life_cycle:                                # "SEASON", "Annual" (Outsidepride, #434)
+        life_cycle = re.search(r"(?m)^\s*season\s*:?\s*\n\s*(annual|perennial|biennial)\s*$", text, re.I)
     if life_cycle:
         facts["annual_perennial"] = {"text": life_cycle.group(0).strip()[:60], "value": life_cycle.group(1).lower()}
 
@@ -622,8 +648,13 @@ def add_word_facts(facts, text):
 
     latin = re.search(r"(?:latin|botanical|scientific)\s+name\s*[:\-]?\s*([A-Z][a-z]+\s+[a-z\-]+"
                       r"(?:\s+(?:var|subsp)\.\s+[a-z\-]+)?)", text, re.I)
+    if not latin:                                     # "Purslane Golden (Portulaca Oleracea Sativa) - " (Outsidepride, #434)
+        # not "Spinach Seeds (Bloomsdale Long Standing) - ": a marketplace title's cultivar
+        latin = re.search(r"(?<!seeds )(?<!seed )\(([A-Z][a-z]+\s+[A-Za-z][a-z\-]+(?:\s+[A-Za-z][a-z\-]+)?)\)\s+[-–—]\s",
+                          text, re.I)
     if latin:
-        facts["latin_name"] = {"text": latin.group(1).strip()}
+        name = latin.group(1).strip()
+        facts["latin_name"] = {"text": name[0] + name[1:].lower()}
 
     height = re.search(r"(?:plant\s+)?height\s*[:\-]?\s*(\d+(?:\s*(?:-|–|to)\s*\d+)?\s*(?:inches|in\b|\"|cm|ft|feet))",
                        text, re.I)

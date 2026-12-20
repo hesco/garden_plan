@@ -1,0 +1,60 @@
+{
+ "source_url": "https://www.etsy.com/listing/832508819/good-king-henry-seeds-chenopodium-bonus",
+ "retrieved": "2026-12-20",
+ "retrieved_via": "listing read in @hesco's browser, parsed by garden/seedpage.py; growing facts from the packet; for #436",
+ "vendor": {
+  "name": "Palm Beach Seed Company",
+  "domain": "etsy.com",
+  "website": "https://www.etsy.com/shop/PalmBeachSeedCompany"
+ },
+ "product": {
+  "name": "Good King Henry Seeds (Chenopodium bonus-henricus) Packet of 30 Seeds - Palm Beach Seed Company",
+  "crop_guess": "Good King Henry  (Chenopodium bonus-henricus) Packet of 30",
+  "cultivar_guess": "Palm Beach  Company"
+ },
+ "offers": [
+  {
+   "sku": "832508819",
+   "label": "Good King Henry Seeds (Chenopodium bonus-henricus) Packet of 30 Seeds - Palm Beach Seed Company",
+   "price_usd": 11.99,
+   "seed_count": 30,
+   "weight_g": null,
+   "in_stock": true
+  }
+ ],
+ "facts": {
+  "latin_name": {
+   "text": "Chenopodium bonus-henricus"
+  },
+  "days_to_germination": {
+   "text": "Germinates in about 14-21 days (the packet)",
+   "num": 17.5
+  },
+  "planting_depth_in": {
+   "text": "Sow seeds on the surface of the soil and press in firmly (the packet)",
+   "num": 0
+  },
+  "sun": {
+   "text": "Prefers partial shade (the packet)"
+  }
+ },
+ "found": [
+  "days_to_germination",
+  "planting_depth_in",
+  "sun",
+  "latin_name"
+ ],
+ "missing": [
+  "days_to_maturity",
+  "thin_to_in",
+  "spacing_in",
+  "row_spacing_in",
+  "annual_perennial",
+  "frost_hardy",
+  "sowing_season",
+  "height",
+  "seeds_per_lb"
+ ],
+ "images": [],
+ "packet_note": "Packed for 2027; 30 seeds; keep moist, not wet, at 75°F; can be difficult to germinate (the packet)"
+}

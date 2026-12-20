@@ -327,7 +327,10 @@ def footer_of(content):
 def test_every_page_ends_with_the_three_line_footer(app, title):
     if title != "the form":
         menu_command(app, title).action()
-    lines = [child.text for child in footer_of(app.main_window.content.content).children]
+        page = app.main_window.content.content
+    else:
+        page = app.form
+    lines = [child.text for child in footer_of(page).children]
 
     assert len(lines) == 3
     assert "free and open source" in lines[0]

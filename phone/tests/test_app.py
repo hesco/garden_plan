@@ -153,7 +153,6 @@ MENU_ORDER = [
     "View plan",
     "Sync desktop with phone",
     "Wish list",
-    "Export the log",
     "Documentation",
     "Configuration",
     "garden-plan, the desktop app, explained",
@@ -177,7 +176,7 @@ def test_the_menu_lists_every_entry_in_order(app):
 
 
 @pytest.mark.skipif(os.environ.get("TOGA_BACKEND") != "toga_dummy", reason="needs Toga's test backend on a desktop")
-@pytest.mark.parametrize("title", [title for title in MENU_ORDER if title != "Export the log"])
+@pytest.mark.parametrize("title", MENU_ORDER)
 def test_each_menu_page_leads_with_back_and_back_returns_to_the_form(app, title):
     menu_command(app, title).action()
 
@@ -221,13 +220,16 @@ def test_about_and_the_desktop_explained_have_their_words(app):
 
 
 @pytest.mark.skipif(os.environ.get("TOGA_BACKEND") != "toga_dummy", reason="needs Toga's test backend on a desktop")
-def test_export_is_in_the_menu_and_at_the_bottom_not_beside_save(app):
+def test_export_lives_on_sync_not_on_the_form_or_in_the_menu(app):
     save_row = next(child for child in app.form.children if app.save_button in getattr(child, "children", []))
     assert len(save_row.children) == 1
-    assert app.form.children[-1].text.endswith("Export the log")
+    assert not any(getattr(child, "text", "").endswith("Export the log") for child in app.form.children)
+    assert all(command.text != "Export the log" for command in app.commands)
 
-    menu_command(app, "Wish list").action()
-    menu_command(app, "Export the log").action()
+    menu_command(app, "Sync desktop with phone").action()
+    export = next(child for child in app.main_window.content.content.children
+                  if getattr(child, "text", "").endswith("Export the log"))
+    export.on_press()
     assert shown(app.status).startswith("Exported to ")
     assert app.main_window.content is app.form_page
 

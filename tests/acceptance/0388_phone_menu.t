@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# #388: the phone's three-dot menu, every entry present, dust pages with Back, Export the log away from Save.
+# #388: the phone's three-dot menu, every entry present, dust pages with Back; Export the log on the Sync page (#390).
 here=$(cd "$(dirname "$0")" && pwd)
 . "$here/tap.sh"
 code=$(cd "$here/../.." && pwd)
@@ -16,8 +16,8 @@ import sys
 sys.path[:0] = ['phone/src']
 from garden_phone import pages
 print(' | '.join(entry.title for entry in pages.MENU))")
-is "$menu" "Due this week | View plan | Sync desktop with phone | Wish list | Export the log | Documentation | Configuration | garden-plan, the desktop app, explained | About" \
-   "A three-dot menu lists, in this order: Due this week, View plan, Sync desktop with phone, Wish list, Documentation, Configuration, garden-plan (the desktop app) explained, About (with Export the log)"
+is "$menu" "Due this week | View plan | Sync desktop with phone | Wish list | Documentation | Configuration | garden-plan, the desktop app, explained | About" \
+   "A three-dot menu lists, in this order: Due this week, View plan, Sync desktop with phone, Wish list, Documentation, Configuration, garden-plan (the desktop app) explained, About; Export the log is on the Sync page (@hesco, 2026-12-20)"
 
 if ! "$python" -c "import pytest, toga" 2>/dev/null; then
     for count in 1 2 3 4; do
@@ -28,8 +28,8 @@ else
          "An entry not built yet opens an \"Excuse our dust\" page: what it will do, the ticket it's on, and only a Back button"
     like "$(phone_test "back_returns")" "^9 passed" \
          "Every page's Back button returns to the page it was opened from (one test per menu entry)"
-    like "$(phone_test "export_is_in_the_menu")" "^1 passed" \
-         "Export the log is in the menu, and is a button of its own look at the bottom of the main page, after Latest entries; it is no longer beside Save"
+    like "$(phone_test "export_lives_on_sync")" "^1 passed" \
+         "Export the log is a button of its own look on the Sync page, which it is the hand-carried form of; Save stands alone"
     like "$(phone_test "about_and_the_desktop")" "^1 passed" \
          "About and garden-plan explained have their text, not dust"
 fi

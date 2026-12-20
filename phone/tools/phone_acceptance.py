@@ -457,8 +457,8 @@ def main():
         print("1..0 # SKIP the app isn't installed on the phone (%s)" % PACKAGE)
         return 0
 
-    pages_to_check = [entry for entry in pages.MENU if entry.title != "Export the log"]
-    tap_output = Tap(len(kinds) + len(pages_to_check) + 8 + (1 if options.expect_garden else 0))
+    pages_to_check = list(pages.MENU)
+    tap_output = Tap(len(kinds) + len(pages_to_check) + 7 + (1 if options.expect_garden else 0))
     started = start_app()
     tap_output.check(started, "the app starts and shows its form", "no Kind field within %ds" % WAIT_FOR_START)
     if not started:
@@ -487,7 +487,7 @@ def main():
     save = save_row.find("Save", kind="Button")
     beside = [node for node in save_row.nodes if node["class"].endswith("Button") and save
               and node is not save and node["bounds"][1] == save["bounds"][1]]
-    tap_output.check(save is not None and not beside, "Save stands alone; Export the log isn't beside it",
+    tap_output.check(save is not None and not beside, "Save stands alone; nothing is beside it",
                      "beside Save: %r" % [node["text"] for node in beside])
 
     for name in kinds:
@@ -508,14 +508,10 @@ def main():
                      "tapping an entry, Copy it: the form is filled in for a new one", status_line())
 
     return_to_form()
-    exported = press_text("Export the log", exact=False)
+    exported = open_menu("Sync desktop with phone") and press_text("Export the log", exact=False)
     named = "garden-log_phone" in status_line().replace(" ", "")
-    tap_output.check(exported and named, "Export the log, at the bottom of the page, writes a file",
+    tap_output.check(exported and named, "Export the log, on the Sync page, writes a file and returns to the form",
                      "no file named on the screen")
-
-    exported = open_menu("Export the log")
-    named = "garden-log_phone" in status_line().replace(" ", "")
-    tap_output.check(exported and named, "Export the log, from the menu, writes a file", "no file named on the screen")
 
     if options.keep:
         tap_output.check(True, "test entries kept (--keep)")
@@ -553,7 +549,7 @@ if __name__ == "__main__":
 #   Every entry in pages.MENU (the app's own list): opened from the app bar's three dots ("More options"), its page
 #   titled, a dust notice where it isn't built, no text running past the screen's edge (Toga's labels don't wrap:
 #   the app wraps them), Back first, and Back returning to the form. Export the log is checked
-#   both from the menu and from its button at the bottom of the form, and Save is checked to stand alone.
+#   on the Sync page, where it lives now (@hesco, 2026-12-20), and Save is checked to stand alone.
 # Needs
 #   adb, the phone with USB debugging on and this computer allowed, the app installed, the screen unlocked and awake
 #   (Settings, Developer options, Stay awake helps), and this checkout's garden/ and phone/src (for the kinds).

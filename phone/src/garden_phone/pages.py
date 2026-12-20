@@ -37,7 +37,6 @@ MENU = (
         "see the plan with your wishes applied. Sent to the desktop with a sync, where each wish becomes a variety "
         "in your plan, with 0 bags until you choose.",
     ),
-    MenuEntry("Export the log"),
     MenuEntry(
         "Documentation",
         "#391",
@@ -81,6 +80,10 @@ def dust_page_lines(entry):
 SYNC_COMING = (
     "Syncing itself is coming (#390): the log and the wish list go to the desktop, which moves your plantings "
     "along, and the updated plan comes back to the phone. For now this page finds your desktop."
+)
+SYNC_BY_HAND = (
+    "Until then, carry the log by hand: export it to a file here, copy it to the desktop, and there run "
+    "`garden log import FILE`."
 )
 SYNC_HOW = (
     "On the desktop, start garden's server: in the desktop window, turn on Sync; or in a terminal, "

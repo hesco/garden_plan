@@ -21,7 +21,8 @@ LOGO_SIZE = 40
 BACK_COLOUR = "#0072B2"
 
 # Export the log, away from Save and unlike it (@hesco, 2026-12-19: "should not be immediately next to the Save ...
-# a distinctively designed button at the bottom of the view, after the list of the log entries"): Okabe-Ito orange.
+# a distinctively designed button"): Okabe-Ito orange. It lives on Sync now, which it is the hand-carried form of
+# (@hesco, 2026-12-20: "Export the log is now subsumed by Sync Desktop with Phone").
 EXPORT_COLOUR = "#E69F00"
 RIGHT_TO_LEFT_LANGUAGES = {"ar", "he", "iw", "fa", "ur", "yi", "ps", "sd", "ug", "dv", "ckb"}
 
@@ -81,9 +82,6 @@ class GardenNotebook(toga.App):
                 toga.Box(children=[self.save_button], style=Pack(direction=ROW, margin_top=MARGIN)),
                 toga.Label("Latest entries", style=Pack(margin_top=MARGIN, font_weight="bold")),
                 self.latest,
-                toga.Button("⇪  Export the log", on_press=self.export,
-                            style=Pack(height=CHOICE_HEIGHT, margin_top=PAGE_MARGIN, font_weight="bold",
-                                       background_color=EXPORT_COLOUR, color="#000000")),
             ],
             style=Pack(direction=COLUMN, margin=PAGE_MARGIN),
         )
@@ -110,9 +108,7 @@ class GardenNotebook(toga.App):
                                            group=toga.Group.COMMANDS, order=position))
 
     def open_menu_entry(self, entry):
-        if entry.title == "Export the log":
-            self.export(None)
-        elif entry.title == "About":
+        if entry.title == "About":
             self.open_page(entry.title, pages.ABOUT + ("Version " + str(self.version or "") + ".",))
         elif entry.title.startswith("garden-plan"):
             self.open_page(entry.title, pages.DESKTOP_EXPLAINED)
@@ -180,6 +176,10 @@ class GardenNotebook(toga.App):
             chosen,
             toga.Button("Look again", on_press=lambda widget: self.start_looking(),
                         style=Pack(height=CHOICE_HEIGHT, margin_top=MARGIN)),
+            toga.Label(self.fitted(pages.SYNC_BY_HAND), style=Pack(margin_top=PAGE_MARGIN)),
+            toga.Button("⇪  Export the log", on_press=self.export,
+                        style=Pack(height=CHOICE_HEIGHT, margin_top=MARGIN, font_weight="bold",
+                                   background_color=EXPORT_COLOUR, color="#000000")),
         ]
         self.open_page("Sync desktop with phone", (pages.SYNC_COMING,), rows=rows)
         self.start_looking()

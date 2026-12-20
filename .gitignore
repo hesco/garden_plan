@@ -255,3 +255,6 @@ ci-results/
 .ci-home/
 .venv-ci/
 .venv-ci-plain/
+
+# Lines a build adds to the phone app's footer, such as a concierge contact (#403): never in the repository.
+phone/src/garden_phone/resources/footer_extra.txt

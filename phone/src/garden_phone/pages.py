@@ -1,4 +1,5 @@
 """The phone's three-dot menu (#388): its entries in order, and the words on the pages that are words only."""
+import os
 
 DOWNLOAD = "https://garden.yourmessagedelivered.com/download"
 
@@ -90,3 +91,23 @@ SYNC_HOW = (
     "`garden server run`. Then look again."
 )
 SETTINGS_COMING = "Settings of your own are coming (#393): text size, units, the date format, Everyday, handedness."
+
+
+# The footer on every page (#403): three lines, then any a build adds (@hesco, 2026-12-19: "so with concierge
+# versions, I can put my name and phone number on every page for follow-up, without adding that to the repo").
+REPOSITORY = "https://github.com/hesco/garden_plan/blob/master/"
+FOOTER = (
+    ("garden %s: free and open source, for people feeding themselves and others.", None),
+    ("Glad of it? Share your appreciation", REPOSITORY + "docs/app/funding.md"),
+    ("Questions, ideas, something broken? Tell us", REPOSITORY + "docs/app/feedback.md"),
+)
+FOOTER_EXTRA_FILE = "footer_extra.txt"
+
+
+def footer_extra_lines(resources_folder):
+    """The lines a build added (resources/footer_extra.txt, never in the repository), or none."""
+    try:
+        with open(os.path.join(str(resources_folder), FOOTER_EXTRA_FILE), encoding="utf-8") as extra_file:
+            return [line.rstrip() for line in extra_file if line.strip()]
+    except OSError:
+        return []

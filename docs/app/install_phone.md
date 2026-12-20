@@ -65,6 +65,27 @@ garden log import garden-log_phone_20261218T190312Z.json
 A fixed signing key, so updates install over the top and keep your entries, comes before anyone outside @hesco's
 circle uses the app.
 
+## If it won't install, or won't start
+
+**"App not installed", or "conflicts with an existing package".** An older build is still on the phone, signed with
+a different key. Export its log first (the menu, **Export the log**), then press and hold Garden's icon, **App info**,
+**Uninstall**, and install the new one.
+
+**"Install blocked", or nothing happens when you tap the file.** Settings, Apps, the browser you downloaded it with
+(Chrome), **Install unknown apps**: allow it. On a Samsung, **Auto Blocker** (Settings, Security and privacy) also
+blocks it: turn it off while you install.
+
+**"Play Protect" warns about an unknown app.** Tap **More details**, then **Install anyway**.
+
+**It installs, but closes as soon as it opens.** Uninstall it, restart the phone, and install it again. If it still
+closes, plug the phone into your computer and send what Android says (USB debugging on, see `docs/dev/phone_client.md`):
+
+```
+adb logcat -d | grep -iE "python|garden" | tail -60 > garden_start.txt
+```
+
+and attach `garden_start.txt` to an issue (docs/app/feedback.md).
+
 ## Where the exported log goes
 
 **Export the log**, on the Sync page, writes `garden-log_phone_<time>.json` to `Documents/garden/outbox/` on the phone, which a USB

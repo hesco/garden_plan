@@ -316,3 +316,41 @@ def test_configuration_changes_the_port_the_sync_scans(app, tmp_path):
     app.go_back()
     menu_command(app, "Sync desktop with phone").action()
     assert "Looking for garden on port 8123 at 192.168.1.1 to 192.168.1.254." in page_texts(app)
+
+
+def footer_of(content):
+    return content.children[-1]
+
+
+@pytest.mark.skipif(os.environ.get("TOGA_BACKEND") != "toga_dummy", reason="needs Toga's test backend on a desktop")
+@pytest.mark.parametrize("title", [title for title in MENU_ORDER if title != "Export the log"] + ["the form"])
+def test_every_page_ends_with_the_three_line_footer(app, title):
+    if title != "the form":
+        menu_command(app, title).action()
+    lines = [child.text for child in footer_of(app.main_window.content.content).children]
+
+    assert len(lines) == 3
+    assert "free and open source" in lines[0]
+    assert lines[1].startswith("Glad of it? Share your appreciation")
+    assert lines[2].startswith("Questions, ideas, something broken?")
+
+
+@pytest.mark.skipif(os.environ.get("TOGA_BACKEND") != "toga_dummy", reason="needs Toga's test backend on a desktop")
+def test_the_footer_links_open_their_pages(app, monkeypatch):
+    opened = []
+    monkeypatch.setattr("webbrowser.open", lambda url: opened.append(url))
+    footer = footer_of(app.form)
+    footer.children[1].on_press()
+    footer.children[2].on_press()
+    assert opened[0].endswith("docs/app/funding.md") and opened[1].endswith("docs/app/feedback.md")
+
+
+@pytest.mark.skipif(os.environ.get("TOGA_BACKEND") != "toga_dummy", reason="needs Toga's test backend on a desktop")
+def test_a_build_adds_footer_lines_from_a_file_outside_the_repository(app, tmp_path, monkeypatch):
+    from garden_phone import app as app_module
+
+    (tmp_path / "footer_extra.txt").write_text("Concierge: A. Gardener\n555-0100\n", encoding="utf-8")
+    monkeypatch.setattr(app_module, "RESOURCES", str(tmp_path))
+    menu_command(app, "About").action()
+    lines = [child.text for child in footer_of(app.main_window.content.content).children]
+    assert lines[3:] == ["Concierge: A. Gardener", "555-0100"]

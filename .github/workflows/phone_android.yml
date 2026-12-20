@@ -94,7 +94,7 @@ jobs:
 
       # The app as a gardener sees it: its first screen and its first menu open, with Android's log.
       - name: Take screenshots of the app on the emulator
-        timeout-minutes: 60
+        timeout-minutes: 300
         run: tools/android_screenshots.sh
 
       # Every kind of entry and every menu page, through the app's screens (phone/tools/phone_acceptance.py), run

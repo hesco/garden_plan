@@ -220,3 +220,14 @@ def test_export_is_in_the_menu_and_at_the_bottom_not_beside_save(app):
     menu_command(app, "Export the log").action()
     assert app.status.text.startswith("Exported to ")
     assert app.main_window.content is app.form_page
+
+
+@pytest.mark.skipif(os.environ.get("TOGA_BACKEND") != "toga_dummy", reason="needs Toga's test backend on a desktop")
+def test_a_yes_or_no_field_is_a_button_that_flips_and_saves(app):
+    app.pick_kind("note")
+    flag = app.extra_fields["next_season"]
+    assert flag.text == "No" and app.extra_values()["next_season"] == ""
+
+    flag.on_press()
+    assert flag.text == "Yes" and app.extra_values()["next_season"] == "yes"
+    assert not any(isinstance(field, toga.Switch) for field in app.extra_fields.values())

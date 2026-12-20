@@ -27,6 +27,7 @@ RIGHT_TO_LEFT_LANGUAGES = {"ar", "he", "iw", "fa", "ur", "yi", "ps", "sd", "ug",
 # Android's drop-down menus drew their open lists in type too small to read on a Galaxy S21 FE, whatever font size they
 # were given (@hesco, 2026-12-19, screenshots on #362). So choices open a page of ordinary buttons instead.
 CHOICE_HEIGHT = 56
+YES, NO = "Yes", "No"
 
 # The form scrolls, so the phone's keyboard never hides its lower half for good (@hesco, 2026-12-19: "my keyboard pops
 # up and leaves me no means for losing it so I can see the bottom of the form"); the latest entries get a fixed height
@@ -177,12 +178,18 @@ class GardenNotebook(toga.App):
         if detail.kind == "number":
             return toga.NumberInput(step=0.01, style=Pack(flex=1))
         if detail.kind == "flag":
-            # No style here: on Android, Toga 0.6 fails to build a Switch given a style at once ("Node should be
-            # sufficiently initialized to apply its style"), found by the emulator's tests choosing `note` (#388).
-            return toga.Switch("Yes")
+            # A button that reads No or Yes, tapped to change: on Android, Toga 0.6 can't build a Switch at all
+            # ("Node should be sufficiently initialized to apply its style"), found by the emulator's tests
+            # choosing `note` (#388); and it looks like the app's other choices.
+            button = toga.Button(NO, on_press=self.flip, style=Pack(flex=1))
+            button.yes_or_no = True
+            return button
         if detail.name == "vendor":
             return toga.TextInput(placeholder=detail.ask, on_change=self.offer_vendors, style=Pack(flex=1))
         return toga.TextInput(placeholder=detail.ask, style=Pack(flex=1))
+
+    def flip(self, button):
+        button.text = NO if button.text == YES else YES
 
     def pick_choice(self, button, name):
         button.text = name
@@ -206,10 +213,10 @@ class GardenNotebook(toga.App):
     def extra_values(self):
         values = {}
         for name, field in self.extra_fields.items():
-            if isinstance(field, toga.Button):
+            if getattr(field, "yes_or_no", False):
+                values[name] = "yes" if field.text == YES else ""
+            elif isinstance(field, toga.Button):
                 values[name] = field.text
-            elif isinstance(field, toga.Switch):
-                values[name] = "yes" if field.value else ""
             else:
                 values[name] = field.value
         return values
@@ -343,10 +350,10 @@ class GardenNotebook(toga.App):
         self.show_extra_fields()
         for name, value in values["extra"].items():
             field = self.extra_fields.get(name)
-            if isinstance(field, toga.Button):
+            if getattr(field, "yes_or_no", False):
+                field.text = YES if value else NO
+            elif isinstance(field, toga.Button):
                 field.text = str(value)
-            elif isinstance(field, toga.Switch):
-                field.value = bool(value)
             elif field is not None:
                 field.value = value
 

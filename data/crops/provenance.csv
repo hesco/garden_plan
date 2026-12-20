@@ -285,6 +285,28 @@ varieties,Beets (variety TBD),sun_fit_6hr,estimated,generalized 8b estimate
 varieties,Beets (variety TBD),sun_hours_needed,estimated,generalized 8b estimate
 varieties,Beets (variety TBD),thin_to_in,estimated,generalized 8b estimate
 varieties,Beets (variety TBD),winter_slowdown_applies,estimated,generalized 8b estimate
+varieties,Bok Choy 'Hedou Tiny',annual_perennial,researched,https://www.rareseeds.com/products/bok-choy-hedou-tiny
+varieties,Bok Choy 'Hedou Tiny',bag_size_min_gal,estimated,"inherited from 'Bok choy (variety TBD)' (generic estimate, not on the page)"
+varieties,Bok Choy 'Hedou Tiny',bag_size_preferred_gal,estimated,"inherited from 'Bok choy (variety TBD)' (generic estimate, not on the page)"
+varieties,Bok Choy 'Hedou Tiny',bolt_risk_temp_F,estimated,"inherited from 'Bok choy (variety TBD)' (generic estimate, not on the page)"
+varieties,Bok Choy 'Hedou Tiny',cold_hardy_to_F,estimated,"inherited from 'Bok choy (variety TBD)' (generic estimate, not on the page)"
+varieties,Bok Choy 'Hedou Tiny',days_to_germinate,researched,https://www.rareseeds.com/products/bok-choy-hedou-tiny
+varieties,Bok Choy 'Hedou Tiny',days_to_harvest,researched,https://www.rareseeds.com/products/bok-choy-hedou-tiny
+varieties,Bok Choy 'Hedou Tiny',est_yield_lb_per_plant,estimated,"inherited from 'Bok choy (variety TBD)' (generic estimate, not on the page)"
+varieties,Bok Choy 'Hedou Tiny',food_crop,estimated,"inherited from 'Bok choy (variety TBD)' (generic estimate, not on the page)"
+varieties,Bok Choy 'Hedou Tiny',harvest_type,estimated,"inherited from 'Bok choy (variety TBD)' (generic estimate, not on the page)"
+varieties,Bok Choy 'Hedou Tiny',harvest_window_days,estimated,"inherited from 'Bok choy (variety TBD)' (generic estimate, not on the page)"
+varieties,Bok Choy 'Hedou Tiny',heat_tolerance_F,estimated,"inherited from 'Bok choy (variety TBD)' (generic estimate, not on the page)"
+varieties,Bok Choy 'Hedou Tiny',indoor_lead_days,estimated,"inherited from 'Bok choy (variety TBD)' (generic estimate, not on the page)"
+varieties,Bok Choy 'Hedou Tiny',needs_push_into_sun,estimated,"inherited from 'Bok choy (variety TBD)' (generic estimate, not on the page)"
+varieties,Bok Choy 'Hedou Tiny',planting_depth_in,researched,https://www.rareseeds.com/products/bok-choy-hedou-tiny
+varieties,Bok Choy 'Hedou Tiny',plants_per_bag,estimated,"inherited from 'Bok choy (variety TBD)' (generic estimate, not on the page)"
+varieties,Bok Choy 'Hedou Tiny',root_depth_in,estimated,"inherited from 'Bok choy (variety TBD)' (generic estimate, not on the page)"
+varieties,Bok Choy 'Hedou Tiny',spacing_in,researched,https://www.rareseeds.com/products/bok-choy-hedou-tiny
+varieties,Bok Choy 'Hedou Tiny',sun_fit_6hr,estimated,"inherited from 'Bok choy (variety TBD)' (generic estimate, not on the page)"
+varieties,Bok Choy 'Hedou Tiny',sun_hours_needed,estimated,"inherited from 'Bok choy (variety TBD)' (generic estimate, not on the page)"
+varieties,Bok Choy 'Hedou Tiny',thin_to_in,estimated,"inherited from 'Bok choy (variety TBD)' (generic estimate, not on the page)"
+varieties,Bok Choy 'Hedou Tiny',winter_slowdown_applies,estimated,"inherited from 'Bok choy (variety TBD)' (generic estimate, not on the page)"
 varieties,Bok choy (variety TBD),annual_perennial,estimated,generalized 8b estimate
 varieties,Bok choy (variety TBD),bag_size_min_gal,estimated,generalized 8b estimate
 varieties,Bok choy (variety TBD),bag_size_preferred_gal,estimated,generalized 8b estimate
@@ -1106,6 +1128,27 @@ varieties,Mint 'Hairy Mountain',sun_fit_6hr,estimated,"inherited from generic re
 varieties,Mint 'Hairy Mountain',sun_hours_needed,estimated,"inherited from generic reference 'mint' (general horticultural estimate for zone 8b, unverified)"
 varieties,Mint 'Hairy Mountain',thin_to_in,estimated,"inherited from generic reference 'mint' (general horticultural estimate for zone 8b, unverified)"
 varieties,Mint 'Hairy Mountain',winter_slowdown_applies,estimated,"inherited from generic reference 'mint' (general horticultural estimate for zone 8b, unverified)"
+varieties,Mizuna 'Benigoromo',annual_perennial,researched,https://www.rareseeds.com/products/mizuna-seeds-benigoromo
+varieties,Mizuna 'Benigoromo',bag_size_min_gal,estimated,"inherited from 'Mizuna Asian Green' (generic estimate, not on the page)"
+varieties,Mizuna 'Benigoromo',bag_size_preferred_gal,estimated,"inherited from 'Mizuna Asian Green' (generic estimate, not on the page)"
+varieties,Mizuna 'Benigoromo',bolt_risk_temp_F,estimated,"inherited from 'Mizuna Asian Green' (generic estimate, not on the page)"
+varieties,Mizuna 'Benigoromo',cold_hardy_to_F,estimated,"inherited from 'Mizuna Asian Green' (generic estimate, not on the page)"
+varieties,Mizuna 'Benigoromo',days_to_germinate,researched,https://www.rareseeds.com/products/mizuna-seeds-benigoromo
+varieties,Mizuna 'Benigoromo',days_to_harvest,researched,https://www.rareseeds.com/products/mizuna-seeds-benigoromo
+varieties,Mizuna 'Benigoromo',est_yield_lb_per_plant,estimated,"inherited from 'Mizuna Asian Green' (generic estimate, not on the page)"
+varieties,Mizuna 'Benigoromo',food_crop,estimated,"inherited from 'Mizuna Asian Green' (generic estimate, not on the page)"
+varieties,Mizuna 'Benigoromo',harvest_type,estimated,"inherited from 'Mizuna Asian Green' (generic estimate, not on the page)"
+varieties,Mizuna 'Benigoromo',harvest_window_days,estimated,"inherited from 'Mizuna Asian Green' (generic estimate, not on the page)"
+varieties,Mizuna 'Benigoromo',heat_tolerance_F,estimated,"inherited from 'Mizuna Asian Green' (generic estimate, not on the page)"
+varieties,Mizuna 'Benigoromo',needs_push_into_sun,estimated,"inherited from 'Mizuna Asian Green' (generic estimate, not on the page)"
+varieties,Mizuna 'Benigoromo',planting_depth_in,researched,https://www.rareseeds.com/products/mizuna-seeds-benigoromo
+varieties,Mizuna 'Benigoromo',plants_per_bag,estimated,"inherited from 'Mizuna Asian Green' (generic estimate, not on the page)"
+varieties,Mizuna 'Benigoromo',root_depth_in,estimated,"inherited from 'Mizuna Asian Green' (generic estimate, not on the page)"
+varieties,Mizuna 'Benigoromo',spacing_in,researched,https://www.rareseeds.com/products/mizuna-seeds-benigoromo
+varieties,Mizuna 'Benigoromo',sun_fit_6hr,estimated,"inherited from 'Mizuna Asian Green' (generic estimate, not on the page)"
+varieties,Mizuna 'Benigoromo',sun_hours_needed,estimated,"inherited from 'Mizuna Asian Green' (generic estimate, not on the page)"
+varieties,Mizuna 'Benigoromo',thin_to_in,estimated,"inherited from 'Mizuna Asian Green' (generic estimate, not on the page)"
+varieties,Mizuna 'Benigoromo',winter_slowdown_applies,estimated,"inherited from 'Mizuna Asian Green' (generic estimate, not on the page)"
 varieties,Mizuna 'Early',annual_perennial,researched,https://www.rareseeds.com/products/mizuna-early
 varieties,Mizuna 'Early',bag_size_min_gal,estimated,"inherited from 'Mustard greens (variety TBD)' (generic estimate, not on the page)"
 varieties,Mizuna 'Early',bag_size_preferred_gal,estimated,"inherited from 'Mustard greens (variety TBD)' (generic estimate, not on the page)"
@@ -1961,6 +2004,28 @@ varieties,Tatsoi (variety TBD),sun_fit_6hr,estimated,generalized 8b estimate
 varieties,Tatsoi (variety TBD),sun_hours_needed,estimated,generalized 8b estimate
 varieties,Tatsoi (variety TBD),thin_to_in,estimated,generalized 8b estimate
 varieties,Tatsoi (variety TBD),winter_slowdown_applies,estimated,generalized 8b estimate
+varieties,Tomato 'Wooly Kate Yellow',annual_perennial,researched,https://www.rareseeds.com/products/tomato-wooly-kate
+varieties,Tomato 'Wooly Kate Yellow',bag_size_min_gal,estimated,"inherited from 'Tomato (indeterminate, variety TBD)' (generic estimate, not on the page)"
+varieties,Tomato 'Wooly Kate Yellow',bag_size_preferred_gal,estimated,"inherited from 'Tomato (indeterminate, variety TBD)' (generic estimate, not on the page)"
+varieties,Tomato 'Wooly Kate Yellow',bolt_risk_temp_F,estimated,"inherited from 'Tomato (indeterminate, variety TBD)' (generic estimate, not on the page)"
+varieties,Tomato 'Wooly Kate Yellow',cold_hardy_to_F,estimated,"inherited from 'Tomato (indeterminate, variety TBD)' (generic estimate, not on the page)"
+varieties,Tomato 'Wooly Kate Yellow',days_to_germinate,researched,https://www.rareseeds.com/products/tomato-wooly-kate
+varieties,Tomato 'Wooly Kate Yellow',days_to_harvest,researched,https://www.rareseeds.com/products/tomato-wooly-kate
+varieties,Tomato 'Wooly Kate Yellow',est_yield_lb_per_plant,estimated,"inherited from 'Tomato (indeterminate, variety TBD)' (generic estimate, not on the page)"
+varieties,Tomato 'Wooly Kate Yellow',food_crop,estimated,"inherited from 'Tomato (indeterminate, variety TBD)' (generic estimate, not on the page)"
+varieties,Tomato 'Wooly Kate Yellow',harvest_type,estimated,"inherited from 'Tomato (indeterminate, variety TBD)' (generic estimate, not on the page)"
+varieties,Tomato 'Wooly Kate Yellow',harvest_window_days,estimated,"inherited from 'Tomato (indeterminate, variety TBD)' (generic estimate, not on the page)"
+varieties,Tomato 'Wooly Kate Yellow',heat_tolerance_F,estimated,"inherited from 'Tomato (indeterminate, variety TBD)' (generic estimate, not on the page)"
+varieties,Tomato 'Wooly Kate Yellow',indoor_lead_days,estimated,"inherited from 'Tomato (indeterminate, variety TBD)' (generic estimate, not on the page)"
+varieties,Tomato 'Wooly Kate Yellow',needs_push_into_sun,estimated,"inherited from 'Tomato (indeterminate, variety TBD)' (generic estimate, not on the page)"
+varieties,Tomato 'Wooly Kate Yellow',planting_depth_in,researched,https://www.rareseeds.com/products/tomato-wooly-kate
+varieties,Tomato 'Wooly Kate Yellow',plants_per_bag,estimated,"inherited from 'Tomato (indeterminate, variety TBD)' (generic estimate, not on the page)"
+varieties,Tomato 'Wooly Kate Yellow',root_depth_in,estimated,"inherited from 'Tomato (indeterminate, variety TBD)' (generic estimate, not on the page)"
+varieties,Tomato 'Wooly Kate Yellow',spacing_in,researched,https://www.rareseeds.com/products/tomato-wooly-kate
+varieties,Tomato 'Wooly Kate Yellow',sun_fit_6hr,estimated,"inherited from 'Tomato (indeterminate, variety TBD)' (generic estimate, not on the page)"
+varieties,Tomato 'Wooly Kate Yellow',sun_hours_needed,estimated,"inherited from 'Tomato (indeterminate, variety TBD)' (generic estimate, not on the page)"
+varieties,Tomato 'Wooly Kate Yellow',thin_to_in,estimated,"inherited from 'Tomato (indeterminate, variety TBD)' (generic estimate, not on the page)"
+varieties,Tomato 'Wooly Kate Yellow',winter_slowdown_applies,estimated,"inherited from 'Tomato (indeterminate, variety TBD)' (generic estimate, not on the page)"
 varieties,"Tomato (indeterminate, variety TBD)",annual_perennial,estimated,generalized 8b estimate
 varieties,"Tomato (indeterminate, variety TBD)",bag_size_min_gal,estimated,generalized 8b estimate
 varieties,"Tomato (indeterminate, variety TBD)",bag_size_preferred_gal,estimated,generalized 8b estimate

@@ -51,7 +51,7 @@ In a try of a PR whose code has no `garden dev gh-auth` (one built from master b
 hand; it stays from prompt to prompt until you `exit`:
 
 ```
-export GH_CONFIG_DIR="$GARDEN_TRY_REAL_HOME/.config/gh"
+export GH_CONFIG_DIR="${GARDEN_TRY_REAL_HOME:?not in a try shell}/.config/gh"
 ```
 
 ### `garden dev recipe N CHECKS.md [--reproduce STEPS.md]`

@@ -13,6 +13,11 @@ const LOCAL_ONLY: &str = "127.0.0.1";
 const STARTUP_LIMIT: Duration = Duration::from_secs(60);
 const POLL_INTERVAL: Duration = Duration::from_millis(200);
 
+#[cfg(not(windows))]
+const STARTUP_FAILED: &str = "Your garden did not start. Is python3 (3.11 or newer) installed?";
+#[cfg(windows)]
+const STARTUP_FAILED: &str = "Your garden did not start. Please tell us what happened (Offering feedback, on the download page).";
+
 struct GardenServer(Mutex<Option<Child>>);
 
 fn free_port() -> u16 {
@@ -22,12 +27,26 @@ fn free_port() -> u16 {
         .unwrap_or(8765)
 }
 
+#[cfg(not(windows))]
 fn start_garden_server(python_folder: &Path, home: &Path, port: u16) -> std::io::Result<Child> {
     Command::new("python3")
         .arg(python_folder.join("garden_desktop.py"))
         .arg(port.to_string())
         .env("PYTHONPATH", python_folder)
         .current_dir(home)
+        .spawn()
+}
+
+#[cfg(windows)]
+fn start_garden_server(python_folder: &Path, home: &Path, port: u16) -> std::io::Result<Child> {
+    use std::os::windows::process::CommandExt;
+
+    const CREATE_NO_WINDOW: u32 = 0x0800_0000;
+
+    Command::new(python_folder.join("garden-server").join("garden-server.exe"))
+        .arg(port.to_string())
+        .current_dir(home)
+        .creation_flags(CREATE_NO_WINDOW)
         .spawn()
 }
 
@@ -55,8 +74,7 @@ fn show_garden_when_ready(window: WebviewWindow, port: u16) {
         }
 
         let _ = window.eval(
-            "document.getElementById('status').textContent = \
-             'Your garden did not start. Is python3 (3.11 or newer) installed?';",
+            &format!("document.getElementById('status').textContent = '{}';", STARTUP_FAILED),
         );
     });
 }
@@ -99,8 +117,9 @@ fn main() {
 // The window of the garden desktop app (a prototype for the desktop client; Tauri 2).
 //
 // free_port             asks the system for a free port on 127.0.0.1, so two copies, or another program, never clash.
-// start_garden_server   runs the Python half (garden_desktop.py, shipped in the package's python/ folder) with the
-//                       system's python3, in the gardener's home folder, so no stray garden.toml is picked up.
+// start_garden_server   runs the Python half in the gardener's home folder, so no stray garden.toml is picked up: on
+//                       Linux, garden_desktop.py (in the package's python/ folder) with the system's python3; on
+//                       Windows, the frozen garden-server.exe (desktop/build_windows.sh), with no console window.
 // answers_within        waits until the Python half answers on its port; a first run makes a garden first.
 // show_garden_when_ready
 //                       shows "Opening your garden…" (ui/index.html) until then, then the pages of `garden serve`;

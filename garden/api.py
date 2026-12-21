@@ -146,6 +146,17 @@ def put_window_screens(window, query, body):
     return {"screens": window_geometry.note_screens((body or {}).get("screens"))}
 
 
+@route("POST", "/tour/start", "Take the tour on a sample garden: when the window shows your own, switch to a sample "
+                             "(#459). Returns switched, from (the garden to come back to) and to.", window=True)
+def start_tour(window, query, body):
+    return window_gardens.tour_start(window)
+
+
+@route("POST", "/tour/end", "After the tour, show the garden it started from. Body: back_to (its name).", window=True)
+def end_tour(window, query, body):
+    return window_gardens.tour_end(window, (body or {}).get("back_to"))
+
+
 @route("GET", "/gardens/samples", "The sample gardens to start from: kind, title, what each is for.", window=True)
 def get_samples(window, query, body):
     return window_gardens.samples_offered()

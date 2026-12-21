@@ -26,7 +26,24 @@ def describe():
         except (OSError, subprocess.SubprocessError):
             pass
     found = installed_distribution()
-    return found.version if found else "unknown"
+    if found:
+        return found.version
+
+    return stamped() or "unknown"
+
+
+# A copy of garden with neither git nor pip behind it (the desktop app's) carries its version in this file, written
+# by desktop/stage_python.sh from `git describe` when the package is built.
+STAMP_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "_version_stamp")
+
+
+def stamped():
+    """The version written into this copy of garden when it was packaged, or None."""
+    try:
+        with open(STAMP_FILE, encoding="utf-8") as stamp:
+            return stamp.read().strip() or None
+    except OSError:
+        return None
 
 
 DISTRIBUTION = "garden-plan"          # the package's name, as pip records it (#220); the command is `garden`

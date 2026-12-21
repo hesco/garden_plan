@@ -172,6 +172,9 @@ KEYS = {
     "history.changes":       (_count, 5, "periodic snapshots: take one after this many changes"),
     "history.minutes":       (_count, 10, "periodic snapshots: or after this many minutes since the first change "
                                           "not yet in a snapshot"),
+    "ads.feed":              (_text, "", "a card feed (JSON) the app's card space shows, relative to this file or "
+                                         "absolute; empty (the default) means no card space at all (#444)"),
+    "ads.off":               (_bool, False, "hide the card space even when a feed is set (#444)"),
     "paths.data":            (_text, "data", "the data folder, relative to this file or absolute"),
     "paths.code":            (_text, "", "the garden program that made this garden (for information)"),
 }

@@ -31,15 +31,14 @@ form, .panel { background: #f4f7f4; border: 1px solid #dde3dd; padding: .6rem .8
 label { margin-right: .8rem; } input[type=number] { width: 4.5rem; } input[type=url] { width: 30rem; max-width: 100%; }
 button { margin-right: .4rem; } .result { white-space: pre-wrap; margin-top: .4rem; }
 .estimate { color: #b26a00; font-style: italic; }
-.card-space { display: flex; gap: .9rem; align-items: center; margin: 2rem 0 0; padding: .6rem .8rem;
+.card-space { display: flex; flex-direction: column; gap: .6rem; margin: 2rem 0 0; padding: .6rem .8rem;
               border: 1px solid #dde3dd; border-radius: 8px; background: #fbfcfa; }
-.card-space img { width: 220px; height: auto; flex: none; border-radius: 4px; }
+.card-space > a, .card-space > img { display: block; width: 100%; }
+.card-space img { display: block; width: 100%; height: auto; border-radius: 4px; }
 .card-space .lines { display: flex; flex-direction: column; gap: .2rem; min-width: 0; }
 .card-space .line1 { font-weight: 600; color: #1d2a1d; text-decoration: none; }
 .card-space .line2 { color: #2e6b45; }
 .card-space .about { color: #5b665b; font-size: 12px; }
-@media (max-width: 40rem) { .card-space { flex-direction: column; align-items: flex-start; }
-                            .card-space img { width: 100%; } }
 """
 
 # The one script every page shares: send JSON to the API, show the answer as text. No data is built into it.

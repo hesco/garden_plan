@@ -36,7 +36,7 @@ from garden import webview
 print(webview.render(sys.argv[1], sys.argv[2])[1])' "${1:-/}" "$tmp/g/data")
 }
 
-plan 6
+plan 7
 
 without=$(page /)
 unlike "$without" "<aside class='card-space'" \
@@ -46,6 +46,10 @@ unlike "$without" "<aside class='card-space'" \
 with=$(page /)
 like "$(echo "$with" | tr '\n' ' ')" "</form>.*<aside class='card-space'.*A test card.*example.org/t1.*Ad" \
      "With a feed set (garden config set ads.feed PATH), each page shows one card below the plan: its picture, its two lines, and the feed's disclosure, never over the plan's tables or forms"
+
+picture_rule=$(echo "$with" | grep -o "\.card-space img {[^}]*}")
+like "$picture_rule" "width: 100%; height: auto" \
+     "The card's picture fills the card space side to side, keeping its aspect ratio, with its lines below it"
 
 "$GARDEN" config set ads.off true >/dev/null
 off=$(page /)

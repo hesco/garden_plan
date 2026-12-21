@@ -2,6 +2,7 @@
 import base64
 import datetime
 import json
+import re
 import os
 import sys
 import tempfile
@@ -82,6 +83,16 @@ class CardSpaceTest(unittest.TestCase):
         feed = {"card": {"picture": "data:image/png;base64,AAAA", "line1": "<script>x</script>", "line2": ""},
                 "disclosure": "Ad", "turn_off": None, "shop": None}
         self.assertNotIn("<script>x", webview.card_space(feed))
+
+    def test_the_picture_fills_the_frame_side_to_side_keeping_its_shape(self):
+        """@hesco, in chat, 2026-12-21 00:33: "this ad card should scale to fill the frame, side-to-side, without
+        adversely impacting the aspect ratio." The lines go below the picture, at every width."""
+        rule = re.search(r"\.card-space img \{([^}]*)\}", webview.STYLE).group(1)
+        space = re.search(r"\.card-space \{([^}]*)\}", webview.STYLE).group(1)
+
+        self.assertIn("width: 100%", rule)
+        self.assertIn("height: auto", rule)
+        self.assertIn("flex-direction: column", space)
 
 
 if __name__ == "__main__":

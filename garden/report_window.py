@@ -63,6 +63,45 @@ def pdf_freshness(data_folder):
             "stale": plan_changed > made}
 
 
+def email_file(path, subject, platform=None, run=None):
+    """Open a new message in the computer's mail program with path attached, for the gardener to address and send
+    (#487: "Email it", the first way to a phone). Linux: xdg-email; Windows: Outlook; macOS: Mail. Raises GardenError,
+    naming the file to attach from webmail, when there's no mail program to ask (Q2's lean)."""
+    import shutil
+
+    platform = platform or sys.platform
+    run = run or (lambda command: subprocess.Popen(command, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL))
+    if not path or not os.path.isfile(path):
+        raise GardenError("there is no calendar to send yet: make it first")
+
+    if platform.startswith("win"):
+        outlook = ("$mail = (New-Object -ComObject Outlook.Application).CreateItem(0); "
+                   "$mail.Subject = '%s'; [void]$mail.Attachments.Add('%s'); $mail.Display()"
+                   % (subject.replace("'", "''"), path.replace("'", "''")))
+        command = ["powershell", "-NoProfile", "-Command", outlook]
+    elif platform == "darwin":
+        script = ('tell application "Mail" to make new outgoing message with properties {subject:"%s", visible:true}'
+                  ' \n tell result to make new attachment with properties {file name:(POSIX file "%s")} at after the'
+                  ' last paragraph' % (subject.replace('"', ""), path.replace('"', "")))
+        command = ["osascript", "-e", script]
+    elif shutil.which("xdg-email"):
+        command = ["xdg-email", "--subject", subject, "--attach", path]
+    else:
+        command = None
+
+    if command is None or (command[0] != "xdg-email" and not shutil.which(command[0])):
+        raise GardenError(no_mail_program(path))
+    try:
+        run(command)
+    except OSError:
+        raise GardenError(no_mail_program(path))
+    return path
+
+
+def no_mail_program(path):
+    return ("there's no mail program here to open: attach %s from your webmail, or use Show the folder" % path)
+
+
 def open_in_viewer(path, what="report"):
     """Open a file in the computer's own app for it (a PDF viewer, a calendar), or a folder in its file manager.
     Raises GardenError when there is nothing to open yet, or no way to ask."""

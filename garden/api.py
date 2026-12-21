@@ -555,6 +555,14 @@ def open_calendar(data_folder, query, body):
     return {"opened": report_window.open_in_viewer(path, "calendar")}
 
 
+@route("POST", "/calendar/email", "Email the calendar file (#487): a new message in the computer's mail program with the "
+                                  ".ics attached, to address and send. 400, naming the file, when there's no mail "
+                                  "program here.")
+def email_calendar(data_folder, query, body):
+    path = cal.write_calendar(data_folder, dry_run=True)["path"]
+    return {"attached": report_window.email_file(path, "The garden plan's calendar")}
+
+
 @route("POST", "/calendar/folder", "Show the folder the calendar file is in, in the computer's file manager, to "
                                    "import it from the calendar app's own menu.")
 def show_calendar_folder(data_folder, query, body):

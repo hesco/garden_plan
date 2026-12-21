@@ -76,12 +76,39 @@ class WindowGeometryTest(unittest.TestCase):
         self.assertIn("id='window-geometry'", in_window)
         self.assertIn('if (document.body.dataset.desktop !== "1" || offeredThisSession()) return;', in_window)
 
+    def test_the_last_size_and_place_can_be_named_and_offered_by_name(self):
+        self.call("PUT", "/window/geometry", LAST_TIME)
+        self.call("POST", "/window/profiles", {"name": "desk-home"})
+        self.call("PUT", "/window/geometry", dict(LAST_TIME, x=0, y=0, width=1366, height=740, screen="eDP-1"))
+        self.call("POST", "/window/profiles", {"name": "laptop"})
+        self.call("PUT", "/window/screens", {"screens": [{"name": "eDP-1"}]})
+
+        status, offer = self.call("GET", "/window/geometry")
+        named = {profile["name"]: profile for profile in offer["profiles"]}
+
+        self.assertEqual(["desk-home", "laptop"], sorted(named))
+        self.assertEqual((1400, False), (named["desk-home"]["width"], named["desk-home"]["screen_connected"]))
+        self.assertEqual((1366, True), (named["laptop"]["width"], named["laptop"]["screen_connected"]))
+        self.assertEqual(1366, offer["recorded"]["width"])
+
+    def test_a_profile_can_be_forgotten_and_naming_needs_a_name(self):
+        self.call("PUT", "/window/geometry", LAST_TIME)
+        self.call("POST", "/window/profiles", {"name": "desk-office"})
+
+        status, forgotten = self.call("DELETE", "/window/profiles/desk-office")
+        status_blank, blank = self.call("POST", "/window/profiles", {"name": " "})
+
+        self.assertEqual((200, []), (status, self.call("GET", "/window/geometry")[1]["profiles"]))
+        self.assertEqual(400, status_blank)
+
     def test_each_route_is_in_the_openapi_description(self):
         status, description = self.call("GET", "/openapi.json")
 
         self.assertIn("get", description["paths"]["/api/v1/window/geometry"])
         self.assertIn("put", description["paths"]["/api/v1/window/geometry"])
         self.assertIn("put", description["paths"]["/api/v1/window/screens"])
+        self.assertIn("post", description["paths"]["/api/v1/window/profiles"])
+        self.assertIn("delete", description["paths"]["/api/v1/window/profiles/{name}"])
 
     def test_the_window_records_on_a_clean_close_and_restores_on_request(self):
         with open(os.path.join(ROOT, "desktop", "src-tauri", "src", "main.rs"), encoding="utf-8") as source:

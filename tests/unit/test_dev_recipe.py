@@ -36,5 +36,28 @@ class RecipeSectionTest(unittest.TestCase):
         self.assertLess(inserted.index(dev_recipe.START), inserted.index(FOOTER))
 
 
+
+class ClientBranchTest(unittest.TestCase):
+    """#447: a recipe never changes master or a client branch in @hesco's checkout."""
+
+    def test_a_merge_on_the_branch_youre_on_is_flagged(self):
+        steps = "On `cli_client`:\n\n```\ngit merge origin/master\n```\n"
+        self.assertEqual([(4, "git merge origin/master")], dev_recipe.client_branch_hazards(steps))
+
+    def test_the_same_merge_on_a_throwaway_branch_is_not(self):
+        steps = ("```\ngit checkout cli_client && git pull origin cli_client --tags\n"
+                 "git checkout -b pull423-throw-me-away\ngit merge origin/master\ngit merge --abort\n"
+                 "git checkout cli_client\ngit branch -D pull423-throw-me-away\n```\n")
+        self.assertEqual([], dev_recipe.client_branch_hazards(steps))
+
+    def test_back_on_a_client_branch_a_reset_is_flagged_again(self):
+        steps = "```\ngit switch -c mine\ngit reset --hard HEAD~1\ngit checkout master\ngit reset --hard HEAD~1\n```\n"
+        self.assertEqual([(5, "git reset --hard HEAD~1")], dev_recipe.client_branch_hazards(steps))
+
+    def test_text_outside_code_blocks_and_reading_commands_are_left_alone(self):
+        steps = "Then git merge it by hand (prose).\n\n```\ngit log --oneline -3\ngit diff --stat origin/master\n```\n"
+        self.assertEqual([], dev_recipe.client_branch_hazards(steps))
+
+
 if __name__ == "__main__":
     unittest.main()

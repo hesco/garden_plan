@@ -246,6 +246,11 @@ PR" section into pull request N's description, with CHECKS.md (the commands to r
 expect) and STEPS.md (step 0: the issue's steps to reproduce, on master), replacing an earlier recipe. `--dry-run`
 prints the new description instead. It uses `gh` when it's signed in, else `GITHUB_TOKEN` (or `GH_TOKEN`).
 
+It warns (and still writes the recipe) when a step would merge, rebase, reset, commit or push on the branch you're on
+before the recipe has made a branch of its own: a recipe never changes `master`, `cli_client`, `desktop_client` or
+`phone_client` in your checkout (#447). Try such a step on a throwaway branch (`git checkout -b NAME-throw-me-away`),
+and delete it at the end; `docs/dev/recovery.md` has the way back when one slipped through.
+
 ### `garden dev roadmap prune|strike|waiting|archive`
 
 Keeps the pinned roadmap (#81) current (#235, #365, #378).

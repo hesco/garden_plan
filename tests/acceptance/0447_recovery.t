@@ -1,0 +1,41 @@
+#!/usr/bin/env bash
+# Acceptance for #447: recovery steps written down as we go; recipes never change a client branch.
+# One test per checkbox in the ticket's "Anticipated acceptance tests", worded as the box is.
+#   prove tests/acceptance/0447_recovery.t      or   bash tests/acceptance/0447_recovery.t
+here=$(cd "$(dirname "$0")" && pwd)
+. "$here/tap.sh"
+GARDEN=${GARDEN:-garden}
+command -v "$GARDEN" >/dev/null || { echo "1..0 # SKIP no garden command on PATH (activate the venv)"; exit 0; }
+GARDEN=$(command -v "$GARDEN")
+code=$(cd "$here/../.." && pwd)
+recovery="$code/docs/dev/recovery.md"
+
+tmp=$(mktemp -d)
+trap 'rm -rf "$tmp"' EXIT
+
+plan 5
+
+headings=$(grep -c "^\*\*What you see:\*\*\|^\*\*Why:\*\*\|^\*\*Recover\|^\*\*Avoid it:\*\*" "$recovery")
+linked=$(grep -c "(recovery.md)" "$code/docs/dev/README.md")
+ok $([ "$headings" -ge 24 ] && [ "$linked" -eq 1 ]; echo $?) \
+   "docs/dev/recovery.md exists, linked from docs/dev/README.md, one entry per stumble: what you see, why, how to recover, how to clean up, how to avoid it"
+
+missing=""
+for stumble in "half-done merge\|merge stopped with conflicts" "stash during a merge" "can't sign in to GitHub" "adb connection" "try left behind" "branch a recipe made"; do
+    grep -qi "^## .*\($stumble\)" "$recovery" || missing="$missing [$stumble]"
+done
+is "$missing" "" \
+   "It starts with the stumbles already met (a half-done merge on a client branch, a stash during a merge, a try that can't sign in to GitHub, the phone's adb connection, a try left behind, a branch a recipe made)"
+
+rule=$(tr '\n' ' ' < "$code/.claude/CLAUDE.md")
+like "$rule" "docs/dev/recovery.md.*A recipe never changes .master., .cli_client., .desktop_client. or .phone_client." \
+     "CLAUDE.md says: when @hesco asks for help with a stumble, the recovery goes into recovery.md in the same sitting (and the recipe that caused it is fixed); a recipe never merges, rebases or resets on a client branch"
+
+printf 'On cli_client:\n\n```\ngit merge origin/master\n```\n' > "$tmp/steps.md"
+printf '```\ngit checkout -b check-throw-me-away\ngit merge origin/master\ngit checkout cli_client\ngit branch -D check-throw-me-away\n```\n' > "$tmp/checks.md"
+warned=$("$GARDEN" dev recipe 1 "$tmp/checks.md" --reproduce "$tmp/steps.md" --dry-run 2>&1 | grep "^WARN")
+like "$warned" "^WARN line 4: .git merge origin/master. would change the branch you're on" \
+     "garden dev recipe warns when a recipe's commands merge, rebase, reset or push without first making a branch of their own (git checkout -b or git switch -c), and names the line"
+
+like "$(cat "$code/.github/pull_request_template.md")" "docs/dev/recovery.md" \
+     "The PR template's clean-up step points to recovery.md"

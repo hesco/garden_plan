@@ -66,6 +66,7 @@ python3 -m unittest tests.unit.test_…
 exit                          # leave the try shell; you're back in your own shell
 garden dev try --clean        # remove this checkout's try folders, their worktrees and try-* branches
 ```
+Something went wrong along the way? The way back is in `docs/dev/recovery.md`; tell us, and it's added there.
 <!-- how-to-test: end -->
 
 ## Tests

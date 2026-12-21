@@ -178,6 +178,16 @@ Every PR's description has a **How to test this PR** section, between `<!-- how-
    (so the output has no incidental warnings) and capture ids in a named variable rather than "use your own id".
 3. **Clean up**: `exit`, `garden dev try --clean`.
 
+**Recovery, written as we go** (#447; @hesco, in chat, 2026-12-20 20:41: "the recipe for recovery from the stumbles I
+discover along the way, are documented along the way, providing guidance for recovery and cleanup"):
+- When @hesco asks for help with a stumble (a command that failed, a branch in a bad state, a lost connection), the
+  answer in chat gives the way back, and the same sitting adds it to `docs/dev/recovery.md` (what you see, why,
+  recover, clean up, avoid it), in that ticket's PR or a small one of its own. A recipe that caused it is fixed too.
+- **A recipe never changes `master`, `cli_client`, `desktop_client` or `phone_client`** in @hesco's checkout (@hesco,
+  2026-12-20: "out of respect for our intention to maintain the integrity of these branches"). A step that merges,
+  rebases, resets or pushes works on a throwaway branch (`git checkout -b NAME-throw-me-away`) and the recipe ends by
+  deleting it. `garden dev recipe` warns when it sees one that doesn't.
+
 The browser's "New pull request" form fills in the template; PRs opened through the API skip it, so write the
 checks to a file and run `garden dev recipe N CHECKS.md --reproduce STEPS.md` (`--dry-run` to preview), which fills the template's
 section in and puts it into the PR's description, replacing an earlier one. Update the recipe when the PR changes.

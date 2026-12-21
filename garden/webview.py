@@ -466,7 +466,7 @@ def document(title, body, footer="", cards="", shop=""):
     tour_data = "<script>const TOUR = %s;</script>" % json.dumps({"steps": tour.STEPS, "labels": tour.LABELS})
     return ("<!DOCTYPE html><html><head><meta charset='utf-8'><title>%s · garden</title><style>%s</style></head>"
             "<body><header><nav>%s%s%s</nav><div class='logo-slot' aria-hidden='true'>logo</div></header>"
-            "<h1 id='page-title'>%s</h1>%s%s<footer>%s</footer>%s<script>%s</script></body></html>"
+            "<h1 id='page-title'>%s</h1>%s%s<footer id='garden-name'>%s</footer>%s<script>%s</script></body></html>"
             % (escape(title), STYLE, links, shop, tour_link, escape(title), body, cards, footer, tour_data, SCRIPT))
 
 

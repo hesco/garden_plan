@@ -34,7 +34,7 @@ options:
 $ garden seed fetch --help
 usage: garden seed fetch [-h] [--data-dir DIR] [--dry-run] [-y] [-v] [-q] [--no-color]
                          [--html PAGE] [--url URL] [--out DIR] [--sleep SECONDS] [--no-images]
-                         [--render]
+                         [--render] [--new-vendor]
                          [URL ...]
 
 `garden seed fetch URL [URL ...]`: read seed-vendor product pages into records you can check
@@ -45,7 +45,10 @@ DATA/local/seed_ingest/images/ (--no-images: none); they are the vendor's, for y
 garden identifies itself honestly, obeys robots.txt, waits --sleep seconds between pages and does
 not work around sites that refuse automated requests: save such a page from your browser and pass
 it with --html PAGE --url URL. A page saved with its images (PAGE_files/) gives its photos without
-a download.
+a download. garden downloads only from the seed vendors your garden knows (`garden seed fetch`
+lists them when it meets another site); --new-vendor reads a site that isn't one yet, and applying
+its record adds it (#442). A page saved with --html is read whatever its address: nothing is
+downloaded.
 
 positional arguments:
   URL
@@ -67,6 +70,8 @@ options:
   --no-images      do not keep the vendor's product photos
   --render         load pages in headless Chromium first (pages built by JavaScript; needs
                    playwright)
+  --new-vendor     read sites that aren't among your seed vendors yet; applying the record adds
+                   the vendor
 ```
 
 ### `garden seed apply`
@@ -107,7 +112,7 @@ options:
 $ garden seed add --help
 usage: garden seed add [-h] [--data-dir DIR] [--dry-run] [-y] [-v] [-q] [--no-color] [--html PAGE]
                        [--url URL] [--out DIR] [--sleep SECONDS] [--render] [--no-images]
-                       [--name VARIETY] [--base VARIETY] [--update]
+                       [--new-vendor] [--name VARIETY] [--base VARIETY] [--update]
                        [URL ...]
 
 `garden seed add URL [URL ...]`: fetch the pages and apply the records in one step (`seed fetch` +
@@ -132,6 +137,8 @@ options:
   --sleep SECONDS
   --render         load pages in headless Chromium first
   --no-images      do not keep the vendor's product photos
+  --new-vendor     read sites that aren't among your seed vendors yet; applying the record adds
+                   the vendor
   --name VARIETY   the variety's name, e.g. "Arugula 'Wild Rocket'"
   --base VARIETY   take values the pages lack from this variety
   --update         refresh an existing variety from these pages
@@ -190,7 +197,7 @@ options:
 ## About `garden seed`
 
 ```
-garden seed fetch URL [URL ...] [--html PAGE --url URL] [--out DIR] [--sleep SECONDS] [--render]
+garden seed fetch URL [URL ...] [--new-vendor] [--html PAGE --url URL] [--out DIR] [--sleep SECONDS] [--render]
 garden seed apply RECORD.json [...] [--name "Crop 'Variety'"] [--base VARIETY] [--update]
 garden seed add URL [URL ...] [same options]              # fetch + apply in one step
 garden seed fill [--variety NAME] [--crop CROP] [--all-rows]
@@ -201,6 +208,12 @@ garden seed rename OLD NEW
   prints what it found and what it did not. It identifies itself honestly, honors `robots.txt`, pauses between pages
   and never works around a site that refuses automated requests: save such a page in your browser and use `--html`.
   `--render` loads pages built by JavaScript in headless Chromium (needs Playwright).
+- **Only from your vendors (#442).** `fetch` and `add` download only from the sites of the seed vendors your garden
+  knows: the ones garden ships (`data/seeds/vendors.csv`) and any you have added. For any other site they download
+  nothing and say how to go on: `garden seed fetch --new-vendor URL` reads it, and applying its record adds the vendor,
+  so next time plain `fetch` takes it. A page saved with `--html` is read whatever its address, since nothing is
+  downloaded. Why: garden can run where others reach it (`garden serve`, a hosted copy), and it should never fetch
+  whatever address a request hands it.
 - All offers on a page are captured (sizes, counts, prices, SKUs). Weight-only offers get an estimated seed count,
   labeled as an estimate in the cost's notes. Marketplaces (Amazon etc.) need `--name`.
 - `apply` writes to the database, not the workbook (`garden sheet build` makes the workbook from it):

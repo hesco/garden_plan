@@ -8,7 +8,7 @@
 ## About `garden seed`
 
 ```
-garden seed fetch URL [URL ...] [--html PAGE --url URL] [--out DIR] [--sleep SECONDS] [--render]
+garden seed fetch URL [URL ...] [--new-vendor] [--html PAGE --url URL] [--out DIR] [--sleep SECONDS] [--render]
 garden seed apply RECORD.json [...] [--name "Crop 'Variety'"] [--base VARIETY] [--update]
 garden seed add URL [URL ...] [same options]              # fetch + apply in one step
 garden seed fill [--variety NAME] [--crop CROP] [--all-rows]
@@ -19,6 +19,12 @@ garden seed rename OLD NEW
   prints what it found and what it did not. It identifies itself honestly, honors `robots.txt`, pauses between pages
   and never works around a site that refuses automated requests: save such a page in your browser and use `--html`.
   `--render` loads pages built by JavaScript in headless Chromium (needs Playwright).
+- **Only from your vendors (#442).** `fetch` and `add` download only from the sites of the seed vendors your garden
+  knows: the ones garden ships (`data/seeds/vendors.csv`) and any you have added. For any other site they download
+  nothing and say how to go on: `garden seed fetch --new-vendor URL` reads it, and applying its record adds the vendor,
+  so next time plain `fetch` takes it. A page saved with `--html` is read whatever its address, since nothing is
+  downloaded. Why: garden can run where others reach it (`garden serve`, a hosted copy), and it should never fetch
+  whatever address a request hands it.
 - All offers on a page are captured (sizes, counts, prices, SKUs). Weight-only offers get an estimated seed count,
   labeled as an estimate in the cost's notes. Marketplaces (Amazon etc.) need `--name`.
 - `apply` writes to the database, not the workbook (`garden sheet build` makes the workbook from it):

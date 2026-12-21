@@ -213,11 +213,13 @@ def latest_packets(seed_costs):
     for cost in seed_costs:
         if not cost.get("variety") or not cost.get("price_usd") or not cost.get("seed_count"):
             continue
-        key = (cost["variety"], cost.get("vendor"), cost.get("packet_label") or cost.get("seed_count"))
+        # a vendor may give every size one label (Johnny's: "Napoli" for 750 seeds and for 500,000), so the size is
+        # part of what makes a packet its own (#477)
+        key = (cost["variety"], cost.get("vendor"), cost.get("packet_label"), int(cost["seed_count"]))
         if key not in latest or str(cost.get("observed_date") or "") > str(latest[key].get("observed_date") or ""):
             latest[key] = cost
     by_variety = collections.defaultdict(list)
-    for (variety, _, _), cost in latest.items():
+    for (variety, _, _, _), cost in latest.items():
         by_variety[variety].append(cost)
     return by_variety
 

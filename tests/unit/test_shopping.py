@@ -146,5 +146,33 @@ class ShoppingTest(unittest.TestCase):
         self.assertEqual([line.variety for line in ordered], ["Beets", "Zucchini", "Asparagus"])
 
 
+
+class PackSizesTest(unittest.TestCase):
+    """#477: a vendor's pack sizes that share one label are each a packet of their own."""
+
+    NAPOLI_SIZES = [(500000, 1005), (750, 7.15), (5000, 19.85), (25000, 65.5), (100000, 235)]
+
+    def napoli(self, observed_date="2026-12-05", sizes=None):
+        return [{"variety": "Napoli", "vendor": "Johnny's Selected Seeds", "packet_label": "Napoli",
+                 "seed_count": seed_count, "price_usd": price, "observed_date": observed_date}
+                for seed_count, price in (sizes or self.NAPOLI_SIZES)]
+
+    def test_pack_sizes_with_one_label_are_all_kept_and_a_backyard_buys_the_small_packet(self):
+        packets = shopping.latest_packets(self.napoli())["Napoli"]
+
+        chosen, cost, note = shopping.cheapest_packets(150, packets)
+
+        self.assertEqual(5, len(packets))
+        self.assertEqual([(1, 750)], [(count, packet["seed_count"]) for count, packet in chosen])
+        self.assertEqual(7.15, cost)
+
+    def test_the_newest_observation_of_each_size_still_wins(self):
+        older = self.napoli("2026-01-10", [(750, 5.95)])
+        newer = self.napoli("2026-12-05", [(750, 7.15)])
+
+        packets = shopping.latest_packets(older + newer + older)["Napoli"]
+
+        self.assertEqual([(750, 7.15)], [(packet["seed_count"], packet["price_usd"]) for packet in packets])
+
 if __name__ == "__main__":
     unittest.main()

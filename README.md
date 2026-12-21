@@ -44,5 +44,6 @@ each planting's status, dates and notes. The report offers a wide range of insig
 | Growing through winter: why plants slow down, and how garden models it | [docs/ag_science/winter.md](docs/ag_science/winter.md) | [read on GitHub](https://github.com/hesco/garden_plan/blob/master/docs/ag_science/winter.md) |
 | Contributing to development and testing | [docs/CONTRIBUTING.md](docs/CONTRIBUTING.md) | [read on GitHub](https://github.com/hesco/garden_plan/blob/master/docs/CONTRIBUTING.md) |
 | Offering feedback | [docs/app/feedback.md](docs/app/feedback.md) | [read on GitHub](https://github.com/hesco/garden_plan/blob/master/docs/app/feedback.md) |
+| Privacy: what garden sends, when, and to whom | [docs/app/privacy.md](docs/app/privacy.md) | [read on GitHub](https://github.com/hesco/garden_plan/blob/master/docs/app/privacy.md) |
 | Contributing financially | [docs/app/funding.md](docs/app/funding.md) | [read on GitHub](https://github.com/hesco/garden_plan/blob/master/docs/app/funding.md) |
 | The whole library, by audience (`garden docs` opens it) | [docs/INDEX.md](docs/INDEX.md) | [read on GitHub](https://github.com/hesco/garden_plan/blob/master/docs/INDEX.md) |

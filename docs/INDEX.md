@@ -18,6 +18,7 @@ short version of this list.
   [the options every command takes](app/Usage.options.md)
 - [Choosing your own colors](app/colors.md)
 - [Offering feedback](app/feedback.md), and trying a fix before it's merged
+- [Privacy](app/privacy.md): what garden sends, when, and to whom
 - [Contributing financially](app/funding.md)
 
 ## Growing science

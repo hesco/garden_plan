@@ -1,0 +1,59 @@
+#!/usr/bin/env bash
+# Acceptance for #353: find a crop or planting by a few letters, and set its bags, from the desktop window.
+# One test per checkbox in the ticket's "Anticipated acceptance tests", worded as the box is.
+#   prove tests/acceptance/0353_find_and_bags.t      or   bash tests/acceptance/0353_find_and_bags.t
+here=$(cd "$(dirname "$0")" && pwd)
+. "$here/tap.sh"
+code=$(cd "$here/../.." && pwd)
+command -v curl >/dev/null || { echo "1..0 # SKIP no curl"; exit 0; }
+
+tmp=$(mktemp -d)
+export HOME="$tmp/home" XDG_CONFIG_HOME="$tmp/home/.config" GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1
+unset GARDEN_HOME GARDEN_OPEN GARDEN_OPEN_NAME
+mkdir -p "$HOME"
+
+port=$(python3 -c 'import socket; s = socket.socket(); s.bind(("127.0.0.1", 0)); print(s.getsockname()[1])')
+(cd "$HOME" && PYTHONPATH="$code" exec python3 "$code/desktop/launcher/garden_desktop.py" "$port" >"$tmp/serve.log" 2>&1) &
+server=$!
+trap 'kill $server 2>/dev/null; rm -rf "$tmp"' EXIT
+for attempt in $(seq 1 50); do
+    curl -sf -o /dev/null "http://127.0.0.1:$port/" && break
+    sleep 0.2
+done
+
+api() {
+    local method=$1 path=$2 body=${3:-}
+    if [ -n "$body" ]; then
+        curl -s -X "$method" -H "Content-Type: application/json" -d "$body" "http://127.0.0.1:$port/api/v1$path"
+    else
+        curl -s -X "$method" "http://127.0.0.1:$port/api/v1$path"
+    fi
+}
+
+field() {
+    python3 -c 'import json, sys; data = json.load(sys.stdin); print(eval(sys.argv[1], {"d": data}))' "$1"
+}
+
+plan 4
+
+api POST /gardens/sample '{"kind": "four-season"}' >/dev/null
+kale_code=$(api GET "/find?q=kale&kind=planting&in_plan=1&limit=1" | field 'd[0]["code"]')
+best=$(api GET "/find?q=kale&limit=6" | field '[m["in_plan"] for m in d] == sorted([m["in_plan"] for m in d], reverse=True) and all("kale" in (m["name"] + " " + (m.get("variety") or "")).lower() for m in d)')
+by_code=$(api GET "/find?q=$kale_code" | field 'd[0]["code"]')
+is "$best $by_code" "True $kale_code" \
+   "GET /api/v1/find?q= returns varieties and plantings matching a few letters or a short code, best first, as garden find"
+
+set_three=$(api PATCH "/plantings/$kale_code/bags" '{"bags": 3}' | field 'sorted({r["bags_to_plant"] for r in d["rows"]}), any(r.get("first_harvest_date") for r in d["rows"])')
+set_zero=$(api PATCH "/plantings/$kale_code/bags" '{"bags": 0}' | field 'sorted({r["bags_to_plant"] for r in d["rows"]})')
+is "$set_three $set_zero" "([3.0], True) [0.0]" \
+   "PATCH /api/v1/plantings/{planting_id}/bags sets its bags (0 disables it), as garden plant bags, and returns the planting with its new dates"
+
+described=$(api GET /openapi.json | field '"/api/v1/find" in d["paths"] and "/api/v1/plantings/{planting_id}/bags" in d["paths"]')
+unit=$(cd "$code" && python3 -m unittest tests.unit.test_find_and_bags_api 2>&1 | tail -1)
+is "$described $unit" "True OK" \
+   "Each route is in /api/v1/openapi.json, with a test"
+
+page=$(curl -s "http://127.0.0.1:$port/" | grep -o "id='find'\|function setBags\|function chooseVariety" | sort -u | tr '\n' ' ')
+is "$page" "function chooseVariety function setBags id='find' " \
+   "The Plan page finds a crop as you type: Add for a variety, a bags box and Set bags for a planting"
+# By eye: type a few letters in Find a crop; Add fills the Add to the plan form; Set bags changes the plan.

@@ -16,7 +16,7 @@ import re
 import os
 import tempfile
 
-from . import db, doctor, model, paths, plant, plant_list, seed, shop, window_gardens
+from . import codes, db, doctor, model, paths, plant, plant_bags, plant_list, seed, shop, window_gardens
 from .db import GardenError
 
 API_PREFIX = "/api/v1"
@@ -228,6 +228,47 @@ def disable_variety(data_folder, query, body):
     finally:
         connection.close()
     return {"applied": True, "disabled": [list(row) for row in rows]}
+
+
+@route("GET", "/find", "Varieties and plantings by a few letters of their name, or a short code, best first "
+                      "(garden find). Query: q; optional kind (variety or planting), in_plan (1), limit.")
+def find(data_folder, query, body):
+    text = query.get("q") or ""
+    connection = db.connect(data_folder)
+    try:
+        found = codes.search(connection, text, query.get("kind") or None)
+    finally:
+        connection.close()
+
+    if flag(query, "in_plan"):
+        found = [match for match in found if match["in_plan"]]
+    found = codes.best_first(found, text)
+    limit = int(query.get("limit") or 0)
+    return found[:limit] if limit > 0 else found
+
+
+@route("PATCH", "/plantings/{planting_id}/bags", "Set a planting's bags (garden plant bags); 0 disables it. Body: "
+                                                 "bags; optional planting_number. planting_id may be its short code.")
+def set_planting_bags(data_folder, query, body):
+    try:
+        bags = float(required(body, "bags"))
+    except (TypeError, ValueError):
+        raise GardenError("bags must be a number, 0 or more")
+
+    connection = db.connect(data_folder)
+    try:
+        planting_id = codes.resolve(connection, "planting", query["path"]["planting_id"])
+        db.backup(db.db_path(data_folder), data_folder, "before-bags")
+        before = plant_bags.set_bags(connection, planting_id, bags, body.get("planting_number"))
+        model.refresh(connection)
+        rows = [row for row in plant_list.list_plantings(connection, dates=True) if row["planting_id"] == planting_id]
+    finally:
+        connection.close()
+
+    return {"planting_id": planting_id, "bags": bags,
+            "bags_before": [{"species_variety": row[0], "row_type": row[1], "planting_number": row[2],
+                             "bags_to_plant": row[3]} for row in before],
+            "rows": rows}
 
 
 @route("PATCH", "/plantings/{planting_id}", "Record progress (garden plant status). Body: status (or \"none\"); "

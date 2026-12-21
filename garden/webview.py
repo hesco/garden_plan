@@ -30,6 +30,8 @@ td.number, th.number { text-align: right; font-variant-numeric: tabular-nums; }
 form, .panel { background: #f4f7f4; border: 1px solid #dde3dd; padding: .6rem .8rem; margin: .5rem 0 1rem; }
 label { margin-right: .8rem; } input[type=number] { width: 4.5rem; } input[type=url] { width: 30rem; max-width: 100%; }
 button { margin-right: .4rem; } .result { white-space: pre-wrap; margin-top: .4rem; }
+.found { display: flex; gap: .6rem; align-items: center; margin: .25rem 0; }
+.found input { width: 4.5rem; }
 .estimate { color: #b26a00; font-style: italic; }
 .card-space { display: flex; flex-direction: column; gap: .6rem; margin: 2rem 0 0; padding: .6rem .8rem;
               border: 1px solid #dde3dd; border-radius: 8px; background: #fbfcfa; }
@@ -86,6 +88,62 @@ async function openGarden(name, makeDefault) {
     await call("POST", "/gardens/" + encodeURIComponent(name) + "/open", {default: makeDefault});
     window.location.href = "/";
   } catch (problem) { failed("gardens-result")(problem); }
+}
+
+/* ---- plan: find a crop or planting by a few letters, and set its bags (#353) ---- */
+let findTimer = null;
+function findSoon() {
+  clearTimeout(findTimer);
+  findTimer = setTimeout(findCrops, 250);
+}
+async function findCrops() {
+  const text = document.getElementById("find").value.trim();
+  const list = document.getElementById("find-results");
+  list.textContent = "";
+  if (text.length < 2) return;
+  try {
+    const found = await call("GET", "/find?limit=12&q=" + encodeURIComponent(text));
+    if (!found.length) { list.textContent = "Nothing matches: try fewer letters, or another part of the name."; return; }
+    for (const match of found) list.appendChild(foundRow(match));
+  } catch (problem) { list.textContent = problem.message; }
+}
+function foundRow(match) {
+  const row = document.createElement("div");
+  row.className = "found";
+  const name = document.createElement("span");
+  name.textContent = (match.code ? match.code + "  " : "") + match.name +
+    (match.kind === "planting" && match.variety ? "  (" + match.variety + ")" : "") +
+    (match.in_plan ? "  · in the plan, " + match.bags + " bag(s)" : "");
+  row.appendChild(name);
+  if (match.kind === "variety") {
+    const add = document.createElement("button");
+    add.textContent = "Add…";
+    add.onclick = function () { chooseVariety(match.name); };
+    row.appendChild(add);
+  } else {
+    const bags = document.createElement("input");
+    bags.type = "number"; bags.min = "0"; bags.step = "0.5"; bags.value = match.bags;
+    bags.setAttribute("aria-label", "bags for " + match.name);
+    const set = document.createElement("button");
+    set.textContent = "Set bags";
+    set.onclick = function () { setBags(match.name, bags.value); };
+    row.appendChild(bags);
+    row.appendChild(set);
+  }
+  return row;
+}
+function chooseVariety(variety) {
+  const choice = document.getElementById("variety");
+  choice.value = variety;
+  loadWindows();
+  choice.scrollIntoView({behavior: "smooth", block: "center"});
+}
+async function setBags(plantingId, bags) {
+  try {
+    const done = await call("PATCH", "/plantings/" + encodeURIComponent(plantingId) + "/bags", {bags: Number(bags)});
+    show("find-result", plantingId + ": " + done.bags + " bag(s)" + (done.bags ? "" : " (disabled)") + ". Updating the plan…", "ok");
+    setTimeout(function () { window.location.reload(); }, 600);
+  } catch (problem) { failed("find-result")(problem); }
 }
 
 /* ---- plan: add a variety ---- */
@@ -307,7 +365,7 @@ def plan_page(data_folder):
     finally:
         connection.close()
 
-    parts = [enable_form(varieties)]
+    parts = [find_form(), enable_form(varieties)]
     if not plantings:
         parts.append("<p>Nothing enabled yet.</p>")
         return "".join(parts)
@@ -317,6 +375,14 @@ def plan_page(data_folder):
     parts.append(progress_table(plantings))
     parts.append(disable_buttons(sorted({planting["species_variety"] for planting in plantings})))
     return "".join(parts)
+
+
+def find_form():
+    """Find a crop or planting by a few letters or its code, and add it or set its bags (#353)."""
+    return ("<form onsubmit='return false'><b>Find a crop</b> "
+            "<input id='find' size='30' placeholder='a few letters, or a code' oninput='findSoon()' "
+            "aria-label='Find a crop'>"
+            "<div id='find-results'></div><div id='find-result' class='result note'></div></form>")
 
 
 def enable_form(varieties):

@@ -175,6 +175,20 @@ def search(connection, text, kind=None, limit=None):
     return found[:limit] if limit else found
 
 
+def best_first(found, text):
+    """The matches of search(), best first (#353): the code typed, then what's in the plan, then names that start
+    with the first word typed, then the rest as search() ordered them."""
+    wanted = (text or "").strip().lower()
+    first_word = wanted.split()[0] if wanted.split() else ""
+
+    def rank(match):
+        is_the_code = bool(wanted) and cleaned(wanted) == (match.get("code") or "").lower()
+        starts_so = bool(first_word) and match["name"].lower().startswith(first_word)
+        return (not is_the_code, not match.get("in_plan"), not starts_so)
+
+    return sorted(found, key=rank)
+
+
 def _details(connection, kind, name):
     if kind == "variety":
         bags = connection.execute("SELECT SUM(bags_to_plant) FROM plantings WHERE species_variety = ? "

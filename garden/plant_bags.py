@@ -44,6 +44,33 @@ def set_bags(connection, planting_id, bags, planting_number=None):
     return before
 
 
+def add_from_window(connection, crop_reference, planting_id, variety, bags):
+    """Put a planting that isn't in the plan into it, from its variety's planting window, with these bags: the finder
+    lists every window's plantings, and setting bags on one not yet planned adds it (@hesco, in chat, 2026-12-21 16:53;
+    rule 9). Returns the rows added; GardenError when the variety has no window making that planting."""
+    from . import plant
+
+    if not variety:
+        raise GardenError("%s isn't in the plan yet: say which variety, and garden adds it from that variety's planting "
+                          "windows" % planting_id)
+
+    # the finder labels a planting's variety as the plan's rows do ("Summer squash (bush, variety TBD) — seed")
+    variety = variety.split(" — ")[0].strip()
+    crop, _ = plant.resolve(connection, variety, crop_reference)
+    windows = plant.windows(connection, crop, plant.year_delta(connection))
+    for window_key, window_rows in windows.items():
+        successions, interval = plant.defaults(window_rows)
+        planned, new_rows = plant.enable_plan(connection, variety, crop, window_key, window_rows, successions,
+                                              interval or 14, bags)
+        wanted = [row for row in new_rows if row["planting_id"] == planting_id]
+        if wanted:
+            with connection:
+                plant.insert_rows(connection, variety, crop, wanted)
+            return wanted
+
+    raise GardenError("%s has no planting window that makes %s" % (variety, planting_id))
+
+
 def run(args, out):
     data_folder = db.data_dir(args.data_dir)
     connection = db.connect(data_folder, readonly=args.dry_run)

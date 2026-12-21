@@ -227,7 +227,7 @@ function foundRow(match) {
     bags.setAttribute("aria-label", "bags for " + match.name);
     const set = document.createElement("button");
     set.textContent = "Set bags";
-    set.onclick = function () { setBags(match.name, bags.value); };
+    set.onclick = function () { setBags(match.name, bags.value, match.variety); };
     row.appendChild(bags);
     row.appendChild(set);
   }
@@ -239,11 +239,15 @@ function chooseVariety(variety) {
   loadWindows();
   choice.scrollIntoView({behavior: "smooth", block: "center"});
 }
-async function setBags(plantingId, bags) {
+async function setBags(plantingId, bags, variety) {
   try {
-    const done = await call("PATCH", "/plantings/" + encodeURIComponent(plantingId) + "/bags", {bags: Number(bags)});
-    show("find-result", plantingId + ": " + done.bags + " bag(s)" + (done.bags ? "" : " (disabled)") + ". Updating the plan…", "ok");
-    setTimeout(function () { window.location.reload(); }, 600);
+    const done = await call("PATCH", "/plantings/" + encodeURIComponent(plantingId) + "/bags",
+                            {bags: Number(bags), variety: variety || null});
+    const said = done.added && done.bags ? " added to the plan with " + done.bags + " bag(s)" :
+                 !done.rows.length ? " isn't in the plan; nothing to set" :
+                 ": " + done.bags + " bag(s)" + (done.bags ? "" : " (disabled)");
+    show("find-result", plantingId + said + (done.rows.length ? ". Updating the plan…" : "."), "ok");
+    if (done.rows.length) setTimeout(function () { window.location.reload(); }, 600);
   } catch (problem) { failed("find-result")(problem); }
 }
 

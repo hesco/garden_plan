@@ -282,7 +282,8 @@ def find(data_folder, query, body):
 
 
 @route("PATCH", "/plantings/{planting_id}/bags", "Set a planting's bags (garden plant bags); 0 disables it. Body: "
-                                                 "bags; optional planting_number. planting_id may be its short code.")
+                                                 "bags; optional planting_number; variety, to add a window's planting "
+                                                 "not yet in the plan. planting_id may be its short code.")
 def set_planting_bags(data_folder, query, body):
     try:
         bags = float(required(body, "bags"))
@@ -293,6 +294,13 @@ def set_planting_bags(data_folder, query, body):
     try:
         planting_id = codes.resolve(connection, "planting", query["path"]["planting_id"])
         db.backup(db.db_path(data_folder), data_folder, "before-bags")
+        in_plan = connection.execute("SELECT 1 FROM plantings WHERE planting_id = ? LIMIT 1", (planting_id,)).fetchone()
+        if not in_plan and bags > 0:
+            # a window's planting the finder offered, not yet in the plan: add it with these bags (rule 9)
+            plant_bags.add_from_window(connection, paths.crop_reference(data_folder), planting_id,
+                                       body.get("variety"), bags)
+        if not in_plan and bags <= 0:
+            return {"planting_id": planting_id, "bags": 0.0, "bags_before": [], "rows": [], "added": False}
         before = plant_bags.set_bags(connection, planting_id, bags, body.get("planting_number"))
         model.refresh(connection)
         rows = [row for row in plant_list.list_plantings(connection, dates=True) if row["planting_id"] == planting_id]
@@ -302,7 +310,7 @@ def set_planting_bags(data_folder, query, body):
     return {"planting_id": planting_id, "bags": bags,
             "bags_before": [{"species_variety": row[0], "row_type": row[1], "planting_number": row[2],
                              "bags_to_plant": row[3]} for row in before],
-            "rows": rows}
+            "rows": rows, "added": not in_plan}
 
 
 @route("PATCH", "/plantings/{planting_id}", "Record progress (garden plant status). Body: status (or \"none\"); "

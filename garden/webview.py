@@ -129,6 +129,11 @@ async function makeCalendar() {
 function openCalendar() {
   call("POST", "/calendar/open", {}).catch(failed("calendar-result"));
 }
+function emailCalendar() {
+  call("POST", "/calendar/email", {}).then(function (sent) {
+    show("calendar-result", "Your mail program has a new message with " + sent.attached + " attached: address it, and send.", "ok");
+  }).catch(failed("calendar-result"));
+}
 function showCalendarFolder() {
   call("POST", "/calendar/folder", {}).catch(failed("calendar-result"));
 }
@@ -1089,8 +1094,13 @@ def report_page(data_folder):
             "<option value='only'>only harvests</option></select></label> "
             "<button onclick='makeCalendar()'>Make the calendar</button></p>"
             "<p id='calendar-result'></p>"
-            "<p id='calendar-open' hidden><button onclick='showCalendarFolder()'>Show the folder</button> "
-            "<button onclick='openCalendar()'>Open in my calendar app</button></p>" % (REPORT_READ_PATH, made))
+            "<div id='calendar-open' hidden><p><button onclick='emailCalendar()'>Email it</button> "
+            "<button onclick='showCalendarFolder()'>Show the folder</button> "
+            "<button onclick='openCalendar()'>Open in my calendar app</button></p>"
+            "<p class='note'>To a phone: email it to yourself, and tap the attachment there. Coming soon: "
+            "<button disabled>Through the garden phone app (coming soon)</button> "
+            "<button disabled>A QR code to scan (coming soon)</button> "
+            "<button disabled>A subscription that keeps up with the plan (coming soon)</button></p></div>" % (REPORT_READ_PATH, made))
 
 
 GARDENS_PATH = "/gardens"

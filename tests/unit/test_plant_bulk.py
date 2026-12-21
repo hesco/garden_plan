@@ -96,6 +96,8 @@ class PlantBulkTest(unittest.TestCase):
             self.assertIn(action, page)
         self.assertIn("<button id='bulk-apply' onclick='bulkApply()' disabled>Apply</button>", page)
         self.assertNotIn("Disable a variety", page)
+        self.assertIn("noticeAfterReload(done.snapshot ? snapshotNotice(done.snapshot", page)
+        self.assertIn('link: {href: "/history", text: "See History"}', page)
 
     def test_the_route_is_in_the_openapi_description(self):
         status, description = self.call("GET", "/openapi.json")

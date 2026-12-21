@@ -166,9 +166,9 @@ async function bulkApply() {
     const said = {resize: done.plantings + " planting(s) resized to " + done.bags + " bag(s)",
                   disable: done.plantings + " planting(s) disabled in the plan (0 bags)",
                   remove: done.plantings + " planting(s) removed from the plan"}[action];
-    show("bulk-result", said + (done.snapshot ? "; undo from History (" + done.snapshot.slice(0, 8) + ")" : "") +
-         ". Reloading…", "ok");
-    setTimeout(function () { window.location.reload(); }, 900);
+    show("bulk-result", said + ". Reloading…", "ok");
+    noticeAfterReload(done.snapshot ? snapshotNotice(done.snapshot, said + ".") : {text: said + ".", kind: "ok"});
+    setTimeout(function () { window.location.reload(); }, 600);
   } catch (problem) { failed("bulk-result")(problem); }
 }
 

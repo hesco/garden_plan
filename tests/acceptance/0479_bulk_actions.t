@@ -34,7 +34,7 @@ field() {
     python3 -c 'import json, sys; data = json.load(sys.stdin); print(eval(sys.argv[1], {"d": data}))' "$1"
 }
 
-plan 8
+plan 9
 
 api POST /gardens/sample '{"kind": "spring"}' >/dev/null
 page() {
@@ -94,3 +94,9 @@ said=$(api POST /plantings/bulk "{\"action\": \"resize\", \"plantings\": $(pick 
 is "$said" "(3, 2.0)" \
    "The page says what changed (\"3 plantings resized to 4 bags\"), and the plan's dates and By week update"
 # By hand: the page says "3 planting(s) resized to 2 bag(s); undo from History (...)" and reloads with the new dates.
+
+notice=$(page / | grep -c 'noticeAfterReload(done.snapshot ? snapshotNotice(done.snapshot')
+link=$(page / | grep -c 'link: {href: "/history", text: "See History"}')
+is "$notice $link" "1 1" \
+   "When an action keeps a snapshot, the page says so after it reloads, with a link to the History page (@hesco, in chat, 2026-12-21 16:53)"
+# By hand: resize a planting; after the reload, "... A snapshot of the plan as it was (…) is in History. See History".

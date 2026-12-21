@@ -13,7 +13,7 @@ import json
 
 import os
 
-from . import ad_feed, db, doctor, gardens, paths, plant_list, schema, shop, version
+from . import ad_feed, db, doctor, gardens, paths, plant_list, schema, shop, version, window_gardens
 
 STYLE = """
 body { font: 15px/1.45 system-ui, sans-serif; margin: 2rem auto; max-width: 64rem; padding: 0 1rem; color: #1d2a1d; }
@@ -60,6 +60,32 @@ function failed(id) { return function (problem) { show(id, problem.message, "fai
 function rowLine(row) {
   return [row.species_variety, row.row_type, "#" + row.planting_number, row.anchor + " " + row.offset_days + " d",
           row.bags_to_plant + " bag(s)"].join("  ");
+}
+
+/* ---- gardens: a first run's choices, and switching gardens (#352) ---- */
+async function startSample(kind) {
+  show("gardens-result", "Planting the sample… this takes a moment.");
+  try {
+    const made = await call("POST", "/gardens/sample", {kind: kind});
+    show("gardens-result", made.name + ": " + made.plantings + " planting(s). Opening it…", "ok");
+    window.location.href = "/";
+  } catch (problem) { failed("gardens-result")(problem); }
+}
+async function makeGarden() {
+  const postal = document.getElementById("postal").value.trim();
+  const body = postal ? {answers: {"site.postal_code": postal}} : {};
+  show("gardens-result", "Making your garden…");
+  try {
+    const made = await call("POST", "/gardens", body);
+    show("gardens-result", made.name + " is made, and is now your default garden. Opening it…", "ok");
+    window.location.href = "/";
+  } catch (problem) { failed("gardens-result")(problem); }
+}
+async function openGarden(name, makeDefault) {
+  try {
+    await call("POST", "/gardens/" + encodeURIComponent(name) + "/open", {default: makeDefault});
+    window.location.href = "/";
+  } catch (problem) { failed("gardens-result")(problem); }
 }
 
 /* ---- plan: add a variety ---- */
@@ -171,9 +197,17 @@ def page(path, title):
     return register
 
 
-def render(path, data_folder):
-    """(status, HTML) for a path: 200 with the page, or 404."""
-    footer = footer_line(data_folder)
+def render(path, window):
+    """(status, HTML) for a path: 200 with the page, or 404. window: the WindowGarden the page shows (a data folder is
+    taken as one). With no garden yet, every page is the Gardens page, where a first run starts (#352)."""
+    if not isinstance(window, window_gardens.WindowGarden):
+        window = window_gardens.WindowGarden(window)
+    data_folder = window.data_folder
+    footer = footer_line(data_folder) if data_folder else ""
+
+    if path == GARDENS_PATH or not data_folder:
+        title = "Welcome to garden-plan" if not data_folder else PAGES[GARDENS_PATH][0]
+        return 200, document(title, gardens_page(window), footer)
 
     if path not in PAGES:
         return 404, document("Not found", "<p>No page %s.</p>" % escape(path), footer)
@@ -374,3 +408,39 @@ def doctor_page(data_folder):
                                                   if finding.how_to_fix else "")
                     for finding in findings)
     return "<ul>%s</ul>" % items
+
+
+GARDENS_PATH = "/gardens"
+PAGES[GARDENS_PATH] = ("Gardens", None)
+
+
+def gardens_page(window):
+    """Start from a sample, make your own garden, or open one you have (#352). The first page of a first run."""
+    parts = []
+    if not window.data_folder:
+        parts.append("<p>garden-plan helps you plan a garden that feeds you: what to plant, when, and how much it "
+                     "may give. Start from a sample garden to see it at work, or make your own.</p>")
+
+    buttons = "".join("<p><button onclick='startSample(%s)'>%s</button> %s</p>"
+                      % (escape(json.dumps(sample["kind"])), escape(sample["title"]), escape(sample["purpose"]))
+                      for sample in window_gardens.samples_offered())
+    parts.append("<section><h2>Start from a sample garden</h2>%s</section>" % buttons)
+
+    parts.append("<section><h2>Make your own garden</h2>"
+                 "<form onsubmit='return false'><label>Postal code <input id='postal' size='10' "
+                 "placeholder='optional'></label> <button onclick='makeGarden()'>Make my garden</button>"
+                 "<p class='note'>A postal code suggests your frost dates.</p></form></section>")
+
+    listed = [garden for garden in window_gardens.gardens_for_window(window) if garden["exists"]]
+    if listed:
+        rows = "".join(
+            "<tr><td>%s%s</td><td>%s</td><td>%s</td><td><button onclick='openGarden(%s, false)'>Open</button> "
+            "<button onclick='openGarden(%s, true)'>Make default</button></td></tr>"
+            % (escape(garden["display_name"]), " (showing)" if garden["shown"] else "", escape(garden["zone"] or ""),
+               "yes" if garden["default"] else "", escape(json.dumps(garden["name"])), escape(json.dumps(garden["name"])))
+            for garden in listed)
+        parts.append("<section><h2>Your gardens</h2><table><tr><th>Garden</th><th>Zone</th><th>Default</th><th></th>"
+                     "</tr>%s</table></section>" % rows)
+
+    parts.append("<div id='gardens-result' class='result note'></div>")
+    return "".join(parts)

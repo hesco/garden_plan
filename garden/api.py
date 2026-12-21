@@ -16,7 +16,7 @@ import re
 import os
 import tempfile
 
-from . import db, doctor, model, paths, plant, plant_list, seed, shop
+from . import db, doctor, model, paths, plant, plant_list, seed, shop, window_gardens
 from .db import GardenError
 
 API_PREFIX = "/api/v1"
@@ -24,11 +24,15 @@ API_PREFIX = "/api/v1"
 ROUTES = []          # (method, compiled path pattern, handler, summary)
 
 
-def route(method, path, summary):
-    """Register a handler. {name} in the path is passed to the handler in query["path"][name]."""
+def route(method, path, summary, window=False):
+    """Register a handler. {name} in the path is passed to the handler in query["path"][name].
+
+    window=True: the handler chooses or makes the garden the window shows (#352), so it gets the WindowGarden in place
+    of a data folder, and works before any garden exists."""
     pattern = re.compile("^" + re.sub(r"\{(\w+)\}", r"(?P<\1>[^/]+)", path) + "$")
 
     def register(handler):
+        handler.uses_window = window
         ROUTES.append((method, path, pattern, handler, summary))
         return handler
     return register
@@ -39,8 +43,10 @@ class NotFound(Exception):
 
 
 # ================================================================================================ dispatch
-def handle(method, path, data_folder, query=None, body=None):
-    """(HTTP status, JSON-ready data) for one request."""
+def handle(method, path, data_folder, query=None, body=None, window=None):
+    """(HTTP status, JSON-ready data) for one request. window: the WindowGarden of `garden serve` and the desktop app
+    (#352); its garden is the one a request works on. Without one, data_folder is."""
+    window = window or window_gardens.WindowGarden(data_folder)
     if not path.startswith(API_PREFIX):
         return 404, {"error": "not an API path"}
     local_path = path[len(API_PREFIX):] or "/"
@@ -54,7 +60,9 @@ def handle(method, path, data_folder, query=None, body=None):
         arguments = dict(query or {})
         arguments["path"] = {name: unquote(value) for name, value in match.groupdict().items()}
         try:
-            return 200, to_json_ready(handler(data_folder, arguments, body or {}))
+            if handler.uses_window:
+                return 200, to_json_ready(handler(window, arguments, body or {}))
+            return 200, to_json_ready(handler(window.require(), arguments, body or {}))
         except NotFound as missing:
             return 404, {"error": str(missing)}
         except GardenError as problem:
@@ -95,6 +103,41 @@ def required(body, name):
 
 
 # ================================================================================================ reading
+# ================================================================================================ gardens (#352)
+@route("GET", "/gardens", "Your gardens (garden gardens list), each saying whether the window shows it.", window=True)
+def get_gardens(window, query, body):
+    return window_gardens.gardens_for_window(window)
+
+
+@route("GET", "/gardens/samples", "The sample gardens to start from: kind, title, what each is for.", window=True)
+def get_samples(window, query, body):
+    return window_gardens.samples_offered()
+
+
+@route("GET", "/gardens/questions", "garden init's questions, with their suggested defaults. Query: any answers "
+                                    "given so far (site.postal_code suggests the frost dates).", window=True)
+def get_questions(window, query, body):
+    return window_gardens.questions({key: value for key, value in query.items() if key != "path"})
+
+
+@route("POST", "/gardens/sample", "Start from a sample garden (garden gardens sample) and show it. Body: kind.",
+       window=True)
+def start_sample(window, query, body):
+    return window_gardens.start_from_sample(window, required(body, "kind"))
+
+
+@route("POST", "/gardens", "Make a garden of your own (garden init), the default, and show it. Body: optional "
+                           "answers ({key: value}, as /gardens/questions lists them), name.", window=True)
+def make_garden(window, query, body):
+    return window_gardens.make_own_garden(window, body.get("answers"), body.get("name"))
+
+
+@route("POST", "/gardens/{name}/open", "Show the garden called name in the window. Body: default: true to make it "
+                                       "the default too.", window=True)
+def open_garden(window, query, body):
+    return window_gardens.open_garden(window, query["path"]["name"], make_default=bool(body.get("default")))
+
+
 @route("GET", "/plantings", "Plantings in plan order. Query: enabled, draft, dates (1 = yes), status, variety.")
 def get_plantings(data_folder, query, body):
     connection = db.connect(data_folder, readonly=not flag(query, "dates"))
@@ -287,7 +330,7 @@ def apply_seed_record(data_folder, query, body):
 
 
 # ================================================================================================ describing the API
-@route("GET", "/openapi.json", "This description of the API (OpenAPI 3).")
+@route("GET", "/openapi.json", "This description of the API (OpenAPI 3).", window=True)
 def describe(data_folder, query, body):
     paths_described = {}
     for method, path, _, handler, summary in ROUTES:

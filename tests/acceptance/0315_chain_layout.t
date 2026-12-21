@@ -34,5 +34,5 @@ python=python3
 garden_path=$(command -v "$GARDEN" 2>/dev/null)
 [ -n "$garden_path" ] && head -1 "$garden_path" | grep -q '^#!.*python' && python=$(head -1 "$garden_path" | sed 's/^#!//')
 section=$(cd "$code" && "$python" -c 'from garden import dev_recipe; print(dev_recipe.recipe_section(7, "garden plant list", reproduce="garden x"))')
-like "$(printf '%s' "$section" | tr '\n' ' ')" '# sets up, then opens the try shell garden dev try 7 .*\*\*2\. Check\*\* +garden plant list' \
-     "garden dev recipe fills in a PR's recipe from the template as before"
+like "$(printf '%s' "$section" | tr '\n' ' ')" 'Set up, then open the try shell: +``` garden dev try 7 ``` .*\*\*2\. Check\*\* +garden plant list' \
+     "garden dev recipe fills in a PR's recipe from the template as before (the try line alone in its block since #447)"

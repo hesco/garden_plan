@@ -297,6 +297,19 @@ client branch. Check that GitHub still says it merges cleanly.
 **Avoid it:** delete a pull request's branch when you merge it ("Delete branch" on the merged page), or let Claude
 retarget the pull requests stacked on it.
 
+## A recipe's checks run in another pull request's try
+
+**What you see:** fewer tests than the recipe expects, or older output, and the prompt names another pull request:
+`(try #420)` while testing #424.
+
+**Why:** each try holds one pull request's code, and a try shell stays open until you leave it. Commands typed there
+test that pull request, whichever recipe they came from. (#424, 2026-12-21.)
+
+**Recover:** leave the try with `exit`, then open the right one with `garden dev try N`, and run the check again.
+
+**Avoid it:** before a recipe's checks, look at the prompt: `(try #N)` should name the pull request you're testing.
+A recipe gives the number of tests to expect, so a wrong try shows at once.
+
 ## The phone's adb connection drops when you touch the phone
 
 **What you see:** `adb devices` lists nothing, or the emulator acceptance script stops after a few tests, each time

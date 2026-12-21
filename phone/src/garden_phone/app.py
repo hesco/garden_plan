@@ -17,6 +17,11 @@ PAGE_MARGIN = 16
 RESOURCES = os.path.join(os.path.dirname(__file__), "resources")
 LOGO = os.path.join(RESOURCES, "logo.png")
 
+# garden's docs/ as HTML, put into the app by phone/tools/build_docs.py at each build (#391).
+DOCS = os.path.join(RESOURCES, "docs")
+DOCS_INDEX = "app/phone/INDEX.html"
+DESKTOP_EXPLAINED_PAGE = "app/phone/desktop_explained.html"
+
 # The footer's type and the space above it (#403).
 FOOTER_SIZE = 11
 FOOTER_SPACE = 48
@@ -120,7 +125,11 @@ class GardenNotebook(toga.App):
         elif entry.title == "About":
             self.open_page(entry.title, pages.ABOUT + ("Version " + str(self.version or "") + ".",))
         elif entry.title.startswith("garden-plan"):
-            self.open_page(entry.title, pages.DESKTOP_EXPLAINED)
+            if not self.open_document(entry.title, DESKTOP_EXPLAINED_PAGE):
+                self.open_page(entry.title, pages.DESKTOP_EXPLAINED)
+        elif entry.title == "Documentation":
+            if not self.open_document(entry.title, DOCS_INDEX):
+                self.open_page(entry.title, (pages.DOCS_MISSING,))
         elif entry.title == "Sync desktop with phone":
             self.open_sync()
         elif entry.title == "Configuration":
@@ -268,8 +277,38 @@ class GardenNotebook(toga.App):
                                     style=Pack(font_size=FOOTER_SIZE, margin_top=2, font_weight="bold")))
         return toga.Box(children=lines, style=Pack(direction=COLUMN, margin_top=FOOTER_SPACE))
 
+    def open_document(self, title, page):
+        """A page of garden's documentation (#391), in a web view that wraps its text, follows its links between pages
+        and keeps the footer below it. False when this copy of the app was built without the documentation."""
+        path = os.path.join(DOCS, *page.split("/"))
+        if not os.path.exists(path):
+            return False
+
+        self.document = toga.WebView(style=Pack(flex=1))
+        self.document_path = path
+        show_file(self.document, path)
+        heading = toga.Label(self.fitted(title, font_size=18), style=Pack(font_weight="bold", font_size=18,
+                                                                           margin_bottom=MARGIN))
+        top = toga.Box(children=[header(), self.back_button(), heading],
+                       style=Pack(direction=COLUMN, margin_left=PAGE_MARGIN, margin_right=PAGE_MARGIN,
+                                  margin_top=PAGE_MARGIN))
+        footer = self.footer()
+        footer.style.margin_top = MARGIN
+        bottom = toga.Box(children=[footer], style=Pack(direction=COLUMN, margin_left=PAGE_MARGIN,
+                                                          margin_right=PAGE_MARGIN, margin_bottom=MARGIN))
+        page = toga.Box(children=[top, self.document, bottom], style=Pack(direction=COLUMN, flex=1))
+
+        self.history.append(self.main_window.content)
+        self.main_window.content = page
+        self.follow_system_back()
+        return True
+
     def go_back(self):
-        """Back: to the page this one was opened from; the form, if there's nothing before it."""
+        """Back: to the page this one was opened from; the form, if there's nothing before it. In the documentation,
+        Back first retraces the links followed (#391)."""
+        if document_went_back(getattr(self, "document", None), self.main_window.content):
+            return
+        self.document = None
         self.main_window.content = self.history.pop() if self.history else self.form_page
         self.follow_system_back()
 
@@ -548,6 +587,44 @@ def fit_to_width(text, screen_width, font_size=BODY_FONT_SIZE):
     usable = max(screen_width, NARROWEST_SCREEN) - 2 * PAGE_MARGIN
     letters = max(16, int(usable / (font_size * LETTER_WIDTH_PER_POINT)))
     return "\n".join(textwrap.fill(line, letters, break_on_hyphens=False) if line else "" for line in str(text).split("\n"))
+
+
+def show_file(web_view, path):
+    """A page of the app's own files in a web view. Toga's WebView loads only http(s) URLs, and on Android ignores the
+    base URL that would let one page's links reach the next, so on Android the native view loads the file itself,
+    after being allowed to read files at all; elsewhere the page's HTML is shown as it is."""
+    try:
+        native = web_view._impl.native
+        settings = native.getSettings()
+        settings.setAllowFileAccess(True)
+        settings.setBuiltInZoomControls(True)
+        settings.setDisplayZoomControls(False)
+        # The page the documentation was opened on: Back there leaves, rather than stepping back to the blank page
+        # a new web view starts with (the emulator's run caught it, 2026-12-20).
+        web_view.first_page = "file://" + path
+        native.loadUrl(web_view.first_page)
+        return
+    except Exception:
+        pass
+
+    with open(path, encoding="utf-8") as page:
+        web_view.set_content("", page.read())
+
+
+def document_went_back(web_view, content):
+    """Back inside a page of documentation, when a link was followed from it; False when there's nothing to retrace
+    (or this isn't Android)."""
+    if web_view is None or web_view not in getattr(content, "children", ()):
+        return False
+    try:
+        native = web_view._impl.native
+        on_the_first_page = str(native.getUrl()) == getattr(web_view, "first_page", None)
+        if native.canGoBack() and not on_the_first_page:
+            native.goBack()
+            return True
+    except Exception:
+        pass
+    return False
 
 
 def header():

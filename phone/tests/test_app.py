@@ -369,3 +369,74 @@ def test_a_build_adds_footer_lines_from_a_file_outside_the_repository(app, tmp_p
     menu_command(app, "About").action()
     lines = [child.text for child in footer_of(app.main_window.content.content).children]
     assert lines[3:] == ["Concierge: A. Gardener", "555-0100"]
+
+
+@pytest.mark.skipif(os.environ.get("TOGA_BACKEND") != "toga_dummy", reason="needs Toga's test backend on a desktop")
+def test_documentation_opens_the_phones_index_in_a_web_view_with_back_first(app, tmp_path, monkeypatch):
+    docs = tmp_path / "docs"
+    (docs / "app" / "phone").mkdir(parents=True)
+    (docs / "app" / "phone" / "INDEX.html").write_text("<h1>garden's documentation, on your phone</h1>")
+    (docs / "app" / "phone" / "desktop_explained.html").write_text("<h1>garden-plan explained</h1>")
+    from garden_phone import app as app_module
+
+    monkeypatch.setattr(app_module, "DOCS", str(docs))
+
+    menu_command(app, "Documentation").action()
+    top, document, bottom = app.main_window.content.children
+    assert isinstance(document, toga.WebView)
+    assert app.document_path.endswith(os.path.join("app", "phone", "INDEX.html"))
+    assert top.children[1].text.endswith("Back")
+    assert len(bottom.children[0].children) == 3
+
+    app.go_back()
+    assert app.main_window.content is app.form_page
+
+    menu_command(app, "garden-plan, the desktop app, explained").action()
+    assert app.document_path.endswith(os.path.join("app", "phone", "desktop_explained.html"))
+
+
+@pytest.mark.skipif(os.environ.get("TOGA_BACKEND") != "toga_dummy", reason="needs Toga's test backend on a desktop")
+def test_without_the_built_documentation_the_page_says_where_to_read_it(app, tmp_path, monkeypatch):
+    from garden_phone import app as app_module
+
+    monkeypatch.setattr(app_module, "DOCS", str(tmp_path / "not-built"))
+    menu_command(app, "Documentation").action()
+    assert any("built without garden's documentation" in text.replace("\n", " ") for text in page_texts(app))
+
+
+def test_back_on_the_documentations_first_page_leaves_it_rather_than_stepping_back_inside():
+    from garden_phone.app import document_went_back
+
+    class NativeWebView:
+        def __init__(self, url, can_go_back):
+            self.url = url
+            self.can_go_back = can_go_back
+            self.went_back = False
+
+        def getUrl(self):
+            return self.url
+
+        def canGoBack(self):
+            return self.can_go_back
+
+        def goBack(self):
+            self.went_back = True
+
+    class Impl:
+        pass
+
+    class WebView:
+        pass
+
+    first = "file:///app/docs/app/phone/INDEX.html"
+    web_view = WebView()
+    web_view.first_page = first
+    web_view._impl = Impl()
+    page = type("Page", (), {"children": [web_view]})()
+
+    web_view._impl.native = NativeWebView(first, can_go_back=True)
+    assert document_went_back(web_view, page) is False
+
+    web_view._impl.native = NativeWebView("file:///app/docs/app/install_phone.html", can_go_back=True)
+    assert document_went_back(web_view, page) is True
+    assert web_view._impl.native.went_back

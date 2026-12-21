@@ -221,6 +221,34 @@ sudo apt install adb
 
 Close any Dolphin window showing the phone: it holds the connection, and `adb devices` then shows nothing.
 
+### Without the cable: wireless debugging
+
+Over USB, touching the phone can drop the connection (@hesco, 2026-12-20: "every time i touch phone, I lose the adb
+device connection"). Android 11 and later can debug over Wi-Fi instead; the phone and the desktop need the same
+network.
+
+Once, to pair: on the phone, Settings, Developer options, **Wireless debugging**: turn it on, then tap **Pair device
+with pairing code**. It shows an address, a port and a six-digit code. On the desktop, with that address and port:
+
+```
+adb pair 192.168.1.37:41234
+```
+
+Type the code when asked. Expect `Successfully paired to 192.168.1.37:41234`.
+
+Each time: the **Wireless debugging** screen itself shows **IP address & Port**, a different port from the pairing
+one, and a new one each time wireless debugging is turned on. Connect to that:
+
+```
+adb connect 192.168.1.37:38765
+```
+
+Expect `connected to 192.168.1.37:38765`, and `adb devices` lists the phone by that address. Everything below then
+works as over the cable. The addresses here are examples: use the ones your phone shows.
+
+If the phone sleeps or leaves the network, connect again; if the screen says pairing is gone, pair again. Wireless
+debugging turns itself off when the phone leaves the network it was turned on in.
+
 ### Each time
 
 ```
@@ -293,3 +321,19 @@ screen as it was is easiest to see with `adb exec-out screencap -p > screen.png`
 10. Flutter, "Adding iOS app extensions": https://docs.flutter.dev/platform-integration/ios/app-extensions
 11. Google codelab, "Adding a Home Screen widget to your Flutter App":
     https://codelabs.developers.google.com/flutter-home-screen-widgets
+
+## The documentation inside the app (#391)
+
+`phone/tools/build_docs.py` writes every `.md` in `docs/` as a page of HTML into
+`phone/src/garden_phone/resources/docs/` (git-ignored), and the Android build runs it before Briefcase packs the app,
+so a page added to `docs/` is in the next build. The phone's index is `docs/app/phone/INDEX.md`: its own pages first,
+then, under its marker line, every other page by section; deleting the marker culls that list. It needs Python's
+`markdown` (Debian: `python3-markdown`). To build them for a local `briefcase run`:
+
+```
+python3 phone/tools/build_docs.py
+```
+
+The app shows a page in a web view, which wraps its text, scrolls wide code and tables on their own, and follows
+links between pages; Back retraces the links followed, then returns to the page the documentation was opened from.
+

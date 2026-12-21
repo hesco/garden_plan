@@ -43,11 +43,7 @@ MENU = (
         "see the plan with your wishes applied. Sent to the desktop with a sync, where each wish becomes a variety "
         "in your plan, with 0 bags until you choose.",
     ),
-    MenuEntry(
-        "Documentation",
-        "#391",
-        "All of garden's documentation, readable here with no network, starting with what a phone user needs most.",
-    ),
+    MenuEntry("Documentation"),
     MenuEntry("Configuration"),
     MenuEntry("garden-plan, the desktop app, explained"),
     MenuEntry("About"),
@@ -58,6 +54,11 @@ ABOUT = (
     "This phone app is designed to work in tandem with garden-plan, a free desktop application for the people who "
     "put hands in dirt intent on feeding themselves and others.",
     "Download either or both at " + DOWNLOAD + ".",
+)
+
+DOCS_MISSING = (
+    "This copy of the app was built without garden's documentation (phone/tools/build_docs.py puts it in). Read it "
+    "at https://github.com/hesco/garden_plan/blob/master/docs/INDEX.md."
 )
 
 DESKTOP_EXPLAINED = (

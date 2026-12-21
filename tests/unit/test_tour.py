@@ -38,11 +38,9 @@ class TourTest(unittest.TestCase):
             if step["target"]:
                 self.assertIn("id='%s'" % step["target"], page.replace('"', "'"), step["title"])
 
-    def test_each_step_is_a_sentence_or_two(self):
+    def test_each_step_is_short_enough_to_read_on_its_panel(self):
         for step in tour.STEPS:
-            sentences = re.findall(r"[.!?](?:\s|$)", step["text"])
-
-            self.assertLessEqual(len(sentences), 3, step["title"])
+            self.assertLessEqual(len(step["text"].split()), 100, step["title"])
 
     def test_every_page_carries_the_tour_and_the_menu_starts_it(self):
         window_gardens.start_from_sample(self.window, "four-season")

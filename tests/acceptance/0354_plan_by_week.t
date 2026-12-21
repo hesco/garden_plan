@@ -56,7 +56,8 @@ unit=$(cd "$code" && python3 -m unittest tests.unit.test_plan_by_week_api 2>&1 |
 is "$described $unit" "True OK" \
    "Each route is in /api/v1/openapi.json, with a test"
 
-page=$(curl -s "http://127.0.0.1:$port/weeks" | grep -o "class='weeks'\|Every pound here is an estimate\|Hungry weeks" | sort -u | tr '\n' ' ')
-is "$page" "Every pound here is an estimate Hungry weeks class='weeks' " \
+page=$(curl -s "http://127.0.0.1:$port/weeks" | grep -o "harvest, lb per week\|nothing to eat\|Every pound here is an estimate\|Hungry weeks" | sort -u | tr '\n' ' ')
+is "$page" "Every pound here is an estimate Hungry weeks harvest, lb per week nothing to eat " \
    "The window's By week page draws a bar for each week's harvest, marks the weeks with nothing, says the pounds are estimates, and lists the hungry weeks with what would fill them"
-# By eye: the By week page, after the Plan page in the menu; hover a bar for its week and pounds.
+# By eye: the By week page, after the Plan page in the menu: the chart has its title, both axes and a legend; the
+# hungry weeks are shaded red (@hesco, in chat, 2026-12-21 14:35: "the real chart, with the scales and legends and titles").

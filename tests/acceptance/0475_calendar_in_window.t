@@ -46,11 +46,14 @@ calendar=$(api POST /calendar '{"harvest": "with"}' | field 'd["path"].endswith(
 is "$calendar" "True" \
    "POST /api/v1/calendar writes the plan's .ics as garden cal does (body: harvest, each) and returns its path, events and dates"
 
-skip "POST /api/v1/calendar/open opens it in the computer's calendar app, to import: by hand (it opens an app); test_report_window.py checks the call"
+offers=$(curl -s "http://127.0.0.1:$port/report" | grep -o "Show the folder\|Open in my calendar app" | sort -u | tr '\n' ' ')
+is "$offers" "Open in my calendar app Show the folder " \
+   "Making the calendar opens nothing by itself; the page offers Show the folder (to import from the calendar app's own menu) and Open in my calendar app (POST /api/v1/calendar/folder and /calendar/open)"
+# By hand: each button opens your file manager or your calendar app; test_report_window.py checks the calls.
 
 is "$(PYTHONPATH="$code" python3 -c 'from garden import cal; print(callable(cal.write_calendar))')" "True" \
    "garden cal behaves as before: its work is now an importable function the window shares (0014_cal.t checks garden cal)"
 
 described=$(api GET /openapi.json | field 'sorted(p for p in d["paths"] if "calendar" in p)')
-is "$described" "['/api/v1/calendar', '/api/v1/calendar/open']" \
+is "$described" "['/api/v1/calendar', '/api/v1/calendar/folder', '/api/v1/calendar/open']" \
    "Each route is in /api/v1/openapi.json, with a test"

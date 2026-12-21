@@ -90,3 +90,31 @@ def gaps_view(data_folder, today=None, need_lb_per_week=None):
 #   harvest_lb, and so on. The report's cover chart draws the same numbers (#274).
 # gaps_view
 #   plant_gaps.gaps_for_garden, the same runs `garden plant gaps` prints, with their candidates.
+
+
+# The window marks hungry weeks in red, as its tour says (@hesco, in chat, 2026-12-21 14:35); the printed report keeps
+# its greys.
+WINDOW_HUNGRY_FILLS = ("#f2b8b0", "#fbe1dd")
+
+
+def harvest_chart_svg(data_folder):
+    """The report's chart of projected harvest and bags in use by week, with its axes, legend and title, for the By
+    week page (@hesco, in chat, 2026-12-21 14:35: "the real chart, with the scales and legends and titles").
+    None when matplotlib is missing: the page falls back to its plain bars (rule 9)."""
+    try:
+        from .report import charts, content
+        import matplotlib  # noqa: F401
+    except ImportError:
+        return None
+
+    connection = db.connect(data_folder, readonly=True)
+    try:
+        inputs = plan_inputs.read_inputs(connection)
+        results = model.calculate_from_inputs(inputs)
+        plan = content.PlanView(inputs, results, connection)
+        plan.data_folder = data_folder
+        chart = content.bags_and_harvest_chart(plan)
+    finally:
+        connection.close()
+
+    return charts.harvest_chart_svg(chart, width_in=10, height_in=3.6, hungry_fills=WINDOW_HUNGRY_FILLS)

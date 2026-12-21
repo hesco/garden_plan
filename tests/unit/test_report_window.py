@@ -8,7 +8,7 @@ from unittest import mock
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 sys.path.insert(0, ROOT)
-from garden import api, report_window, webview, window_gardens  # noqa: E402
+from garden import api, db, report_window, webview, window_gardens  # noqa: E402
 from garden.db import GardenError  # noqa: E402
 
 
@@ -112,10 +112,51 @@ class ReportInTheWindowTest(unittest.TestCase):
         self.assertEqual(["xdg-open", made["path"]], opener.call_args[0][0])
         self.assertIn("Make the calendar", page)
 
+    def test_making_the_calendar_opens_nothing_and_offers_its_folder_and_the_app(self):
+        with mock.patch.object(report_window.subprocess, "Popen") as opener, \
+                mock.patch.object(report_window.sys, "platform", "linux"):
+            status, made = self.call("POST", "/calendar", {})
+            opened_by_making = opener.call_count
+            status_folder, shown = self.call("POST", "/calendar/folder", {})
+        page = webview.render("/report", self.window)[1]
+
+        self.assertEqual(0, opened_by_making)
+        self.assertEqual((200, os.path.dirname(made["path"])), (status_folder, shown["opened"]))
+        self.assertEqual(["xdg-open", os.path.dirname(made["path"])], opener.call_args[0][0])
+        self.assertIn("Show the folder", page)
+        self.assertIn("Open in my calendar app", page)
+
     def test_a_calendar_harvest_other_than_no_with_or_only_is_a_400(self):
         status, answer = self.call("POST", "/calendar", {"harvest": "sometimes"})
 
         self.assertEqual(400, status)
+
+    def test_a_pdf_older_than_the_plan_says_so_and_a_new_one_does_not(self):
+        folder = report_window.report_folder(self.window.data_folder)
+        os.makedirs(folder, exist_ok=True)
+        pdf = os.path.join(folder, "garden_plan_2027_report.pdf")
+        with open(pdf, "wb") as pdf_file:
+            pdf_file.write(b"%PDF-1.4")
+        database = db.db_path(self.window.data_folder)
+
+        os.utime(pdf, (1000, 1000))
+        status_old, older = self.call("GET", "/report")
+        page_old = webview.render("/report", self.window)[1]
+        os.utime(pdf, (os.path.getmtime(database) + 60,) * 2)
+        status_new, newer = self.call("GET", "/report")
+        page_new = webview.render("/report", self.window)[1]
+        os.remove(pdf)
+
+        self.assertEqual((True, False), (older["stale"], newer["stale"]))
+        self.assertIn("Open the older PDF", page_old)
+        self.assertIn("Open the PDF", page_new)
+        self.assertNotIn("older than your plan", page_new)
+
+    def test_the_report_read_here_is_centered_in_a_page_width_column(self):
+        status, page = webview.render(webview.REPORT_READ_PATH, self.window)
+
+        self.assertIn("<div class='read-here'>", page)
+        self.assertIn("max-width: 8.5in; margin: 1.2rem auto", page)
 
     def test_each_route_is_in_the_openapi_description(self):
         status, description = self.call("GET", "/openapi.json")
@@ -128,6 +169,42 @@ class ReportInTheWindowTest(unittest.TestCase):
         self.assertIn("post", description["paths"]["/api/v1/history/{id}/restore"])
         self.assertIn("post", description["paths"]["/api/v1/calendar"])
         self.assertIn("post", description["paths"]["/api/v1/calendar/open"])
+        self.assertIn("post", description["paths"]["/api/v1/calendar/folder"])
+
+
+
+class SystemChromiumTest(unittest.TestCase):
+    """Without Playwright, the PDF prints with a Chromium the computer has (@hesco, in chat, 2026-12-21 14:35)."""
+
+    def test_garden_chromium_names_one_by_hand(self):
+        from garden.report import render
+
+        self.assertEqual(sys.executable, render.system_chromium({"GARDEN_CHROMIUM": sys.executable}, "linux"))
+
+    def test_windows_finds_edge_where_it_installs_itself(self):
+        from garden.report import render
+
+        with tempfile.TemporaryDirectory() as program_files:
+            edge = os.path.join(program_files, "Microsoft", "Edge", "Application", "msedge.exe")
+            os.makedirs(os.path.dirname(edge))
+            open(edge, "w").close()
+
+            with mock.patch("shutil.which", return_value=None):
+                found = render.system_chromium({"ProgramFiles(x86)": program_files}, "win32")
+
+        self.assertEqual(edge, found)
+
+    def test_with_neither_the_message_names_both_ways_out(self):
+        from garden.report import render
+
+        with mock.patch.object(render.Printer, "start_playwright", return_value="the report needs Playwright"), \
+                mock.patch.object(render, "system_chromium", return_value=None):
+            with self.assertRaises(GardenError) as raised:
+                with render.Printer(tempfile.gettempdir()):
+                    pass
+
+        self.assertIn("sudo apt install chromium", str(raised.exception))
+        self.assertIn("Microsoft Edge", str(raised.exception))
 
 
 if __name__ == "__main__":

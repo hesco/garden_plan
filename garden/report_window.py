@@ -47,10 +47,26 @@ def latest_pdf(data_folder):
     return max(made, key=os.path.getmtime)
 
 
+def pdf_freshness(data_folder):
+    """{"pdf", "made", "stale"} for the newest report PDF: when it was made, and whether the plan has changed since
+    (@hesco, in chat, 2026-12-21 14:35: "The 'Open the pdf' button opens a 17 page report built on an empty plan").
+    None when no PDF has been made."""
+    import datetime
+
+    pdf = latest_pdf(data_folder)
+    if not pdf:
+        return None
+
+    made = os.path.getmtime(pdf)
+    plan_changed = os.path.getmtime(db.db_path(data_folder)) if os.path.isfile(db.db_path(data_folder)) else 0
+    return {"pdf": pdf, "made": datetime.datetime.fromtimestamp(made).isoformat(timespec="minutes"),
+            "stale": plan_changed > made}
+
+
 def open_in_viewer(path, what="report"):
-    """Open a file in the computer's own app for it (a PDF viewer, a calendar). Raises GardenError when there is
-    nothing to open yet, or no way to ask."""
-    if not path or not os.path.isfile(path):
+    """Open a file in the computer's own app for it (a PDF viewer, a calendar), or a folder in its file manager.
+    Raises GardenError when there is nothing to open yet, or no way to ask."""
+    if not path or not os.path.exists(path):
         raise GardenError("there is no %s to open yet: make it first" % what)
 
     if sys.platform.startswith("win"):
@@ -79,12 +95,14 @@ def read_here_html(data_folder):
 
     body = "".join([
         WINDOW_BAR,
+        "<div class='read-here'>",
         render.cover_html(report),
         render.budget_html(report),
         render.shopping_html(report),
         render.settings_html(report),
         render.plantings_html(report),
         render.weekly_html(report),
+        "</div>",
     ])
     return render.html_document(body)
 
@@ -93,6 +111,9 @@ def read_here_html(data_folder):
 WINDOW_BAR = ("<style>.window-bar { position: sticky; top: 0; background: #f3f6f1; padding: 8px 12px; "
               "border-bottom: 1px solid #c5cec5; font: 14px sans-serif; z-index: 5; } "
               ".window-bar a, .window-bar button { margin-right: 14px; } "
-              "@media print { .window-bar { display: none; } }</style>"
+              "@media print { .window-bar { display: none; } } "
+              "@media screen { body { background: #eef1ec; margin: 0; } "
+              ".read-here { max-width: 8.5in; margin: 1.2rem auto; padding: 0.6in 0.7in; background: #ffffff; "
+              "box-shadow: 0 1px 8px rgba(0,0,0,.12); box-sizing: border-box; } }</style>"
               "<div class='window-bar'><a href='/report'>Back to the garden</a>"
               "<button onclick='window.print()'>Print</button></div>")

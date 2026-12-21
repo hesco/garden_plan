@@ -34,7 +34,7 @@ field() {
     python3 -c 'import json, sys; data = json.load(sys.stdin); print(eval(sys.argv[1], {"d": data}))' "$1"
 }
 
-plan 4
+plan 7
 
 api POST /gardens/sample '{"kind": "spring"}' >/dev/null
 
@@ -58,3 +58,15 @@ is "$made" "True" \
 described=$(api GET /openapi.json | field 'sorted(p for p in d["paths"] if "report" in p or "history" in p)')
 is "$described" "['/api/v1/history', '/api/v1/history/{id}/restore', '/api/v1/report', '/api/v1/report/open']" \
    "Each route is in /api/v1/openapi.json, with a test"
+
+freshness=$(api GET /report | field 'sorted(d)')
+is "$freshness" "['made', 'pdf', 'stale']" \
+   "The Report page says when the last PDF was made, and says so when the plan has changed since: Open never passes off an older report as the plan (@hesco, in chat, 2026-12-21 14:35)"
+
+read_here=$(curl -s "http://127.0.0.1:$port/report/read" | grep -c "<div class='read-here'>")
+is "$read_here" "1" \
+   "Read it here centers the report in a column of a page's width (@hesco, in chat, 2026-12-21 14:35)"
+
+needs=$(python3 -c 'import json, sys; deb = json.load(open(sys.argv[1]))["bundle"]["linux"]["deb"]; print(sorted(deb["depends"][1:]), deb["recommends"])' "$code/desktop/src-tauri/tauri.conf.json")
+is "$needs" "['python3-dulwich', 'python3-matplotlib', 'python3-pypdf'] ['chromium']" \
+   "The desktop .deb brings what History and the PDF need (python3-dulwich, python3-matplotlib, python3-pypdf) and recommends chromium, which prints the PDF without Playwright (@hesco, in chat, 2026-12-21 14:35)"

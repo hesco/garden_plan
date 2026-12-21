@@ -282,6 +282,21 @@ TOGA_BACKEND=toga_dummy python3 -m pytest -q -rs tests
 **Avoid it:** a phone recipe installs them before its tests, and expects the count from GitHub's run of the same
 branch.
 
+## A stacked pull request still points at a merged branch
+
+**What you see:** the pull request under it is merged, but this one's page still says it merges into that branch
+(`issue-390-discovery`), not the client branch. Merged as it is, it lands on the old branch, and the client branch
+never gets it.
+
+**Why:** GitHub moves a stacked pull request down to the next branch only when the branch under it is deleted after
+merging. A branch kept after its merge keeps its stacked pull requests pointing at it. (#404, 2026-12-21.)
+
+**Recover:** before merging, change the base: "Edit" beside the title on the pull request's page, then choose the
+client branch. Check that GitHub still says it merges cleanly.
+
+**Avoid it:** delete a pull request's branch when you merge it ("Delete branch" on the merged page), or let Claude
+retarget the pull requests stacked on it.
+
 ## The phone's adb connection drops when you touch the phone
 
 **What you see:** `adb devices` lists nothing, or the emulator acceptance script stops after a few tests, each time

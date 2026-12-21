@@ -4,7 +4,7 @@
 run, before any garden exists. These functions change it; they never print and never prompt (#25)."""
 import os
 
-from . import gardens, init, paths, samples, workspace
+from . import config, gardens, init, paths, samples, workspace
 from .db import GardenError
 
 
@@ -126,6 +126,44 @@ def free_name_like(base):
     while name_taken_because("%s %d" % (base, number)) is not None:
         number += 1
     return "%s %d" % (base, number)
+
+
+# What a copy leaves behind (#482, Save As): the old garden's own history, its outputs and its crash notes. The copy
+# starts its own history from where the plan stands now.
+NOT_COPIED = ("history.git", "out", "crashes", "backup", ".history-pending.json", ".history-unavailable-warned")
+
+
+def save_as(window, name):
+    """Ctrl-Shift-S (#482): the garden shown now, plan and all, copied to a new garden called name, which becomes the
+    default and is shown in the window (@hesco, in chat, 2026-12-21 15:52: "the usual save-as behavior")."""
+    import re
+    import shutil
+
+    source_data = window.require()
+    source_folder = os.path.dirname(os.path.abspath(source_data))
+    taken = name_taken_because(name or "")
+    if not name or taken:
+        raise GardenError("%s. A free name: %s" % (taken or "give the garden a name", free_name_like(name or "garden")))
+
+    target, display_name = init.garden_target(name)
+    shutil.copytree(source_folder, target, ignore=shutil.ignore_patterns(*NOT_COPIED))
+
+    # the copy's own name, in its garden.toml; the rest of the file, comments and all, as it was
+    config_path = os.path.join(target, paths.CONFIG_NAME)
+    with open(config_path, encoding="utf-8") as config_file:
+        text = config_file.read()
+    named = re.sub(r'(?m)^(\[garden\][^\[]*?^name\s*=\s*).*$', lambda match: match.group(1) + config._q(display_name),
+                   text, count=1)
+    if named == text:
+        named = text.replace("[garden]\n", "[garden]\nname = %s\n" % config._q(display_name), 1)
+    with open(config_path, "w", encoding="utf-8") as config_file:
+        config_file.write(named)
+
+    list_name = gardens.add(target)
+    gardens.make_default(list_name)
+    window.data_folder = data_folder_of(target)
+    return {"name": display_name, "folder": target, "data": window.data_folder,
+            "copied_from": gardens.display_name(source_folder)}
 
 
 def open_garden(window, name, make_default=False):

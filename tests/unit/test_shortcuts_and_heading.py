@@ -1,4 +1,4 @@
-"""#482: the desktop window's keys (Ctrl-Q, Ctrl-S, Ctrl-Shift-S, Ctrl-P), and the Plan page naming its garden."""
+"""#482: the desktop window's keys (Ctrl-Q, Ctrl-S, Ctrl-Shift-S, Ctrl-P), and the Plan page naming its garden. Ctrl-Shift-S is Save As (@hesco, in chat, 2026-12-21 15:52)."""
 import os
 import sys
 import tempfile
@@ -39,7 +39,7 @@ class ShortcutsAndHeadingTest(unittest.TestCase):
     def test_every_page_lists_the_keys_and_listens_for_them(self):
         page = webview.render("/shop", self.window)[1]
 
-        self.assertIn("Ctrl-S save · Ctrl-Shift-S new garden · Ctrl-P print the report · Ctrl-Q quit", page)
+        self.assertIn("Ctrl-S save · Ctrl-Shift-S save as · Ctrl-P print the report · Ctrl-Q quit", page)
         self.assertIn("event.ctrlKey || event.metaKey", page)
 
     def test_ctrl_s_keeps_a_snapshot_and_says_when_nothing_changed(self):
@@ -51,17 +51,23 @@ class ShortcutsAndHeadingTest(unittest.TestCase):
         self.assertEqual("saved from the window", saved["subject"])
         self.assertIsNone(again["id"])
 
-    def test_ctrl_shift_s_suggests_a_free_name_and_refuses_a_taken_one(self):
+    def test_ctrl_shift_s_saves_the_garden_and_its_plan_under_a_free_name(self):
+        planting = next(row for row in self.call("GET", "/plantings", query={"enabled": "1"})[1]
+                        if row["start_method"] == "direct")
+        self.call("PATCH", "/plantings/%s/bags" % planting["planting_id"], {"bags": 7})
+
         status, taken = self.call("GET", "/gardens/name", query={"name": "Sample: spring"})
-        status_free, free = self.call("GET", "/gardens/name", query={"name": "backyard"})
-        status_made, made = self.call("POST", "/gardens", {"name": "backyard"})
-        status_again, refused = self.call("POST", "/gardens", {"name": "backyard"})
+        status_saved, saved = self.call("POST", "/gardens/save-as", {"name": "backyard"})
+        copy = [row for row in self.call("GET", "/plantings")[1] if row["planting_id"] == planting["planting_id"]]
+        status_again, refused = self.call("POST", "/gardens/save-as", {"name": "backyard"})
 
         self.assertEqual((False, "Sample: spring 2"), (taken["free"], taken["suggestion"]))
-        self.assertTrue(free["free"])
-        self.assertEqual((200, "backyard"), (status_made, made["name"]))
+        self.assertEqual((200, "backyard", "Sample: spring"), (status_saved, saved["name"], saved["copied_from"]))
+        self.assertEqual(self.window.data_folder, saved["data"])
+        self.assertEqual({7.0}, {float(row["bags_to_plant"]) for row in copy})
+        self.assertFalse(os.path.exists(os.path.join(saved["data"], "local", "history.git")))
         self.assertEqual(400, status_again)
-        self.assertEqual("backyard 2", window_gardens.free_name_like("backyard"))
+        self.assertIn("backyard 2", refused["error"])
 
     def test_ctrl_p_prints_the_report_read_here_with_the_system_dialog(self):
         page = webview.render(webview.REPORT_READ_PATH, self.window)[1]

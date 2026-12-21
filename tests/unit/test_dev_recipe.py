@@ -114,6 +114,10 @@ class ClientBranchTest(unittest.TestCase):
         steps = "Then git merge it by hand (prose).\n\n```\ngit log --oneline -3\ngit diff --stat origin/master\n```\n"
         self.assertEqual([], dev_recipe.client_branch_hazards(steps))
 
+    def test_merge_base_only_reads(self):
+        steps = "```\ngit merge-base --is-ancestor origin/master origin/b && echo \"master is in\" || echo \"NOT in\"\n```\n"
+        self.assertEqual([], dev_recipe.client_branch_hazards(steps))
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -23,7 +23,7 @@ OWN_BRANCH = re.compile(r"\bgit\s+(?:checkout\s+-[bB]|switch\s+-[cC])\s+(\S+)")
 BACK_TO_CLIENT = re.compile(r"\bgit\s+(?:checkout|switch)\s+(%s)\b\s*$" % "|".join(CLIENT_BRANCHES))
 # a git command at the start of a line or after && ; || (not "git merge" inside a printf's text)
 CHANGES_A_BRANCH = re.compile(r"(?:^|&&|;|\|\|)\s*git\s+(?:merge(?!\s+--abort)|rebase(?!\s+--abort)|reset\s+--hard|push|"
-                              r"pull\s+[^\n]*--rebase|cherry-pick|commit)\b")
+                              r"pull\s+[^\n]*--rebase|cherry-pick|commit)(?![-\w])")
 
 
 def add_arguments(parser):

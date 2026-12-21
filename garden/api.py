@@ -16,7 +16,7 @@ import re
 import os
 import tempfile
 
-from . import (cal, codes, db, doctor, history, model, paths, plan_by_week, plant, plant_bags, plant_list, report_window, seed,
+from . import (cal, codes, db, doctor, feedback, history, journal_window, model, paths, plan_by_week, plant, plant_bags, plant_list, report_window, seed,
                shop, window_gardens)
 from .db import GardenError
 
@@ -488,6 +488,34 @@ def show_calendar_folder(data_folder, query, body):
     if not os.path.isfile(path):
         raise GardenError("there is no calendar to show yet: make it first")
     return {"opened": report_window.open_in_viewer(os.path.dirname(path), "calendar")}
+
+
+# ================================================================================================ the journal
+@route("GET", "/journal/types", "The kinds of journal entry (garden log types), each with the details it asks for.")
+def get_journal_types(data_folder, query, body):
+    return journal_window.entry_types()
+
+
+@route("GET", "/journal", "The journal's entries, newest first, each with a line saying what it was. Query: limit "
+                          "(default 30; 0 for all).")
+def get_journal(data_folder, query, body):
+    return journal_window.latest_entries(data_folder, limit=int(query.get("limit", 30)))
+
+
+@route("POST", "/journal", "Record a journal entry (garden log TYPE). Body: entry_type; values ({detail: value}, as "
+                           "the type's details name them, and note); optional happened_on (YYYY-MM-DD). A missing "
+                           "detail is a warning on the entry, never a refusal.")
+def post_journal(data_folder, query, body):
+    body = body or {}
+    return journal_window.record_entry(data_folder, required(body, "entry_type"), body.get("values") or {},
+                                       happened_on=body.get("happened_on"))
+
+
+# ================================================================================================ feedback
+@route("POST", "/feedback/open", "Open one of the Feedback page's addresses in the computer's own browser. Body: "
+                                 "option (works, idea, bug, area, votes, thanks).", window=True)
+def open_feedback(data_folder, query, body):
+    return {"opened": feedback.open_option(required(body or {}, "option"))}
 
 
 # ================================================================================================ describing the API

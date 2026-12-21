@@ -9,12 +9,13 @@ each form shows what would change first. Text that comes back from the API (vend
 as text, never as HTML, so a product page cannot inject script into your garden's pages.
 """
 import html
+import datetime
 import json
 import time
 
 import os
 
-from . import (ad_feed, db, doctor, gardens, history, paths, plan_by_week, plant_list, report_window, schema, shop, tour,
+from . import (ad_feed, db, doctor, feedback, gardens, glossary, history, journal_window, paths, plan_by_week, plant_list, report_window, schema, shop, tour,
                version, window_gardens)
 
 STYLE = """
@@ -49,6 +50,8 @@ button { margin-right: .4rem; } .result { white-space: pre-wrap; margin-top: .4r
 .tour-buttons { display: flex; gap: .5rem; margin-top: .6rem; }
 .tour-target { outline: 3px solid #e0a100; outline-offset: 4px; border-radius: 4px; }
 .weeks-chart svg { width: 100%; height: auto; max-width: 960px; }
+.glossary dt { font-weight: 600; margin-top: .7rem; } .glossary dd { margin: .15rem 0 0 1.2rem; }
+.feedback li { margin: .5rem 0; } #journal-fields label { display: inline-block; margin: .3rem .8rem .3rem 0; }
 .estimate { color: #b26a00; font-style: italic; }
 .card-space { display: flex; flex-direction: column; gap: .6rem; margin: 2rem 0 0; padding: .6rem .8rem;
               border: 1px solid #dde3dd; border-radius: 8px; background: #fbfcfa; }
@@ -123,6 +126,71 @@ function openCalendar() {
 }
 function showCalendarFolder() {
   call("POST", "/calendar/folder", {}).catch(failed("calendar-result"));
+}
+
+/* ---- the journal (#480): garden log, in the window ---- */
+let JOURNAL_TYPES = [];
+async function loadJournalTypes() {
+  const choice = document.getElementById("journal-type");
+  if (!choice) return;
+  JOURNAL_TYPES = await call("GET", "/journal/types");
+  for (const kind of JOURNAL_TYPES) {
+    const option = document.createElement("option");
+    option.value = kind.name;
+    option.textContent = kind.name + ": " + kind.help;
+    choice.appendChild(option);
+  }
+  choice.value = "note";
+  journalFields();
+}
+function journalFields() {
+  const kind = JOURNAL_TYPES.find(function (each) { return each.name === document.getElementById("journal-type").value; });
+  const fields = document.getElementById("journal-fields");
+  fields.textContent = "";
+  if (!kind) return;
+  document.getElementById("journal-help").textContent = kind.needs_one_of.length ?
+    "Name the " + kind.needs_one_of.join(" or ") + " (its name or short code)." : "";
+  for (const detail of kind.details) {
+    if (detail.name === "note") continue;
+    const label = document.createElement("label");
+    label.textContent = detail.ask + (detail.required ? " *" : "") + " ";
+    const input = detail.choices ? document.createElement("select") : document.createElement("input");
+    if (detail.choices) {
+      for (const value of [""].concat(detail.choices)) {
+        const option = document.createElement("option");
+        option.value = value; option.textContent = value || "choose…";
+        input.appendChild(option);
+      }
+    } else if (detail.kind === "number") { input.type = "number"; input.step = "any"; }
+    else if (detail.kind === "date") { input.type = "date"; }
+    else if (detail.kind === "flag") { input.type = "checkbox"; }
+    input.dataset.detail = detail.name;
+    label.appendChild(input);
+    fields.appendChild(label);
+  }
+}
+async function recordEntry() {
+  const values = {note: document.getElementById("journal-note").value};
+  for (const input of document.querySelectorAll("#journal-fields [data-detail]")) {
+    values[input.dataset.detail] = input.type === "checkbox" ? input.checked : input.value;
+  }
+  try {
+    const entry = await call("POST", "/journal", {entry_type: document.getElementById("journal-type").value,
+                                                  happened_on: document.getElementById("journal-date").value,
+                                                  values: values});
+    const warned = entry.warnings.length ? " Noted: " + entry.warnings.join("; ") + "." : "";
+    show("journal-result", "Recorded " + entry.entry_type + ", " + entry.happened_on + ": " + entry.described +
+         "." + warned + " Reloading…", entry.warnings.length ? "warn" : "ok");
+    setTimeout(function () { window.location.reload(); }, 1200);
+  } catch (problem) { failed("journal-result")(problem); }
+}
+window.addEventListener("load", function () { loadJournalTypes().catch(failed("journal-result")); });
+
+/* ---- feedback (#480): each option opens in the computer's browser ---- */
+function openFeedback(option) {
+  call("POST", "/feedback/open", {option: option}).then(function (opened) {
+    show("feedback-result", "Opened in your browser: " + opened.opened, "ok");
+  }).catch(failed("feedback-result"));
 }
 
 /* ---- undo: the plan's history (#356) ---- */
@@ -657,6 +725,53 @@ def history_page(data_folder):
             % rows)
 
 
+@page("/journal", "Journal")
+def journal_page(data_folder):
+    """Record what happened in the garden, as `garden log` does, and see the latest entries (#480)."""
+    form = ("<form id='journal-form' onsubmit='return false'><b>Record an entry</b><br>"
+            "<label>What <select id='journal-type' onchange='journalFields()'></select></label> "
+            "<label>When <input id='journal-date' type='date' value='%s'></label>"
+            "<div id='journal-help' class='note'></div>"
+            "<div id='journal-fields'></div>"
+            "<label>Note <input id='journal-note' size='60' placeholder='anything worth remembering'></label><br>"
+            "<button onclick='recordEntry()'>Record</button>"
+            "<div id='journal-result' class='result note'></div></form>" % datetime.date.today().isoformat())
+
+    entries = journal_window.latest_entries(data_folder, limit=30)
+    if not entries:
+        return form + "<p>No entries yet. Record your first above: a seed order, a sowing, a harvest, a note.</p>"
+
+    rows = "".join("<tr><td>%s</td><td>%s</td><td>%s</td></tr>"
+                   % (escape(entry["happened_on"]), escape(entry["entry_type"]), escape(entry["described"]))
+                   for entry in entries)
+    return (form + "<h2>Latest entries</h2><table id='journal-table'><tr><th>When</th><th>What</th>"
+            "<th>Details</th></tr>%s</table>" % rows)
+
+
+@page("/glossary", "Glossary")
+def glossary_page(data_folder):
+    """The words garden uses, in plain words (#480)."""
+    entries = "".join("<dt id='term-%s'>%s</dt><dd>%s</dd>" % (escape(slug(term)), escape(term), escape(meaning))
+                      for term, meaning in glossary.TERMS)
+    return ("<p>New to gardening? Here are the words this application uses.</p><dl id='glossary' class='glossary'>%s"
+            "</dl>" % entries)
+
+
+@page("/feedback", "Feedback")
+def feedback_page(data_folder):
+    """Say it works, ask for a feature, report a bug, and say thanks (#480). Each opens in your browser."""
+    items = "".join("<li><b>%s</b> <button onclick='openFeedback(%s)'>%s</button></li>"
+                    % (escape(question), escape(json.dumps(key)), escape(action))
+                    for key, question, action, _ in feedback.OPTIONS)
+    return ("<ul id='feedback-options' class='feedback'>%s</ul>"
+            "<p class='note'>Each opens on GitHub, in your web browser. Nothing from your garden is sent unless you "
+            "choose to add it.</p><p id='feedback-result' class='result note'></p>" % items)
+
+
+def slug(text):
+    return "".join(character.lower() if character.isalnum() else "-" for character in text).strip("-")
+
+
 REPORT_READ_PATH = "/report/read"
 
 
@@ -810,5 +925,6 @@ def gap_list(gaps):
 
 
 # The menu's order: the plan, then what it feeds by week, then the rest (#354).
-MENU_ORDER = ["/", "/weeks", "/shop", "/report", "/history", "/seeds", "/doctor", GARDENS_PATH]
+MENU_ORDER = ["/", "/weeks", "/shop", "/report", "/journal", "/history", "/seeds", "/doctor", GARDENS_PATH,
+              "/glossary", "/feedback"]
 PAGES = {path: PAGES[path] for path in MENU_ORDER + [path for path in PAGES if path not in MENU_ORDER]}

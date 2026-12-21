@@ -32,6 +32,16 @@ STEPS = [
      "text": "The whole plan on paper: make the PDF, or read it here and print it. Below, the plan's tasks "
              "as a calendar, for your phone or computer. garden-plan offers reports useful to planning, shopping "
              "and execution."},
+    {"page": "/journal", "target": "journal-form", "title": "Your garden journal",
+     "text": "It will keep your garden journal. Try adding a few entries on the sample garden. Record your last "
+             "seed order, the starts you set out last weekend, the aphids you found on this morning's inspection, "
+             "the baking powder/oil/dish soap solution applied to kill them off."},
+    {"page": "/glossary", "target": "glossary", "title": "The words we use",
+     "text": "New to gardening? Use our glossary to understand the terminology used in this application."},
+    {"page": "/feedback", "target": "feedback-options", "title": "Tell us",
+     "text": "Does this application work for you? Let us know. Have a great idea for improving this tool? Ask for a "
+             "new feature. Found a bug? They don't report themselves. Want to say thanks? We have ways for you to "
+             "do that as well."},
     {"page": "/gardens", "target": "page-title", "title": "Your gardens",
      "text": "Try another sample, make your own, or switch gardens. Take this tour again any time: Take the "
              "tour, in the menu."},

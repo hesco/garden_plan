@@ -60,7 +60,7 @@ is "$missing" "" \
    "It's a few short steps, each pointing at the real page: what the plan feeds and when, by week; finding a crop and setting its bags; the shopping list; the report. Each step is short: a few sentences at most."
 
 pages=$(PYTHONPATH="$code" python3 -c 'from garden import tour; print(" ".join(sorted({s["page"] for s in tour.STEPS})))')
-is "$pages" "/ /gardens /report /shop /weeks" \
+is "$pages" "/ /feedback /gardens /glossary /journal /report /shop /weeks" \
    "... the steps cover by week, finding a crop and its bags, the shopping list and the report"
 
 labels=$(PYTHONPATH="$code" python3 -c 'from garden import tour; print(tour.LABELS["skip"], "/", tour.LABELS["done"])')

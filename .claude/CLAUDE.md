@@ -119,6 +119,27 @@ should not make that harder:
 
 ## Git
 Remote `hesco/garden_plan`, default branch master; the user tags releases (`git describe --tags`). Commit only when asked. Keep binary workbook/PDF updates deliberate.
+
+**Branches** (@hesco, in chat, 2026-12-18 04:54): work lands on a client branch before master.
+- Enhancements and bug fixes to the command line: a ticket branch cut from the head of `origin/cli_client`, its PR
+  merging back into `cli_client`.
+- Work on the API and the desktop client: a ticket branch cut from the head of `origin/desktop_client`, its PR
+  merging back into `desktop_client`.
+- Work on the phone apps, Android and iOS (@hesco, in chat, 2026-12-18 14:25; first a place to collect notes): a
+  ticket branch cut from the head of `origin/phone_client`, its PR merging back into `phone_client`. Work a phone
+  app needs from the command line or the API (`garden log import` of a phone's bundle, an endpoint) is built on
+  `cli_client` or `desktop_client` as above, and the phone ticket names it.
+- As things settle, @hesco merges `cli_client`, `desktop_client` and `phone_client` into master, for builds and
+  distribution.
+- **Tools that configure GitHub get a PR for master too** (@hesco, in chat, 2026-12-19 01:56: "wherever else we
+  might merge these infrastructure tools that configure github, lets make sure they have a PR for master as well, so
+  they can bypass the queue"). GitHub reads its workflows, issue and PR templates from master, so a change to
+  `.github/`, the roadmap tool, `garden dev recipe` or this file goes to its client branch as usual and, as well, as
+  its own PR into master: the same commits on a branch cut from `origin/master` (`git cherry-pick`), or the same
+  files where the work underneath isn't on master yet (#375). Both PRs name each other.
+- GitHub closes a ticket only when its PR merges into master. A ticket merged into its client branch stays open, and
+  the roadmap (#81) lists it under "Ready for master" for that branch; the PR that merges the branch into master
+  names those tickets (`Closes #N`), so they close then.
 Issues: every ticket has the sections **User story**, **Steps to reproduce** and **Anticipated acceptance tests**
 (`.github/ISSUE_TEMPLATE/`, required on the web form). Tickets made through the API (`gh api .../issues`) skip the
 form, so write those three headings into the body yourself.
@@ -170,9 +191,15 @@ Every PR's description has a **How to test this PR** section, between `<!-- how-
    says so and why. The same checks go into `tests/acceptance/NNNN_<topic>.t` (above). A stacked PR says "merge #M first". Anything odd found while running it goes in a short
    "Notes from running this" list, or gets fixed on the branch before the recipe is posted.
    **Laid out for reading** (@hesco, 2026-12-12: "This is code I have to evaluate before I apply it"): one
-   check per block, under a bold line naming the acceptance test; one command per line and one thought per line (no
-   `;` or `&&` chains); long commands and pipes continued with `\` on indented lines, one option or pipe stage per
-   line; a blank line between commands. The copied block holds only commands: the output to expect goes on the page
+   check per block, under a bold line naming the acceptance test; one command per line and one thought per line. A
+   chain (`&&`) where the logic calls for it: a short one of plain commands may sit on one line (`cd path && git
+   checkout $branch && git pull origin $branch`); one whose parts are long (a pipe, a command substitution, many
+   options) goes one command per line, each `&&` starting an indented line after a `\` (@hesco, 2026-12-17: "I
+   object them coded without the white space which human code reviewers require to quickly grasp what those if true
+   chains are doing"; 2026-12-18: "if every element of the && chain turns into a log pipe that takes a moment to
+   decipher, i'd prefer to do it a line at a time"). Long commands and pipes continue the same way, one option or pipe
+   stage per line, and a long or complicated regular expression gets a line of its own too (@hesco, 2026-12-18:
+   "a long or complicated regex might demand its own line as well"); a blank line between commands. The copied block holds only commands: the output to expect goes on the page
    right under it, not as comments in what gets copied (@hesco, 2026-12-12): "Expect:", then quoted lines of
    inline code (`> `line`<br>`), which have no copy button, since GitHub puts one on every code block. Prefer real names from the shipped data
    (so the output has no incidental warnings) and capture ids in a named variable rather than "use your own id".
@@ -182,6 +209,9 @@ The browser's "New pull request" form fills in the template; PRs opened through 
 checks to a file and run `garden dev recipe N CHECKS.md --reproduce STEPS.md` (`--dry-run` to preview), which fills the template's
 section in and puts it into the PR's description, replacing an earlier one. Update the recipe when the PR changes.
 The linked issue gets a one-line comment pointing to the PR's recipe.
+A PR that changes `docs/` gets the steps to inspect those changes by hand (@hesco, 2026-12-18: "want to have
+instructions for inspecting document changes"): `garden dev recipe` adds them to its checks, listing the pages
+changed (#326); `--no-docs-review` leaves them out.
 
 ## The roadmap (#81) and audits (#235)
 @hesco, 2026-12-12: "Can we set up the roadmap so its updated by overstriking tickets and pull requests as they are
@@ -190,9 +220,17 @@ work does not get lost, but we get to declutter the pinned #81."
 - **Removed when done, struck elsewhere** (#378; @hesco, 2026-12-19: "once those tickets hit master, they should no
   longer be on my to do list"). `.github/workflows/roadmap.yml` runs `garden dev roadmap prune` and then `strike`
   whenever a ticket or PR closes, on every push to master and the client branches, and daily. `prune` removes the
-  items whose leading tickets are all closed from Your next actions, Ready for master, Open pull requests, Open
-  tickets by kind and Claude: working on now; `strike` strikes the mentions left anywhere. Run both yourself after
-  editing the roadmap, so what you just wrote is current too.
+  items whose leading tickets are all done from Your next actions, Open pull requests, Open tickets by kind and
+  Claude: working on now; `strike` strikes the mentions left anywhere. Run both yourself after editing the roadmap,
+  so what you just wrote is current too.
+- **Done includes merged into a client branch** (#415; @hesco, 2026-12-20: "I do not want to see tickets cluttering
+  my view of the work before us, if they relate to branches I have already merged into the *_client branches").
+  Such a ticket stays open until master, but leaves the to-do lists; Where work merges lists it under "Carried into
+  master by the next merge of `BRANCH`", which `prune` rebuilds from git each time. Don't list those by hand.
+- **Only what waits on @hesco leads his list** (#419; @hesco, 2026-12-20: "this tix should be in your queue for
+  implementation, rather than distracting me from the next PR"). In Your next actions, only pull requests, open
+  questions and @hesco's own steps lead an item; `prune` moves an item led by a ticket with no PR and no open question
+  to Claude: working on now, under its branch. Work that is his with no PR says `(yours)`.
 - **"Waiting on you" is generated** (#365; @hesco, 2026-12-18: "I never want to open a ticket in that queue which is
   not waiting on me to make a decision or further describe the application and how it should operate"). It holds
   exactly the open tickets with an unchecked Questions on Design box. `.github/workflows/roadmap.yml` runs `garden dev

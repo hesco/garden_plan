@@ -15,8 +15,10 @@ expectations every change is reviewed against.
 3. **A test recipe in the PR**, between the `how-to-test` markers of the PR template: how to reproduce the problem on
    master, how to set up a try (`garden dev try N`), each check as a command with the output to expect, and how to
    clean up. PRs opened through the API fill it in with `garden dev recipe`.
-4. **Review by running it.** `garden dev try N` makes a throwaway environment for PR N and opens a shell in it;
-   `exit` leaves it, `garden dev try --clean` removes it. Your own checkout and garden are never touched.
+4. **Review by running it.** `garden dev try N` makes a throwaway environment for PR N and opens a shell in it.
+   `exit` leaves it and keeps it: `garden dev try N` again comes back to it where you left off, so you can go back to
+   your own work between checks. `garden dev try --clean` removes it, once you're done with the PR. Your own checkout
+   and garden are never touched.
 
 The maintainer merges, tags releases (`git describe --tags` gives the version) and keeps the roadmap, issue #81.
 

@@ -8,7 +8,7 @@ from unittest import mock
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 sys.path.insert(0, ROOT)
-from garden import api, webview, window_gardens  # noqa: E402
+from garden import api, plan_by_week, webview, window_gardens  # noqa: E402
 
 
 class PlanByWeekTest(unittest.TestCase):
@@ -75,10 +75,21 @@ class PlanByWeekTest(unittest.TestCase):
         status, page = webview.render("/weeks", self.window)
 
         self.assertEqual(200, status)
-        self.assertIn("class='weeks'", page)
+        self.assertIn("id='weeks-chart'", page)
+        self.assertIn("harvest, lb per week", page)
+        self.assertIn("bags in use", page)
+        self.assertIn("nothing to eat", page)
         self.assertIn("Every pound here is an estimate", page)
         self.assertIn("Hungry weeks", page)
         self.assertLess(page.index(">Plan<"), page.index(">By week<"))
+
+
+    def test_without_matplotlib_the_page_falls_back_to_plain_bars(self):
+        with mock.patch.object(plan_by_week, "harvest_chart_svg", return_value=None):
+            status, page = webview.render("/weeks", self.window)
+
+        self.assertEqual(200, status)
+        self.assertIn("class='weeks'", page)
 
 
 if __name__ == "__main__":

@@ -42,12 +42,13 @@ button { margin-right: .4rem; } .result { white-space: pre-wrap; margin-top: .4r
 .weeks-axis { display: flex; justify-content: space-between; color: #5b665b; font-size: 12px; }
 .legend span { margin-right: 1rem; } .legend i { display: inline-block; width: .8rem; height: .8rem; margin-right: .3rem;
          vertical-align: middle; }
-.tour { position: fixed; right: 1.2rem; bottom: 1.2rem; max-width: 22rem; background: #ffffff;
+.tour { position: fixed; right: 1.2rem; bottom: 1.2rem; max-width: 28rem; background: #ffffff;
         border: 2px solid #2e6b45; border-radius: 8px; padding: .8rem 1rem; box-shadow: 0 4px 18px rgba(0,0,0,.18);
         z-index: 10; }
 .tour h2 { margin: .1rem 0 .4rem; font-size: 1.1rem; } .tour-progress { margin: 0; color: #5b665b; font-size: 12px; }
 .tour-buttons { display: flex; gap: .5rem; margin-top: .6rem; }
 .tour-target { outline: 3px solid #e0a100; outline-offset: 4px; border-radius: 4px; }
+.weeks-chart svg { width: 100%; height: auto; max-width: 960px; }
 .estimate { color: #b26a00; font-style: italic; }
 .card-space { display: flex; flex-direction: column; gap: .6rem; margin: 2rem 0 0; padding: .6rem .8rem;
               border: 1px solid #dde3dd; border-radius: 8px; background: #fbfcfa; }
@@ -88,11 +89,14 @@ async function makeReport() {
     made = await call("POST", "/report", {});
   } catch (problem) {
     show("report-result", problem.message + ". Meanwhile, Read it here works without it.", "fail");
+    const latest = document.getElementById("report-latest");
+    if (latest) latest.classList.add("warn");
     return;
   }
   const warned = (made.warnings || []).join(" ");
-  show("report-result", "Made " + made.pdf + " (" + made.pages + " pages). " + warned, "ok");
+  show("report-result", "Made " + made.pdf + " (" + made.pages + " pages). " + warned + " Opening it…", "ok");
   openReport();
+  setTimeout(function () { window.location.reload(); }, 1500);
 }
 function openReport() {
   call("POST", "/report/open", {}).catch(failed("report-result"));
@@ -272,10 +276,27 @@ async function enableVariety(confirm) {
   try {
     const data = await call("POST", "/plantings/enable", body);
     const lines = data.added.map(rowLine);
-    if (data.applied) { show("enable-result", "Added " + lines.length + " row(s). Reloading…", "ok"); location.reload(); }
-    else if (!lines.length) show("enable-result", "Already in the plan; nothing to add.");
-    else show("enable-result", "Would add " + lines.length + " row(s):\n" + lines.join("\n") +
-              "\nPress Add to plan to apply.");
+    const rebagged = data.bags_set.map(function (planting) {
+      return planting.planting_id + " #" + planting.planting_number + ": " + planting.bags_before + " → " +
+             data.bags + " bag(s)";
+    });
+    if (data.applied) {
+      const done = [];
+      if (lines.length) done.push("added " + lines.length + " row(s)");
+      if (rebagged.length) done.push("set the bags of " + rebagged.length + " planting(s) already in the plan");
+      show("enable-result", done.join("; ") + ". Reloading…", "ok");
+      location.reload();
+    }
+    else if (!lines.length && !rebagged.length) {
+      show("enable-result", "Already in the plan with " + data.bags + " bag(s). More successions add more " +
+           "plantings; Bags 0 takes it out.");
+    }
+    else {
+      const would = [];
+      if (lines.length) would.push("Would add " + lines.length + " row(s):\n" + lines.join("\n"));
+      if (rebagged.length) would.push("Already in the plan; would set its bags:\n" + rebagged.join("\n"));
+      show("enable-result", would.join("\n") + "\nPress Add to plan to apply.");
+    }
   } catch (problem) { failed("enable-result")(problem); }
 }
 async function disableVariety(variety, confirm) {
@@ -506,8 +527,9 @@ def enable_form(varieties):
     return ("<form onsubmit='return false'><b>Add to the plan</b><br>"
             "<label>Variety <select id='variety' onchange='loadWindows()'>%s</select></label>"
             "<label>Window <select id='window'></select></label>"
-            "<label>Bags <input id='bags' type='number' min='0' step='0.5' value='1'></label>"
-            "<label>Successions <input id='successions' type='number' min='1' placeholder='default'></label><br>"
+            "<label>Bags <input id='bags' type='number' min='0' step='0.5' value='1' style='width: 5em'></label>"
+            "<label>Successions <input id='successions' type='number' min='1' size='4' style='width: 5em' "
+            "placeholder='default'></label><br>"
             "<button onclick='enableVariety(false)'>Preview</button>"
             "<button onclick='enableVariety(true)'>Add to plan</button>"
             "<div id='enable-result' class='result note'></div></form>" % options)
@@ -615,12 +637,26 @@ def history_page(data_folder):
 REPORT_READ_PATH = "/report/read"
 
 
+def last_made_line(freshness):
+    """The newest PDF: when it was made, and Open; a PDF older than the plan's last change says so, and its button
+    says it opens the older one."""
+    if not freshness:
+        return "<p id='report-latest'>No PDF made yet.</p>"
+
+    when = freshness["made"].replace("T", " ")
+    if freshness["stale"]:
+        return ("<p id='report-latest' class='warn'>The last PDF, made %s, is older than your plan's last change: "
+                "Make the PDF for one that matches. <button onclick='openReport()'>Open the older PDF</button><br>"
+                "<code>%s</code></p>" % (escape(when), escape(freshness["pdf"])))
+
+    return ("<p id='report-latest'>Last made %s: <code>%s</code> <button onclick='openReport()'>Open the PDF</button>"
+            "</p>" % (escape(when), escape(freshness["pdf"])))
+
+
 @page("/report", "Report")
 def report_page(data_folder):
     """Make the PDF report and open it, or read the report here (no Chromium needed for that)."""
-    latest = report_window.latest_pdf(data_folder)
-    made = ("<p id='report-latest'>Last made: <code>%s</code> <button onclick='openReport()'>Open the PDF</button></p>"
-            % escape(latest)) if latest else "<p id='report-latest'>No PDF made yet.</p>"
+    made = last_made_line(report_window.pdf_freshness(data_folder))
     return ("<p>The whole plan on paper: what to buy, what it feeds week by week, every planting step, and a page "
             "for each variety.</p>"
             "<p id='report-actions'><button onclick='makeReport()'>Make the PDF</button> "
@@ -676,10 +712,14 @@ def weeks_page(data_folder):
                 "page, and the weeks fill in here.</p>")
 
     parts = ["<p class='estimate'>Every pound here is an estimate: %s.</p>" % escape(plan["estimates"]["origin"])]
-    parts.append(week_bars(weeks))
-    parts.append("<div class='legend'><span><i style='background:#6a9f6a'></i>annuals</span>"
-                 "<span><i style='background:#2e6b45'></i>perennials</span>"
-                 "<span><i style='border-bottom:3px solid #c0392b'></i>nothing to harvest</span></div>")
+    chart = plan_by_week.harvest_chart_svg(data_folder)
+    if chart:
+        parts.append("<div id='weeks-chart' class='weeks-chart'>%s</div>" % chart)
+    else:
+        parts.append(week_bars(weeks))
+        parts.append("<div class='legend'><span><i style='background:#6a9f6a'></i>annuals</span>"
+                     "<span><i style='background:#2e6b45'></i>perennials</span>"
+                     "<span><i style='border-bottom:3px solid #c0392b'></i>nothing to harvest</span></div>")
 
     total = sum(week["harvest_lb"] for week in weeks)
     harvest_weeks = sum(1 for week in weeks if week["harvest_lb"] > 0)

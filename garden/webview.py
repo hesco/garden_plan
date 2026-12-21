@@ -40,6 +40,7 @@ button { margin-right: .4rem; } .result { white-space: pre-wrap; margin-top: .4r
 .weeks-axis { display: flex; justify-content: space-between; color: #5b665b; font-size: 12px; }
 .legend span { margin-right: 1rem; } .legend i { display: inline-block; width: .8rem; height: .8rem; margin-right: .3rem;
          vertical-align: middle; }
+.weeks-chart svg { width: 100%; height: auto; max-width: 960px; }
 .estimate { color: #b26a00; font-style: italic; }
 .card-space { display: flex; flex-direction: column; gap: .6rem; margin: 2rem 0 0; padding: .6rem .8rem;
               border: 1px solid #dde3dd; border-radius: 8px; background: #fbfcfa; }
@@ -550,10 +551,14 @@ def weeks_page(data_folder):
                 "page, and the weeks fill in here.</p>")
 
     parts = ["<p class='estimate'>Every pound here is an estimate: %s.</p>" % escape(plan["estimates"]["origin"])]
-    parts.append(week_bars(weeks))
-    parts.append("<div class='legend'><span><i style='background:#6a9f6a'></i>annuals</span>"
-                 "<span><i style='background:#2e6b45'></i>perennials</span>"
-                 "<span><i style='border-bottom:3px solid #c0392b'></i>nothing to harvest</span></div>")
+    chart = plan_by_week.harvest_chart_svg(data_folder)
+    if chart:
+        parts.append("<div id='weeks-chart' class='weeks-chart'>%s</div>" % chart)
+    else:
+        parts.append(week_bars(weeks))
+        parts.append("<div class='legend'><span><i style='background:#6a9f6a'></i>annuals</span>"
+                     "<span><i style='background:#2e6b45'></i>perennials</span>"
+                     "<span><i style='border-bottom:3px solid #c0392b'></i>nothing to harvest</span></div>")
 
     total = sum(week["harvest_lb"] for week in weeks)
     harvest_weeks = sum(1 for week in weeks if week["harvest_lb"] > 0)

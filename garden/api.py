@@ -110,6 +110,18 @@ def get_gardens(window, query, body):
     return window_gardens.gardens_for_window(window)
 
 
+@route("GET", "/gardens/name", "Whether a new garden can take a name (query: name), why not, and a free name to suggest.",
+       window=True)
+def check_garden_name(window, query, body):
+    return window_gardens.name_check(query.get("name"))
+
+
+@route("POST", "/history/save", "Ctrl-S in the window (#482): keep a snapshot of the plan now, noted as saved from the "
+                                "window. Returns the snapshot, or id null when nothing changed since the last one.")
+def save_from_window(data_folder, query, body):
+    return post_history(data_folder, query, {"note": (body or {}).get("note") or "saved from the window"})
+
+
 @route("GET", "/gardens/samples", "The sample gardens to start from: kind, title, what each is for.", window=True)
 def get_samples(window, query, body):
     return window_gardens.samples_offered()

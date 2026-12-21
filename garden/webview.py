@@ -52,6 +52,11 @@ button { margin-right: .4rem; } .result { white-space: pre-wrap; margin-top: .4r
 .weeks-chart svg { width: 100%; height: auto; max-width: 960px; }
 .glossary dt { font-weight: 600; margin-top: .7rem; } .glossary dd { margin: .15rem 0 0 1.2rem; }
 .feedback li { margin: .5rem 0; } #journal-fields label { display: inline-block; margin: .3rem .8rem .3rem 0; }
+.toast { position: fixed; left: 50%; bottom: 1.2rem; transform: translateX(-50%); background: #1d2a1d; color: #fff;
+         padding: .5rem 1rem; border-radius: 6px; z-index: 20; max-width: 40rem; }
+.toast.fail, .toast.warn { background: #8a3b12; }
+#choose-garden { margin-top: -.6rem; } .keys { font-size: 12px; margin-top: .3rem; }
+dialog { border: 1px solid #b8c2b8; border-radius: 8px; }
 .estimate { color: #b26a00; font-style: italic; }
 .card-space { display: flex; flex-direction: column; gap: .6rem; margin: 2rem 0 0; padding: .6rem .8rem;
               border: 1px solid #dde3dd; border-radius: 8px; background: #fbfcfa; }
@@ -127,6 +132,73 @@ function openCalendar() {
 function showCalendarFolder() {
   call("POST", "/calendar/folder", {}).catch(failed("calendar-result"));
 }
+
+/* ---- the window's keys (#482): Ctrl-Q quit, Ctrl-S save, Ctrl-Shift-S a new garden, Ctrl-P print the report ---- */
+function toast(text, kind) {
+  const box = document.getElementById("toast");
+  if (!box) return;
+  box.textContent = text;
+  box.className = "toast " + (kind || "");
+  box.hidden = false;
+  clearTimeout(box.hideLater);
+  box.hideLater = setTimeout(function () { box.hidden = true; }, 4000);
+}
+function saveThePlan() {
+  call("POST", "/history/save", {}).then(function (kept) {
+    toast(kept.id ? "Saved: snapshot " + kept.id.slice(0, 8) + " in History." : kept.subject, "ok");
+  }).catch(function (problem) { toast(problem.message, "fail"); });
+}
+async function openNewGarden() {
+  const dialog = document.getElementById("new-garden");
+  const checked = await call("GET", "/gardens/name?name=");
+  document.getElementById("new-garden-name").value = checked.suggestion;
+  dialog.showModal();
+  checkGardenName();
+}
+function closeNewGarden() { document.getElementById("new-garden").close(); }
+let nameCheckLater = null;
+function checkGardenName() {
+  clearTimeout(nameCheckLater);
+  nameCheckLater = setTimeout(async function () {
+    const name = document.getElementById("new-garden-name").value;
+    const checked = await call("GET", "/gardens/name?name=" + encodeURIComponent(name));
+    const note = document.getElementById("new-garden-note");
+    note.textContent = checked.free ? "A new, empty garden, as garden gardens init makes one." :
+                       checked.why + ". A free name: " + checked.suggestion;
+    note.className = checked.free ? "note" : "warn";
+    document.getElementById("new-garden-make").disabled = !checked.free;
+  }, 200);
+}
+async function makeNewGarden() {
+  const name = document.getElementById("new-garden-name").value;
+  try {
+    const made = await call("POST", "/gardens", {name: name});
+    closeNewGarden();
+    toast("Made " + made.name + "; opening it…", "ok");
+    window.location.href = "/";
+  } catch (problem) {
+    document.getElementById("new-garden-note").textContent = problem.message;
+    document.getElementById("new-garden-note").className = "warn";
+  }
+}
+async function printTheReport() {
+  toast("Making the PDF, then the print dialog…");
+  try {
+    const made = await call("POST", "/report", {});
+    toast("Made " + made.pdf + ". Opening the print dialog…", "ok");
+  } catch (problem) {
+    toast(problem.message + ". Printing the report as read here instead.", "warn");
+  }
+  window.location.href = "/report/read?print=1";
+}
+document.addEventListener("keydown", function (event) {
+  if (!(event.ctrlKey || event.metaKey) || event.altKey) return;
+  const key = event.key.toLowerCase();
+  if (key === "q") { event.preventDefault(); window.location.href = "/window/quit"; }
+  else if (key === "s" && event.shiftKey) { event.preventDefault(); openNewGarden(); }
+  else if (key === "s") { event.preventDefault(); saveThePlan(); }
+  else if (key === "p") { event.preventDefault(); printTheReport(); }
+});
 
 /* ---- the journal (#480): garden log, in the window ---- */
 let JOURNAL_TYPES = [];
@@ -479,12 +551,18 @@ def render(path, window):
     if path == REPORT_READ_PATH:
         return 200, report_window.read_here_html(data_folder)
 
+    if path == QUIT_PATH:
+        # the desktop window exits before this loads (#482); in a browser, garden serve keeps running
+        return 200, document("garden is still running", "<p>Close this tab when you're done. garden serve keeps "
+                             "running until you stop it: Ctrl-C where you started it.</p>", footer)
+
     if path not in PAGES:
         return 404, document("Not found", "<p>No page %s.</p>" % escape(path), footer)
 
     title, body = PAGES[path]
     feed = ad_feed.read_feed(data_folder)
-    return 200, document(title, body(data_folder), footer, card_space(feed), shop_link(feed))
+    heading, under_heading = plan_heading(data_folder) if path == "/" else (None, "")
+    return 200, document(title, body(data_folder), footer, card_space(feed), shop_link(feed), heading, under_heading)
 
 
 def bug_page(lines, saved_path=None):
@@ -550,15 +628,40 @@ def shop_link(feed):
         escape(feed["shop"]["link"]), escape(feed["shop"]["label"] or "Shop"))
 
 
-def document(title, body, footer="", cards="", shop=""):
+def document(title, body, footer="", cards="", shop="", heading=None, under_heading=""):
+    """A whole page. heading: the page's own heading when it says more than its title (the Plan page names its garden,
+    #482); under_heading: a line of HTML just under it."""
     links = "".join('<a id="nav-%s" href="%s">%s</a>' % (nav_id(path), path, escape(page_title))
                     for path, (page_title, _) in PAGES.items())
     tour_link = '<a id="nav-tour" href="/?tour=0">Take the tour</a>'
     tour_data = "<script>const TOUR = %s;</script>" % json.dumps({"steps": tour.STEPS, "labels": tour.LABELS})
     return ("<!DOCTYPE html><html><head><meta charset='utf-8'><title>%s · garden</title><style>%s</style></head>"
             "<body><header><nav>%s%s%s</nav><div class='logo-slot' aria-hidden='true'>logo</div></header>"
-            "<h1 id='page-title'>%s</h1>%s%s<footer id='garden-name'>%s</footer>%s<script>%s</script></body></html>"
-            % (escape(title), STYLE, links, shop, tour_link, escape(title), body, cards, footer, tour_data, SCRIPT))
+            "<h1 id='page-title'>%s</h1>%s%s%s<footer id='garden-name'>%s</footer>%s%s%s<script>%s</script></body></html>"
+            % (escape(title), STYLE, links, shop, tour_link, escape(heading or title), under_heading, body, cards,
+               footer, SHORTCUTS_LINE, NEW_GARDEN_DIALOG, tour_data, SCRIPT))
+
+
+# The window's keys (#482), listed under every page; Cmd in place of Ctrl on a Mac.
+SHORTCUTS_LINE = ("<p class='keys note'>Keys: Ctrl-S save · Ctrl-Shift-S new garden · Ctrl-P print the report · "
+                  "Ctrl-Q quit</p><div id='toast' class='toast' role='status' hidden></div>")
+
+# Ctrl-Shift-S: a new garden, as `garden gardens init` makes one, under a name no garden has (#482).
+NEW_GARDEN_DIALOG = ("<dialog id='new-garden'><form method='dialog' onsubmit='return false'><b>A new garden</b>"
+                     "<p>Its name: <input id='new-garden-name' size='30' oninput='checkGardenName()'></p>"
+                     "<p id='new-garden-note' class='note'></p>"
+                     "<button id='new-garden-make' onclick='makeNewGarden()'>Make it</button> "
+                     "<button onclick='closeNewGarden()'>Cancel</button></form></dialog>")
+
+QUIT_PATH = "/window/quit"
+
+
+def plan_heading(data_folder):
+    """(heading, the line under it): "Plan — NAME" and a link to choose another garden (@hesco, in chat,
+    2026-12-21 15:13)."""
+    name = garden_name(data_folder)
+    heading = "Plan — %s" % name if name else "Plan"
+    return heading, "<p id='choose-garden'><a href='%s'>Choose another garden</a></p>" % GARDENS_PATH
 
 
 def nav_id(path):

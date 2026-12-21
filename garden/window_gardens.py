@@ -76,6 +76,9 @@ def make_own_garden(window, answers=None, name=None):
     target, display_name = init.garden_target(name or None)
     if os.path.exists(os.path.join(target, paths.CONFIG_NAME)):
         raise GardenError("%s is already a garden: open it from the list instead" % display_name)
+    taken = name_taken_because(display_name) if name else None
+    if taken:
+        raise GardenError("%s. A free name: %s" % (taken, free_name_like(display_name)))
 
     got, notes = init.complete_answers(dict(answers or {}))
     got["garden.name"] = display_name
@@ -84,6 +87,43 @@ def make_own_garden(window, answers=None, name=None):
 
     return {"name": display_name, "folder": target, "data": made["data"], "year": made["year"],
             "notes": [str(note) for note in notes]}
+
+
+def name_check(name):
+    """{"name", "free", "why", "suggestion"}: whether a new garden can take this name (no garden in your list, and no
+    garden folder, already has it), and a free one to suggest (#482: Ctrl-Shift-S)."""
+    name = (name or "").strip()
+    why = name_taken_because(name) if name else "give the garden a name"
+    return {"name": name, "free": why is None, "why": why, "suggestion": free_name_like(name or "garden")}
+
+
+def name_taken_because(name):
+    """Why a new garden can't be called name, or None when it can."""
+    if not paths.is_garden_name(name):
+        return "a name, not a folder: no / or ~ in it"
+
+    slug = paths.garden_slug(name)
+    taken = {garden["name"] for garden in gardens.all_gardens()}
+    taken |= {paths.garden_slug(garden["display_name"]) for garden in gardens.all_gardens()}
+    if slug in taken:
+        return "%s is already one of your gardens" % name
+
+    target, _ = init.garden_target(name)
+    if os.path.exists(target):
+        return "%s already exists" % target
+    return None
+
+
+def free_name_like(base):
+    """base itself when free, else "base 2", "base 3", ...: a name for a new garden that no garden has."""
+    base = base.strip() or "garden"
+    if name_taken_because(base) is None:
+        return base
+
+    number = 2
+    while name_taken_because("%s %d" % (base, number)) is not None:
+        number += 1
+    return "%s %d" % (base, number)
 
 
 def open_garden(window, name, make_default=False):

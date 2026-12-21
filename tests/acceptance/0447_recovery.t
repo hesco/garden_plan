@@ -13,7 +13,7 @@ recovery="$code/docs/dev/recovery.md"
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
 
-plan 5
+plan 6
 
 headings=$(grep -c "^\*\*What you see:\*\*\|^\*\*Why:\*\*\|^\*\*Recover\|^\*\*Avoid it:\*\*" "$recovery")
 linked=$(grep -c "(recovery.md)" "$code/docs/dev/README.md")
@@ -39,3 +39,11 @@ like "$warned" "^WARN line 4: .git merge origin/master. would change the branch 
 
 like "$(cat "$code/.github/pull_request_template.md")" "docs/dev/recovery.md" \
      "The PR template's clean-up step points to recovery.md"
+
+recipe=$(cd "$code" && python3 -c 'from garden import dev_recipe; print(dev_recipe.recipe_section(7, "garden plant list"))')
+comments=$(cd "$code" && python3 -c '
+import sys
+from garden import dev_recipe
+print(sum(1 for _, command in dev_recipe.commands_in(sys.stdin.read()) if command.startswith("#")))' <<< "$recipe")
+like "$comments $(echo "$recipe" | tr '\n' ' ')" '^0 .*Set up, then open the try shell: +``` garden dev try 7 ```' \
+     "No comment inside a recipe's code blocks, and one command per block: what a command does is a line of text above its block"

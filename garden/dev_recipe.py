@@ -16,7 +16,8 @@ from .cli import OK
 TARGET, NAME, HELP = "dev", "recipe", "put the \"How to test this PR\" section into a pull request's description"
 START, END = "<!-- how-to-test: start -->", "<!-- how-to-test: end -->"
 CHECK_PLACEHOLDER = re.compile(r"\*\*2\. Check\*\*\n.*?(?=\n\*\*3\. Clean up)", re.S)
-REPRODUCE_PLACEHOLDER = re.compile(r"\*\*0\. How to reproduce the issue\*\*.*?\n```\n.*?```\n\n", re.S)
+# Step 0's placeholder runs to step 1, its Expect included (#315's fix on master, ported for #447)
+REPRODUCE_PLACEHOLDER = re.compile(r"\*\*0\. How to reproduce the issue\*\*.*?(?=\*\*1\. Set up)", re.S)
 CLIENT_BRANCHES = ("master", "cli_client", "desktop_client", "phone_client")
 OWN_BRANCH = re.compile(r"\bgit\s+(?:checkout\s+-[bB]|switch\s+-[cC])\s+(\S+)")
 BACK_TO_CLIENT = re.compile(r"\bgit\s+(?:checkout|switch)\s+(%s)\b\s*$" % "|".join(CLIENT_BRANCHES))
@@ -43,8 +44,10 @@ def template_section(code_root=None):
 def recipe_section(pr, checks, empty=False, note="", reproduce=None, code_root=None):
     """The template's section with this PR's number, garden kind, note, steps to reproduce and checks filled in."""
     section = template_section(code_root).replace("NN", str(pr))
-    section = re.sub(r"^garden dev try %d( .*)?$" % pr, "garden dev try %d%s   # sets up, then opens the try shell"
-                     % (pr, " --empty" if empty else ""), section, count=1, flags=re.M)
+    # the try line, alone in its block: what it does is in the text above the block, never a comment in it (#447)
+    try_line = "garden dev try %d%s" % (pr, " --empty" if empty else "")
+    section = re.sub(r"^garden dev try %d( .*)?$" % pr, lambda match: try_line, section, count=1, flags=re.M)
+    section = section.replace(" (add `--empty` for a new, empty garden instead of the 2027 fixture):", ":", 1)
 
     garden_kind = "a new, empty garden (`garden init`)" if empty else "the 2027 fixture garden (your workbook's plan)"
     section = section.replace("You start in the try garden.", "You start in the try garden, %s." % garden_kind)

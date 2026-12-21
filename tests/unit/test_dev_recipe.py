@@ -37,6 +37,24 @@ class RecipeSectionTest(unittest.TestCase):
 
 
 
+class LayoutTest(unittest.TestCase):
+    """#447 (@hesco, 2026-12-20 20:49): no comments in a code block; one command per block."""
+
+    def test_the_try_line_is_alone_in_its_block_with_its_words_above_it(self):
+        section = dev_recipe.recipe_section(42, "checks", code_root=ROOT)
+        self.assertIn("Set up, then open the try shell:\n\n```\ngarden dev try 42\n```", section)
+        empty = dev_recipe.recipe_section(42, "checks", empty=True, code_root=ROOT)
+        self.assertIn("```\ngarden dev try 42 --empty\n```", empty)
+
+    def test_no_code_block_of_a_filled_in_recipe_holds_a_comment(self):
+        section = dev_recipe.recipe_section(42, "garden plant list", reproduce="garden x", code_root=ROOT)
+        self.assertEqual([], [command for _, command in dev_recipe.commands_in(section) if command.startswith("#")])
+
+    def test_steps_to_reproduce_replace_all_of_the_templates_step_zero(self):
+        section = dev_recipe.recipe_section(42, "checks", reproduce="garden x", code_root=ROOT)
+        self.assertNotIn("what happens today", section)
+
+
 class ClientBranchTest(unittest.TestCase):
     """#447: a recipe never changes master or a client branch in @hesco's checkout."""
 

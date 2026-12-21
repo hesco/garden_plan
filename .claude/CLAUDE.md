@@ -172,7 +172,10 @@ Every PR's description has a **How to test this PR** section, between `<!-- how-
    **Laid out for reading** (@hesco, 2026-12-12: "This is code I have to evaluate before I apply it"): one
    check per block, under a bold line naming the acceptance test; one command per line and one thought per line (no
    `;` or `&&` chains); long commands and pipes continued with `\` on indented lines, one option or pipe stage per
-   line; a blank line between commands. The copied block holds only commands: the output to expect goes on the page
+   line; a blank line between commands. **No comments in a code block, one command per block**
+   (@hesco, 2026-12-20 20:49: "i would prefer to choose for myself which parts of the testing I want to run for myself,
+   and to not clutter my cli interface with your documentation"): what a command is for is a line of text just above
+   its block; a short `&&` chain of plain commands counts as one command. The copied block holds only commands: the output to expect goes on the page
    right under it, not as comments in what gets copied (@hesco, 2026-12-12): "Expect:", then quoted lines of
    inline code (`> `line`<br>`), which have no copy button, since GitHub puts one on every code block. Prefer real names from the shipped data
    (so the output has no incidental warnings) and capture ids in a named variable rather than "use your own id".

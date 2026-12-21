@@ -215,6 +215,25 @@ git, and the tests, run from `../code`, the pull request's checkout. (#417, 2026
 **Avoid it:** a recipe says "From `../code`" above each check that needs it, and starts that check's block with the
 `cd`.
 
+## `~` in a try shell is the try's home
+
+**What you see**, in a try shell, after `mkdir -p ~/feed444` worked:
+
+```
+FileNotFoundError: [Errno 2] No such file or directory: '/home/you/feed444/card.png'
+```
+
+**Why:** a try shell sets `HOME` to a folder of its own, so `~` and `$HOME` there mean the try's home, under
+`/tmp/garden-try-N-…/`, not yours. A step that spells out `/home/$USER/…` reaches past it to your real home, where the
+folder `~/…` made doesn't exist. Nothing was written to your home. (#446, 2026-12-21.)
+
+**Recover:** use `"$HOME/…"` in every step of the recipe, then run them again from the first.
+
+**Clean up:** nothing; `garden dev try --clean` removes the try's home with everything in it.
+
+**Avoid it:** a recipe writes paths as `"$HOME/…"`, never `/home/…` or `$USER`, and a script is given its path as an
+argument rather than building one.
+
 ## The phone's adb connection drops when you touch the phone
 
 **What you see:** `adb devices` lists nothing, or the emulator acceptance script stops after a few tests, each time

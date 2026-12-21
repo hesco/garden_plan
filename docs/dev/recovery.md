@@ -310,6 +310,26 @@ test that pull request, whichever recipe they came from. (#424, 2026-12-21.)
 **Avoid it:** before a recipe's checks, look at the prompt: `(try #N)` should name the pull request you're testing.
 A recipe gives the number of tests to expect, so a wrong try shows at once.
 
+## An export pointed gh at no sign-in
+
+**What you see:** after an `export GH_CONFIG_DIR="$GARDEN_TRY_REAL_HOME/.config/gh"` in your own shell, `gh` says
+you're not signed in, and so does garden ("GitHub needs a sign-in").
+
+**Why:** `GARDEN_TRY_REAL_HOME` is set only in a try shell. In your own shell it's empty, so the line pointed `gh` at
+`/.config/gh`, where there's no sign-in. Nothing was deleted: your sign-in is still in `~/.config/gh`, and only that
+shell is affected. (#424, 2026-12-21.)
+
+**Recover:** in that shell:
+
+```
+unset GH_CONFIG_DIR
+```
+
+Then `gh auth status` shows your sign-in again. Closing the terminal does the same.
+
+**Avoid it:** a recipe writes the line so it refuses outside a try shell:
+`export GH_CONFIG_DIR="${GARDEN_TRY_REAL_HOME:?not in a try shell}/.config/gh"`.
+
 ## The phone's adb connection drops when you touch the phone
 
 **What you see:** `adb devices` lists nothing, or the emulator acceptance script stops after a few tests, each time

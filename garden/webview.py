@@ -13,7 +13,7 @@ import json
 
 import os
 
-from . import ad_feed, db, doctor, gardens, paths, plant_list, schema, shop, version, window_gardens
+from . import ad_feed, db, doctor, gardens, paths, plan_by_week, plant_list, schema, shop, version, window_gardens
 
 STYLE = """
 body { font: 15px/1.45 system-ui, sans-serif; margin: 2rem auto; max-width: 64rem; padding: 0 1rem; color: #1d2a1d; }
@@ -32,6 +32,14 @@ label { margin-right: .8rem; } input[type=number] { width: 4.5rem; } input[type=
 button { margin-right: .4rem; } .result { white-space: pre-wrap; margin-top: .4rem; }
 .found { display: flex; gap: .6rem; align-items: center; margin: .25rem 0; }
 .found input { width: 4.5rem; }
+.weeks { display: flex; align-items: flex-end; gap: 2px; height: 180px; margin: 1rem 0 .3rem;
+         border-bottom: 1px solid #b8c2b8; }
+.weeks .week { flex: 1; min-width: 3px; background: #6a9f6a; position: relative; }
+.weeks .week .perennial { position: absolute; bottom: 0; left: 0; right: 0; background: #2e6b45; }
+.weeks .week.gap { background: transparent; border-bottom: 3px solid #c0392b; }
+.weeks-axis { display: flex; justify-content: space-between; color: #5b665b; font-size: 12px; }
+.legend span { margin-right: 1rem; } .legend i { display: inline-block; width: .8rem; height: .8rem; margin-right: .3rem;
+         vertical-align: middle; }
 .estimate { color: #b26a00; font-style: italic; }
 .card-space { display: flex; flex-direction: column; gap: .6rem; margin: 2rem 0 0; padding: .6rem .8rem;
               border: 1px solid #dde3dd; border-radius: 8px; background: #fbfcfa; }
@@ -510,3 +518,80 @@ def gardens_page(window):
 
     parts.append("<div id='gardens-result' class='result note'></div>")
     return "".join(parts)
+
+
+@page("/weeks", "By week")
+def weeks_page(data_folder):
+    """What the plan feeds and when (#354): a bar for each week's harvest, the weeks with nothing, and what would fill
+    them. Every pound is an estimate (rule 8), and the page says so."""
+    plan = plan_by_week.plan_view(data_folder)
+    gaps = plan_by_week.gaps_view(data_folder)
+    weeks = plan["weeks"]
+    if not plan["plantings"]:
+        return ("<p>Nothing in the plan yet: add a crop on the Plan page, or start from a sample garden on the Gardens "
+                "page, and the weeks fill in here.</p>")
+
+    parts = ["<p class='estimate'>Every pound here is an estimate: %s.</p>" % escape(plan["estimates"]["origin"])]
+    parts.append(week_bars(weeks))
+    parts.append("<div class='legend'><span><i style='background:#6a9f6a'></i>annuals</span>"
+                 "<span><i style='background:#2e6b45'></i>perennials</span>"
+                 "<span><i style='border-bottom:3px solid #c0392b'></i>nothing to harvest</span></div>")
+
+    total = sum(week["harvest_lb"] for week in weeks)
+    harvest_weeks = sum(1 for week in weeks if week["harvest_lb"] > 0)
+    parts.append("<p>About <span class='estimate'>%.0f lb</span> over %d weeks of harvest, from %d planting step(s).</p>"
+                 % (total, harvest_weeks, len(plan["plantings"])))
+
+    parts.append(gap_list(gaps))
+    parts.append("<div id='find-result' class='result note'></div>")
+    return "".join(parts)
+
+
+def week_bars(weeks):
+    """One bar per week, its height the week's pounds, its darker foot the perennials'; a week with nothing to
+    harvest is a red line on the axis."""
+    tallest = max([week["harvest_lb"] for week in weeks] + [0.1])
+    bars = []
+    for week in weeks:
+        title = "week of %s: %.1f lb (%.1f lb perennials), %d bag(s) in use" % (
+            week["week_start"], week["harvest_lb"], week["perennial_lb"], week["bags_in_use"])
+        if week["gap"] or week["harvest_lb"] <= 0:
+            bars.append("<div class='week gap' title='%s'></div>" % escape(title))
+            continue
+        perennial_share = 100.0 * week["perennial_lb"] / week["harvest_lb"]
+        bars.append("<div class='week' style='height:%.1f%%' title='%s'><div class='perennial' style='height:%.1f%%'>"
+                    "</div></div>" % (100.0 * week["harvest_lb"] / tallest, escape(title), perennial_share))
+    axis = ("<div class='weeks-axis'><span>%s</span><span>%s</span></div>"
+            % (escape(weeks[0]["week_start"]), escape(weeks[-1]["week_start"])))
+    return "<div class='weeks' role='img' aria-label='harvest by week'>%s</div>%s" % ("".join(bars), axis)
+
+
+def gap_list(gaps):
+    """The hungry and lean runs, each with the plantings that would fill it, and a button to add one."""
+    if not gaps["runs"]:
+        return "<p>No hungry weeks: something is in harvest every week of the plan.</p>"
+
+    items = []
+    for run in gaps["runs"]:
+        what = "nothing to harvest" if run.kind == "gap" else "less than usual (%.1f lb short)" % run.pounds_short
+        lines = []
+        for candidate in run.candidates[:4]:
+            bags = candidate.bags_for_target or 1
+            pounds = "<span class='estimate'>%.1f lb a bag in these weeks</span>" % candidate.pounds_per_bag_in_gap
+            if candidate.too_late:
+                lines.append("<li>%s: its sowing date has passed; %s next year</li>"
+                             % (escape(candidate.variety), pounds))
+                continue
+            lines.append("<li>%s: sow or plant by %s; %s <button onclick='setBags(%s, %d)'>Add %d bag(s)</button></li>"
+                         % (escape(candidate.variety), escape(candidate.action_date), pounds,
+                            escape(json.dumps(candidate.planting_id)), bags, bags))
+        fill = ("<ul>%s</ul>" % "".join(lines) if lines else
+                "<p class='note'>None of this garden's plantings harvests then: find a crop for these weeks on the "
+                "Plan page.</p>")
+        items.append("<li><b>%d week(s) from %s</b>: %s.%s</li>" % (run.weeks, run.first_week, what, fill))
+    return "<h2>Hungry weeks</h2><ul>%s</ul>" % "".join(items)
+
+
+# The menu's order: the plan, then what it feeds by week, then the rest (#354).
+MENU_ORDER = ["/", "/weeks", "/shop", "/seeds", "/doctor", GARDENS_PATH]
+PAGES = {path: PAGES[path] for path in MENU_ORDER + [path for path in PAGES if path not in MENU_ORDER]}

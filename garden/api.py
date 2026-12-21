@@ -16,7 +16,7 @@ import re
 import os
 import tempfile
 
-from . import codes, db, doctor, model, paths, plant, plant_bags, plant_list, seed, shop, window_gardens
+from . import codes, db, doctor, model, paths, plan_by_week, plant, plant_bags, plant_list, seed, shop, window_gardens
 from .db import GardenError
 
 API_PREFIX = "/api/v1"
@@ -147,6 +147,19 @@ def get_plantings(data_folder, query, body):
                                          dates=flag(query, "dates"))
     finally:
         connection.close()
+
+
+@route("GET", "/plan", "What the plan feeds and when: the enabled plantings with their dates, the harvest by week "
+                      "(perennials and annuals apart, bags in use) and the budget; estimates marked (#354).")
+def get_plan(data_folder, query, body):
+    return plan_by_week.plan_view(data_folder)
+
+
+@route("GET", "/gaps", "The hungry and lean weeks, each with the plantings that would fill them (garden plant gaps). "
+                      "Optional query: need_lb_per_week.")
+def get_gaps(data_folder, query, body):
+    need = query.get("need_lb_per_week")
+    return plan_by_week.gaps_view(data_folder, need_lb_per_week=float(need) if need else None)
 
 
 @route("GET", "/shop", "What to buy for the plan: bags by best size, soil, seed, plants, totals (garden shop).")

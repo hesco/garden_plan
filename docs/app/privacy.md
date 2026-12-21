@@ -4,7 +4,9 @@ garden keeps your garden on your own computer. It has no account, no analytics, 
 identifier, and it sends no crash reports. It talks to other computers only in the cases listed below.
 
 Most of them happen only when you ask. Two happen without a separate request, and each can be turned off: the
-upgrade check, and the desktop app's update check.
+upgrade check, and the desktop app's update check. From the first beta, garden asks your permission for these when
+you set it up. If you say no, it checks only when you ask, and the desktop app asks at each start: "Shall we check for
+upgraded versions of the garden application at this time?" (#465, #152).
 
 This page covers garden's command line, its desktop app and its phone app. The website garden.yourmessagedelivered.com
 is a separate service, with a policy of its own.
@@ -22,8 +24,8 @@ is a separate service, with a policy of its own.
 
 | What | When | Sends | To | Turn it off |
 | --- | --- | --- | --- | --- |
-| Check for a newer version of garden | `garden doctor`, at most once a day by default; `garden upgrade check` when you run it | your computer's network address, and garden's name and project page as its User-Agent | GitHub (`api.github.com`; `www.githubstatus.com` only when GitHub doesn't answer), or, for a git checkout, its own `origin` | `garden config set upgrade.check_frequency manually` (or `never`) |
-| Check for a newer desktop app, and install it if you agree | each time the desktop app starts (from the first beta, #152) | your computer's network address, and the app's version | the project's download site | a setting in the app (#152) |
+| Check for a newer version of garden | `garden doctor`, at most once a day by default (from the first beta: only if you agreed at `garden init`, #465); `garden upgrade check` when you run it | your computer's network address, and garden's name and project page as its User-Agent | GitHub (`api.github.com`; `www.githubstatus.com` only when GitHub doesn't answer), or, for a git checkout, its own `origin` | `garden config set upgrade.check_frequency manually` (check only when asked) or `never` (never check or ask) |
+| Check for a newer desktop app, and install it if you agree | each time the desktop app starts, if you agreed at its first run; if you didn't, it asks first (from the first beta, #152) | your computer's network address, and the app's version | the project's download site | a setting in the app (#152) |
 | Download a new version | `garden upgrade`, or when you accept the desktop app's offer | your computer's network address | GitHub releases, or the project's download site | don't accept the offer |
 | Read a seed vendor's product page | `garden seed fetch` or `garden seed add`, with the page's address you give | your computer's network address, and garden's name as its User-Agent; robots.txt is respected | that vendor's site | use `--html` with a page you saved from your browser: then nothing is sent |
 | Fetch a plant photo | `garden images add` or `garden images fetch`, when you run them | your computer's network address, and garden's name | Wikimedia Commons (`commons.wikimedia.org`, `upload.wikimedia.org`) | don't run them |

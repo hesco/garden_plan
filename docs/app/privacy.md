@@ -30,12 +30,12 @@ is a separate service, with a policy of its own.
 | Fetch a plant photo | `garden images add` or `garden images fetch`, when you run them | your computer's network address, and garden's name | Wikimedia Commons (`commons.wikimedia.org`, `upload.wikimedia.org`) | don't run them |
 | Build the postal-code tables | `garden site build`, when you run it (the packages ship these tables already built) | your computer's network address, and garden's name | PRISM at Oregon State University, the U.S. Census Bureau, NOAA (on Amazon Web Services) | don't run it |
 | Find your desktop from the phone app | when you open "Sync desktop with phone" | one ordinary web request to each address of your own home network, on the sync port | computers on your home network only | don't open Sync |
-| Fetch new cards for the card space | now and then, from the desktop and phone apps (when our card service opens) | your network address and the app's version; nothing about you or your garden | our servers (garden.yourmessagedelivered.com) | a subscription turns the cards off (`ads.off`) |
+| Fetch new cards for the card space | now and then, from the desktop and phone apps (when our card service opens) | your network address and the app's version; nothing about you or your garden | our servers (garden.yourmessagedelivered.com) | a subscription gives you the option to turn the cards off (`ads.off`) |
 | Open a link | when you click or tap one (a card's link, Shop, Download) | what any web browser sends | the link's site, in your browser | don't click it |
 | Tools for developing garden | `garden dev …`, when a developer runs them | what GitHub's API needs, with the developer's own GitHub sign-in | GitHub | for developers only |
 
 The card space below the plan shows cards about garden-plan and things a gardener may want. The app keeps them on
-your computer and shows them in turn. Showing a card sends nothing; fetching new ones sends what the table says, and
+your computer and shows them in turn. They carry no ad trackers. Showing a card sends nothing; fetching new ones sends what the table says, and
 only clicking a card's link sends anything to the card's site.
 
 garden never sends your garden: its plantings, harvests, notes or settings. When you sync the phone with the desktop,

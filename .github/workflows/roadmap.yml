@@ -13,7 +13,7 @@ on:
 permissions:
   contents: read
   issues: write
-  pull-requests: read
+  pull-requests: write
 
 concurrency:
   group: roadmap
@@ -70,7 +70,8 @@ jobs:
 #   workflow_dispatch: by hand, from the Actions tab.
 #
 # permissions
-#   The token may only write issues; the roadmap is an issue. Edits made with this token start no workflow, so the
+#   The token may write issues (the roadmap is one) and pull requests (strike marks what's merged in their dependency
+#   lines, #422). Edits made with this token start no workflow, so the
 #   roadmap's own updates don't set this off again.
 #
 # concurrency

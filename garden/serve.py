@@ -10,7 +10,7 @@ import http.server
 import json
 from urllib.parse import parse_qsl, urlsplit
 
-from . import api, db, webview, window_gardens
+from . import api, crash, db, webview, window_gardens
 from .cli import OK
 
 TARGET, NAME, HELP = "serve", None, "your garden in the browser, and the JSON API for other clients (#25, #101)"
@@ -33,7 +33,11 @@ def make_server(data_folder, port):
             if address.path.startswith(api.API_PREFIX):
                 self.answer_api("GET", address, {})
                 return
-            status, page_html = webview.render(address.path, window)
+            try:
+                status, page_html = webview.render(address.path, window)
+            except Exception as problem:
+                status, page_html = 500, webview.bug_page(*crash.handle(problem, "showing the page %s" % address.path,
+                                                                        window.data_folder))
             self.send(status, "text/html; charset=utf-8", page_html.encode("utf-8"))
 
         def do_POST(self):
@@ -79,8 +83,13 @@ def make_server(data_folder, port):
             return body
 
         def answer_api(self, method, address, body):
-            status, data = api.handle(method, address.path, window.data_folder, dict(parse_qsl(address.query)), body,
-                                      window=window)
+            try:
+                status, data = api.handle(method, address.path, window.data_folder, dict(parse_qsl(address.query)),
+                                          body, window=window)
+            except Exception as problem:
+                lines, saved_path = crash.handle(problem, "answering %s %s" % (method, address.path),
+                                                 window.data_folder)
+                status, data = 500, {"error": " ".join(lines), "bug": True, "details_file": saved_path}
             self.send_json(status, data)
 
         def send_json(self, status, data):

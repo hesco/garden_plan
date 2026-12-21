@@ -18,6 +18,11 @@ START, END = "<!-- how-to-test: start -->", "<!-- how-to-test: end -->"
 # Step 2's placeholder runs to step 3, whatever step 3 is called (#412 renamed it).
 CHECK_PLACEHOLDER = re.compile(r"\*\*2\. Check\*\*\n.*?(?=\n\*\*3\. )", re.S)
 REPRODUCE_PLACEHOLDER = re.compile(r"\*\*0\. How to reproduce the issue\*\*.*?(?=\*\*1\. Set up)", re.S)
+CLIENT_BRANCHES = ("master", "cli_client", "desktop_client", "phone_client")
+OWN_BRANCH = re.compile(r"\bgit\s+(?:checkout\s+-[bB]|switch\s+-[cC])\s+(\S+)")
+BACK_TO_CLIENT = re.compile(r"\bgit\s+(?:checkout|switch)\s+(%s)\b\s*$" % "|".join(CLIENT_BRANCHES))
+CHANGES_A_BRANCH = re.compile(r"\bgit\s+(?:merge(?!\s+--abort)|rebase(?!\s+--abort)|reset\s+--hard|push|"
+                              r"pull\s+[^\n]*--rebase|cherry-pick|commit)\b")
 
 
 def add_arguments(parser):
@@ -107,9 +112,10 @@ def recipe_section(pr, checks, empty=False, note="", reproduce=None, code_root=N
     """The template's section with this PR's number, garden kind, note, steps to reproduce and checks filled in."""
     section = template_section(code_root).replace("NN", str(pr))
 
-    # the template's comment on the try line becomes this PR's, on its own line (#315)
-    try_line = "# sets up, then opens the try shell\ngarden dev try %d%s" % (pr, " --empty" if empty else "")
+    # the try line, alone in its block: what it does is in the text above the block, never a comment in it (#447)
+    try_line = "garden dev try %d%s" % (pr, " --empty" if empty else "")
     section = re.sub(r"^(# [^\n]*\n)?garden dev try %d( .*)?$" % pr, lambda match: try_line, section, count=1, flags=re.M)
+    section = section.replace(" (add `--empty` for a new, empty garden instead of the 2027 fixture):", ":", 1)
 
     garden_kind = "a new, empty garden (`garden init`)" if empty else "the 2027 fixture garden (your workbook's plan)"
     section = section.replace("You start in the try garden.", "You start in the try garden, %s." % garden_kind)
@@ -136,17 +142,58 @@ def with_section(body, section):
     return body[:footer.start()].rstrip() + "\n\n" + section + "\n\n" + body[footer.start():].lstrip("\n")
 
 
+def commands_in(markdown):
+    """(line number, command) for each line inside the markdown's code blocks."""
+    commands = []
+    in_block = False
+    for number, line in enumerate(markdown.splitlines(), start=1):
+        if line.strip().startswith("```"):
+            in_block = not in_block
+            continue
+        if in_block and line.strip():
+            commands.append((number, line.strip()))
+    return commands
+
+
+def client_branch_hazards(*markdowns):
+    """The commands that would merge, rebase, reset, commit or push while on a client branch (#447).
+
+    A recipe starts on a client branch, or on whatever @hesco has checked out; such a step is safe only after the
+    recipe has made a branch of its own (git checkout -b / git switch -c), and until it goes back to a client branch."""
+    hazards = []
+    for markdown in markdowns:
+        on_own_branch = False
+        for number, command in commands_in(markdown or ""):
+            if OWN_BRANCH.search(command):
+                on_own_branch = True
+            elif BACK_TO_CLIENT.search(command):
+                on_own_branch = False
+            elif CHANGES_A_BRANCH.search(command) and not on_own_branch:
+                hazards.append((number, command))
+    return hazards
+
+
 def read_text(path):
     with open(path, encoding="utf-8") as text_file:
         return text_file.read()
 
 
+def client_branch_warnings(checks, reproduce):
+    """The warnings for steps that would change a client branch in @hesco's checkout; the recipe is still written."""
+    return ["WARN line %d: `%s` would change the branch you're on, perhaps a client branch (%s). Make a branch of its "
+            "own first (git checkout -b NAME-throw-me-away) and delete it at the end (docs/dev/recovery.md)."
+            % (number, command, ", ".join(CLIENT_BRANCHES))
+            for number, command in client_branch_hazards(reproduce, checks)]
+
+
 def run(a, out):
     reproduce = read_text(a.reproduce) if a.reproduce else None
+    checks = read_text(a.checks)
+    for warning in client_branch_warnings(checks, reproduce):
+        out.info(warning)
     changed_paths = [] if a.no_docs_review else github.pull_request_files(a.pr)
     base = github.pull_request_base(a.pr)
-    section = recipe_section(a.pr, read_text(a.checks), a.empty, a.note, reproduce, changed_paths=changed_paths,
-                             base=base)
+    section = recipe_section(a.pr, checks, a.empty, a.note, reproduce, changed_paths=changed_paths, base=base)
     new_body = with_section(github.pull_request_body(a.pr).rstrip("\n"), section)
     if a.dry_run:
         out.info(new_body)

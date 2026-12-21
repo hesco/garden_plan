@@ -35,13 +35,19 @@ class RecipeSectionTest(unittest.TestCase):
         inserted = dev_recipe.with_section("Closes #1.\n\n" + FOOTER, section)
         self.assertLess(inserted.index(dev_recipe.START), inserted.index(FOOTER))
 
-    def test_the_try_line_has_its_comment_on_the_line_before_it(self):
-        """#315: comments on their own line, never after a command."""
+    def test_the_try_line_is_alone_in_its_block_with_its_words_above_it(self):
+        """#447 (@hesco, 2026-12-20 20:49): what a command does is text above its block; the block is what to copy."""
         section = dev_recipe.recipe_section(42, "checks", code_root=ROOT)
-        self.assertIn("# sets up, then opens the try shell\ngarden dev try 42\n", section)
+        self.assertIn("Set up, then open the try shell:\n\n```\ngarden dev try 42\n```", section)
 
         empty = dev_recipe.recipe_section(42, "checks", empty=True, code_root=ROOT)
-        self.assertIn("# sets up, then opens the try shell\ngarden dev try 42 --empty\n", empty)
+        self.assertIn("```\ngarden dev try 42 --empty\n```", empty)
+
+    def test_no_code_block_of_the_set_up_and_clean_up_holds_a_comment(self):
+        """#447: comments and explanations go outside the blocks @hesco copies."""
+        section = dev_recipe.recipe_section(42, "checks", code_root=ROOT)
+        commented = [command for _, command in dev_recipe.commands_in(section) if command.startswith("#")]
+        self.assertEqual([], commented)
 
     def test_steps_to_reproduce_replace_the_whole_of_the_templates_step_zero(self):
         """#315: the template's step 0 has an Expect after its code block; none of it is left behind."""
@@ -65,7 +71,7 @@ class RecipeSectionTest(unittest.TestCase):
             self.assertIn(command, section)
 
         self.assertLess(section.index("checks"), section.index("what this PR changes"))
-        self.assertLess(section.index("what this PR changes"), section.index("**3. Clean up"))
+        self.assertLess(section.index("what this PR changes"), section.index("**3. "))
 
     def test_the_steps_compare_with_the_branch_the_pr_merges_into(self):
         """@hesco, 2026-12-18: CLI work merges into cli_client, API and desktop work into desktop_client."""
@@ -80,6 +86,29 @@ class RecipeSectionTest(unittest.TestCase):
         section = dev_recipe.recipe_section(42, "checks", code_root=ROOT, changed_paths=["garden/plant.py"])
 
         self.assertNotIn("what this PR changes in `docs/`", section)
+
+
+
+class ClientBranchTest(unittest.TestCase):
+    """#447: a recipe never changes master or a client branch in @hesco's checkout."""
+
+    def test_a_merge_on_the_branch_youre_on_is_flagged(self):
+        steps = "On `cli_client`:\n\n```\ngit merge origin/master\n```\n"
+        self.assertEqual([(4, "git merge origin/master")], dev_recipe.client_branch_hazards(steps))
+
+    def test_the_same_merge_on_a_throwaway_branch_is_not(self):
+        steps = ("```\ngit checkout cli_client && git pull origin cli_client --tags\n"
+                 "git checkout -b pull423-throw-me-away\ngit merge origin/master\ngit merge --abort\n"
+                 "git checkout cli_client\ngit branch -D pull423-throw-me-away\n```\n")
+        self.assertEqual([], dev_recipe.client_branch_hazards(steps))
+
+    def test_back_on_a_client_branch_a_reset_is_flagged_again(self):
+        steps = "```\ngit switch -c mine\ngit reset --hard HEAD~1\ngit checkout master\ngit reset --hard HEAD~1\n```\n"
+        self.assertEqual([(5, "git reset --hard HEAD~1")], dev_recipe.client_branch_hazards(steps))
+
+    def test_text_outside_code_blocks_and_reading_commands_are_left_alone(self):
+        steps = "Then git merge it by hand (prose).\n\n```\ngit log --oneline -3\ngit diff --stat origin/master\n```\n"
+        self.assertEqual([], dev_recipe.client_branch_hazards(steps))
 
 
 if __name__ == "__main__":

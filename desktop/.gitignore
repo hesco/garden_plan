@@ -1,0 +1,5 @@
+src-tauri/target/
+src-tauri/gen/
+src-tauri/python/
+src-tauri/icons/
+out/

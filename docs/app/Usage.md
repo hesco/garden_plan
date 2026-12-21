@@ -33,6 +33,7 @@ positional arguments:
     history       the snapshots of your plan: list them, save one now, bring one back
     find          varieties and plantings by a few letters of their name, with short codes
     log           the garden log: what you did, measured and harvested, as you do it (append-only)
+    serve         your garden in a browser window, and the JSON API for other clients
     dev           for working on garden, from a git checkout: try a pull request (gh-auth: with
                   your gh sign-in), fill in its test recipe, keep the roadmap
     upgrade       a newer version of garden: check for one, back up, download and install it
@@ -73,6 +74,7 @@ One page per target, each beginning with its `--help`:
 - [`garden history`](Usage.garden.history.md): the snapshots of your plan: list them, save one now, bring one back
 - [`garden find`](Usage.garden.find.md): varieties and plantings by a few letters of their name, with short codes
 - [`garden log`](Usage.garden.log.md): the garden log: what you did, measured and harvested, as you do it (append-only)
+- [`garden serve`](Usage.garden.serve.md): your garden in a browser window, and the JSON API for other clients
 - [`garden dev`](Usage.garden.dev.md): for working on garden, from a git checkout: try a pull request (gh-auth: with your gh sign-in), fill in its test recipe, keep the roadmap
 - [`garden upgrade`](Usage.garden.upgrade.md): a newer version of garden: check for one, back up, download and install it
 

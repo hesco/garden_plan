@@ -1,0 +1,89 @@
+# A prototype of the desktop client (Tauri 2) as a .deb, built on GitHub's Linux runner.
+name: desktop .deb (prototype)
+
+on:
+  push:
+    branches: [spike-tauri]
+    paths: ["desktop/**", "garden/**", ".github/workflows/desktop-deb.yml"]
+  workflow_dispatch:
+
+jobs:
+  deb:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Libraries Tauri builds against
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            libwebkit2gtk-4.1-dev \
+            libayatana-appindicator3-dev \
+            librsvg2-dev \
+            patchelf
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: desktop/src-tauri
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Build and check the .deb (desktop/build_deb.sh, the same recipe Jenkins runs)
+        run: desktop/build_deb.sh
+
+      - name: Install it, and check the Python half serves a first garden
+        run: |
+          sudo apt-get install -y ./desktop/out/*.deb
+          python_half=$(dpkg -L garden | grep '/python/garden_desktop.py$')
+          echo "Python half: $python_half"
+          export HOME=$(mktemp -d)
+          cd "$HOME"
+          PYTHONPATH=$(dirname "$python_half") python3 "$python_half" 8800 > serve.log 2>&1 &
+          for attempt in $(seq 1 60); do
+            curl -sf -o /dev/null http://127.0.0.1:8800/ && break
+            sleep 1
+          done
+          tail -3 serve.log
+          curl -sf http://127.0.0.1:8800/ | grep -o '<title>[^<]*</title>'
+          curl -sf -o /dev/null -w 'shop page: %{http_code}\n' http://127.0.0.1:8800/shop
+
+      - name: Open the window on a virtual screen, and take a picture of it
+        continue-on-error: true
+        run: |
+          sudo apt-get install -y xvfb imagemagick dbus-x11
+          export HOME=$(mktemp -d)
+          cd "$HOME"
+          export WEBKIT_DISABLE_DMABUF_RENDERER=1
+          export WEBKIT_DISABLE_COMPOSITING_MODE=1
+          xvfb-run --server-args="-screen 0 1280x900x24" bash -c '
+            dbus-launch --exit-with-session garden-desktop > window.log 2>&1 &
+            sleep 25
+            import -window root "$GITHUB_WORKSPACE/garden-desktop-window.png"
+          '
+          tail -5 window.log || true
+          ls -l "$GITHUB_WORKSPACE/garden-desktop-window.png"
+          echo "::group::the picture, base64 (for reading from the log)"
+          base64 -w0 "$GITHUB_WORKSPACE/garden-desktop-window.png"
+          echo
+          echo "::endgroup::"
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: garden-desktop-window
+          path: garden-desktop-window.png
+          retention-days: 14
+          if-no-files-found: ignore
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: garden-desktop-deb
+          path: desktop/out/*.deb
+          retention-days: 14

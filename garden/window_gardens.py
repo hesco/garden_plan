@@ -164,6 +164,38 @@ def save_as(window, name):
             "copied_from": gardens.display_name(source_folder)}
 
 
+# The sample the tour shows when the garden in the window is your own: four seasons, so every page has something.
+TOUR_SAMPLE = "four-season"
+
+
+def tour_start(window):
+    """Take the tour on a sample garden (@hesco, in chat, 2026-12-21 16:53): when the window shows a garden of your
+    own, switch to a sample (one you have, else the four-season one, made now), and say which garden to come back to.
+    Your garden is left as it is. {"switched", "from", "to"}."""
+    shown_folder = os.path.dirname(os.path.abspath(window.data_folder)) if window.data_folder else None
+    if shown_folder and samples.is_sample_folder(shown_folder):
+        return {"switched": False, "from": None, "to": gardens.display_name(shown_folder)}
+
+    coming_back_to = gardens.display_name(shown_folder) if shown_folder else None
+    have = [garden for garden in gardens.all_gardens()
+            if garden["exists"] and samples.is_sample_folder(garden["folder"])]
+    have.sort(key=lambda garden: garden["display_name"] != samples.SAMPLE_PREFIX + TOUR_SAMPLE)
+    if have:
+        window.data_folder = data_folder_of(have[0]["folder"])
+        to = have[0]["display_name"]
+    else:
+        to = start_from_sample(window, TOUR_SAMPLE)["name"]
+
+    return {"switched": True, "from": coming_back_to, "to": to}
+
+
+def tour_end(window, back_to):
+    """After the tour, show the garden it started from again."""
+    if not back_to:
+        return {"back_to": None}
+    return {"back_to": open_garden(window, back_to)["display_name"]}
+
+
 def open_garden(window, name, make_default=False):
     """Show the garden called name in the window; also make it the default with make_default."""
     garden = gardens.find(name)

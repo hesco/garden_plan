@@ -307,8 +307,25 @@ function tourStep() {
   const asked = new URLSearchParams(window.location.search).get("tour");
   return asked === null ? null : Number(asked);
 }
+/* the tour runs on a sample garden; your own is shown again when it ends (@hesco, in chat, 2026-12-21 16:53) */
+async function startTour() {
+  try {
+    const started = await call("POST", "/tour/start", {});
+    if (started.switched && started.from) sessionStorage.setItem("garden-tour-return", started.from);
+  } catch (problem) { /* the tour runs on the garden shown */ }
+  window.location.href = "/?tour=0";
+  return false;
+}
+async function endTour() {
+  let back = null;
+  try { back = sessionStorage.getItem("garden-tour-return"); sessionStorage.removeItem("garden-tour-return"); }
+  catch (problem) { back = null; }
+  if (!back) { window.location.href = window.location.pathname; return; }
+  try { await call("POST", "/tour/end", {back_to: back}); } catch (problem) { /* stays on the sample */ }
+  window.location.href = "/";
+}
 function goToStep(number) {
-  if (number < 0 || number >= TOUR.steps.length) { window.location.href = window.location.pathname; return; }
+  if (number < 0 || number >= TOUR.steps.length) { endTour(); return; }
   window.location.href = TOUR.steps[number].page + "?tour=" + number;
 }
 function showTour() {
@@ -357,7 +374,7 @@ async function startSample(kind) {
   try {
     const made = await call("POST", "/gardens/sample", {kind: kind});
     show("gardens-result", made.name + ": " + made.plantings + " planting(s). Opening it…", "ok");
-    window.location.href = firstRun() ? "/?tour=0" : "/";
+    if (firstRun()) startTour(); else window.location.href = "/";
   } catch (problem) { failed("gardens-result")(problem); }
 }
 async function makeGarden() {
@@ -367,7 +384,7 @@ async function makeGarden() {
   try {
     const made = await call("POST", "/gardens", body);
     show("gardens-result", made.name + " is made, and is now your default garden. Opening it…", "ok");
-    window.location.href = firstRun() ? "/?tour=0" : "/";
+    if (firstRun()) startTour(); else window.location.href = "/";
   } catch (problem) { failed("gardens-result")(problem); }
 }
 async function openGarden(name, makeDefault) {
@@ -660,7 +677,7 @@ def document(title, body, footer="", cards="", shop="", heading=None, under_head
     #482); under_heading: a line of HTML just under it."""
     links = "".join('<a id="nav-%s" href="%s">%s</a>' % (nav_id(path), path, escape(page_title))
                     for path, (page_title, _) in PAGES.items())
-    tour_link = '<a id="nav-tour" href="/?tour=0">Take the tour</a>'
+    tour_link = '<a id="nav-tour" href="/?tour=0" onclick="startTour(); return false;">Take the tour</a>'
     tour_data = "<script>const TOUR = %s;</script>" % json.dumps({"steps": tour.STEPS, "labels": tour.LABELS})
     return ("<!DOCTYPE html><html><head><meta charset='utf-8'><title>%s · garden</title><style>%s</style></head>"
             "<body><header><nav>%s%s%s</nav><div class='logo-slot' aria-hidden='true'>logo</div></header>"

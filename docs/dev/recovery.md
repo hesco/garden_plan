@@ -172,3 +172,42 @@ the phone's cable moves.
 **Clean up:** `adb disconnect` when you're done.
 
 **Avoid it:** run long acceptance runs over wireless debugging, the phone on its charger.
+
+## A check prints nothing where it should say something
+
+**What you see:** a check like this one prints nothing:
+
+```
+git merge-base --is-ancestor origin/master HEAD && echo "master is in"
+```
+
+**Why:** `git merge-base --is-ancestor A B` succeeds when commit A is in B's history: here, when every commit on
+`origin/master` is already in the branch you're on. When it isn't, the command fails quietly, and `&&` skips the
+`echo`. For #423 (2026-12-20), master had moved on: #420 was merged into master after #423 was made.
+
+**Recover:** tell us. The PR's own branch gets master merged in again (never `cli_client` itself). Then make your check
+branch again from the updated PR branch:
+
+```
+git checkout cli_client
+```
+
+```
+git branch -D check-merge
+```
+
+```
+git fetch origin
+```
+
+```
+git checkout -b check-merge origin/merge-master-into-cli_client
+```
+
+```
+git merge-base --is-ancestor origin/master HEAD && echo "master is in" || echo "master is NOT in: tell us"
+```
+
+**Clean up:** delete the check branch when you're done (`git checkout cli_client`, then `git branch -D check-merge`).
+
+**Avoid it:** a check says what it found either way (`|| echo "… is NOT …"`), so silence never has to be read.

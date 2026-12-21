@@ -182,6 +182,23 @@ git branch -D check-merge
 **Avoid it:** a recipe checks against `origin/…` branches directly and makes no branch of its own. When it must make
 one, it ends by deleting it.
 
+## A client branch won't check out in a try
+
+**What you see**, in a try shell:
+
+```
+fatal: 'cli_client' is already used by worktree at '~/sandbox/garden_plan'
+```
+
+**Why:** a try's `code` folder is a worktree of your checkout, and git lets a branch be checked out in only one
+worktree at a time. `cli_client` is checked out in your own checkout, so the try can't have it too. Nothing changed.
+(#423, 2026-12-20.)
+
+**Recover:** none needed. Steps that check out a client branch belong in your own shell, in your checkout: a recipe's
+step 0 says so. In a try, read the branch where it is instead: `origin/cli_client`.
+
+**Avoid it:** each recipe step says which shell it runs in, your own or the try's.
+
 ## The phone's adb connection drops when you touch the phone
 
 **What you see:** `adb devices` lists nothing, or the emulator acceptance script stops after a few tests, each time

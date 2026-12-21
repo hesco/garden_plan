@@ -46,6 +46,27 @@ class FindAndBagsTest(unittest.TestCase):
         self.assertEqual(sorted(in_plan, reverse=True), in_plan)
         self.assertTrue(all("kale" in (match["name"] + " " + (match.get("variety") or "")).lower() for match in found))
 
+    def test_adding_a_planting_already_in_the_plan_sets_its_bags_rather_than_nothing(self):
+        planting = next(row for row in self.call("GET", "/plantings", query={"enabled": "1"})[1]
+                        if row["start_method"] == "direct")
+        variety = planting["species_variety"].split(" — ")[0]
+        status, windows = self.call("GET", "/windows/%s" % variety)
+        window = next(window_ for window_ in windows["windows"]
+                      if (window_["anchor"], window_["start_method"]) == (planting["anchor"], "direct"))
+        body = {"variety": variety, "window": window["anchor"],
+                "start_method": window["start_method"], "bags": 4}
+
+        status, preview = self.call("POST", "/plantings/enable", dict(body, confirm=False))
+        status, done = self.call("POST", "/plantings/enable", dict(body, confirm=True))
+        after = [row for row in self.call("GET", "/plantings")[1] if row["planting_id"] == planting["planting_id"]]
+        status, again = self.call("POST", "/plantings/enable", dict(body, confirm=True))
+
+        self.assertFalse(preview["applied"])
+        self.assertTrue(preview["bags_set"])
+        self.assertTrue(done["applied"])
+        self.assertEqual({4.0}, {float(row["bags_to_plant"]) for row in after})
+        self.assertEqual(([], False), (again["bags_set"], again["applied"]))
+
     def test_a_code_finds_its_own_planting_first(self):
         kale = self.kale_in_plan()
 

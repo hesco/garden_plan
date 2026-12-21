@@ -281,6 +281,17 @@ def check_menu_entry(entry):
     return None
 
 
+def check_garden_log_entry():
+    """Garden log, first in the menu, goes straight back to the form from a page over it; returns what went wrong."""
+    if not open_menu("About"):
+        return "no menu entry 'About'"
+    if not open_menu(pages.LOG):
+        return "no menu entry %r" % pages.LOG
+    if not on_the_form():
+        return "Garden log didn't return to the form"
+    return None
+
+
 def text_past_the_edge(screen):
     """The app's text views that reach the screen's right edge: uiautomator clips a view to the screen, so text laid
     out wider than the screen ends exactly there, where the page's margin should have kept it (#388)."""
@@ -456,8 +467,8 @@ def main():
         print("1..0 # SKIP the app isn't installed on the phone (%s)" % PACKAGE)
         return 0
 
-    pages_to_check = list(pages.MENU)
-    tap_output = Tap(len(kinds) + len(pages_to_check) + 7 + (1 if options.expect_garden else 0))
+    pages_to_check = [entry for entry in pages.MENU if entry.title != pages.LOG]
+    tap_output = Tap(len(kinds) + len(pages_to_check) + 8 + (1 if options.expect_garden else 0))
     started = start_app()
     tap_output.check(started, "the app starts and shows its form", "no Kind field within %ds" % WAIT_FOR_START)
     if not started:
@@ -476,6 +487,10 @@ def main():
         problem = check_menu_entry(entry)
         tap_output.check(problem is None, "menu, %s: its page leads with Back, which returns to the form" % entry.title,
                          problem or "")
+
+    problem = check_garden_log_entry()
+    tap_output.check(problem is None, "menu, %s: straight back to the form from a page over it" % pages.LOG,
+                     problem or "")
 
     if options.expect_garden:
         problem = check_sync_finds(options.expect_garden)

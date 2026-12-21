@@ -149,6 +149,7 @@ def test_back_points_right_in_right_to_left_languages(monkeypatch):
 
 
 MENU_ORDER = [
+    "Garden log",
     "Due this week",
     "View plan",
     "Sync desktop with phone",
@@ -177,7 +178,7 @@ def test_the_menu_lists_every_entry_in_order(app):
 
 
 @pytest.mark.skipif(os.environ.get("TOGA_BACKEND") != "toga_dummy", reason="needs Toga's test backend on a desktop")
-@pytest.mark.parametrize("title", MENU_ORDER)
+@pytest.mark.parametrize("title", MENU_ORDER[1:])
 def test_each_menu_page_leads_with_back_and_back_returns_to_the_form(app, title):
     menu_command(app, title).action()
 
@@ -185,6 +186,17 @@ def test_each_menu_page_leads_with_back_and_back_returns_to_the_form(app, title)
     assert texts[1].endswith("Back") and title in texts
     app.go_back()
     assert app.main_window.content is app.form_page
+
+
+@pytest.mark.skipif(os.environ.get("TOGA_BACKEND") != "toga_dummy", reason="needs Toga's test backend on a desktop")
+def test_garden_log_in_the_menu_goes_straight_back_to_the_form_from_any_page(app):
+    """@hesco, 2026-12-21 01:46: "I need a direct way back to the logging tool straight from the 3-dot menu"."""
+    menu_command(app, "Configuration").action()
+    app.choose_kind(None)
+    menu_command(app, "Garden log").action()
+
+    assert app.main_window.content is app.form_page
+    assert app.history == []
 
 
 @pytest.mark.skipif(os.environ.get("TOGA_BACKEND") != "toga_dummy", reason="needs Toga's test backend on a desktop")

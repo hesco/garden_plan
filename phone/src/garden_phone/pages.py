@@ -16,7 +16,12 @@ class MenuEntry:
         return not self.tickets
 
 
+# The log's own form, where every page leads back to (@hesco, 2026-12-21 01:46: "I need a direct way back to the
+# logging tool straight from the 3-dot menu"). It opens no page of its own.
+LOG = "Garden log"
+
 MENU = (
+    MenuEntry(LOG),
     MenuEntry(
         "Due this week",
         "#387",

@@ -16,8 +16,8 @@ import sys
 sys.path[:0] = ['phone/src']
 from garden_phone import pages
 print(' | '.join(entry.title for entry in pages.MENU))")
-is "$menu" "Due this week | View plan | Sync desktop with phone | Wish list | Documentation | Configuration | garden-plan, the desktop app, explained | About" \
-   "A three-dot menu lists, in this order: Due this week, View plan, Sync desktop with phone, Wish list, Documentation, Configuration, garden-plan (the desktop app) explained, About; Export the log is on the Sync page (@hesco, 2026-12-20)"
+is "$menu" "Garden log | Due this week | View plan | Sync desktop with phone | Wish list | Documentation | Configuration | garden-plan, the desktop app, explained | About" \
+   "A three-dot menu lists, in this order: Garden log (straight back to the form; @hesco, 2026-12-21), Due this week, View plan, Sync desktop with phone, Wish list, Documentation, Configuration, garden-plan (the desktop app) explained, About; Export the log is on the Sync page (@hesco, 2026-12-20)"
 
 if ! "$python" -c "import pytest, toga" 2>/dev/null; then
     for count in 1 2 3 4; do

@@ -108,7 +108,9 @@ class GardenNotebook(toga.App):
                                            group=toga.Group.COMMANDS, order=position))
 
     def open_menu_entry(self, entry):
-        if entry.title == "About":
+        if entry.title == pages.LOG:
+            self.back_to_form()
+        elif entry.title == "About":
             self.open_page(entry.title, pages.ABOUT + ("Version " + str(self.version or "") + ".",))
         elif entry.title.startswith("garden-plan"):
             self.open_page(entry.title, pages.DESKTOP_EXPLAINED)

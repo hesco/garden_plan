@@ -1,11 +1,12 @@
 # Privacy: what garden sends, when, and to whom
 
-garden keeps your garden on your own computer. On its own, it has no account, no analytics, no tracking and no
-advertising identifier, and it sends no crash reports. It talks to other computers only in the cases listed below.
+garden keeps your garden on your own computer. On its own, it has no account and no ad trackers, collects no
+analytics about you or how you use garden, and sends no crash reports. It talks to other computers only in the cases
+listed below.
 
-Most of them happen only when you ask. A few happen without a separate request: the upgrade checks, and fetching new
-cards about garden-plan for the card space. The upgrade checks happen only if you agreed when you set garden up; if
-you didn't, garden reminds you now and then that it can check, without contacting anyone (#465, #152).
+Most of them happen only when you ask. A few happen without a separate request: the upgrade checks, fetching new ads,
+and counting how often each ad was shown. The upgrade checks happen only if you agreed when you set garden up; if you
+didn't, garden reminds you now and then that it can check, without contacting anyone (#465, #152).
 
 This page covers garden's command line, its desktop app and its phone app. The website garden.yourmessagedelivered.com
 is a separate service, with a policy of its own.
@@ -30,13 +31,20 @@ is a separate service, with a policy of its own.
 | Fetch a plant photo | `garden images add` or `garden images fetch`, when you run them | your computer's network address, and garden's name | Wikimedia Commons (`commons.wikimedia.org`, `upload.wikimedia.org`) | don't run them |
 | Build the postal-code tables | `garden site build`, when you run it (the packages ship these tables already built) | your computer's network address, and garden's name | PRISM at Oregon State University, the U.S. Census Bureau, NOAA (on Amazon Web Services) | don't run it |
 | Find your desktop from the phone app | when you open "Sync desktop with phone" | one ordinary web request to each address of your own home network, on the sync port | computers on your home network only | don't open Sync |
-| Fetch new cards for the card space | now and then, from the desktop and phone apps (when our card service opens) | your network address and the app's version; nothing about you or your garden | our servers (garden.yourmessagedelivered.com) | a subscription gives you the option to turn the cards off (`ads.off`) |
-| Open a link | when you click or tap one (a card's link, Shop, Download) | what any web browser sends | the link's site, in your browser | don't click it |
+| Fetch new ads | now and then, from the desktop and phone apps (when our ad service opens) | your network address and the app's version | our servers (garden.yourmessagedelivered.com) | see below |
+| Count ad views | now and then, with the next fetch | how many times each ad was shown, and a random number the app made for itself, so the views can be counted by installation; nothing that identifies you | our servers | see below |
+| Open a link | when you click or tap one (an ad, Shop, Download) | what any web browser sends | the link's site, in your browser | don't click it |
 | Tools for developing garden | `garden dev …`, when a developer runs them | what GitHub's API needs, with the developer's own GitHub sign-in | GitHub | for developers only |
 
-The card space below the plan shows cards about garden-plan and things a gardener may want. The app keeps them on
-your computer and shows them in turn. They carry no ad trackers. Showing a card sends nothing; fetching new ones sends what the table says, and
-only clicking a card's link sends anything to the card's site.
+**Ads.** The desktop and phone apps show ads below the plan: for garden-plan, and for things a gardener may want.
+The app keeps them on your computer and shows them in turn. They carry no ad trackers. Showing an ad sends nothing to
+its advertiser; only clicking it opens the advertiser's site. To tell advertisers how often their ads are seen, the
+app counts how many times it showed each one, and sends those counts to us with a random number it made for itself,
+so we can count how many installations saw an ad. That number isn't linked to your name, your account or anything
+else about you, and we report only totals to advertisers.
+
+A subscription to our hosted services gives you the option to turn ads off. When ads are off, the app neither fetches
+nor counts them.
 
 garden never sends your garden: its plantings, harvests, notes or settings. When you sync the phone with the desktop,
 your log travels between your own devices on your home network, not to us.
@@ -53,12 +61,18 @@ by your use of those services, that garden may send information to our servers i
 
 | What | When | Sends | To |
 | --- | --- | --- | --- |
-| Your subscription | when you subscribe, and when the app confirms it's active | your account's email and the subscription's status | our servers |
+| Your subscription | when you subscribe, and now and then after, to confirm it's still current | your subscription's token, kept in garden's settings | our servers |
 | Backups of your garden | regularly, while you're subscribed | your garden plan, its log and its settings | our servers |
 | Restoring a backup | when you ask | your account's sign-in | our servers, which send your backup back |
 
-Our hosted services have a policy of their own, which this section will link to when they open. Payment is handled by
-the payment service named when you subscribe, under its own policy.
+A subscription's token unlocks the subscriber's options, among them turning ads off. When a subscription lapses, and a
+grace period has passed, garden removes the token from its settings, and those options end: ads come back on, and
+other features may be reduced.
+
+Our website and hosted services are run by YMD Partners LLC, and its privacy policy applies to them:
+[yourmessagedelivered.com/privacy_policy](https://www.yourmessagedelivered.com/privacy_policy). Where this page promises
+more for garden itself (no ad trackers in the app, no analytics about you), this page governs garden. Payment is
+handled by the payment service named when you subscribe, under its own policy.
 
 ## Third parties whose policies apply
 

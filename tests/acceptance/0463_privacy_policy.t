@@ -9,9 +9,9 @@ policy="$code/docs/app/privacy.md"
 
 plan 5
 
-contacts=$(grep -c -E "^\| (Check for a newer version|Check for a newer desktop app|Download a new version|Read a seed vendor|Fetch a plant photo|Fetch new cards|Build the postal-code tables|Find your desktop from the phone|Open a link|Tools for developing)" "$policy")
+contacts=$(grep -c -E "^\| (Check for a newer version|Check for a newer desktop app|Download a new version|Read a seed vendor|Fetch a plant photo|Fetch new ads|Count ad views|Build the postal-code tables|Find your desktop from the phone|Open a link|Tools for developing)" "$policy")
 off=$(grep -c "upgrade.check_frequency manually" "$policy")
-is "$contacts $off" "10 1" \
+is "$contacts $off" "11 1" \
    "docs/app/privacy.md says what garden sends, when, to whom, and how to turn each off: every network contact garden makes, whether asked for or automatic"
 
 third_parties=0
@@ -21,8 +21,8 @@ done
 is "$third_parties" "5" \
    "It names the third parties whose policies apply (GitHub, Microsoft's WebView2 on Windows, Wikimedia Commons, seed vendors' sites, the public data sources), with links"
 
-like "$(head -5 "$policy" | tr '\n' ' ')" "no analytics, no tracking and no advertising identifier, and it sends no crash reports" \
-     "It says what garden never does: no analytics, no tracking, no advertising identifiers, no crash reports sent by itself"
+like "$(head -5 "$policy" | tr '\n' ' ')" "no ad trackers, collects no.*analytics about you or how you use garden, and sends no crash reports" \
+     "It says what garden never does: no ad trackers, no analytics about the user, no crash reports sent by itself (@hesco, 2026-12-21 06:30: ad views are counted, by a random number, never linked to the user)"
 
 like "$(grep -c 'docs/app/privacy.md' "$code/README.md")" "^[1-9]" \
      "The README's table of contents links it"

@@ -68,6 +68,16 @@ jobs:
       - name: Use the runner's JDK 17
         run: echo "JAVA_HOME=${JAVA_HOME_17_X64}" >> "${GITHUB_ENV}"
 
+      # Lines this build adds to the app's footer (#403), from the repository variable GARDEN_FOOTER_EXTRA when it
+      # is set (a concierge contact); never written into the repository.
+      - name: Add the footer's extra lines, if any
+        env:
+          GARDEN_FOOTER_EXTRA: ${{ vars.GARDEN_FOOTER_EXTRA }}
+        run: |
+          if [ -n "${GARDEN_FOOTER_EXTRA}" ]; then
+              printf '%s\n' "${GARDEN_FOOTER_EXTRA}" >src/garden_phone/resources/footer_extra.txt
+          fi
+
       # One step creates the project and builds it in test mode, so the test requirements (pytest) go in with it.
       - name: Create and build it, with its tests
         run: briefcase build android --test --no-input --log

@@ -21,6 +21,7 @@ sys.path[:0] = [CHECKOUT, os.path.join(CHECKOUT, "phone", "src")]
 from garden_phone import notebook, pages  # noqa: E402
 
 PACKAGE = "io.github.hesco.garden_phone"
+RECOVERY = "https://github.com/hesco/garden_plan/blob/master/docs/app/install_phone.md#if-it-wont-install-or-wont-start"
 ADB = os.environ.get("ADB", "adb")
 SCREEN_FILE = "/sdcard/garden_acceptance_screen.xml"
 MARKER = "acceptance " + datetime.datetime.now().strftime("%H%M%S")
@@ -464,7 +465,8 @@ def main():
         print("1..0 # SKIP no phone: adb sees no device (USB debugging on? the phone unlocked?)")
         return 0
     if PACKAGE not in adb("shell", "pm", "list", "packages", PACKAGE):
-        print("1..0 # SKIP the app isn't installed on the phone (%s)" % PACKAGE)
+        print("1..0 # SKIP the app isn't installed on the phone (%s); to install it, or if it won't: %s"
+              % (PACKAGE, RECOVERY))
         return 0
 
     pages_to_check = [entry for entry in pages.MENU if entry.title != pages.LOG]
@@ -472,7 +474,7 @@ def main():
     started = start_app()
     tap_output.check(started, "the app starts and shows its form", "no Kind field within %ds" % WAIT_FOR_START)
     if not started:
-        print("Bail out! the app didn't start (adb logcat shows why)")
+        print("Bail out! the app didn't start: what to do, %s" % RECOVERY)
         return 1
 
     press("Kind", [])

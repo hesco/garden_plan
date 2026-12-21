@@ -2,6 +2,7 @@
 import datetime
 import os
 import textwrap
+import webbrowser
 
 import toga
 from toga.style.pack import COLUMN, ROW, Pack
@@ -13,7 +14,12 @@ MARGIN = 8
 # White space around every page's content, and the logo's place at the top left (a placeholder until garden has its
 # own: @hesco, 2026-12-19, "We need a logo in top left corner, at least a place holder for it, a small bit of padding").
 PAGE_MARGIN = 16
-LOGO = os.path.join(os.path.dirname(__file__), "resources", "logo.png")
+RESOURCES = os.path.join(os.path.dirname(__file__), "resources")
+LOGO = os.path.join(RESOURCES, "logo.png")
+
+# The footer's type and the space above it (#403).
+FOOTER_SIZE = 11
+FOOTER_SPACE = 48
 LOGO_SIZE = 40
 
 # Back's own colour: Okabe-Ito blue, readable with every colour-vision deficiency; its arrow and its place first are
@@ -82,6 +88,7 @@ class GardenNotebook(toga.App):
                 toga.Box(children=[self.save_button], style=Pack(direction=ROW, margin_top=MARGIN)),
                 toga.Label("Latest entries", style=Pack(margin_top=MARGIN, font_weight="bold")),
                 self.latest,
+                self.footer(),
             ],
             style=Pack(direction=COLUMN, margin=PAGE_MARGIN),
         )
@@ -127,7 +134,7 @@ class GardenNotebook(toga.App):
         heading = toga.Label(self.fitted(title, font_size=18), style=Pack(font_weight="bold", font_size=18,
                                                                            margin_bottom=MARGIN))
         paragraphs = [toga.Label(self.fitted(line), style=Pack(margin_bottom=MARGIN)) for line in lines]
-        page = toga.Box(children=[header(), self.back_button(), heading] + paragraphs + list(rows),
+        page = toga.Box(children=[header(), self.back_button(), heading] + paragraphs + list(rows) + [self.footer()],
                         style=Pack(direction=COLUMN, margin=PAGE_MARGIN))
 
         self.history.append(self.main_window.content)
@@ -242,6 +249,24 @@ class GardenNotebook(toga.App):
             return
         settings.save(self.settings_folder, sync_port=port, desktop=(self.desktop_field.value or "").strip())
         self.configuration_status.text = self.fitted("Saved: port %d." % port)
+
+    def footer(self):
+        """The three lines at the foot of every page, and any a build added (#403); white space above them keeps the
+        page's last button clear of the screen's edge."""
+        lines = []
+        for text, url in pages.FOOTER:
+            if "%s" in text:
+                text = text % (self.version or "")
+            if url:
+                lines.append(toga.Button(text, on_press=lambda widget, url=url: webbrowser.open(url),
+                                         style=Pack(font_size=FOOTER_SIZE, margin_top=2)))
+            else:
+                lines.append(toga.Label(self.fitted(text, FOOTER_SIZE), style=Pack(font_size=FOOTER_SIZE, margin_top=2)))
+
+        for text in pages.footer_extra_lines(RESOURCES):
+            lines.append(toga.Label(self.fitted(text, FOOTER_SIZE),
+                                    style=Pack(font_size=FOOTER_SIZE, margin_top=2, font_weight="bold")))
+        return toga.Box(children=lines, style=Pack(direction=COLUMN, margin_top=FOOTER_SPACE))
 
     def go_back(self):
         """Back: to the page this one was opened from; the form, if there's nothing before it."""

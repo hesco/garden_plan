@@ -16,7 +16,7 @@ import re
 import os
 import tempfile
 
-from . import (cal, codes, db, doctor, feedback, history, journal_window, window_geometry, model, paths, plan_by_week, plant, plant_bags, plant_list, report_window, seed,
+from . import (cal, codes, db, doctor, feedback, history, journal_window, plant_bulk, window_geometry, model, paths, plan_by_week, plant, plant_bags, plant_list, report_window, seed,
                shop, window_gardens)
 from .db import GardenError
 
@@ -315,6 +315,14 @@ def find(data_folder, query, body):
     found = codes.best_first(found, text)
     limit = int(query.get("limit") or 0)
     return found[:limit] if limit > 0 else found
+
+
+@route("POST", "/plantings/bulk", "Act on several plantings at once (#479). Body: action (resize, disable or remove), "
+                                  "plantings ([{planting_id, planting_number}]), bags (for resize). Disable sets 0 "
+                                  "bags; remove takes the rows out of the plan. History keeps a snapshot first.")
+def bulk_plantings(data_folder, query, body):
+    body = body or {}
+    return plant_bulk.apply(data_folder, required(body, "action"), body.get("plantings"), body.get("bags"))
 
 
 @route("PATCH", "/plantings/{planting_id}/bags", "Set a planting's bags (garden plant bags); 0 disables it. Body: "

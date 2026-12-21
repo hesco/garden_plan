@@ -67,6 +67,21 @@ class FindAndBagsTest(unittest.TestCase):
         self.assertEqual({4.0}, {float(row["bags_to_plant"]) for row in after})
         self.assertEqual(([], False), (again["bags_set"], again["applied"]))
 
+    def test_setting_bags_on_a_windows_planting_not_in_the_plan_adds_it(self):
+        variety = "Summer squash (bush, variety TBD)"
+        status, found = self.call("GET", "/find", query={"q": "summersquash|FFF27", "kind": "planting"})
+        planting = next(match for match in found if match["name"] == "summersquash|FFF27|-95|direct")
+
+        status, added = self.call("PATCH", "/plantings/%s/bags" % planting["code"],
+                                  {"bags": 2, "variety": planting["variety"]})
+        status_zero, zero = self.call("PATCH", "/plantings/summersquash|LSF27|70|direct/bags",
+                                      {"bags": 0, "variety": variety})
+
+        self.assertEqual(variety + " — seed", planting["variety"])
+        self.assertEqual((200, True, 2.0), (status, added["added"], added["bags"]))
+        self.assertTrue(added["rows"][0]["first_harvest_date"])
+        self.assertEqual((200, []), (status_zero, zero["rows"]))
+
     def test_a_code_finds_its_own_planting_first(self):
         kale = self.kale_in_plan()
 

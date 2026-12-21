@@ -7,7 +7,7 @@ here=$(cd "$(dirname "$0")" && pwd)
 code=$(cd "$here/../.." && pwd)
 policy="$code/docs/app/privacy.md"
 
-plan 5
+plan 7
 
 contacts=$(grep -c -E "^\| (Check for a newer version|Check for a newer desktop app|Download a new version|Read a seed vendor|Fetch a plant photo|Fetch new ads|Count ad views|Build the postal-code tables|Find your desktop from the phone|Open a link|Tools for developing)" "$policy")
 off=$(grep -c "upgrade.check_frequency manually" "$policy")
@@ -23,6 +23,13 @@ is "$third_parties" "5" \
 
 like "$(head -5 "$policy" | tr '\n' ' ')" "no ad trackers, collects no.*analytics about you or how you use garden, and sends no crash reports" \
      "It says what garden never does: no ad trackers, no analytics about the user, no crash reports sent by itself (@hesco, 2026-12-21 06:30: ad views are counted, by a random number, never linked to the user)"
+
+ads=$(tr '\n' ' ' <"$policy")
+like "$ads" "random number it made for itself.*report only totals to advertisers.*option to turn ads off" \
+     "It says how ads work: fetched from our servers, shown in turn, their views counted by a random number never linked to the user, and turned off only by a subscriber's choice"
+
+like "$ads" "yourmessagedelivered.com/privacy_policy.*this page governs garden" \
+     "It refers to YMD Partners LLC's privacy policy for the website and hosted services, and says this page governs garden itself where it promises more"
 
 like "$(grep -c 'docs/app/privacy.md' "$code/README.md")" "^[1-9]" \
      "The README's table of contents links it"

@@ -1,16 +1,19 @@
 """The guided tour of the desktop window (#459): a few short steps, each pointing at something on a real page, that
 show a first-time gardener what garden-plan is for and how useful it can be. The words are all here, in one place,
-for translation later (#297). Claude's draft, edited by @hesco (in chat, 2026-12-21 14:35; #459 Q2)."""
+for translation later (#297). Claude's draft, edited by @hesco (in chat, 2026-12-21 14:35; #459 Q2); his first step split in two, the
+welcome and the sample plan (in chat, 2026-12-21 15:02)."""
 
 # Each step: the page it's on, the element it points at (an id on that page; none for the welcome), a title and a
 # sentence or two. A step whose element isn't on the page (a plan with nothing in it yet) shows without pointing.
 STEPS = [
     {"page": "/", "target": None, "title": "Welcome to garden-plan",
      "text": "garden-plan helps you plan a garden that feeds you all year: advising you on what to plant, when, and "
-             "how much it might give back. You are looking at a sample plan. We have other samples you might "
-             "consider. The samples are here so you can safely explore this tool. After the tour you can create a "
-             "plan for your own garden; choose your favorite varieties and get started for real. Here is our ten "
-             "minute quick tour of your new garden planning application in ten short steps; skip any time."},
+             "how much it might give back. Here is our ten minute quick tour of your new garden planning application "
+             "in ten short steps; skip any time."},
+    {"page": "/", "target": "garden-name", "title": "A sample plan, to explore safely",
+     "text": "You are looking at a sample plan. We have other samples you might consider. The samples are here so "
+             "you can safely explore this tool. After the tour you can create a plan for your own garden; choose "
+             "your favorite varieties and get started for real."},
     {"page": "/", "target": "find", "title": "Find a crop",
      "text": "Type a few letters of any crop's name. Choose the planting windows from among those available. Choose "
              "how much garden space you are allocating. The Add button puts it in your plan; a planting already in "

@@ -519,6 +519,10 @@ def facts_from_text(text, page_html):
     # "Days to Sprout", "7-21 days" (Gaea's Blessing's packet, #440)
     number_fact("days_to_germination", r"days?\s+to\s+(?:germinat\w*|sprout|emerge\w*)\s*[:\-]?\s*\n?\s*(\d+)"
                 + RANGE_TAIL)
+    # "Seedlings should emerge in 14-30 days" (Gaea's Blessing's dragon fruit, #450)
+    if "days_to_germination" not in facts:
+        number_fact("days_to_germination", r"(?:seedlings?|sprouts?)\s+(?:should\s+|will\s+)?(?:emerge|appear)\s+in\s+"
+                    r"(?:about\s+)?(\d+)" + RANGE_TAIL + r"\s*days")
     if "days_to_germination" not in facts:          # "AVERAGE GERM TIME", "14 - 21 days" (Outsidepride, #434)
         number_fact("days_to_germination", r"germ(?:ination)?\s+time\s*[:\-]?\s*(\d+)" + RANGE_TAIL + r"\s*days")
     if "days_to_germination" not in facts:
@@ -556,7 +560,7 @@ def facts_from_text(text, page_html):
 def add_indoor_lead(facts, text):
     """'Can also be started indoors 2-3 weeks before last frost' (Seed Savers Exchange, #291) -> days ahead."""
     lead = re.search(r"(?:start(?:ed)?|sow(?:n)?)\s+(?:[\w' ]{0,40}?\s)?(?:seeds\s+)?indoors\s+(\d+)" + RANGE_TAIL +
-                     r"\s*weeks?\s+before\s+(?:the\s+|your\s+)?(?:average\s+)?(?:last\s+(?:spring\s+)?frost"
+                     r"\s*weeks?\s+before\s+(?:the\s+|your\s+)?(?:average\s+)?(?:last\s+(?:expected\s+)?(?:spring\s+)?frost"
                      r"|end\s+of\s+(?:the\s+)?frost\s+season)", text, re.I)
     if lead:
         facts["indoor_lead_days"] = {"text": lead.group(0).strip()[:80],
@@ -616,6 +620,10 @@ def add_length_facts(facts, text):
     elif re.search(r"depth\s*:?\s*\n?\s*[^\n]{0,30}\b(?:do not cover|don't cover|surface sow)", text, re.I):
         # "DEPTH", "Press gently into soil but do not cover": sown on the surface (Outsidepride, #434)
         surface = re.search(r"depth\s*:?\s*\n?\s*([^\n]{0,60})", text, re.I)
+        facts["planting_depth_in"] = {"text": surface.group(0).strip()[:80], "num": 0}
+    elif re.search(r"sprinkle\s+them\s+on\s+the\s+surface[^\n]{0,120}?\bdo\s+not\s+cover\b", text, re.I):
+        # "Sprinkle them on the surface of the soil. ... do not cover them, as they need light" (dragon fruit, #450)
+        surface = re.search(r"sprinkle\s+them\s+on\s+the\s+surface[^\n]{0,120}?\bdo\s+not\s+cover\b", text, re.I)
         facts["planting_depth_in"] = {"text": surface.group(0).strip()[:80], "num": 0}
 
     # "thin them to a final spacing of 4-6 inches apart" (Gaea's Blessing, #440)
@@ -893,8 +901,10 @@ def visible_text(page_html):
 
 
 def json_ld_products(page_html):
-    """Every schema.org Product object in the page's JSON-LD scripts (also inside @graph and lists)."""
+    """Every schema.org Product object in the page's JSON-LD scripts (also inside @graph and lists). A page with no
+    Product but a ProductGroup (Gaea's Blessing's dragon fruit, #450) gives the group, its variants as offers."""
     products = []
+    groups = []
     for script in re.finditer(r'<script[^>]+application/ld\+json[^>]*>(.*?)</script>', page_html, re.S | re.I):
         try:
             data = json.loads(script.group(1))
@@ -911,7 +921,26 @@ def json_ld_products(page_html):
                 types = item.get("@type") if isinstance(item.get("@type"), list) else [item.get("@type")]
                 if "Product" in types:
                     products.append(item)
-    return products
+                elif "ProductGroup" in types and item.get("hasVariant"):
+                    groups.append(product_from_group(item))
+    return products or groups
+
+
+def product_from_group(group):
+    """A schema.org ProductGroup (Shopify's newer themes: Gaea's Blessing's dragon fruit, #450) as one Product whose
+    offers are its variants, each with its own SKU and name ("... - Red", "... - White")."""
+    variants = [variant for variant in group["hasVariant"] if isinstance(variant, dict)]
+    offers = []
+    for variant in variants:
+        variant_offer = variant.get("offers") or {}
+        variant_offer = variant_offer[0] if isinstance(variant_offer, list) and variant_offer else variant_offer
+        offers.append(dict(variant_offer, sku=variant.get("sku") or "", name=variant.get("name") or "",
+                           gtin=variant.get("gtin") or ""))
+    product = {key: value for key, value in group.items() if key not in ("hasVariant", "@type")}
+    product["@type"] = "Product"
+    product["offers"] = offers
+    product["image"] = [variant.get("image") for variant in variants if variant.get("image")]
+    return product
 
 
 def inches(text):

@@ -1,0 +1,71 @@
+{
+ "source_url": "https://gaeasblessing.com/products/gaeas-blessing-dragonfruit-seeds-pitaya-heirloom-non-gmo-seeds-with-planting-instructions-untreated-open-pollinated-red",
+ "retrieved": "2026-12-20",
+ "retrieved_via": "fetch",
+ "vendor": {
+  "name": "Gaea's Blessing Seeds",
+  "domain": "gaeasblessing.com",
+  "website": "https://gaeasblessing.com"
+ },
+ "product": {
+  "name": "Dragonfruit Seeds - Pitaya - Selenicereus undatus",
+  "description": "Selenicereus undatus - Non-GMO, Open-Pollinated, Heirloom, Untreated\n\n\nGrow Exotic Tropical Fruit: Cultivate your own stunning magenta-skinned dragonfruit, famous for its mildly sweet, kiwi-like speckled flesh and incredible health benefits.\n\n\nSpectacular Night-Blooming Flowers: Produces enormous, fragrant, creamy-white flowers that bloom for a single night, creating an unforgettable moon garden experience.\n\n\nUnique Vining Cactus: A fascinating and architectural climbing cactus with three-sided, fleshy stems that will eagerly climb any sturdy trellis, pergola, or fence.\n\n\nA Fun & Rewarding Pro",
+  "crop_guess": "Dragonfruit",
+  "cultivar_guess": "Pitaya"
+ },
+ "offers": [
+  {
+   "sku": "GB-DRGNR",
+   "label": "Dragonfruit Seeds - Pitaya - Selenicereus undatus - Red",
+   "price_usd": 5.99,
+   "seed_count": null,
+   "weight_g": null,
+   "in_stock": true
+  },
+  {
+   "sku": "GB-DRGNW",
+   "label": "Dragonfruit Seeds - Pitaya - Selenicereus undatus - White",
+   "price_usd": 5.99,
+   "seed_count": null,
+   "weight_g": null,
+   "in_stock": true
+  }
+ ],
+ "facts": {
+  "days_to_germination": {
+   "text": "Seedlings should emerge in 14-30 days",
+   "num": 22
+  },
+  "planting_depth_in": {
+   "text": "Sprinkle them on the surface of the soil. Gently press them down to ensure good ",
+   "num": 0
+  },
+  "sun": {
+   "text": "full sun"
+  },
+  "latin_name": {
+   "text": "Selenicereus undatus"
+  }
+ },
+ "found": [
+  "days_to_germination",
+  "planting_depth_in",
+  "sun",
+  "latin_name"
+ ],
+ "missing": [
+  "days_to_maturity",
+  "thin_to_in",
+  "spacing_in",
+  "row_spacing_in",
+  "annual_perennial",
+  "frost_hardy",
+  "sowing_season",
+  "height",
+  "seeds_per_lb"
+ ],
+ "images": [
+  "https://gaeasblessing.com/cdn/shop/files/f840cfa5.jpg?v=1753073902&width=800",
+  "https://gaeasblessing.com/cdn/shop/files/972145ab.jpg?v=1753073902&width=800"
+ ]
+}

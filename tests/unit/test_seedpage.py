@@ -276,6 +276,45 @@ class GaeasBlessingTest(unittest.TestCase):
         self.assertNotIn("days_to_maturity", facts)
 
 
+class GaeasBlessingFruitTest(unittest.TestCase):
+    """#450: Gaea's Blessing's dragon fruit (a ProductGroup with Red and White variants) and passion fruit."""
+
+    DRAGONFRUIT = ("https://gaeasblessing.com/products/gaeas-blessing-dragonfruit-seeds-pitaya-heirloom-non-gmo-seeds-"
+                   "with-planting-instructions-untreated-open-pollinated-red")
+    PASSION_FRUIT = ("https://gaeasblessing.com/products/gaeas-blessing-seeds-passion-fruit-seeds-heirloom-non-gmo-seeds-"
+                     "with-easy-to-follow-instructions-passiflora-edulis-90-germination-rate")
+
+    def parse(self, name, url):
+        with open(os.path.join(SAMPLES, name + ".html"), encoding="utf-8") as page:
+            return seedpage.parse_page(page.read(), url)
+
+    def test_a_product_groups_variants_are_its_offers(self):
+        record = self.parse("gaeasblessing-com-dragonfruit", self.DRAGONFRUIT)
+        self.assertEqual([("GB-DRGNR", 5.99), ("GB-DRGNW", 5.99)],
+                         [(offer["sku"], offer["price_usd"]) for offer in record["offers"]])
+        self.assertTrue(record["offers"][0]["label"].endswith("- Red"))
+
+    def test_dragon_fruit_facts(self):
+        facts = self.parse("gaeasblessing-com-dragonfruit", self.DRAGONFRUIT)["facts"]
+        self.assertEqual((22, 0, "Selenicereus undatus"),
+                         (facts["days_to_germination"]["num"], facts["planting_depth_in"]["num"],
+                          facts["latin_name"]["text"]))
+
+    def test_passion_fruit_facts(self):
+        record = self.parse("gaeasblessing-com-passion-fruit", self.PASSION_FRUIT)
+        facts = record["facts"]
+        self.assertEqual((49, 0.375, 132, 105, "Passiflora edulis"),
+                         (facts["indoor_lead_days"]["num"], facts["planting_depth_in"]["num"],
+                          facts["spacing_in"]["num"], facts["days_to_maturity"]["num"], facts["latin_name"]["text"]))
+        self.assertEqual("", record["product"]["cultivar_guess"])
+
+    def test_a_page_with_a_product_keeps_it_even_beside_a_group(self):
+        page = ('<script type="application/ld+json">{"@type": "Product", "name": "Plain"}</script>'
+                '<script type="application/ld+json">{"@type": "ProductGroup", "name": "Group", '
+                '"hasVariant": [{"@type": "Product", "sku": "V1", "offers": {"price": "1.00"}}]}</script>')
+        self.assertEqual(["Plain"], [product["name"] for product in seedpage.json_ld_products(page)])
+
+
 class EtsyShopTest(unittest.TestCase):
     """#436: an Etsy listing (Palm Beach Seed Company, read in a browser 2026-12-20): the shop is the vendor."""
 

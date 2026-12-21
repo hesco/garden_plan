@@ -58,6 +58,10 @@
   },
   "latin_name": {
    "text": "Salvia rosmarinus"
+  },
+  "indoor_lead_days": {
+   "text": "Start seeds indoors 8–10 weeks before the last expected frost",
+   "num": 63
   }
  },
  "found": [

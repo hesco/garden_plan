@@ -64,6 +64,6 @@ is "$options $refused" "6 True" \
    "A Feedback page offers: it works for me, a new feature, a bug, wrong for my area, the most-voted issues, and ways to say thanks; each opens in the computer's own browser, not in the window"
 # By hand: each Feedback button opens GitHub in your browser; test_journal_glossary_feedback.py checks the call.
 
-steps=$(PYTHONPATH="$code" python3 -c 'from garden import tour; print(len(tour.STEPS), [s["page"] for s in tour.STEPS][6:10])')
-is "$steps" "11 ['/report', '/journal', '/glossary', '/feedback']" \
-   "The tour gains three steps, in @hesco's words, after the report: the journal, the glossary, the feedback options (11 steps in all)"
+steps=$(PYTHONPATH="$code" python3 -c 'from garden import tour; print(len(tour.STEPS), [s["page"] for s in tour.STEPS][7:11])')
+is "$steps" "12 ['/report', '/journal', '/glossary', '/feedback']" \
+   "The tour gains three steps, in @hesco's words, after the report: the journal, the glossary, the feedback options (12 steps in all, with @hesco's first step in two)"

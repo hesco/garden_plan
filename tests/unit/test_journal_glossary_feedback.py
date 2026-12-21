@@ -80,11 +80,11 @@ class JournalGlossaryFeedbackTest(unittest.TestCase):
         for _, question, action, _ in feedback.OPTIONS:
             self.assertIn(action, page.replace("&#x27;", "'"))
 
-    def test_the_tour_has_eleven_steps_with_the_journal_glossary_and_feedback_after_the_report(self):
+    def test_the_tour_has_twelve_steps_with_the_journal_glossary_and_feedback_after_the_report(self):
         pages = [step["page"] for step in tour.STEPS]
 
-        self.assertEqual(11, len(pages))
-        self.assertEqual(["/report", "/journal", "/glossary", "/feedback"], pages[6:10])
+        self.assertEqual(12, len(pages))
+        self.assertEqual(["/report", "/journal", "/glossary", "/feedback"], pages[7:11])
 
     def test_each_route_is_in_the_openapi_description(self):
         status, description = self.call("GET", "/openapi.json")

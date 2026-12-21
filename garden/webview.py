@@ -13,7 +13,7 @@ import json
 
 import os
 
-from . import db, doctor, gardens, paths, plant_list, schema, shop, version
+from . import ad_feed, db, doctor, gardens, paths, plant_list, schema, shop, version
 
 STYLE = """
 body { font: 15px/1.45 system-ui, sans-serif; margin: 2rem auto; max-width: 64rem; padding: 0 1rem; color: #1d2a1d; }
@@ -31,6 +31,15 @@ form, .panel { background: #f4f7f4; border: 1px solid #dde3dd; padding: .6rem .8
 label { margin-right: .8rem; } input[type=number] { width: 4.5rem; } input[type=url] { width: 30rem; max-width: 100%; }
 button { margin-right: .4rem; } .result { white-space: pre-wrap; margin-top: .4rem; }
 .estimate { color: #b26a00; font-style: italic; }
+.card-space { display: flex; gap: .9rem; align-items: center; margin: 2rem 0 0; padding: .6rem .8rem;
+              border: 1px solid #dde3dd; border-radius: 8px; background: #fbfcfa; }
+.card-space img { width: 220px; height: auto; flex: none; border-radius: 4px; }
+.card-space .lines { display: flex; flex-direction: column; gap: .2rem; min-width: 0; }
+.card-space .line1 { font-weight: 600; color: #1d2a1d; text-decoration: none; }
+.card-space .line2 { color: #2e6b45; }
+.card-space .about { color: #5b665b; font-size: 12px; }
+@media (max-width: 40rem) { .card-space { flex-direction: column; align-items: flex-start; }
+                            .card-space img { width: 100%; } }
 """
 
 # The one script every page shares: send JSON to the API, show the answer as text. No data is built into it.
@@ -171,7 +180,8 @@ def render(path, data_folder):
         return 404, document("Not found", "<p>No page %s.</p>" % escape(path), footer)
 
     title, body = PAGES[path]
-    return 200, document(title, body(data_folder), footer)
+    feed = ad_feed.read_feed(data_folder)
+    return 200, document(title, body(data_folder), footer, card_space(feed), shop_link(feed))
 
 
 def garden_name(data_folder):
@@ -196,12 +206,47 @@ def footer_line(data_folder):
     return " · ".join(parts)
 
 
-def document(title, body, footer=""):
+def card_space(feed):
+    """The card space below the page (#444): today's card, its two lines and the feed's disclosure, or "" (nothing at
+    all, so no gap) when there is no feed, ads are off, or the feed has a problem."""
+    if not feed:
+        return ""
+
+    card = feed["card"]
+    link = card.get("link") if str(card.get("link") or "").startswith(("https://", "http://")) else None
+    picture = "<img src='%s' alt='%s'>" % (card["picture"], escape(card.get("alt") or card.get("line1") or ""))
+    line1 = escape(card.get("line1") or "")
+    line2 = escape(card.get("line2") or "")
+
+    if link:
+        picture = "<a href='%s' target='_blank' rel='noopener'>%s</a>" % (escape(link), picture)
+        line1 = "<a class='line1' href='%s' target='_blank' rel='noopener'>%s</a>" % (escape(link), line1)
+    else:
+        line1 = "<span class='line1'>%s</span>" % line1
+
+    about = escape(feed["disclosure"])
+    if feed["turn_off"]:
+        about += " · <a href='%s' target='_blank' rel='noopener'>%s</a>" % (
+            escape(feed["turn_off"]["link"]), escape(feed["turn_off"]["label"] or "Turn ads off"))
+
+    return ("<aside class='card-space' aria-label='%s'>%s<div class='lines'>%s<span class='line2'>%s</span>"
+            "<span class='about'>%s</span></div></aside>" % (escape(feed["disclosure"]), picture, line1, line2, about))
+
+
+def shop_link(feed):
+    """The menu's Shop item, when the feed gives a shop address; "" otherwise."""
+    if not feed or not feed["shop"]:
+        return ""
+    return "<a href='%s' target='_blank' rel='noopener'>%s</a>" % (
+        escape(feed["shop"]["link"]), escape(feed["shop"]["label"] or "Shop"))
+
+
+def document(title, body, footer="", cards="", shop=""):
     links = "".join('<a href="%s">%s</a>' % (path, escape(page_title)) for path, (page_title, _) in PAGES.items())
     return ("<!DOCTYPE html><html><head><meta charset='utf-8'><title>%s · garden</title><style>%s</style></head>"
-            "<body><header><nav>%s</nav><div class='logo-slot' aria-hidden='true'>logo</div></header>"
-            "<h1>%s</h1>%s<footer>%s</footer><script>%s</script></body></html>"
-            % (escape(title), STYLE, links, escape(title), body, footer, SCRIPT))
+            "<body><header><nav>%s%s</nav><div class='logo-slot' aria-hidden='true'>logo</div></header>"
+            "<h1>%s</h1>%s%s<footer>%s</footer><script>%s</script></body></html>"
+            % (escape(title), STYLE, links, shop, escape(title), body, cards, footer, SCRIPT))
 
 
 def escape(value):

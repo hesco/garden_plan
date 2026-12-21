@@ -157,6 +157,9 @@ KEYS = {
                               "betas, alphas, or every version tag (all)"),
     "upgrade.backup_dir":    (_text, "~/.backups/garden", "where garden upgrade keeps its backups, in YYYY/MM folders, "
                                                        "outside the garden so they survive it (#151 Q4)"),
+    "ads.feed":              (_text, "", "a card feed (JSON) the app's card space shows, relative to this file or "
+                                         "absolute; empty (the default) means no card space at all (#444)"),
+    "ads.off":               (_bool, False, "hide the card space even when a feed is set (#444)"),
     "paths.data":            (_text, "data", "the data folder, relative to this file or absolute"),
     "paths.code":            (_text, "", "the garden program that made this garden (for information)"),
 }

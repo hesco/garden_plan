@@ -58,6 +58,7 @@ def diagnose(data_dir=None, quick=False):
     _data(findings, data_dir)
     _usage_pages(findings, quick)
     _upgrade(findings, data_dir, quick)
+    _card_feed(findings, data_dir)
 
     in_order = Findings(finding for finding in findings if finding.section == VERSIONS)
     in_order.extend(finding for finding in findings if finding.section != VERSIONS)
@@ -295,6 +296,18 @@ def _places(r, data_dir):
     else:
         r.warn("no garden.toml for this data folder",
                "`garden init` creates a garden; `garden config paths` shows where garden looks")
+
+
+def _card_feed(r, data_dir):
+    """A card feed that is set but can't be shown (#444): the pages leave the space out; this says why."""
+    from . import ad_feed
+    try:
+        problem = ad_feed.feed_problem(db.data_dir(data_dir))
+    except Exception:
+        return
+    if problem:
+        r.warn("card feed: %s; the pages show no card space" % problem,
+               "fix the feed, or `garden config set ads.feed \"\"` for none")
 
 
 def _upgrade(r, data_dir, quick):

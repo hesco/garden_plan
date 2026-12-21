@@ -26,12 +26,17 @@ Expect (what goes wrong today):
 > `what happens today`<br>
 
 **1. Set up** (in your own shell, not a try shell):
-```
-# any branch will do, so stay on the one you're on: the try takes this PR's code from the PR,
-# and only garden dev try itself from here (docs/app/Usage.garden.dev.md, What a try takes from where)
-cd ~/sandbox/garden_plan && git pull
 
-# the PR's number; add --empty for a new, empty garden instead of the 2027 fixture
+Any branch will do, so stay on the one you're on: the try takes this PR's code from the PR, and only `garden dev try`
+itself from here (docs/app/Usage.garden.dev.md, What a try takes from where).
+
+```
+cd ~/sandbox/garden_plan && git pull
+```
+
+Set up, then open the try shell (add `--empty` for a new, empty garden instead of the 2027 fixture):
+
+```
 garden dev try NN
 ```
 `garden dev try` sets up, then opens the try shell: your prompt starts `(try #NN)`, and its first line says
@@ -49,7 +54,9 @@ same try without setup.
        options) goes one command per line, continued with `\`, each `&&` starting an indented line (@hesco,
        2026-12-17, 2026-12-18). A long command or pipe continues the same way, one option or pipe stage per line,
        and a long or complicated regular expression gets a line of its own.
-     - Comments on their own line, before the command they explain, never after it.
+     - No comments in a code block, and one command per block (a short `&&` chain of plain commands counts as one):
+       what a command is for goes in a line of text just above its block, so a block is only what to copy
+       (@hesco, 2026-12-20).
      - A PR that changes docs/ also shows how to inspect those changes by hand: `garden dev recipe` adds the steps (#326).
      - The code block holds only what to copy. The output to expect goes on the page right under it ("Expect:",
        then quoted lines of inline code, `> `line`<br>`: GitHub puts a copy button on every code block, and
@@ -70,7 +77,9 @@ Expect:
 **Automated** (from `../code`):
 ```
 prove -v tests/acceptance/NNNN_<topic>.t
+```
 
+```
 python3 -m unittest tests.unit.test_…
 ```
 
@@ -88,6 +97,7 @@ When you're done with this PR (not between sessions), remove its try:
 ```
 garden dev try --clean
 ```
+Something went wrong along the way? The way back is in `docs/dev/recovery.md`; tell us, and it's added there.
 <!-- how-to-test: end -->
 
 ## Tests

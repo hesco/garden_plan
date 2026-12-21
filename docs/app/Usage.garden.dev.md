@@ -253,22 +253,17 @@ Tries are made in the system's temporary folder, or `GARDEN_TRY_ROOT`; the check
 
 [Offering feedback](feedback.md) says how whoever reported a problem can try its fix this way.
 
-### `garden dev gh-auth [revoke|status]`
-
-A try's HOME is its own, so `gh` in a try shell can't see the sign-in kept in your real home, and a try starts without
-it: the code under test can't use your sign-in unless you say so. In a try shell, `garden dev gh-auth` lets `gh` use
-your own sign-in (it sets `GH_CONFIG_DIR` to your `~/.config/gh`) from the next prompt, and keeps it through `exit`
-and re-entry, until `garden dev gh-auth revoke`. `garden dev gh-auth status` says which is in effect. Outside a try it
-changes nothing: your own shell already uses your sign-in (#317). It works in any try shell, one made by an older
-`garden dev try` too: a `gh` in the try's own venv reads the grant each time it runs (if `gh` still says you're not
-signed in, `hash -r` once makes bash find it).
-
 ### `garden dev recipe N CHECKS.md [--reproduce STEPS.md]`
 
 Pull requests opened through the API skip `.github/pull_request_template.md`. This puts the template's "How to test this
 PR" section into pull request N's description, with CHECKS.md (the commands to run, each followed by the output to
 expect) and STEPS.md (step 0: the issue's steps to reproduce, on master), replacing an earlier recipe. `--dry-run`
 prints the new description instead. It uses `gh` when it's signed in, else `GITHUB_TOKEN` (or `GH_TOKEN`).
+
+It warns (and still writes the recipe) when a step would merge, rebase, reset, commit or push on the branch you're on
+before the recipe has made a branch of its own: a recipe never changes `master`, `cli_client`, `desktop_client` or
+`phone_client` in your checkout (#447). Try such a step on a throwaway branch (`git checkout -b NAME-throw-me-away`),
+and delete it at the end; `docs/dev/recovery.md` has the way back when one slipped through.
 
 ### `garden dev roadmap prune|strike|waiting|archive|carried`
 

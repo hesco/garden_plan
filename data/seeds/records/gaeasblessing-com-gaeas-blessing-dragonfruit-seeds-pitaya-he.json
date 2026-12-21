@@ -1,0 +1,67 @@
+{
+ "source_url": "https://gaeasblessing.com/products/gaeas-blessing-dragonfruit-seeds-pitaya-heirloom-non-gmo-seeds-with-planting-instructions-untreated-open-pollinated-red",
+ "retrieved": "2026-12-20",
+ "retrieved_via": "page read in @hesco's browser, parsed by garden/seedpage.py; for #450",
+ "vendor": {
+  "name": "Gaea's Blessing Seeds",
+  "domain": "gaeasblessing.com",
+  "website": "https://gaeasblessing.com"
+ },
+ "product": {
+  "name": "Dragonfruit Seeds - Pitaya - Selenicereus undatus",
+  "crop_guess": "Dragonfruit",
+  "cultivar_guess": "Pitaya"
+ },
+ "offers": [
+  {
+   "sku": "GB-DRGNR",
+   "label": "Dragonfruit Seeds - Pitaya - Selenicereus undatus - Red",
+   "price_usd": 5.99,
+   "seed_count": null,
+   "weight_g": null,
+   "in_stock": true
+  },
+  {
+   "sku": "GB-DRGNW",
+   "label": "Dragonfruit Seeds - Pitaya - Selenicereus undatus - White",
+   "price_usd": 5.99,
+   "seed_count": null,
+   "weight_g": null,
+   "in_stock": true
+  }
+ ],
+ "facts": {
+  "days_to_germination": {
+   "text": "Seedlings should emerge in 14-30 days",
+   "num": 22
+  },
+  "planting_depth_in": {
+   "text": "Sprinkle them on the surface of the soil. Gently press them down to ensure good ",
+   "num": 0
+  },
+  "sun": {
+   "text": "full sun"
+  },
+  "latin_name": {
+   "text": "Selenicereus undatus"
+  }
+ },
+ "found": [
+  "days_to_germination",
+  "planting_depth_in",
+  "sun",
+  "latin_name"
+ ],
+ "missing": [
+  "days_to_maturity",
+  "thin_to_in",
+  "spacing_in",
+  "row_spacing_in",
+  "annual_perennial",
+  "frost_hardy",
+  "sowing_season",
+  "height",
+  "seeds_per_lb"
+ ],
+ "images": []
+}

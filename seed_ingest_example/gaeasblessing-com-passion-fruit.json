@@ -1,0 +1,70 @@
+{
+ "source_url": "https://gaeasblessing.com/products/gaeas-blessing-seeds-passion-fruit-seeds-heirloom-non-gmo-seeds-with-easy-to-follow-instructions-passiflora-edulis-90-germination-rate",
+ "retrieved": "2026-12-20",
+ "retrieved_via": "fetch",
+ "vendor": {
+  "name": "Gaea's Blessing Seeds",
+  "domain": "gaeasblessing.com",
+  "website": "https://gaeasblessing.com"
+ },
+ "product": {
+  "name": "Passion Fruit Seeds - Passiflora edulis",
+  "description": "Passiflora edulis - Non-GMO, Open-Pollinated, Heirloom, Untreated\n\n\nExotic, Delicious Fruit: Produces small, round, or oval fruits with a tough outer rind and a sweet, tangy, and aromatic pulp filled with edible seeds, perfect for juicing, desserts, or eating fresh.\n\n\nStunning & Unique Flowers: The vines are adorned with some of the most intricate and beautiful flowers in the plant kingdom, featuring a mesmerizing design of white petals and a crown of purple filaments.\n\n\nVigorous Vining Growth: A fast-growing vine that needs a sturdy trellis, fence, or arbor to climb, creating a beautiful and ",
+  "crop_guess": "Passion Fruit",
+  "cultivar_guess": ""
+ },
+ "offers": [
+  {
+   "sku": "GB-PASSIONFRUIT",
+   "label": "Passion Fruit Seeds - Passiflora edulis",
+   "price_usd": 5.99,
+   "seed_count": null,
+   "weight_g": null,
+   "in_stock": true
+  }
+ ],
+ "facts": {
+  "days_to_maturity": {
+   "text": "90-120 days to maturity",
+   "num": 105
+  },
+  "planting_depth_in": {
+   "text": "Sow seeds about 1/4 to 1/2 inch deep",
+   "num": 0.375
+  },
+  "spacing_in": {
+   "text": "Space plants 10-12 feet apart",
+   "num": 132
+  },
+  "sun": {
+   "text": "full sun"
+  },
+  "indoor_lead_days": {
+   "text": "Start seeds indoors 6-8 weeks before the last expected frost",
+   "num": 49
+  },
+  "latin_name": {
+   "text": "Passiflora edulis"
+  }
+ },
+ "found": [
+  "days_to_maturity",
+  "planting_depth_in",
+  "spacing_in",
+  "sun",
+  "latin_name"
+ ],
+ "missing": [
+  "days_to_germination",
+  "thin_to_in",
+  "row_spacing_in",
+  "annual_perennial",
+  "frost_hardy",
+  "sowing_season",
+  "height",
+  "seeds_per_lb"
+ ],
+ "images": [
+  "https://gaeasblessing.com/cdn/shop/files/37be2020.jpg?v=1753073918&width=800"
+ ]
+}

@@ -734,6 +734,50 @@ varieties,"Dandelion greens (cultivated, variety TBD)",sun_fit_6hr,estimated,gen
 varieties,"Dandelion greens (cultivated, variety TBD)",sun_hours_needed,estimated,generalized 8b estimate
 varieties,"Dandelion greens (cultivated, variety TBD)",thin_to_in,estimated,generalized 8b estimate
 varieties,"Dandelion greens (cultivated, variety TBD)",winter_slowdown_applies,estimated,generalized 8b estimate
+varieties,Dragon fruit (Selenicereus undatus),annual_perennial,estimated,"inherited from 'Dragon fruit (variety TBD)' (generic estimate, not on the page)"
+varieties,Dragon fruit (Selenicereus undatus),bag_size_min_gal,estimated,"inherited from 'Dragon fruit (variety TBD)' (generic estimate, not on the page)"
+varieties,Dragon fruit (Selenicereus undatus),bag_size_preferred_gal,estimated,"inherited from 'Dragon fruit (variety TBD)' (generic estimate, not on the page)"
+varieties,Dragon fruit (Selenicereus undatus),bolt_risk_temp_F,estimated,"inherited from 'Dragon fruit (variety TBD)' (generic estimate, not on the page)"
+varieties,Dragon fruit (Selenicereus undatus),cold_hardy_to_F,estimated,"inherited from 'Dragon fruit (variety TBD)' (generic estimate, not on the page)"
+varieties,Dragon fruit (Selenicereus undatus),days_to_germinate,researched,https://gaeasblessing.com/products/gaeas-blessing-dragonfruit-seeds-pitaya-heirloom-non-gmo-seeds-with-planting-instructions-untreated-open-pollinated-red
+varieties,Dragon fruit (Selenicereus undatus),days_to_harvest,estimated,"inherited from 'Dragon fruit (variety TBD)' (generic estimate, not on the page)"
+varieties,Dragon fruit (Selenicereus undatus),est_yield_lb_per_plant,estimated,"inherited from 'Dragon fruit (variety TBD)' (generic estimate, not on the page)"
+varieties,Dragon fruit (Selenicereus undatus),food_crop,estimated,"inherited from 'Dragon fruit (variety TBD)' (generic estimate, not on the page)"
+varieties,Dragon fruit (Selenicereus undatus),harvest_type,estimated,"inherited from 'Dragon fruit (variety TBD)' (generic estimate, not on the page)"
+varieties,Dragon fruit (Selenicereus undatus),harvest_window_days,estimated,"inherited from 'Dragon fruit (variety TBD)' (generic estimate, not on the page)"
+varieties,Dragon fruit (Selenicereus undatus),heat_tolerance_F,estimated,"inherited from 'Dragon fruit (variety TBD)' (generic estimate, not on the page)"
+varieties,Dragon fruit (Selenicereus undatus),indoor_lead_days,estimated,"inherited from 'Dragon fruit (variety TBD)' (generic estimate, not on the page)"
+varieties,Dragon fruit (Selenicereus undatus),needs_push_into_sun,estimated,"inherited from 'Dragon fruit (variety TBD)' (generic estimate, not on the page)"
+varieties,Dragon fruit (Selenicereus undatus),planting_depth_in,researched,https://gaeasblessing.com/products/gaeas-blessing-dragonfruit-seeds-pitaya-heirloom-non-gmo-seeds-with-planting-instructions-untreated-open-pollinated-red
+varieties,Dragon fruit (Selenicereus undatus),plants_per_bag,estimated,"inherited from 'Dragon fruit (variety TBD)' (generic estimate, not on the page)"
+varieties,Dragon fruit (Selenicereus undatus),root_depth_in,estimated,"inherited from 'Dragon fruit (variety TBD)' (generic estimate, not on the page)"
+varieties,Dragon fruit (Selenicereus undatus),spacing_in,estimated,"inherited from 'Dragon fruit (variety TBD)' (generic estimate, not on the page)"
+varieties,Dragon fruit (Selenicereus undatus),sun_fit_6hr,estimated,"inherited from 'Dragon fruit (variety TBD)' (generic estimate, not on the page)"
+varieties,Dragon fruit (Selenicereus undatus),sun_hours_needed,estimated,"inherited from 'Dragon fruit (variety TBD)' (generic estimate, not on the page)"
+varieties,Dragon fruit (Selenicereus undatus),thin_to_in,estimated,"inherited from 'Dragon fruit (variety TBD)' (generic estimate, not on the page)"
+varieties,Dragon fruit (Selenicereus undatus),winter_slowdown_applies,estimated,"inherited from 'Dragon fruit (variety TBD)' (generic estimate, not on the page)"
+varieties,Dragon fruit (variety TBD),annual_perennial,researched,https://ask.ifas.ufl.edu/publication/HS303
+varieties,Dragon fruit (variety TBD),bag_size_min_gal,estimated,"estimate for zone 8b grow bags, #450"
+varieties,Dragon fruit (variety TBD),bag_size_preferred_gal,estimated,"estimate for zone 8b grow bags, #450"
+varieties,Dragon fruit (variety TBD),bolt_risk_temp_F,estimated,"estimate for zone 8b grow bags, #450"
+varieties,Dragon fruit (variety TBD),cold_hardy_to_F,researched,https://ask.ifas.ufl.edu/publication/HS303
+varieties,Dragon fruit (variety TBD),days_to_germinate,estimated,"estimate for zone 8b grow bags, #450"
+varieties,Dragon fruit (variety TBD),days_to_harvest,estimated,"estimate for zone 8b grow bags, #450"
+varieties,Dragon fruit (variety TBD),est_yield_lb_per_plant,estimated,"estimate for zone 8b grow bags, #450"
+varieties,Dragon fruit (variety TBD),food_crop,estimated,"estimate for zone 8b grow bags, #450"
+varieties,Dragon fruit (variety TBD),harvest_type,estimated,"estimate for zone 8b grow bags, #450"
+varieties,Dragon fruit (variety TBD),harvest_window_days,estimated,"estimate for zone 8b grow bags, #450"
+varieties,Dragon fruit (variety TBD),heat_tolerance_F,estimated,"estimate for zone 8b grow bags, #450"
+varieties,Dragon fruit (variety TBD),indoor_lead_days,estimated,"estimate for zone 8b grow bags, #450"
+varieties,Dragon fruit (variety TBD),needs_push_into_sun,estimated,"estimate for zone 8b grow bags, #450"
+varieties,Dragon fruit (variety TBD),planting_depth_in,estimated,"estimate for zone 8b grow bags, #450"
+varieties,Dragon fruit (variety TBD),plants_per_bag,estimated,"estimate for zone 8b grow bags, #450"
+varieties,Dragon fruit (variety TBD),root_depth_in,estimated,"estimate for zone 8b grow bags, #450"
+varieties,Dragon fruit (variety TBD),spacing_in,estimated,"estimate for zone 8b grow bags, #450"
+varieties,Dragon fruit (variety TBD),sun_fit_6hr,estimated,"estimate for zone 8b grow bags, #450"
+varieties,Dragon fruit (variety TBD),sun_hours_needed,estimated,"estimate for zone 8b grow bags, #450"
+varieties,Dragon fruit (variety TBD),thin_to_in,estimated,"estimate for zone 8b grow bags, #450"
+varieties,Dragon fruit (variety TBD),winter_slowdown_applies,estimated,"estimate for zone 8b grow bags, #450"
 varieties,Eggplant (variety TBD),annual_perennial,estimated,generalized 8b estimate (#286)
 varieties,Eggplant (variety TBD),bag_size_min_gal,estimated,generalized 8b estimate (#286)
 varieties,Eggplant (variety TBD),bag_size_preferred_gal,estimated,generalized 8b estimate (#286)
@@ -1405,6 +1449,50 @@ varieties,Parsnips (variety TBD),sun_fit_6hr,estimated,generalized 8b estimate (
 varieties,Parsnips (variety TBD),sun_hours_needed,estimated,generalized 8b estimate (#286)
 varieties,Parsnips (variety TBD),thin_to_in,researched,"K-State Research and Extension MF315, Vegetable Garden Planting Guide, fetched 2026-12-16: 2-4 in"
 varieties,Parsnips (variety TBD),winter_slowdown_applies,estimated,generalized 8b estimate (#286)
+varieties,Passion fruit (Passiflora edulis),annual_perennial,estimated,"inherited from 'Passion fruit (variety TBD)' (generic estimate, not on the page)"
+varieties,Passion fruit (Passiflora edulis),bag_size_min_gal,estimated,"inherited from 'Passion fruit (variety TBD)' (generic estimate, not on the page)"
+varieties,Passion fruit (Passiflora edulis),bag_size_preferred_gal,estimated,"inherited from 'Passion fruit (variety TBD)' (generic estimate, not on the page)"
+varieties,Passion fruit (Passiflora edulis),bolt_risk_temp_F,estimated,"inherited from 'Passion fruit (variety TBD)' (generic estimate, not on the page)"
+varieties,Passion fruit (Passiflora edulis),cold_hardy_to_F,estimated,"inherited from 'Passion fruit (variety TBD)' (generic estimate, not on the page)"
+varieties,Passion fruit (Passiflora edulis),days_to_germinate,estimated,"inherited from 'Passion fruit (variety TBD)' (generic estimate, not on the page)"
+varieties,Passion fruit (Passiflora edulis),days_to_harvest,researched,https://gaeasblessing.com/products/gaeas-blessing-seeds-passion-fruit-seeds-heirloom-non-gmo-seeds-with-easy-to-follow-instructions-passiflora-edulis-90-germination-rate
+varieties,Passion fruit (Passiflora edulis),est_yield_lb_per_plant,estimated,"inherited from 'Passion fruit (variety TBD)' (generic estimate, not on the page)"
+varieties,Passion fruit (Passiflora edulis),food_crop,estimated,"inherited from 'Passion fruit (variety TBD)' (generic estimate, not on the page)"
+varieties,Passion fruit (Passiflora edulis),harvest_type,estimated,"inherited from 'Passion fruit (variety TBD)' (generic estimate, not on the page)"
+varieties,Passion fruit (Passiflora edulis),harvest_window_days,estimated,"inherited from 'Passion fruit (variety TBD)' (generic estimate, not on the page)"
+varieties,Passion fruit (Passiflora edulis),heat_tolerance_F,estimated,"inherited from 'Passion fruit (variety TBD)' (generic estimate, not on the page)"
+varieties,Passion fruit (Passiflora edulis),indoor_lead_days,researched,https://gaeasblessing.com/products/gaeas-blessing-seeds-passion-fruit-seeds-heirloom-non-gmo-seeds-with-easy-to-follow-instructions-passiflora-edulis-90-germination-rate
+varieties,Passion fruit (Passiflora edulis),needs_push_into_sun,estimated,"inherited from 'Passion fruit (variety TBD)' (generic estimate, not on the page)"
+varieties,Passion fruit (Passiflora edulis),planting_depth_in,researched,https://gaeasblessing.com/products/gaeas-blessing-seeds-passion-fruit-seeds-heirloom-non-gmo-seeds-with-easy-to-follow-instructions-passiflora-edulis-90-germination-rate
+varieties,Passion fruit (Passiflora edulis),plants_per_bag,estimated,"inherited from 'Passion fruit (variety TBD)' (generic estimate, not on the page)"
+varieties,Passion fruit (Passiflora edulis),root_depth_in,estimated,"inherited from 'Passion fruit (variety TBD)' (generic estimate, not on the page)"
+varieties,Passion fruit (Passiflora edulis),spacing_in,researched,https://gaeasblessing.com/products/gaeas-blessing-seeds-passion-fruit-seeds-heirloom-non-gmo-seeds-with-easy-to-follow-instructions-passiflora-edulis-90-germination-rate
+varieties,Passion fruit (Passiflora edulis),sun_fit_6hr,estimated,"inherited from 'Passion fruit (variety TBD)' (generic estimate, not on the page)"
+varieties,Passion fruit (Passiflora edulis),sun_hours_needed,estimated,"inherited from 'Passion fruit (variety TBD)' (generic estimate, not on the page)"
+varieties,Passion fruit (Passiflora edulis),thin_to_in,estimated,"inherited from 'Passion fruit (variety TBD)' (generic estimate, not on the page)"
+varieties,Passion fruit (Passiflora edulis),winter_slowdown_applies,estimated,"inherited from 'Passion fruit (variety TBD)' (generic estimate, not on the page)"
+varieties,Passion fruit (variety TBD),annual_perennial,researched,https://ask.ifas.ufl.edu/publication/HS1406
+varieties,Passion fruit (variety TBD),bag_size_min_gal,estimated,"estimate for zone 8b grow bags, #450"
+varieties,Passion fruit (variety TBD),bag_size_preferred_gal,estimated,"estimate for zone 8b grow bags, #450"
+varieties,Passion fruit (variety TBD),bolt_risk_temp_F,estimated,"estimate for zone 8b grow bags, #450"
+varieties,Passion fruit (variety TBD),cold_hardy_to_F,estimated,"estimate for zone 8b grow bags, #450"
+varieties,Passion fruit (variety TBD),days_to_germinate,estimated,"estimate for zone 8b grow bags, #450"
+varieties,Passion fruit (variety TBD),days_to_harvest,estimated,"estimate for zone 8b grow bags, #450"
+varieties,Passion fruit (variety TBD),est_yield_lb_per_plant,estimated,"estimate for zone 8b grow bags, #450"
+varieties,Passion fruit (variety TBD),food_crop,estimated,"estimate for zone 8b grow bags, #450"
+varieties,Passion fruit (variety TBD),harvest_type,estimated,"estimate for zone 8b grow bags, #450"
+varieties,Passion fruit (variety TBD),harvest_window_days,estimated,"estimate for zone 8b grow bags, #450"
+varieties,Passion fruit (variety TBD),heat_tolerance_F,estimated,"estimate for zone 8b grow bags, #450"
+varieties,Passion fruit (variety TBD),indoor_lead_days,estimated,"estimate for zone 8b grow bags, #450"
+varieties,Passion fruit (variety TBD),needs_push_into_sun,estimated,"estimate for zone 8b grow bags, #450"
+varieties,Passion fruit (variety TBD),planting_depth_in,estimated,"estimate for zone 8b grow bags, #450"
+varieties,Passion fruit (variety TBD),plants_per_bag,estimated,"estimate for zone 8b grow bags, #450"
+varieties,Passion fruit (variety TBD),root_depth_in,estimated,"estimate for zone 8b grow bags, #450"
+varieties,Passion fruit (variety TBD),spacing_in,estimated,"estimate for zone 8b grow bags, #450"
+varieties,Passion fruit (variety TBD),sun_fit_6hr,estimated,"estimate for zone 8b grow bags, #450"
+varieties,Passion fruit (variety TBD),sun_hours_needed,estimated,"estimate for zone 8b grow bags, #450"
+varieties,Passion fruit (variety TBD),thin_to_in,estimated,"estimate for zone 8b grow bags, #450"
+varieties,Passion fruit (variety TBD),winter_slowdown_applies,estimated,"estimate for zone 8b grow bags, #450"
 varieties,Pea 'Oregon Giant',annual_perennial,researched,https://www.johnnyseeds.com/vegetables/peas/snow-peas/oregon-giant-pea-seed-525.32.html
 varieties,Pea 'Oregon Giant',days_to_germinate,estimated,"inherited from 'Pea 'Sugar Daddy Snap'' (generic estimate, not on the page)"
 varieties,Pea 'Oregon Giant',days_to_harvest,researched,https://www.johnnyseeds.com/vegetables/peas/snow-peas/oregon-giant-pea-seed-525.32.html

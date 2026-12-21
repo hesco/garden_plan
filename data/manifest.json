@@ -2,11 +2,11 @@
   "schema_version": 5,
   "tables": {
     "market_prices": 57,
-    "planting_templates": 281,
-    "provenance": 2303,
-    "seed_costs": 58,
+    "planting_templates": 285,
+    "provenance": 2391,
+    "seed_costs": 61,
     "seed_vendors": 8,
-    "system_codes": 332,
-    "varieties": 104
+    "system_codes": 338,
+    "varieties": 108
   }
 }

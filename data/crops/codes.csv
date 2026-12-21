@@ -227,6 +227,8 @@ planting,225,turnips|LSF27|-35|direct
 planting,226,turnips|LSF27|-56|direct
 planting,227,wintersquash|LSF27|14|direct
 planting,228,cantaloupe|LSF27|14|transplant
+planting,229,dragonfruit|LSF27|28|transplant
+planting,230,passionfruit|LSF27|28|transplant
 variety,1,Alpine strawberry 'Regina'
 variety,2,Arugula 'Wild Rocket'
 variety,3,Arugula (variety TBD)
@@ -331,3 +333,7 @@ variety,101,Winter squash 'Honeynut Butternut'
 variety,102,Winter squash 'Warsaw Pasta'
 variety,103,Zucchini 'Black Beauty'
 variety,104,Claytonia 'Winter Purslane'
+variety,105,Dragon fruit (Selenicereus undatus)
+variety,106,Dragon fruit (variety TBD)
+variety,107,Passion fruit (Passiflora edulis)
+variety,108,Passion fruit (variety TBD)

@@ -58,6 +58,10 @@
   },
   "latin_name": {
    "text": "Brassica oleracea"
+  },
+  "indoor_lead_days": {
+   "text": "Start seeds indoors 6-8 weeks before the last expected frost",
+   "num": 49
   }
  },
  "found": [

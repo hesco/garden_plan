@@ -46,6 +46,9 @@ def make_server(data_folder, port):
         def do_PATCH(self):
             self.change("PATCH")
 
+        def do_PUT(self):
+            self.change("PUT")
+
         def change(self, method):
             address = urlsplit(self.path)
             refusal = self.refusal()

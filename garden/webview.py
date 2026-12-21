@@ -200,6 +200,37 @@ document.addEventListener("keydown", function (event) {
   else if (key === "p") { event.preventDefault(); printTheReport(); }
 });
 
+/* ---- the window's size and place (#483): offered back once a session, never restored by itself ---- */
+function offeredThisSession() {
+  try {
+    if (sessionStorage.getItem("garden-geometry-offered")) return true;
+    sessionStorage.setItem("garden-geometry-offered", "1");
+  } catch (problem) { return false; }
+  return false;
+}
+async function offerWindowGeometry() {
+  if (document.body.dataset.desktop !== "1" || offeredThisSession()) return;
+  const offer = await call("GET", "/window/geometry");
+  const last = offer.recorded;
+  if (!last) return;
+  const where = last.screen ? " on the screen “" + last.screen + "”" : "";
+  const shape = last.maximized ? "maximized" : last.width + " × " + last.height;
+  const away = offer.screen_connected === false;
+  const dialog = document.getElementById("window-geometry");
+  document.getElementById("window-geometry-text").textContent = away ?
+    "Last time, the window was " + shape + where + ", which isn't connected now. Restore its size only?" :
+    "Last time, the window was " + shape + where + ". Restore its size and place?";
+  document.getElementById("window-geometry-restore").textContent = away ? "Restore the size" : "Restore";
+  document.getElementById("window-geometry-restore").onclick = function () {
+    dialog.close();
+    const asked = new URLSearchParams({x: last.x, y: last.y, width: last.width, height: last.height,
+                                       maximized: last.maximized ? "1" : "0", screen: last.screen || ""});
+    window.location.href = "/window/restore?" + asked.toString();
+  };
+  dialog.showModal();
+}
+window.addEventListener("load", function () { offerWindowGeometry().catch(function () {}); });
+
 /* ---- the journal (#480): garden log, in the window ---- */
 let JOURNAL_TYPES = [];
 async function loadJournalTypes() {
@@ -538,9 +569,18 @@ def page(path, title):
 
 def render(path, window):
     """(status, HTML) for a path: 200 with the page, or 404. window: the WindowGarden the page shows (a data folder is
-    taken as one). With no garden yet, every page is the Gardens page, where a first run starts (#352)."""
+    taken as one). With no garden yet, every page is the Gardens page, where a first run starts (#352). Pages for the
+    desktop app's window say so, and offer there to restore its size and place (#483)."""
     if not isinstance(window, window_gardens.WindowGarden):
         window = window_gardens.WindowGarden(window)
+
+    status, page_html = render_page(path, window)
+    if getattr(window, "desktop", False):
+        page_html = page_html.replace("<body>", "<body data-desktop='1'>", 1)
+    return status, page_html
+
+
+def render_page(path, window):
     data_folder = window.data_folder
     footer = footer_line(data_folder) if data_folder else ""
 
@@ -550,6 +590,11 @@ def render(path, window):
 
     if path == REPORT_READ_PATH:
         return 200, report_window.read_here_html(data_folder)
+
+    if path == RESTORE_PATH:
+        # the desktop window applies the size and place without loading this (#483); a browser has nothing to do
+        return 200, document("Nothing to restore here", "<p>Only the desktop window has a size and place to restore. "
+                             "<a href='/'>Back to the plan</a></p>", footer)
 
     if path == QUIT_PATH:
         # the desktop window exits before this loads (#482); in a browser, garden serve keeps running
@@ -639,7 +684,7 @@ def document(title, body, footer="", cards="", shop="", heading=None, under_head
             "<body><header><nav>%s%s%s</nav><div class='logo-slot' aria-hidden='true'>logo</div></header>"
             "<h1 id='page-title'>%s</h1>%s%s%s<footer id='garden-name'>%s</footer>%s%s%s<script>%s</script></body></html>"
             % (escape(title), STYLE, links, shop, tour_link, escape(heading or title), under_heading, body, cards,
-               footer, SHORTCUTS_LINE, NEW_GARDEN_DIALOG, tour_data, SCRIPT))
+               footer, SHORTCUTS_LINE, NEW_GARDEN_DIALOG + WINDOW_GEOMETRY_DIALOG, tour_data, SCRIPT))
 
 
 # The window's keys (#482), listed under every page; Cmd in place of Ctrl on a Mac.
@@ -647,6 +692,12 @@ SHORTCUTS_LINE = ("<p class='keys note'>Keys: Ctrl-S save · Ctrl-Shift-S new ga
                   "Ctrl-Q quit</p><div id='toast' class='toast' role='status' hidden></div>")
 
 # Ctrl-Shift-S: a new garden, as `garden gardens init` makes one, under a name no garden has (#482).
+# #483: the offer to put the window back where it was; only the desktop window asks (body data-desktop).
+WINDOW_GEOMETRY_DIALOG = ("<dialog id='window-geometry'><p id='window-geometry-text'></p>"
+                          "<button id='window-geometry-restore'>Restore</button> "
+                          "<button onclick=\"document.getElementById('window-geometry').close()\">Not now</button>"
+                          "</dialog>")
+
 NEW_GARDEN_DIALOG = ("<dialog id='new-garden'><form method='dialog' onsubmit='return false'><b>A new garden</b>"
                      "<p>Its name: <input id='new-garden-name' size='30' oninput='checkGardenName()'></p>"
                      "<p id='new-garden-note' class='note'></p>"
@@ -654,6 +705,7 @@ NEW_GARDEN_DIALOG = ("<dialog id='new-garden'><form method='dialog' onsubmit='re
                      "<button onclick='closeNewGarden()'>Cancel</button></form></dialog>")
 
 QUIT_PATH = "/window/quit"
+RESTORE_PATH = "/window/restore"
 
 
 def plan_heading(data_folder):

@@ -81,7 +81,7 @@ class ShortcutsAndHeadingTest(unittest.TestCase):
             code = source.read()
 
         self.assertIn('const QUIT_PATH: &str = "%s";' % webview.QUIT_PATH, code)
-        self.assertIn(".plugin(quit_when_asked())", code)
+        self.assertIn(".plugin(window_paths())", code)
 
 
 if __name__ == "__main__":

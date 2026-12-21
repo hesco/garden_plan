@@ -11,8 +11,10 @@ from .db import GardenError
 class WindowGarden:
     """The garden a window shows: its data folder, or None until one is made or opened."""
 
-    def __init__(self, data_folder=None):
+    def __init__(self, data_folder=None, desktop=False):
         self.data_folder = data_folder
+        # True in the desktop app's window (garden_desktop.py), where the pages offer to restore its size (#483)
+        self.desktop = desktop
 
     def require(self):
         """The data folder; GardenError when no garden is open yet, saying where to make one."""

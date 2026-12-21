@@ -253,6 +253,35 @@ running on 8000 to share the APK answers first, but it only serves files, so eve
 
 **Avoid it:** share the APK on another port: `python3 -m http.server 8080 --directory ~/apk_share`.
 
+## The phone's app tests are skipped
+
+**What you see**, from `phone/` in a try shell:
+
+```
+22 passed, 1 skipped in 2.62s
+```
+
+where the recipe expects many more passed.
+
+**Why:** `tests/test_app.py` drives the app's window through Toga's test backend, and skips itself whole when Toga
+can't be imported. A try's venv has garden's own dependencies, not Toga's. (#401, 2026-12-21.)
+
+**Recover:** install Toga and its test backend into the try's venv, then run the tests again, with `-rs` to name any
+skip's reason:
+
+```
+python3 -m pip install "toga-core~=0.6.0" "toga-dummy~=0.6.0"
+```
+
+```
+TOGA_BACKEND=toga_dummy python3 -m pytest -q -rs tests
+```
+
+**Clean up:** nothing; `garden dev try --clean` removes the venv with them.
+
+**Avoid it:** a phone recipe installs them before its tests, and expects the count from GitHub's run of the same
+branch.
+
 ## The phone's adb connection drops when you touch the phone
 
 **What you see:** `adb devices` lists nothing, or the emulator acceptance script stops after a few tests, each time

@@ -13,7 +13,7 @@ import json
 
 import os
 
-from . import ad_feed, db, doctor, gardens, paths, plan_by_week, plant_list, schema, shop, version, window_gardens
+from . import ad_feed, db, doctor, gardens, paths, plan_by_week, plant_list, schema, shop, tour, version, window_gardens
 
 STYLE = """
 body { font: 15px/1.45 system-ui, sans-serif; margin: 2rem auto; max-width: 64rem; padding: 0 1rem; color: #1d2a1d; }
@@ -40,6 +40,12 @@ button { margin-right: .4rem; } .result { white-space: pre-wrap; margin-top: .4r
 .weeks-axis { display: flex; justify-content: space-between; color: #5b665b; font-size: 12px; }
 .legend span { margin-right: 1rem; } .legend i { display: inline-block; width: .8rem; height: .8rem; margin-right: .3rem;
          vertical-align: middle; }
+.tour { position: fixed; right: 1.2rem; bottom: 1.2rem; max-width: 22rem; background: #ffffff;
+        border: 2px solid #2e6b45; border-radius: 8px; padding: .8rem 1rem; box-shadow: 0 4px 18px rgba(0,0,0,.18);
+        z-index: 10; }
+.tour h2 { margin: .1rem 0 .4rem; font-size: 1.1rem; } .tour-progress { margin: 0; color: #5b665b; font-size: 12px; }
+.tour-buttons { display: flex; gap: .5rem; margin-top: .6rem; }
+.tour-target { outline: 3px solid #e0a100; outline-offset: 4px; border-radius: 4px; }
 .estimate { color: #b26a00; font-style: italic; }
 .card-space { display: flex; flex-direction: column; gap: .6rem; margin: 2rem 0 0; padding: .6rem .8rem;
               border: 1px solid #dde3dd; border-radius: 8px; background: #fbfcfa; }
@@ -72,13 +78,62 @@ function rowLine(row) {
           row.bags_to_plant + " bag(s)"].join("  ");
 }
 
+/* ---- the guided tour (#459): steps that point at the real pages; its words are in garden/tour.py ---- */
+function tourStep() {
+  const asked = new URLSearchParams(window.location.search).get("tour");
+  return asked === null ? null : Number(asked);
+}
+function goToStep(number) {
+  if (number < 0 || number >= TOUR.steps.length) { window.location.href = window.location.pathname; return; }
+  window.location.href = TOUR.steps[number].page + "?tour=" + number;
+}
+function showTour() {
+  const number = tourStep();
+  if (number === null || !(number in TOUR.steps)) return;
+  const step = TOUR.steps[number];
+  if (step.page !== window.location.pathname) { goToStep(number); return; }
+
+  const target = step.target ? document.getElementById(step.target) : null;
+  if (target) {
+    target.classList.add("tour-target");
+    target.scrollIntoView({behavior: "smooth", block: "center"});
+  }
+  const last = number === TOUR.steps.length - 1;
+  const panel = document.createElement("aside");
+  panel.className = "tour";
+  panel.setAttribute("role", "dialog");
+  panel.setAttribute("aria-label", step.title);
+  const progress = TOUR.labels.step.replace("{n}", number + 1).replace("{total}", TOUR.steps.length);
+  panel.innerHTML = "<p class='tour-progress'></p><h2></h2><p class='tour-text'></p><div class='tour-buttons'></div>";
+  panel.querySelector(".tour-progress").textContent = progress;
+  panel.querySelector("h2").textContent = step.title;
+  panel.querySelector(".tour-text").textContent = step.text;
+  const buttons = panel.querySelector(".tour-buttons");
+  function button(label, action) {
+    const made = document.createElement("button");
+    made.textContent = label;
+    made.onclick = action;
+    buttons.appendChild(made);
+    return made;
+  }
+  if (number > 0) button(TOUR.labels.back, function () { goToStep(number - 1); });
+  button(last ? TOUR.labels.done : TOUR.labels.next, function () { goToStep(last ? -1 : number + 1); }).focus();
+  if (!last) button(TOUR.labels.skip, function () { goToStep(-1); });
+  document.body.appendChild(panel);
+}
+window.addEventListener("load", showTour);
+
 /* ---- gardens: a first run's choices, and switching gardens (#352) ---- */
+function firstRun() {
+  const page = document.getElementById("gardens-page");
+  return Boolean(page && page.dataset.firstRun === "1");
+}
 async function startSample(kind) {
   show("gardens-result", "Planting the sample… this takes a moment.");
   try {
     const made = await call("POST", "/gardens/sample", {kind: kind});
     show("gardens-result", made.name + ": " + made.plantings + " planting(s). Opening it…", "ok");
-    window.location.href = "/";
+    window.location.href = firstRun() ? "/?tour=0" : "/";
   } catch (problem) { failed("gardens-result")(problem); }
 }
 async function makeGarden() {
@@ -88,7 +143,7 @@ async function makeGarden() {
   try {
     const made = await call("POST", "/gardens", body);
     show("gardens-result", made.name + " is made, and is now your default garden. Opening it…", "ok");
-    window.location.href = "/";
+    window.location.href = firstRun() ? "/?tour=0" : "/";
   } catch (problem) { failed("gardens-result")(problem); }
 }
 async function openGarden(name, makeDefault) {
@@ -347,11 +402,19 @@ def shop_link(feed):
 
 
 def document(title, body, footer="", cards="", shop=""):
-    links = "".join('<a href="%s">%s</a>' % (path, escape(page_title)) for path, (page_title, _) in PAGES.items())
+    links = "".join('<a id="nav-%s" href="%s">%s</a>' % (nav_id(path), path, escape(page_title))
+                    for path, (page_title, _) in PAGES.items())
+    tour_link = '<a id="nav-tour" href="/?tour=0">Take the tour</a>'
+    tour_data = "<script>const TOUR = %s;</script>" % json.dumps({"steps": tour.STEPS, "labels": tour.LABELS})
     return ("<!DOCTYPE html><html><head><meta charset='utf-8'><title>%s · garden</title><style>%s</style></head>"
-            "<body><header><nav>%s%s</nav><div class='logo-slot' aria-hidden='true'>logo</div></header>"
-            "<h1>%s</h1>%s%s<footer>%s</footer><script>%s</script></body></html>"
-            % (escape(title), STYLE, links, shop, escape(title), body, cards, footer, SCRIPT))
+            "<body><header><nav>%s%s%s</nav><div class='logo-slot' aria-hidden='true'>logo</div></header>"
+            "<h1 id='page-title'>%s</h1>%s%s<footer>%s</footer>%s<script>%s</script></body></html>"
+            % (escape(title), STYLE, links, shop, tour_link, escape(title), body, cards, footer, tour_data, SCRIPT))
+
+
+def nav_id(path):
+    """'/' -> 'plan', '/weeks' -> 'weeks': the menu link's id, for the tour to point at."""
+    return path.strip("/") or "plan"
 
 
 def escape(value):
@@ -431,7 +494,7 @@ def progress_table(plantings):
                        status_picker, escape(planting["planted_date_actual"] or "")))
     headings = "".join("<th>%s</th>" % heading for heading in
                        ("Variety", "Step", "Bags", "Action", "In bag", "First harvest", "Harvest ends", "Progress"))
-    return ("<table><tr>%s</tr>%s</table>" % (headings, "".join(rows))
+    return ("<table id='plan-table'><tr>%s</tr>%s</table>" % (headings, "".join(rows))
             + "<script>for (const field of document.querySelectorAll(\"input[type=date]\")) "
               "if (!field.value) field.valueAsDate = new Date();</script>")
 
@@ -496,7 +559,7 @@ PAGES[GARDENS_PATH] = ("Gardens", None)
 
 def gardens_page(window):
     """Start from a sample, make your own garden, or open one you have (#352). The first page of a first run."""
-    parts = []
+    parts = ["<div id='gardens-page' data-first-run='%s'></div>" % ("0" if window.data_folder else "1")]
     if not window.data_folder:
         parts.append("<p>garden-plan helps you plan a garden that feeds you: what to plant, when, and how much it "
                      "may give. Start from a sample garden to see it at work, or make your own.</p>")
@@ -569,7 +632,7 @@ def week_bars(weeks):
                     "</div></div>" % (100.0 * week["harvest_lb"] / tallest, escape(title), perennial_share))
     axis = ("<div class='weeks-axis'><span>%s</span><span>%s</span></div>"
             % (escape(weeks[0]["week_start"]), escape(weeks[-1]["week_start"])))
-    return "<div class='weeks' role='img' aria-label='harvest by week'>%s</div>%s" % ("".join(bars), axis)
+    return "<div id='weeks-chart' class='weeks' role='img' aria-label='harvest by week'>%s</div>%s" % ("".join(bars), axis)
 
 
 def gap_list(gaps):

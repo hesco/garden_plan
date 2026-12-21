@@ -148,17 +148,39 @@ garden dev try --clean
 
 ## A branch a recipe made is still there
 
-**What you see:** `git branch` lists a branch like `check-merge` or `pull423-throw-me-away`.
-
-**Recover / clean up:**
+**What you see:** `git branch` lists a branch like `check-merge` or `pull423-throw-me-away`. Or a recipe stops on one
+of these:
 
 ```
-git checkout cli_client
+fatal: a branch named 'check-merge' already exists
+```
 
+```
+error: cannot delete branch 'check-merge' used by worktree at '/tmp/garden-try-423-…/code'
+```
+
+```
+Your branch is behind 'origin/merge-master-into-cli_client' by 5 commits, and can be fast-forwarded.
+```
+
+**Why:** every try's `code` folder is a git worktree of your own checkout, and all worktrees share one set of branches.
+A branch a recipe made in one try is still there in the next, and in your checkout, at the commit it was made from.
+`garden dev try --clean` removes the try folders, not the branches they made. A branch checked out in another try
+can't be deleted until that try is cleaned. (#423, 2026-12-20.)
+
+**Recover / clean up:** `garden dev try --clean` first, if another try holds the branch. Then, from the try or your
+checkout, step off the branch, since git won't delete the branch you're on:
+
+```
+git checkout --detach
+```
+
+```
 git branch -D check-merge
 ```
 
-**Avoid it:** every recipe that makes a branch ends by deleting it.
+**Avoid it:** a recipe checks against `origin/…` branches directly and makes no branch of its own. When it must make
+one, it ends by deleting it.
 
 ## The phone's adb connection drops when you touch the phone
 
@@ -185,29 +207,16 @@ git merge-base --is-ancestor origin/master HEAD && echo "master is in"
 `origin/master` is already in the branch you're on. When it isn't, the command fails quietly, and `&&` skips the
 `echo`. For #423 (2026-12-20), master had moved on: #420 was merged into master after #423 was made.
 
-**Recover:** tell us. The PR's own branch gets master merged in again (never `cli_client` itself). Then make your check
-branch again from the updated PR branch:
+**Recover:** tell us. The PR's own branch gets master merged in again (never `cli_client` itself). Then fetch both and
+check again, with no branch of your own:
 
 ```
-git checkout cli_client
-```
-
-```
-git branch -D check-merge
+git fetch origin master merge-master-into-cli_client
 ```
 
 ```
-git fetch origin
+git merge-base --is-ancestor origin/master origin/merge-master-into-cli_client && echo "master is in" || echo "NOT in"
 ```
 
-```
-git checkout -b check-merge origin/merge-master-into-cli_client
-```
+**Avoid it:** end a check with `|| echo "NOT …"`, so a failure says so.
 
-```
-git merge-base --is-ancestor origin/master HEAD && echo "master is in" || echo "master is NOT in: tell us"
-```
-
-**Clean up:** delete the check branch when you're done (`git checkout cli_client`, then `git branch -D check-merge`).
-
-**Avoid it:** a check says what it found either way (`|| echo "… is NOT …"`), so silence never has to be read.

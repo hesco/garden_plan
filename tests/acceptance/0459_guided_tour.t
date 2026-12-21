@@ -34,7 +34,7 @@ field() {
     python3 -c 'import json, sys; data = json.load(sys.stdin); print(eval(sys.argv[1], {"d": data}))' "$1"
 }
 
-plan 8
+plan 9
 
 page() {
     curl -s "http://127.0.0.1:$port$1"
@@ -43,7 +43,7 @@ page() {
 gardens_before=$(page /gardens | grep -o "data-first-run='[01]'")
 api POST /gardens/sample '{"kind": "spring"}' >/dev/null
 gardens_after=$(page /gardens | grep -o "data-first-run='[01]'")
-starts=$(page /gardens | grep -c 'firstRun() ? "/?tour=0" : "/"')
+starts=$(page /gardens | grep -c 'if (firstRun()) startTour(); else window.location.href = "/";')
 is "$gardens_before $gardens_after $starts" "data-first-run='1' data-first-run='0' 2" \
    "On the first run, after the garden is made (from a sample or empty, #352), the tour starts by itself. Every later run starts without it."
 
@@ -67,7 +67,7 @@ labels=$(PYTHONPATH="$code" python3 -c 'from garden import tour; print(tour.LABE
 is "$labels" "Skip the tour / Done" \
    "Each step can be skipped, and the whole tour closed, at any time. Closing it never loses anything. (the window test below clicks through)"
 
-menu=$(page /shop | grep -c 'href="/?tour=0">Take the tour</a>')
+menu=$(page /shop | grep -c 'onclick="startTour(); return false;">Take the tour</a>')
 is "$menu" "1" \
    "The Help menu has \"Take the tour\" to start it again. (in the window's menu, until there is a Help menu)"
 
@@ -114,3 +114,9 @@ WALK
     is "$walked" "$steps [] 0 []" \
        "A window test (#335) walks through the tour and checks each step points at something on its page."
 fi
+
+api POST /gardens '{"name": "backyard"}' >/dev/null
+started=$(api POST /tour/start '{}' | field '(d["switched"], d["from"], d["to"].startswith("Sample: "))')
+back=$(api POST /tour/end '{"back_to": "backyard"}' | field 'd["back_to"]')
+is "$started $back" "(True, 'backyard', True) backyard" \
+   "Take the tour on your own garden switches the window to a sample garden, leaving yours as it is, and shows yours again when the tour ends (@hesco, in chat, 2026-12-21 16:53)"

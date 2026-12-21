@@ -13,16 +13,17 @@ Closes #<!-- issue number -->
 ## How to test this PR
 
 **0. How to reproduce the issue** (in your own shell, on master, without this PR):
-<!-- The issue's Steps to reproduce as commands, one per block, each followed by what goes wrong today ("Expect:").
-     For new work, the commands that show it's missing. A step that merges, rebases or resets works on a throwaway
-     branch, never on master or a client branch (#447). -->
+<!-- The issue's Steps to reproduce as commands, each followed by what goes wrong today ("#   …"). For new work,
+     the commands that show it's missing. -->
 ```
+cd ~/sandbox/garden_plan && git checkout master && git pull
+
 garden …
 ```
 
 Expect (what goes wrong today):
 
-> `what happens today`
+> `what happens today`<br>
 
 **1. Set up** (in your own shell, not a try shell):
 
@@ -48,10 +49,15 @@ same try without setup.
 
 <!-- Code the maintainer reads before running it, so make it easy to read (the maintainer, 2026-12-12):
      - One check per block: a bold line saying what it checks (the acceptance test it covers), then a code block.
-     - One command per line, one thought per line: no `;` or `&&` chains. A long command or pipe continues on
-       indented lines with `\`, one option or one pipe stage per line.
-     - No comments in a code block, and one command per block: what a command is for goes in a line of text just
-       above its block, so a block is only what to copy (@hesco, 2026-12-20).
+     - One command per line, one thought per line. A chain (`&&`) is fine where the logic calls for it: a short one
+       of plain commands may sit on one line; one whose parts are long (a pipe, a command substitution, many
+       options) goes one command per line, continued with `\`, each `&&` starting an indented line (@hesco,
+       2026-12-17, 2026-12-18). A long command or pipe continues the same way, one option or pipe stage per line,
+       and a long or complicated regular expression gets a line of its own.
+     - No comments in a code block, and one command per block (a short `&&` chain of plain commands counts as one):
+       what a command is for goes in a line of text just above its block, so a block is only what to copy
+       (@hesco, 2026-12-20).
+     - A PR that changes docs/ also shows how to inspect those changes by hand: `garden dev recipe` adds the steps (#326).
      - The code block holds only what to copy. The output to expect goes on the page right under it ("Expect:",
        then quoted lines of inline code, `> `line`<br>`: GitHub puts a copy button on every code block, and
        expected output is for reading, not copying), from a real run, not in the copied block as comments.
@@ -80,18 +86,14 @@ python3 -m unittest tests.unit.test_…
 Expect:
 
 > `Result: PASS`<br>
-> `OK`
+> `OK`<br>
 
-**3. Clean up:**
-
-Leave the try shell; you're back in your own shell:
-
+**3. Leave, come back, clean up:**
 ```
 exit
 ```
-
-Remove this checkout's try folders, their worktrees and try-* branches:
-
+Back in your own shell; the try is kept. `garden dev try NN` re-enters it where you left off, as often as you like.
+When you're done with this PR (not between sessions), remove its try:
 ```
 garden dev try --clean
 ```

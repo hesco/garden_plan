@@ -13,6 +13,7 @@ take and return text, so they are tested offline; the GitHub calls are kept apar
 """
 import datetime
 import re
+import subprocess
 
 from . import github
 from .db import GardenError
@@ -40,7 +41,19 @@ LAST_UPDATED = re.compile(r"\*\*Last updated:\*\*[^\n]*")
 
 # The sections whose lists hold only what is still to do; done items are removed from them, not struck (#378).
 PRUNED_SECTIONS = ("merges", "next", "tickets", "prs", "claude")
+
+# Where work lands before master (@hesco, 2026-12-18), and the roadmap's list of what each carries into master (#415).
+CLIENT_BRANCHES = ("cli_client", "desktop_client", "phone_client")
+MERGES_ANCHOR = '<a id="merges"></a>'
+CARRIED_HEADING = "### Carried into master by the next merge of `%s`"
+MERGE_SUBJECT = re.compile(r"^Merge pull request #(\d+) from [^/\s]+/(\S+)")
+BRANCH_TICKET = re.compile(r"^issue-(\d+)(?:-|$)")
 KEPT_SUBSECTIONS = ("Done since",)
+
+# Work that is @hesco's though no pull request or question leads it (#419): "(yours)" anywhere in the item's line.
+YOURS = "(yours)"
+NEXT_ANCHOR = "next"
+CLAUDE_ANCHOR = "claude"
 NONE_OPEN = "- (none open)"
 
 # A list item: "- ...", "1. ...", indented or not.
@@ -78,6 +91,48 @@ def strike_closed(body, closed):
 
     pieces = [text if is_code else REFERENCE.sub(strike, text) for text, is_code in _pieces(body)]
     return "".join(pieces), sorted(set(struck))
+
+
+# A pull request's dependency lines (#422): its "Stacked" section, and any line naming what to merge first.
+DEPENDENCY_LINE = re.compile(r"[Mm]erge (~~)?#\d|[Ss]tacked on")
+STACKED_HEADING = re.compile(r"^#{2,6}\s+Stacked\b")
+
+
+def strike_dependencies(body, closed):
+    """A pull request's description with every #N in `closed` struck through in its dependency lines only (#422):
+    the lines under a "Stacked" heading, and lines saying "Merge #N ... first" or "stacked on #N". Returns (new body,
+    the numbers struck)."""
+    lines = body.split("\n")
+    struck = []
+    in_stacked_section = False
+
+    for index, line in enumerate(lines):
+        stripped = line.strip()
+        if stripped.startswith("#") and _heading(line):
+            in_stacked_section = bool(STACKED_HEADING.match(stripped))
+            continue
+        if in_stacked_section or DEPENDENCY_LINE.search(line):
+            lines[index], struck_here = strike_closed(line, closed)
+            struck.extend(struck_here)
+
+    return "\n".join(lines), sorted(set(struck))
+
+
+def open_pull_requests():
+    """Every open pull request: [{number, body}]."""
+    pull_requests = []
+    page = 1
+    while True:
+        batch = github.request("GET", "repos/%s/issues?state=open&per_page=100&page=%d" % (github.REPOSITORY, page))
+        if not batch:
+            return pull_requests
+        pull_requests.extend({"number": item["number"], "body": item.get("body") or ""}
+                             for item in batch if "pull_request" in item)
+        page += 1
+
+
+def set_pull_request_body(number, body):
+    github.request("PATCH", "repos/%s/pulls/%d" % (github.REPOSITORY, number), {"body": body})
 
 
 def _pieces(body):
@@ -346,9 +401,10 @@ def leading_references(item_line):
     return [int(number) for number in ANY_REFERENCE.findall(lead)]
 
 
-def prune_closed(body, closed):
+def prune_closed(body, closed, keep_carried=False):
     """The roadmap without the list items whose leading tickets are all closed, in PRUNED_SECTIONS (but not their
-    KEPT_SUBSECTIONS). Returns (new body, the numbers removed)."""
+    KEPT_SUBSECTIONS). keep_carried: leave the Carried into master lists alone, for rewrite_carried to rebuild, so
+    they aren't reported as removed (#415). Returns (new body, the numbers removed)."""
     lines = body.split("\n")
     removed = set()
     kept = []
@@ -368,6 +424,8 @@ def prune_closed(body, closed):
             heading = _heading(line)
             if heading and heading[0] >= 3:
                 in_kept_subsection = any(heading[1].startswith(name) for name in KEPT_SUBSECTIONS)
+                if keep_carried and stripped.startswith(CARRIED_HEADING.split("`")[0]):
+                    in_kept_subsection = True
                 skip_deeper_than = None
 
         if skip_deeper_than is not None:
@@ -437,6 +495,234 @@ def _has_items_under(lines, heading_index, level):
         if LIST_ITEM.match(line):
             return True
     return False
+
+
+# ---------------------------------------------------------------------------------------------- whose turn it is
+def move_bare_tickets(body, open_pull_requests, open_question_tickets):
+    """The roadmap with each item of Your next actions that leads with only tickets, none of them with an open
+    question and none a pull request, moved to Claude: working on now, under the same branch's group (#419).
+    Items that lead with no number, or say "(yours)", stay. Returns (new body, [the moved items' leading numbers])."""
+    if '<a id="%s"' % CLAUDE_ANCHOR not in body:
+        return body, []
+
+    waits_on_maintainer = set(open_pull_requests) | set(open_question_tickets)
+    lines = body.split("\n")
+    kept = []
+    moved = []
+    section = None
+    branch = None
+    moving_deeper_than = None
+
+    for line in lines:
+        stripped = line.strip()
+
+        anchor = re.search(r'<a id="([^"]+)"', stripped)
+        if anchor:
+            section = anchor.group(1)
+            branch = None
+        heading = _heading(line) if stripped.startswith("#") else None
+        if heading and heading[0] >= 3:
+            branch = stripped.lstrip("#").strip()
+            moving_deeper_than = None
+
+        if moving_deeper_than is not None:
+            indent = len(line) - len(line.lstrip())
+            if stripped and indent > moving_deeper_than:
+                moved[-1]["lines"].append(line[moving_deeper_than:])
+                continue
+            moving_deeper_than = None
+
+        item = LIST_ITEM.match(line)
+        if item and section == NEXT_ANCHOR and not item.group(1) and _is_bare_ticket(line, waits_on_maintainer):
+            moved.append({"branch": branch, "numbers": item_tickets(line), "lines": [line[len(item.group(0)):]]})
+            moving_deeper_than = len(item.group(1))
+            continue
+
+        kept.append(line)
+
+    if not moved:
+        return body, []
+
+    new_body = "\n".join(_mark_empty_groups(_renumber(kept)))
+    for item in moved:
+        new_body = _add_to_claude_queue(new_body, item["branch"], item["lines"])
+    return new_body, [number for item in moved for number in item["numbers"]]
+
+
+def item_tickets(item_line):
+    """What an item of Your next actions is about: its leading tickets, or, when it leads with words in bold
+    ("**Curate photos for the shipped varieties (#364)**"), the tickets inside that bold title."""
+    references = leading_references(item_line)
+    if references:
+        return references
+    bold_title = re.match(r"\*\*(.+?)\*\*", LIST_ITEM.sub("", item_line, count=1).strip())
+    return [int(number) for number in ANY_REFERENCE.findall(bold_title.group(1))] if bold_title else []
+
+
+def _is_bare_ticket(item_line, waits_on_maintainer):
+    references = item_tickets(item_line)
+    if not references or YOURS in item_line:
+        return False
+    return not any(number in waits_on_maintainer for number in references)
+
+
+def _branch_key(group_title):
+    """What a group is about, for matching @hesco's group with Claude's: "cli_client: the cli-driven ..." and
+    "**cli_client: the cli-driven ...**" are both "cli_client"; "Infrastructure" is "infrastructure"."""
+    plain = group_title.replace("*", "").strip()
+    return re.split(r"[:\s]", plain, maxsplit=1)[0].lower()
+
+
+def _add_to_claude_queue(body, branch, item_lines):
+    """The body with item_lines at the end of the Claude: working on now group for branch (a new group at the end of
+    the section when there's none)."""
+    lines = body.split("\n")
+    start = next((index for index, line in enumerate(lines) if '<a id="%s"' % CLAUDE_ANCHOR in line), None)
+    if start is None:
+        raise GardenError("The roadmap has no %s anchor, so there is no Claude: working on now to move items to."
+                          % CLAUDE_ANCHOR)
+    end = next((index for index in range(start + 1, len(lines)) if lines[index].strip().startswith("<a id=")),
+               len(lines))
+    while end > start + 1 and (not lines[end - 1].strip() or lines[end - 1].strip() == "---"):
+        end -= 1
+
+    key = _branch_key(branch or "")
+    group = next((index for index in range(start, end)
+                  if re.match(r"^\*\*[^*]+\*\*", lines[index].strip()) and _branch_key(lines[index]) == key), None)
+    if group is None:
+        insertion = ["", "**%s**" % (branch or "Moved from your next actions"), "", "- " + item_lines[0]] + item_lines[1:]
+        return "\n".join(lines[:end] + insertion + lines[end:])
+
+    group_end = group + 1
+    while group_end < end and not re.match(r"^\*\*[^*]+\*\*", lines[group_end].strip()):
+        group_end += 1
+    while group_end > group + 1 and not lines[group_end - 1].strip():
+        group_end -= 1
+    group_lines = [line for line in lines[group + 1:group_end] if line.strip() != NONE_OPEN]
+    item_lines = [_list_marker(group_lines) + item_lines[0]] + item_lines[1:]
+    return "\n".join(lines[:group + 1] + group_lines + item_lines + lines[group_end:])
+
+
+def _list_marker(group_lines):
+    """The next item's marker in this group: the next number when its items are numbered, else "- "."""
+    numbers = [int(match.group(1)) for match in (re.match(r"^(\d+)\. ", line) for line in group_lines) if match]
+    return "%d. " % (max(numbers) + 1) if numbers else "- "
+
+
+def waiting_on_maintainer():
+    """(open pull requests, open tickets with an unchecked Questions on Design box), from GitHub (#419)."""
+    pull_requests = set()
+    questions = set()
+    page = 1
+    while True:
+        batch = github.request("GET", "repos/%s/issues?state=open&per_page=100&page=%d" % (github.REPOSITORY, page))
+        if not batch:
+            return pull_requests, questions
+        for item in batch:
+            if "pull_request" in item:
+                pull_requests.add(item["number"])
+            elif open_questions(item.get("body")):
+                questions.add(item["number"])
+        page += 1
+
+
+# ---------------------------------------------------------------------------------------------- carried into master
+def parse_merges(log_subjects):
+    """[(pull request, ticket or None)] from `git log --merges --format=%s` subjects, in the order given. The ticket is
+    the one the pull request's branch names (issue-317-gh-auth: 317)."""
+    merges = []
+    for subject in log_subjects.splitlines():
+        merge = MERGE_SUBJECT.match(subject.strip())
+        if not merge:
+            continue
+        ticket = BRANCH_TICKET.match(merge.group(2))
+        merges.append((int(merge.group(1)), int(ticket.group(1)) if ticket else None))
+    return merges
+
+
+def fetch_origin(repo, remote="origin"):
+    """Bring the remote's branches up to date, so the carried lists are current (#415)."""
+    try:
+        subprocess.run(["git", "-C", repo, "fetch", "--quiet", remote], check=True, capture_output=True, text=True)
+    except (OSError, subprocess.CalledProcessError) as problem:
+        raise GardenError("git fetch %s failed in %s: %s" % (remote, repo, getattr(problem, "stderr", "") or problem))
+
+
+def carried_into_master(repo, remote="origin"):
+    """{branch: [(pull request, ticket)]}: the pull requests merged into each client branch and not yet into master.
+    Raises GardenError when git or the branches can't be read; the caller goes on without them (rule 9)."""
+    carried = {}
+    for branch in CLIENT_BRANCHES:
+        result = subprocess.run(["git", "-C", repo, "log", "--merges", "--format=%s",
+                                 "%s/master..%s/%s" % (remote, remote, branch)], capture_output=True, text=True)
+        if result.returncode != 0:
+            raise GardenError("can't read %s/%s with git: %s" % (remote, branch, result.stderr.strip()))
+        merges = parse_merges(result.stdout)
+
+        # As in @hesco's pipe: the issue-N branches merged into the client branch and not into master, for work that
+        # arrived without a pull request's merge commit (a stacked chain merged branch into branch).
+        listed = subprocess.run(["git", "-C", repo, "branch", "-r", "--merged", "%s/%s" % (remote, branch),
+                                 "--no-merged", "%s/master" % remote, "--list", "%s/issue-*" % remote],
+                                capture_output=True, text=True)
+        known = {ticket for pull_request, ticket in merges}
+        for line in listed.stdout.splitlines():
+            ticket = BRANCH_TICKET.match(line.strip()[len(remote) + 1:])
+            if ticket and int(ticket.group(1)) not in known:
+                known.add(int(ticket.group(1)))
+                merges.append((None, int(ticket.group(1))))
+        carried[branch] = merges
+    return carried
+
+
+def carried_numbers(carried):
+    """Every pull request and ticket carried: done, as far as the to-do lists go."""
+    numbers = set()
+    for merges in carried.values():
+        for pull_request, ticket in merges:
+            numbers.update(number for number in (pull_request, ticket) if number)
+    return numbers
+
+
+def carried_lines(branch, merges):
+    """The roadmap's list for one branch: a ticket per line (its pull request after it), by ticket number."""
+    lines = [CARRIED_HEADING % branch, ""]
+    by_ticket = {}
+    for pull_request, ticket in merges:
+        by_ticket.setdefault(ticket, []).append(pull_request)
+    for ticket in sorted(by_ticket, key=lambda number: (number is None, number or 0)):
+        pulls = ", ".join("#%d" % number for number in sorted(number for number in by_ticket[ticket] if number))
+        if ticket and pulls:
+            lines.append("- #%d (in %s)" % (ticket, pulls))
+        elif ticket:
+            lines.append("- #%d" % ticket)
+        else:
+            lines.append("- %s (no ticket)" % pulls)
+    if len(lines) == 2:
+        lines.append("- (nothing yet)")
+    return lines
+
+
+def rewrite_carried(body, carried):
+    """The roadmap with its Where work merges section's lists rebuilt from carried: everything from the first ###
+    heading under that anchor to the next anchor is replaced. Unchanged when the anchor isn't there."""
+    lines = body.split("\n")
+    if MERGES_ANCHOR not in [line.strip() for line in lines]:
+        return body
+
+    start = [line.strip() for line in lines].index(MERGES_ANCHOR)
+    end = next((index for index in range(start + 1, len(lines)) if lines[index].strip().startswith("<a id=")),
+               len(lines))
+    first_list = next((index for index in range(start, end) if lines[index].startswith("### ")), end)
+
+    tail = lines[first_list:end]
+    while tail and tail[-1].strip() in ("", "---"):
+        tail.pop()
+    separator = lines[first_list + len(tail):end]
+
+    generated = []
+    for branch in CLIENT_BRANCHES:
+        generated += carried_lines(branch, carried.get(branch, [])) + [""]
+    return "\n".join(lines[:first_list] + generated[:-1] + separator + lines[end:])
 
 
 # ---------------------------------------------------------------------------------------------- GitHub

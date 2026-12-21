@@ -120,7 +120,7 @@ options:
 ```text
 $ garden dev recipe --help
 usage: garden dev recipe [-h] [--data-dir DIR] [--dry-run] [-y] [-v] [-q] [--no-color]
-                         [--reproduce STEPS.md] [--empty] [--note NOTE]
+                         [--reproduce STEPS.md] [--empty] [--note NOTE] [--no-docs-review]
                          N CHECKS.md
 
 `garden dev recipe N CHECKS.md [--reproduce STEPS.md]`: put the "How to test this PR" section into
@@ -148,6 +148,7 @@ options:
   --reproduce STEPS.md  step 0: the issue's steps to reproduce, on master
   --empty               the checks start from a new, empty garden
   --note NOTE           one more sentence after the set-up
+  --no-docs-review      leave out the steps to inspect the PR's changes to docs/ by hand (#326)
 ```
 
 ### `garden dev roadmap`
@@ -158,7 +159,7 @@ usage: garden dev roadmap [-h] [--data-dir DIR] [--dry-run] [-y] [-v] [-q] [--no
                           [--issue N] [--body FILE]
                           ACTION ...
 
-`garden dev roadmap prune|strike|waiting|archive`: keep the roadmap (#81) current (#235, #365, #378).
+`garden dev roadmap prune|strike|waiting|archive|carried`: keep the roadmap (#81) current (#235, #365, #378).
 
     garden dev roadmap prune                       # remove what's merged or closed from the to-do lists
     garden dev roadmap prune --dry-run             # say what would go; change nothing
@@ -169,17 +170,28 @@ usage: garden dev roadmap [-h] [--data-dir DIR] [--dry-run] [-y] [-v] [-q] [--no
     garden dev roadmap waiting --dry-run           # say what would change; change nothing
     garden dev roadmap archive "Ticket audit"      # move a finished audit to a new, closed audit ticket
     garden dev roadmap archive "Ticket audit" --to 142    # ... or into an existing ticket, as a comment
+    garden dev roadmap carried                     # what each client branch carries into master, from git
+    garden dev roadmap carried --fetch             # ... after fetching origin first
 
 `prune` and `strike` run by themselves whenever a ticket or pull request closes, on every push to master and the
 client branches, and once a day; `waiting` whenever a ticket is opened, edited, labeled, closed or reopened
 (.github/workflows/roadmap.yml).
 
-`prune` removes every list item whose leading tickets (the #N it starts with) are all closed, from Your next actions,
-Ready for master, Open pull requests, Open tickets by kind and Claude: working on now; "Done since" stays. `strike`
-then strikes through the mentions that are left anywhere.
+`prune` removes every list item whose leading tickets (the #N it starts with) are all done, from Your next actions,
+Open pull requests, Open tickets by kind and Claude: working on now; "Done since" stays. Done means closed, or merged
+into cli_client, desktop_client or phone_client and waiting there for master (#415): such a ticket stays open, but
+nothing is left for @hesco to do on it but merge the branch. Those are listed apart, under Where work merges, in
+"Carried into master by the next merge of …", rebuilt each time from git: the pull requests merged into the branch
+since master (git log --merges origin/master..origin/BRANCH) and the issue-N branches merged into it. `strike` then
+strikes through the closed mentions that are left anywhere. An item of Your next actions led only by tickets with
+no pull request and no open question is Claude's to build: prune moves it to Claude: working on now (#419).
 
 `waiting` lists every open ticket with an unchecked Questions on Design box (never one labeled phone_client_ios),
 assigns @hesco to it, unassigns @hesco from any whose questions are all answered, and sets "Last updated".
+
+`carried` prints those same lists, the ones prune writes under Where work merges, without touching the roadmap:
+offline, from your checkout's origin/* branches (--fetch brings them up to date first; --repo DIR to read another
+checkout).
 
 `archive` is for when an audit's responses are all in and @hesco says so: the section moves, whole, to the audit
 ticket (labeled `roadmap`), and the roadmap keeps one line pointing to it.
@@ -194,6 +206,7 @@ positional arguments:
     strike        strike through every closed ticket and pull request it mentions
     waiting       rebuild Waiting on you from the tickets' open questions
     archive       move a finished audit's section to an audit ticket
+    carried       list what each client branch carries into master, from git
 
 options:
   -h, --help      show this help message and exit
@@ -222,22 +235,23 @@ the shell's first line checks that `garden` is the try's own. `exit` returns you
 again re-enters the same try, saying which commit it is at and whether the pull request has moved on since (then
 `--new` makes a fresh one). Every try shell shares one history, `~/.garden_try_history`, kept by `--clean`.
 
-`--clean` removes this checkout's tries, their worktrees and `try-*` branches; `--clean-all` every try on the machine.
+**Leave and come back as often as you like.** `exit` keeps the try; `garden dev try N` re-enters it with no setup, so
+you can go back to your own work between checks and pick the recipe up where you stopped. Clean up only when you're
+done with the pull request: `--clean` removes this checkout's tries, their worktrees and `try-*` branches;
+`--clean-all` every try on the machine.
+
+**What a try takes from where.** From the pull request: its code (a worktree of its head, fetched from GitHub, or
+`--ref BRANCH`), garden installed from that code into the try's own venv, and the garden itself, made by that code's
+`garden init` and fixture import. From the checkout you run `garden dev try` in: the setup itself (that version of
+`garden dev try` makes the venv and HOME and writes the try shell's startup file, so a try opened from an old checkout
+gets the old startup file), your venv's packages after the try's own (Playwright, for the report), your postal-code
+tables (`data/zones/`, git-ignored), and the repository it fetches into. From your real home: your git identity and
+the shared try history. Which branch the checkout is on doesn't matter beyond which `garden dev try` it carries.
 Neither removes the try you are in. `--ref BRANCH` tries a local branch instead of fetching the pull request (offline).
 Tries are made in the system's temporary folder, or `GARDEN_TRY_ROOT`; the checkout is this garden's own, or
 `GARDEN_REPO`.
 
 [Offering feedback](feedback.md) says how whoever reported a problem can try its fix this way.
-
-### `garden dev gh-auth [revoke|status]`
-
-A try's HOME is its own, so `gh` in a try shell can't see the sign-in kept in your real home, and a try starts without
-it: the code under test can't use your sign-in unless you say so. In a try shell, `garden dev gh-auth` lets `gh` use
-your own sign-in (it sets `GH_CONFIG_DIR` to your `~/.config/gh`) from the next prompt, and keeps it through `exit`
-and re-entry, until `garden dev gh-auth revoke`. `garden dev gh-auth status` says which is in effect. Outside a try it
-changes nothing: your own shell already uses your sign-in (#317). It works in any try shell, one made by an older
-`garden dev try` too: a `gh` in the try's own venv reads the grant each time it runs (if `gh` still says you're not
-signed in, `hash -r` once makes bash find it).
 
 ### `garden dev recipe N CHECKS.md [--reproduce STEPS.md]`
 
@@ -251,14 +265,18 @@ before the recipe has made a branch of its own: a recipe never changes `master`,
 `phone_client` in your checkout (#447). Try such a step on a throwaway branch (`git checkout -b NAME-throw-me-away`),
 and delete it at the end; `docs/dev/recovery.md` has the way back when one slipped through.
 
-### `garden dev roadmap prune|strike|waiting|archive`
+### `garden dev roadmap prune|strike|waiting|archive|carried`
 
 Keeps the pinned roadmap (#81) current (#235, #365, #378).
 
 - **`prune`** removes what's done from the to-do lists: every list item whose leading tickets or PRs (the `#N` it
-  starts with, before its first `(` or `:`) are all closed, in Your next actions, Ready for master, Open pull
-  requests, Open tickets by kind and Claude: working on now. Its sub-items go with it, numbered lists are
-  renumbered, and a heading left empty says "(none open)". "Done since" is kept. It runs before `strike`.
+  starts with, before its first `(` or `:`) are all done, in Your next actions, Open pull requests, Open tickets by
+  kind and Claude: working on now. Done means closed, or merged into `cli_client`, `desktop_client` or `phone_client`
+  and waiting there for master (#415): those tickets stay open until master, and are listed apart under Where work
+  merges, "Carried into master by the next merge of …", which `prune` rebuilds from git each time (the pull requests
+  merged into the branch since master, and the `issue-N` branches merged into it). An item of Your next actions led only by tickets with no pull request and no open question is Claude's to build,
+  so it moves to Claude: working on now, under its branch (#419); an item that says `(yours)` stays. Its sub-items go
+  with it, numbered lists are renumbered, and a heading left empty says "(none open)". "Done since" is kept. It runs before `strike`.
 - **`strike`** strikes through (`~~#N~~`) every ticket and pull request the roadmap mentions that has closed. It leaves
   open ones alone, along with ones already struck and `#N` inside code or a link's address, so running it again
   changes nothing. It runs by itself whenever a ticket or pull request closes (`.github/workflows/roadmap.yml`).
@@ -269,6 +287,14 @@ Keeps the pinned roadmap (#81) current (#235, #365, #378).
   never appear, and one carrying both `phone_client_android` and `phone_client_ios` is warned about. It runs by itself
   whenever a ticket is opened, edited, labeled, closed or reopened. It prints what waits, newest first, one line per
   ticket (number, open questions, title), then what it changed on #81.
+- **`strike`** also strikes what's merged in every open pull request's dependency lines (its Stacked section, and
+  lines saying "Merge #N … first"), so a stacked PR shows whether what it waits on is in (#422).
+- **`carried`** prints what each client branch carries into master: the same lists `prune` writes under Where work
+  merges, read from git, without touching the roadmap (#415). `--fetch` fetches origin first, so it's current:
+
+  ```
+  garden dev roadmap carried --fetch
+  ```
 - **`archive "HEADING"`** is for an audit whose responses are all in. It moves that section of the roadmap, whole, to
   a new audit ticket: closed, labeled `roadmap`, with the date and a link back. The roadmap keeps one line pointing
   to it. `--to N` adds the section to ticket N as a comment instead. A heading's start will do, any case, without its

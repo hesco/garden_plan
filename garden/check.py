@@ -144,6 +144,14 @@ def run(con, today=None):
         if dd is None or dd > today:
             errs.append("seed_vendors: %r first_recorded %r is not a valid past date" % (v, d))
 
+    # --- varieties without what a planting needs to take its place in the plan (#454)
+    planning_columns = ("bag_size_min_gal", "bag_size_preferred_gal", "root_depth_in", "plants_per_bag")
+    for row in q('SELECT variety, %s FROM varieties ORDER BY ord' % ", ".join('"%s"' % c for c in planning_columns)):
+        blanks = [column for column, value in zip(planning_columns, row[1:]) if value in (None, "")]
+        if blanks:
+            warns.append("variety %r: no %s; fill them with `garden seed fill --variety %r --crop CROP`"
+                         % (row[0], ", ".join(blanks), row[0]))
+
     # --- placeholder values in settings
     for line, a in q("SELECT line, a FROM settings WHERE lower(a) LIKE '%placeholder%' OR lower(c) LIKE '%placeholder%' ORDER BY line"):
         warns.append("settings line %d: placeholder value(s): %s" % (line, a))

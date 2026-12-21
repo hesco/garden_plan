@@ -34,7 +34,7 @@ field() {
     python3 -c 'import json, sys; data = json.load(sys.stdin); print(eval(sys.argv[1], {"d": data}))' "$1"
 }
 
-plan 5
+plan 6
 
 api POST /gardens/sample '{"kind": "four-season"}' >/dev/null
 page() {
@@ -67,3 +67,10 @@ is "$options $refused" "6 True" \
 steps=$(PYTHONPATH="$code" python3 -c 'from garden import tour; print(len(tour.STEPS), [s["page"] for s in tour.STEPS][7:11])')
 is "$steps" "12 ['/report', '/journal', '/glossary', '/feedback']" \
    "The tour gains three steps, in @hesco's words, after the report: the journal, the glossary, the feedback options (12 steps in all, with @hesco's first step in two)"
+
+docs_page=$(grep -c "^### Succession planting$" "$code/docs/ag_science/glossary.md")
+linked=$(grep -l "glossary.md" "$code/docs/ag_science/README.md" "$code/docs/INDEX.md" "$code/README.md" "$code/docs/app/getting_started.md" | wc -l)
+current=$(cd "$code" && python3 -m garden docs rebuild --check 2>&1 | tail -1 | grep -c "^ok ")
+is "$docs_page $linked $current" "1 4 1" \
+   "The glossary is in docs/ag_science/glossary.md too, made from the same file by garden docs rebuild, and linked from the growing science's index, the library's index, the README and Getting started (@hesco, in chat, 2026-12-21 15:52)"
+

@@ -35,6 +35,10 @@ jobs:
         with:
           node-version: 22
 
+      - name: The postal-code tables, so a postal code suggests the frost dates (garden site build; kept out of git)
+        continue-on-error: true
+        run: python -m garden site build
+
       - name: Build the installers (desktop/build_windows.sh)
         run: desktop/build_windows.sh
 

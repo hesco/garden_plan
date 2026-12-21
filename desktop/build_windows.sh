@@ -10,6 +10,16 @@ work="$repository/desktop/build-windows"
 out_folder="$repository/desktop/out"
 
 
+windows_path() {
+    # Git's bash writes /d/a/garden_plan; Windows programs (PyInstaller) want D:/a/garden_plan.
+    if command -v cygpath >/dev/null 2>&1; then
+        cygpath -m "$1"
+    else
+        echo "$1"
+    fi
+}
+
+
 tauri_cli() {
     npx --yes @tauri-apps/cli@2 "$@"
 }
@@ -21,20 +31,22 @@ freeze_python_half() {
 
     git -C "$repository" describe --tags --always > "$repository/garden/_version_stamp"
 
+    local repository_for_python
+    repository_for_python=$(windows_path "$repository")
+
     python -m PyInstaller \
         --noconfirm \
         --onedir \
         --console \
         --name garden-server \
-        --distpath "$staged" \
-        --workpath "$work" \
-        --specpath "$work" \
-        --paths "$repository" \
+        --distpath "$(windows_path "$staged")" \
+        --workpath "$(windows_path "$work")" \
+        --specpath "$(windows_path "$work")" \
+        --paths "$repository_for_python" \
         --collect-submodules garden \
-        --add-data "$repository/garden;garden" \
-        --add-data "$repository/data;data" \
-        --exclude-module data.local \
-        "$repository/desktop/launcher/garden_desktop.py"
+        --add-data "$repository_for_python/garden;garden" \
+        --add-data "$repository_for_python/data;data" \
+        "$repository_for_python/desktop/launcher/garden_desktop.py"
 
     rm -rf -- "$staged/garden-server/_internal/data/local"
     rm -f -- "$repository/garden/_version_stamp"

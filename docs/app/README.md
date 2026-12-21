@@ -8,6 +8,7 @@ For gardeners: how to install garden, plan a garden with it, and read what it ma
 - [Command line usage](Usage.md), with a page for each command and [the options every command takes](Usage.options.md) (generated from `templates/` by `garden docs rebuild`)
 - [Choosing your own colors](colors.md)
 - [Offering feedback](feedback.md), and trying a fix before it's merged
+- [Privacy](privacy.md): what garden sends, when, and to whom
 - [Contributing financially](funding.md)
 
 The whole library: [docs/INDEX.md](../INDEX.md).

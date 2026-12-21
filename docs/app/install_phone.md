@@ -56,7 +56,7 @@ adb install Garden-0.1.0.debug.apk
 
 **Export your log before updating.** These early builds are signed with a key made fresh on each build, so Android
 won't install a new one over an old one ("App not installed"): uninstall the old one first, and uninstalling deletes
-the app's entries. Export the log first (the app's **Export the log**), and import it on your computer:
+the app's entries. Export the log first (the menu's **Sync desktop with phone**, then **Export the log**), and import it on your computer:
 
 ```
 garden log import garden-log_phone_20261218T190312Z.json
@@ -67,7 +67,7 @@ circle uses the app.
 
 ## Where the exported log goes
 
-**Export the log** writes `garden-log_phone_<time>.json` to `Documents/garden/outbox/` on the phone, which a USB
+**Export the log**, on the Sync page, writes `garden-log_phone_<time>.json` to `Documents/garden/outbox/` on the phone, which a USB
 cable reaches. If Android doesn't allow that folder, the app says where it put the file instead. Moving the log by
 cable, card or QR code, with receipts back to the phone, is #342's work.
 

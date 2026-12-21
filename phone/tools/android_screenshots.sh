@@ -64,8 +64,12 @@ sleep 2
 # The acceptance tests through the app's own screens (phone_acceptance.py, #359, #388); the workflow's next step
 # reads their result, so a failure here still leaves the screenshots and the log.
 set +e
-ADB="$adb" python3 tools/phone_acceptance.py >"$shots/acceptance.tap" 2>&1
+# A garden answering as the desktop's server will (#390), at 10.0.2.2:8000 as the emulator sees it.
+python3 tools/garden_identity_stub.py --port 8000 &
+stub=$!
+ADB="$adb" python3 tools/phone_acceptance.py --expect-garden "Emulator test garden" >"$shots/acceptance.tap" 2>&1
 echo $? >"$shots/acceptance.status"
+kill "$stub" || true
 set -e
 cat "$shots/acceptance.tap"
 "$adb" exec-out screencap -p >"$shots/5_after_acceptance.png"

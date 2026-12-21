@@ -72,6 +72,10 @@ class ClientBranchTest(unittest.TestCase):
         steps = "```\ngit switch -c mine\ngit reset --hard HEAD~1\ngit checkout master\ngit reset --hard HEAD~1\n```\n"
         self.assertEqual([(5, "git reset --hard HEAD~1")], dev_recipe.client_branch_hazards(steps))
 
+    def test_git_inside_another_commands_text_is_left_alone(self):
+        steps = "```\nprintf 'git merge origin/master\\n' > /tmp/steps.md\ncd x && git merge origin/master\n```\n"
+        self.assertEqual([(3, "cd x && git merge origin/master")], dev_recipe.client_branch_hazards(steps))
+
     def test_text_outside_code_blocks_and_reading_commands_are_left_alone(self):
         steps = "Then git merge it by hand (prose).\n\n```\ngit log --oneline -3\ngit diff --stat origin/master\n```\n"
         self.assertEqual([], dev_recipe.client_branch_hazards(steps))

@@ -98,6 +98,22 @@ function openReport() {
   call("POST", "/report/open", {}).catch(failed("report-result"));
 }
 
+/* ---- the calendar (#14, #474): write the .ics, open it in the calendar app ---- */
+async function makeCalendar() {
+  const harvest = document.getElementById("calendar-harvest").value;
+  let made;
+  try {
+    made = await call("POST", "/calendar", {harvest: harvest});
+  } catch (problem) {
+    show("calendar-result", problem.message, "fail");
+    return;
+  }
+  if (!made.events) { show("calendar-result", "No events: no planting has bags yet."); return; }
+  show("calendar-result", "Made " + made.path + ": " + made.events + " event(s), " + made.first_day + " to " +
+       made.last_day + ". Opening it in your calendar app…", "ok");
+  call("POST", "/calendar/open", {}).catch(failed("calendar-result"));
+}
+
 /* ---- undo: the plan's history (#356) ---- */
 function keepSnapshot() {
   const note = document.getElementById("history-note").value;
@@ -625,7 +641,15 @@ def report_page(data_folder):
             "for each variety.</p>"
             "<p id='report-actions'><button onclick='makeReport()'>Make the PDF</button> "
             "<a href='%s'>Read it here</a> (and print it from there)</p>"
-            "<p id='report-result'></p>%s" % (REPORT_READ_PATH, made))
+            "<p id='report-result'></p>%s"
+            "<h2>Calendar</h2>"
+            "<p>The plan's tasks as calendar events, one a week with something to do, for your phone or computer's "
+            "calendar. Importing a newer file updates the events rather than doubling them.</p>"
+            "<p id='calendar-actions'><label>Harvests <select id='calendar-harvest'>"
+            "<option value='no'>left out</option><option value='with'>included</option>"
+            "<option value='only'>only harvests</option></select></label> "
+            "<button onclick='makeCalendar()'>Make the calendar</button></p>"
+            "<p id='calendar-result'></p>" % (REPORT_READ_PATH, made))
 
 
 GARDENS_PATH = "/gardens"

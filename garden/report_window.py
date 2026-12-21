@@ -1,5 +1,5 @@
-"""The report from the window (#356, #366): make the PDF, open it in the computer's PDF viewer, or read it in the
-window itself, which needs no Chromium (rule 9: when the PDF can't be made, the report can still be read and printed)."""
+"""The report and the calendar from the window (#356, #366): make the PDF, open it in the computer's PDF viewer, or
+read it in the window itself; make the calendar file and open it in the calendar app, which needs no Chromium (rule 9: when the PDF can't be made, the report can still be read and printed)."""
 import glob
 import os
 import subprocess
@@ -47,10 +47,11 @@ def latest_pdf(data_folder):
     return max(made, key=os.path.getmtime)
 
 
-def open_in_viewer(path):
-    """Open a file in the computer's own viewer for it. Raises GardenError when there is none to ask."""
+def open_in_viewer(path, what="report"):
+    """Open a file in the computer's own app for it (a PDF viewer, a calendar). Raises GardenError when there is
+    nothing to open yet, or no way to ask."""
     if not path or not os.path.isfile(path):
-        raise GardenError("there is no report to open yet: make it first")
+        raise GardenError("there is no %s to open yet: make it first" % what)
 
     if sys.platform.startswith("win"):
         os.startfile(path)

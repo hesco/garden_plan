@@ -23,7 +23,8 @@ STEPS = [
     {"page": "/shop", "target": "page-title", "title": "What to buy",
      "text": "The bags, soil and seed your plan needs, with what you already own counted."},
     {"page": "/report", "target": "report-actions", "title": "Take it to the garden",
-     "text": "The whole plan on paper: make the PDF, or read it here and print it."},
+     "text": "The whole plan on paper: make the PDF, or read it here and print it. Below, the plan's tasks "
+             "as a calendar, for your phone or computer."},
     {"page": "/gardens", "target": "page-title", "title": "Your gardens",
      "text": "Try another sample, make your own, or switch gardens. Take this tour again any time: Take the "
              "tour, in the menu."},

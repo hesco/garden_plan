@@ -1,4 +1,4 @@
-"""#356: undo and the report from the window. The History page and its routes; the Report page, the report read in
+"""#356 and #475: undo, the report and the calendar from the window. The History page and its routes; the Report page, the report read in
 the window without Chromium, and the routes that make the PDF and open it."""
 import os
 import sys
@@ -95,6 +95,28 @@ class ReportInTheWindowTest(unittest.TestCase):
         self.assertIn("Keep a snapshot now", page)
         self.assertIn("restoreSnapshot(", page)
 
+    def test_the_calendar_is_written_as_garden_cal_writes_it_and_opened_in_the_calendar_app(self):
+        status, made = self.call("POST", "/calendar", {"harvest": "with"})
+        with open(made["path"], encoding="utf-8") as calendar_file:
+            text = calendar_file.read()
+        with mock.patch.object(report_window.subprocess, "Popen") as opener, \
+                mock.patch.object(report_window.sys, "platform", "linux"):
+            opened = self.call("POST", "/calendar/open", {})
+        status_page, page = webview.render("/report", self.window)
+
+        self.assertEqual(200, status)
+        self.assertTrue(made["path"].endswith(".ics"))
+        self.assertGreater(made["events"], 0)
+        self.assertTrue(text.startswith("BEGIN:VCALENDAR"))
+        self.assertEqual((200, made["path"]), (opened[0], opened[1]["opened"]))
+        self.assertEqual(["xdg-open", made["path"]], opener.call_args[0][0])
+        self.assertIn("Make the calendar", page)
+
+    def test_a_calendar_harvest_other_than_no_with_or_only_is_a_400(self):
+        status, answer = self.call("POST", "/calendar", {"harvest": "sometimes"})
+
+        self.assertEqual(400, status)
+
     def test_each_route_is_in_the_openapi_description(self):
         status, description = self.call("GET", "/openapi.json")
 
@@ -104,6 +126,8 @@ class ReportInTheWindowTest(unittest.TestCase):
         self.assertIn("get", description["paths"]["/api/v1/history"])
         self.assertIn("post", description["paths"]["/api/v1/history"])
         self.assertIn("post", description["paths"]["/api/v1/history/{id}/restore"])
+        self.assertIn("post", description["paths"]["/api/v1/calendar"])
+        self.assertIn("post", description["paths"]["/api/v1/calendar/open"])
 
 
 if __name__ == "__main__":

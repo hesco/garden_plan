@@ -234,6 +234,25 @@ folder `~/…` made doesn't exist. Nothing was written to your home. (#446, 2026
 **Avoid it:** a recipe writes paths as `"$HOME/…"`, never `/home/…` or `$USER`, and a script is given its path as an
 argument rather than building one.
 
+## The phone finds the APK's file server
+
+**What you see**, on the desktop, in the window that shares the APK:
+
+```
+192.168.1.201 - - [21/Dec/2026 01:38:41] "GET /api/v1/garden HTTP/1.1" 404 -
+```
+
+On the phone, Sync finds no garden.
+
+**Why:** the phone looks for garden on its sync port, 8000 unless Configuration says otherwise. A file server left
+running on 8000 to share the APK answers first, but it only serves files, so every question about a garden gets a 404.
+(#401, 2026-12-21.)
+
+**Recover:** stop the file server with Ctrl-C. Then start what should answer on 8000 (the stand-in
+`phone/tools/garden_identity_stub.py`, later `garden server run`), and tap **Look again** on the phone.
+
+**Avoid it:** share the APK on another port: `python3 -m http.server 8080 --directory ~/apk_share`.
+
 ## The phone's adb connection drops when you touch the phone
 
 **What you see:** `adb devices` lists nothing, or the emulator acceptance script stops after a few tests, each time

@@ -54,9 +54,10 @@ is "$saved $again" "True True" \
    "Ctrl-S saves the current plan, and the window says so (\"Saved\", or that nothing changed since the last save)"
 
 taken=$(api GET "/gardens/name?name=Sample%3A%20spring" | field '(d["free"], d["suggestion"])')
-made=$(api POST /gardens '{"name": "backyard"}' | field 'd["name"]')
-is "$taken $made" "(False, 'Sample: spring 2') backyard" \
-   "Ctrl-Shift-S makes a new garden (as garden gardens init), asking its name: it suggests a free one, and won't take a name already in your list"
+saved=$(api POST /gardens/save-as '{"name": "backyard"}' | field '(d["name"], d["copied_from"])')
+refused=$(api POST /gardens/save-as '{"name": "backyard"}' | field '"backyard 2" in d["error"]')
+is "$taken $saved $refused" "(False, 'Sample: spring 2') ('backyard', 'Sample: spring') True" \
+   "Ctrl-Shift-S saves the garden shown, plan and all, as a new garden under a name it asks for: it suggests a free one, won't take a name already in your list, and opens the copy (Save As)"
 
 printing=$(page /report/read | grep -c "get('print') === '1'")
 is "$printing" "1" \
@@ -67,7 +68,7 @@ heading=$(page / | grep -o "<h1 id='page-title'>[^<]*</h1><p id='choose-garden'>
 is "$heading" "<h1 id='page-title'>Plan — backyard</h1><p id='choose-garden'><a href='/gardens'>Choose another garden</a>" \
    "The Plan page's heading reads \"Plan -- <the garden's name>\", with a link to choose another garden on the next line"
 
-keys=$(page /shop | grep -c "Ctrl-S save · Ctrl-Shift-S new garden · Ctrl-P print the report · Ctrl-Q quit")
+keys=$(page /shop | grep -c "Ctrl-S save · Ctrl-Shift-S save as · Ctrl-P print the report · Ctrl-Q quit")
 mac=$(page /shop | grep -c "event.ctrlKey || event.metaKey")
 is "$keys $mac" "1 1" \
    "Each page's footer lists the shortcuts; Cmd works in place of Ctrl on a Mac"

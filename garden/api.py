@@ -116,6 +116,12 @@ def check_garden_name(window, query, body):
     return window_gardens.name_check(query.get("name"))
 
 
+@route("POST", "/gardens/save-as", "Save As (Ctrl-Shift-S, #482): copy the garden shown, plan and all, to a new garden "
+                                   "called name, make it the default and show it. Body: name.", window=True)
+def save_garden_as(window, query, body):
+    return window_gardens.save_as(window, required(body or {}, "name"))
+
+
 @route("POST", "/history/save", "Ctrl-S in the window (#482): keep a snapshot of the plan now, noted as saved from the "
                                 "window. Returns the snapshot, or id null when nothing changed since the last one.")
 def save_from_window(data_folder, query, body):

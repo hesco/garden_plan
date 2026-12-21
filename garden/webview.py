@@ -150,7 +150,8 @@ function saveThePlan() {
 }
 async function openNewGarden() {
   const dialog = document.getElementById("new-garden");
-  const checked = await call("GET", "/gardens/name?name=");
+  const shown = (document.getElementById("garden-name").textContent.match(/Garden: ([^·]+)/) || [])[1];
+  const checked = await call("GET", "/gardens/name?name=" + encodeURIComponent((shown || "my garden").trim()));
   document.getElementById("new-garden-name").value = checked.suggestion;
   dialog.showModal();
   checkGardenName();
@@ -163,7 +164,7 @@ function checkGardenName() {
     const name = document.getElementById("new-garden-name").value;
     const checked = await call("GET", "/gardens/name?name=" + encodeURIComponent(name));
     const note = document.getElementById("new-garden-note");
-    note.textContent = checked.free ? "A new, empty garden, as garden gardens init makes one." :
+    note.textContent = checked.free ? "A copy of this garden, plan and all, under this name; it becomes your default." :
                        checked.why + ". A free name: " + checked.suggestion;
     note.className = checked.free ? "note" : "warn";
     document.getElementById("new-garden-make").disabled = !checked.free;
@@ -172,9 +173,9 @@ function checkGardenName() {
 async function makeNewGarden() {
   const name = document.getElementById("new-garden-name").value;
   try {
-    const made = await call("POST", "/gardens", {name: name});
+    const made = await call("POST", "/gardens/save-as", {name: name});
     closeNewGarden();
-    toast("Made " + made.name + "; opening it…", "ok");
+    toast("Saved " + made.copied_from + " as " + made.name + "; opening it…", "ok");
     window.location.href = "/";
   } catch (problem) {
     document.getElementById("new-garden-note").textContent = problem.message;
@@ -643,11 +644,11 @@ def document(title, body, footer="", cards="", shop="", heading=None, under_head
 
 
 # The window's keys (#482), listed under every page; Cmd in place of Ctrl on a Mac.
-SHORTCUTS_LINE = ("<p class='keys note'>Keys: Ctrl-S save · Ctrl-Shift-S new garden · Ctrl-P print the report · "
+SHORTCUTS_LINE = ("<p class='keys note'>Keys: Ctrl-S save · Ctrl-Shift-S save as · Ctrl-P print the report · "
                   "Ctrl-Q quit</p><div id='toast' class='toast' role='status' hidden></div>")
 
-# Ctrl-Shift-S: a new garden, as `garden gardens init` makes one, under a name no garden has (#482).
-NEW_GARDEN_DIALOG = ("<dialog id='new-garden'><form method='dialog' onsubmit='return false'><b>A new garden</b>"
+# Ctrl-Shift-S: Save As, the garden shown, plan and all, under a name no garden has (#482).
+NEW_GARDEN_DIALOG = ("<dialog id='new-garden'><form method='dialog' onsubmit='return false'><b>Save as a new garden</b>"
                      "<p>Its name: <input id='new-garden-name' size='30' oninput='checkGardenName()'></p>"
                      "<p id='new-garden-note' class='note'></p>"
                      "<button id='new-garden-make' onclick='makeNewGarden()'>Make it</button> "

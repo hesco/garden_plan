@@ -1,0 +1,79 @@
+{
+ "source_url": "https://www.rareseeds.com/products/squash-summer-crookneck-early-golden",
+ "retrieved": "2026-12-19",
+ "retrieved_via": "page read by Claude (WebFetch) for #382",
+ "vendor": {
+  "name": "Baker Creek Heirloom Seeds",
+  "domain": "rareseeds.com",
+  "website": "https://rareseeds.com"
+ },
+ "product": {
+  "name": "Summer Squash Seeds, Crookneck Early Golden",
+  "crop_guess": "Summer squash",
+  "cultivar_guess": "Early Golden Crookneck"
+ },
+ "images": [
+  "https://www.rareseeds.com/cdn/shop/files/summer_squash_crookneck_early_golden.jpg?v=1782393870&width=800",
+  "https://www.rareseeds.com/cdn/shop/files/squash-crookneck-early-golden-lss-dsc_5799.jpg?v=1782393876&width=800",
+  "https://www.rareseeds.com/cdn/shop/files/squash-crookneck-early-golden-summer-zs015.jpg?v=1782393881&width=800"
+ ],
+ "offers": [
+  {
+   "sku": "SSQ116",
+   "label": "Summer Squash Seeds, Crookneck Early Golden",
+   "price_usd": 3.0,
+   "seed_count": 20,
+   "weight_g": null,
+   "in_stock": true
+  }
+ ],
+ "facts": {
+  "days_to_maturity": {
+   "text": "Days to Maturity\n50–60",
+   "num": 55.0
+  },
+  "days_to_germination": {
+   "text": "Days to Germinate\n5–10",
+   "num": 7.5
+  },
+  "planting_depth_in": {
+   "text": "Planting Depth\n1 in.",
+   "num": 1.0
+  },
+  "spacing_in": {
+   "text": "Plant Spacing\n24–36 in.",
+   "num": 30.0
+  },
+  "annual_perennial": {
+   "text": "Life Cycle\nAnnual",
+   "value": "annual"
+  },
+  "sun": {
+   "text": "full sun"
+  },
+  "frost_hardy": {
+   "text": "Frost Hardy\nNo",
+   "value": "no"
+  },
+  "latin_name": {
+   "text": "Cucurbita pepo"
+  }
+ },
+ "found": [
+  "days_to_maturity",
+  "days_to_germination",
+  "planting_depth_in",
+  "spacing_in",
+  "annual_perennial",
+  "sun",
+  "frost_hardy",
+  "latin_name"
+ ],
+ "missing": [
+  "thin_to_in",
+  "row_spacing_in",
+  "sowing_season",
+  "height",
+  "seeds_per_lb"
+ ]
+}

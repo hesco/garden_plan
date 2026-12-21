@@ -12,6 +12,8 @@ usage: garden dev [-h] [--data-dir DIR] [--dry-run] [-y] [-v] [-q] [--no-color] 
 positional arguments:
   SUBCOMMAND
     try           try a pull request in a throwaway worktree, venv and HOME, then open its shell
+    gh-auth       in a try shell: let gh use your own sign-in, until `revoke` (status: which is
+                  on)
     recipe        put the "How to test this PR" section into a pull request's description
     roadmap       keep the roadmap current: remove what's done, strike what's closed, list what
                   waits on @hesco
@@ -78,6 +80,39 @@ options:
   --ref BRANCH    try this local branch or commit instead of fetching PR N
   --clean         remove this checkout's tries, worktrees and try-* branches
   --clean-all     remove every try on this machine
+```
+
+### `garden dev gh-auth`
+
+```text
+$ garden dev gh-auth --help
+usage: garden dev gh-auth [-h] [--data-dir DIR] [--dry-run] [-y] [-v] [-q] [--no-color]
+                          [--config-dir DIR]
+                          [{grant,revoke,status}]
+
+`garden dev gh-auth [revoke|status]`: let a try shell's `gh` use your own sign-in, until you revoke it (#317).
+
+  garden dev gh-auth            # in a try shell: gh uses your sign-in from the next prompt, and keeps it
+  garden dev gh-auth status     # which is in effect, and where your sign-in is
+  garden dev gh-auth revoke     # back to none, from the next prompt
+
+A try's HOME is its own, so `gh` there can't see the sign-in kept in your real home. A try starts without it (the PR's
+code under test can't use it unasked); this turns it on for that try, and only that one.
+
+positional arguments:
+  {grant,revoke,status}
+                        grant (the default), revoke, or status
+
+options:
+  -h, --help            show this help message and exit
+  --data-dir DIR        data folder (default: $GARDEN_HOME, the nearest garden.toml, the garden
+                        open in this shell, or your default garden)
+  --dry-run             show what would change; write nothing
+  -y, --yes             apply without prompting
+  -v, --verbose
+  -q, --quiet
+  --no-color            plain output, no color (as NO_COLOR does)
+  --config-dir DIR      your gh settings folder, if not ~/.config/gh in your real home
 ```
 
 ### `garden dev recipe`
@@ -148,7 +183,8 @@ into cli_client, desktop_client or phone_client and waiting there for master (#4
 nothing is left for @hesco to do on it but merge the branch. Those are listed apart, under Where work merges, in
 "Carried into master by the next merge of …", rebuilt each time from git: the pull requests merged into the branch
 since master (git log --merges origin/master..origin/BRANCH) and the issue-N branches merged into it. `strike` then
-strikes through the closed mentions that are left anywhere.
+strikes through the closed mentions that are left anywhere. An item of Your next actions led only by tickets with
+no pull request and no open question is Claude's to build: prune moves it to Claude: working on now (#419).
 
 `waiting` lists every open ticket with an unchecked Questions on Design box (never one labeled phone_client_ios),
 assigns @hesco to it, unassigns @hesco from any whose questions are all answered, and sets "Last updated".
@@ -224,6 +260,11 @@ PR" section into pull request N's description, with CHECKS.md (the commands to r
 expect) and STEPS.md (step 0: the issue's steps to reproduce, on master), replacing an earlier recipe. `--dry-run`
 prints the new description instead. It uses `gh` when it's signed in, else `GITHUB_TOKEN` (or `GH_TOKEN`).
 
+It warns (and still writes the recipe) when a step would merge, rebase, reset, commit or push on the branch you're on
+before the recipe has made a branch of its own: a recipe never changes `master`, `cli_client`, `desktop_client` or
+`phone_client` in your checkout (#447). Try such a step on a throwaway branch (`git checkout -b NAME-throw-me-away`),
+and delete it at the end; `docs/dev/recovery.md` has the way back when one slipped through.
+
 ### `garden dev roadmap prune|strike|waiting|archive|carried`
 
 Keeps the pinned roadmap (#81) current (#235, #365, #378).
@@ -233,8 +274,9 @@ Keeps the pinned roadmap (#81) current (#235, #365, #378).
   kind and Claude: working on now. Done means closed, or merged into `cli_client`, `desktop_client` or `phone_client`
   and waiting there for master (#415): those tickets stay open until master, and are listed apart under Where work
   merges, "Carried into master by the next merge of …", which `prune` rebuilds from git each time (the pull requests
-  merged into the branch since master, and the `issue-N` branches merged into it). Its sub-items go with it, numbered
-  lists are renumbered, and a heading left empty says "(none open)". "Done since" is kept. It runs before `strike`.
+  merged into the branch since master, and the `issue-N` branches merged into it). An item of Your next actions led only by tickets with no pull request and no open question is Claude's to build,
+  so it moves to Claude: working on now, under its branch (#419); an item that says `(yours)` stays. Its sub-items go
+  with it, numbered lists are renumbered, and a heading left empty says "(none open)". "Done since" is kept. It runs before `strike`.
 - **`strike`** strikes through (`~~#N~~`) every ticket and pull request the roadmap mentions that has closed. It leaves
   open ones alone, along with ones already struck and `#N` inside code or a link's address, so running it again
   changes nothing. It runs by itself whenever a ticket or pull request closes (`.github/workflows/roadmap.yml`).
@@ -245,6 +287,8 @@ Keeps the pinned roadmap (#81) current (#235, #365, #378).
   never appear, and one carrying both `phone_client_android` and `phone_client_ios` is warned about. It runs by itself
   whenever a ticket is opened, edited, labeled, closed or reopened. It prints what waits, newest first, one line per
   ticket (number, open questions, title), then what it changed on #81.
+- **`strike`** also strikes what's merged in every open pull request's dependency lines (its Stacked section, and
+  lines saying "Merge #N … first"), so a stacked PR shows whether what it waits on is in (#422).
 - **`carried`** prints what each client branch carries into master: the same lists `prune` writes under Where work
   merges, read from git, without touching the roadmap (#415). `--fetch` fetches origin first, so it's current:
 

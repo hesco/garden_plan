@@ -7,6 +7,8 @@
 #   docs          the Usage pages (#172): `garden docs rebuild --check` on the checkout (fails when a page is out of
 #                 date; built with another Python, a warning), then the pages built afresh for this Python and this
 #                 version, into ci-results/docs/ (archived; the checkout is left as it is)
+#   coverage      both suites again, measured by coverage.py (#253): ci-results/coverage/ (report.txt, total.txt, html/);
+#                 needs python3-coverage (Debian), or coverage in the CI virtualenv; says so and stops without it
 #   report        the report acceptance (tests/acceptance_report.sh): a minute or two; needs LibreOffice, pypdf,
 #                 matplotlib and Playwright's Chromium
 #
@@ -87,6 +89,11 @@ stage_docs() {
     return $status
 }
 
+stage_coverage() {
+    make_venv "$ROOT/.venv-ci" --system-site-packages || return 1
+    ci/coverage.sh --python "$ROOT/.venv-ci/bin/python" --out "$RESULTS/coverage"
+}
+
 stage_report() {
     make_venv "$ROOT/.venv-ci" --system-site-packages || return 1
     PYTHON="$ROOT/.venv-ci/bin/python" sh tests/acceptance_report.sh tests/fixtures/garden_plan_2027.ods \
@@ -101,6 +108,7 @@ for stage in "${STAGES[@]}"; do
         unit) stage_unit ;;
         acceptance) stage_acceptance ;;
         docs) stage_docs ;;
+        coverage) stage_coverage ;;
         report) stage_report ;;
         *) echo "unknown stage: $stage"; exit 2 ;;
     esac || failed+=("$stage")

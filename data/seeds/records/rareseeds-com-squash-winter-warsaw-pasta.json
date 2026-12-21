@@ -1,0 +1,79 @@
+{
+ "source_url": "https://www.rareseeds.com/products/squash-winter-warsaw-pasta",
+ "retrieved": "2026-11-05",
+ "retrieved_via": "page read by Claude (WebFetch) for #382",
+ "vendor": {
+  "name": "Baker Creek Heirloom Seeds",
+  "domain": "rareseeds.com",
+  "website": "https://rareseeds.com"
+ },
+ "product": {
+  "name": "Winter Squash Seeds, Warsaw Pasta",
+  "crop_guess": "Winter squash",
+  "cultivar_guess": "Warsaw Pasta"
+ },
+ "images": [
+  "https://www.rareseeds.com/cdn/shop/files/squash_winter_warsaw_pasta.jpg?v=1782396945&width=800",
+  "https://www.rareseeds.com/cdn/shop/files/makaronowa-warszawska-dsc_9253.jpg?v=1782396951&width=800",
+  "https://www.rareseeds.com/cdn/shop/files/squash-makaronowa-warszawska-lss-dsc_9578_1.jpg?v=1782396957&width=800"
+ ],
+ "offers": [
+  {
+   "sku": "SQ300",
+   "label": "Winter Squash Seeds, Warsaw Pasta",
+   "price_usd": 3.75,
+   "seed_count": 20,
+   "weight_g": null,
+   "in_stock": true
+  }
+ ],
+ "facts": {
+  "days_to_maturity": {
+   "text": "Days to Maturity\n100",
+   "num": 100.0
+  },
+  "days_to_germination": {
+   "text": "Days to Germinate\n5–10",
+   "num": 7.5
+  },
+  "planting_depth_in": {
+   "text": "Planting Depth\n½–1 in.",
+   "num": 0.75
+  },
+  "spacing_in": {
+   "text": "Plant Spacing\n18–36 in.",
+   "num": 27.0
+  },
+  "annual_perennial": {
+   "text": "Life Cycle\nAnnual",
+   "value": "annual"
+  },
+  "sun": {
+   "text": "6–8 hr."
+  },
+  "frost_hardy": {
+   "text": "Frost Hardy\nNo",
+   "value": "no"
+  },
+  "latin_name": {
+   "text": "Cucurbita pepo"
+  }
+ },
+ "found": [
+  "days_to_maturity",
+  "days_to_germination",
+  "planting_depth_in",
+  "spacing_in",
+  "annual_perennial",
+  "sun",
+  "frost_hardy",
+  "latin_name"
+ ],
+ "missing": [
+  "thin_to_in",
+  "row_spacing_in",
+  "sowing_season",
+  "height",
+  "seeds_per_lb"
+ ]
+}

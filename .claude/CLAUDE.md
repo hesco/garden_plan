@@ -199,11 +199,24 @@ Every PR's description has a **How to test this PR** section, between `<!-- how-
    chains are doing"; 2026-12-18: "if every element of the && chain turns into a log pipe that takes a moment to
    decipher, i'd prefer to do it a line at a time"). Long commands and pipes continue the same way, one option or pipe
    stage per line, and a long or complicated regular expression gets a line of its own too (@hesco, 2026-12-18:
-   "a long or complicated regex might demand its own line as well"); a blank line between commands. The copied block holds only commands: the output to expect goes on the page
+   "a long or complicated regex might demand its own line as well"); a blank line between commands. **No comments in a code block, one command per block**
+   (@hesco, 2026-12-20 20:49: "i would prefer to choose for myself which parts of the testing I want to run for myself,
+   and to not clutter my cli interface with your documentation"): what a command is for is a line of text just above
+   its block; a short `&&` chain of plain commands counts as one command. The copied block holds only commands: the output to expect goes on the page
    right under it, not as comments in what gets copied (@hesco, 2026-12-12): "Expect:", then quoted lines of
    inline code (`> `line`<br>`), which have no copy button, since GitHub puts one on every code block. Prefer real names from the shipped data
    (so the output has no incidental warnings) and capture ids in a named variable rather than "use your own id".
 3. **Clean up**: `exit`, `garden dev try --clean`.
+
+**Recovery, written as we go** (#447; @hesco, in chat, 2026-12-20 20:41: "the recipe for recovery from the stumbles I
+discover along the way, are documented along the way, providing guidance for recovery and cleanup"):
+- When @hesco asks for help with a stumble (a command that failed, a branch in a bad state, a lost connection), the
+  answer in chat gives the way back, and the same sitting adds it to `docs/dev/recovery.md` (what you see, why,
+  recover, clean up, avoid it), in that ticket's PR or a small one of its own. A recipe that caused it is fixed too.
+- **A recipe never changes `master`, `cli_client`, `desktop_client` or `phone_client`** in @hesco's checkout (@hesco,
+  2026-12-20: "out of respect for our intention to maintain the integrity of these branches"). A step that merges,
+  rebases, resets or pushes works on a throwaway branch (`git checkout -b NAME-throw-me-away`) and the recipe ends by
+  deleting it. `garden dev recipe` warns when it sees one that doesn't.
 
 The browser's "New pull request" form fills in the template; PRs opened through the API skip it, so write the
 checks to a file and run `garden dev recipe N CHECKS.md --reproduce STEPS.md` (`--dry-run` to preview), which fills the template's
@@ -227,6 +240,10 @@ work does not get lost, but we get to declutter the pinned #81."
   my view of the work before us, if they relate to branches I have already merged into the *_client branches").
   Such a ticket stays open until master, but leaves the to-do lists; Where work merges lists it under "Carried into
   master by the next merge of `BRANCH`", which `prune` rebuilds from git each time. Don't list those by hand.
+- **Only what waits on @hesco leads his list** (#419; @hesco, 2026-12-20: "this tix should be in your queue for
+  implementation, rather than distracting me from the next PR"). In Your next actions, only pull requests, open
+  questions and @hesco's own steps lead an item; `prune` moves an item led by a ticket with no PR and no open question
+  to Claude: working on now, under its branch. Work that is his with no PR says `(yours)`.
 - **"Waiting on you" is generated** (#365; @hesco, 2026-12-18: "I never want to open a ticket in that queue which is
   not waiting on me to make a decision or further describe the application and how it should operate"). It holds
   exactly the open tickets with an unchecked Questions on Design box. `.github/workflows/roadmap.yml` runs `garden dev

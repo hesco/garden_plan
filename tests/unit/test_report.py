@@ -5,6 +5,7 @@ PDF is checked when Playwright's Chromium is installed: sections in order, the c
 numbers of the plan on their pages.
 """
 import datetime
+import importlib.util
 import os
 import shutil
 import sqlite3
@@ -211,6 +212,7 @@ class LegacyRemovedTest(unittest.TestCase):
             shutil.rmtree(folder)
 
 
+@unittest.skipUnless(importlib.util.find_spec("playwright"), "Playwright isn't installed for this Python")
 class MissingChromiumTest(unittest.TestCase):
     """Playwright installed but its Chromium missing: a clear message, not a traceback (.claude/CLAUDE.md: optional at run time)."""
 

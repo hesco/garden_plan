@@ -63,7 +63,7 @@ class EntryCommand:
         parser.add_argument("--json", action="store_true", help="print the entry as JSON")
 
     def run(self, a, out):
-        values = details_given(self.kind, a)
+        values = details_given(self.kind, vars(a), getattr(a, "words", None))
         ask_for_missing(self.kind, values, a)
 
         root = db.data_dir(a.data_dir)
@@ -126,11 +126,12 @@ def _asks_for(kind):
     return " ".join(parts)
 
 
-def details_given(kind, a):
-    """{detail name: value} from the options, then from the plain words for the details not given as options."""
-    values = {detail.name: getattr(a, detail.name, None) for detail in kind.details}
-    values["note"] = getattr(a, "note", None)
-    words = list(getattr(a, "words", None) or [])
+def details_given(kind, options, words=()):
+    """{detail name: value} from the options given ({name: value}, as a form or the command line has them), then
+    from the plain words for the details not given as options. Plain values in, so a GUI can call it too (#145)."""
+    values = {detail.name: options.get(detail.name) for detail in kind.details}
+    values["note"] = options.get("note")
+    words = list(words or [])
     for name in WORDS.get(kind.name, []):
         if not words:
             break

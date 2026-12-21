@@ -155,6 +155,17 @@ class InitTest(unittest.TestCase):
         answers = init.note_changed_site_values({"site.zone": "7b"}, looked_up)
         self.assertEqual(answers["site.source"], "tables; changed by you: zone")
 
+    def test_a_form_submitted_is_answered_in_full_without_asking(self):
+        """#145: what a GUI's form gives, validated, with the suggested defaults for what it leaves out."""
+        from garden import init
+        answers, notes = init.complete_answers({"plan.year": "2028", "growing.medium": "ground"})
+        self.assertEqual(answers["plan.year"], 2028)
+        self.assertEqual(answers["growing.medium"], "ground")
+        self.assertEqual(answers["site.zone"], "6b")                                 # the example site's default
+        self.assertTrue(notes[0].startswith("No postal code"))
+        with self.assertRaises(cli.GardenError):
+            init.complete_answers({"plan.year": "nineteen"})
+
     def test_init_from_ods(self):
         target = os.path.join(self.tmp, "fromods")
         code, out, err = run("init", target, "--non-interactive", "--year", "2027", "--no-default", "--from-ods", ODS)

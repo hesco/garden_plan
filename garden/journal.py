@@ -519,11 +519,24 @@ def export_entries(connection, since=None):
     return {"format": "garden-log", "version": 1, "entries": entries(connection, since=since, include_superseded=True)}
 
 
+def check_export(document):
+    if document.get("format") != "garden-log":
+        raise GardenError("not a garden log export (no \"format\": \"garden-log\")")
+
+
+def preview_import(connection, document):
+    """What import_entries would do, without doing it (a dry run): {"added": n, "skipped": n}."""
+    check_export(document)
+    known_ids = {row[0] for row in connection.execute("SELECT id FROM journal")}
+    incoming = document.get("entries", [])
+    new_entries = [entry for entry in incoming if entry["id"] not in known_ids]
+    return {"added": len(new_entries), "skipped": len(incoming) - len(new_entries)}
+
+
 def import_entries(connection, document, source=None):
     """Merge entries from another device or garden. Ids already here are skipped, so importing twice changes
     nothing (Q4, Q6). Returns {"added": n, "skipped": n}."""
-    if document.get("format") != "garden-log":
-        raise GardenError("not a garden log export (no \"format\": \"garden-log\")")
+    check_export(document)
     added = skipped = 0
     for entry in document.get("entries", []):
         if connection.execute("SELECT 1 FROM journal WHERE id = ?", (entry["id"],)).fetchone():

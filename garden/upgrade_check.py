@@ -1,5 +1,5 @@
 """`garden upgrade check`: is there a newer version of garden (upgrade.check)? Never fails for want of a network."""
-from . import config, upgrade
+from . import upgrade
 from .cli import OK, NOTHING
 
 TARGET, NAME, HELP = 'upgrade', 'check', 'is there a newer version of garden? (the latest; --all-versions for each)'
@@ -18,7 +18,7 @@ def add_arguments(p):
 
 
 def run(a, out):
-    channel = a.channel or setting(a, "upgrade.channel", upgrade.DEFAULT_CHANNEL)
+    channel = a.channel or upgrade.configured_channel(a.data_dir)
     found = upgrade.check(all_versions=a.all_versions, source=a.source, channel=channel, notes=not a.no_notes,
                           timeout=a.timeout)
     upgrade.save_answer(found)
@@ -52,15 +52,6 @@ def print_notes(entry, out):
         out.info("  [diff against the previous version] " + entry["diff_url"])
     for pull in entry["pulls"]:
         out.info("    * #%d %s%s" % (pull["number"], pull["title"], "  " + pull["url"] if pull["url"] else ""))
-
-
-def setting(a, key, default):
-    """A garden.toml setting, or its default outside a garden: the check works anywhere (rule 9)."""
-    try:
-        _, data = config.locate(a.data_dir)
-    except Exception:
-        return default
-    return config.get(data, key, default)
 
 
 def describe_kind(found):

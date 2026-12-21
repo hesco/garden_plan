@@ -2,7 +2,7 @@
 
 The backups go to upgrade.backup_dir (default ~/.backups/garden/), one folder per month (YYYY/MM), outside the garden so they
 survive it; --backup-dir overrides. Their names say which garden, version and schema they hold (#151 Q4)."""
-from . import config, db, upgrade
+from . import db, upgrade
 from .cli import OK
 
 TARGET, NAME, HELP = 'upgrade', 'backup', "before an upgrade: copy the database and archive this garden's text"
@@ -13,20 +13,9 @@ def add_arguments(p):
                    help="where to put the backup (default: upgrade.backup_dir in garden.toml, else ~/.backups/garden)")
 
 
-def configured_backup_dir(a):
-    """--backup-dir, else upgrade.backup_dir from the garden's garden.toml, else the default."""
-    if getattr(a, "backup_dir", None):
-        return a.backup_dir
-    try:
-        _, settings = config.locate(getattr(a, "data_dir", None))
-    except Exception:
-        settings = {}
-    return config.get(settings, "upgrade.backup_dir", upgrade.DEFAULT_BACKUP_DIR)
-
-
 def run(a, out):
     root = db.data_dir(a.data_dir)
-    folder = upgrade.backup_dir(configured_backup_dir(a))
+    folder = upgrade.backup_dir(upgrade.configured_backup_dir(a.backup_dir, a.data_dir))
     if a.dry_run:
         out.info("Would copy %s and archive the text of %s into %s/YYYY/MM/." % (db.db_path(root), root, folder))
         return OK

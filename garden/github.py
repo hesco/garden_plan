@@ -66,14 +66,18 @@ def try_shell_sign_in_lines(environ):
     your_gh_settings = os.path.join(real_home, ".config", "gh")
 
     if real_home and os.path.isdir(your_gh_settings) and environ.get("GH_CONFIG_DIR") != your_gh_settings:
-        return ["In a try shell, ~ is the try's own home, so `gh` can't see your sign-in. To use it here:",
+        return ["In a try shell, ~ is the try's own home, so `gh` can't see your sign-in. To use it in this try,",
+                "until `garden dev gh-auth revoke` (#317):",
+                "  garden dev gh-auth",
+                "or for this shell only:",
                 '  export GH_CONFIG_DIR="%s"' % your_gh_settings,
                 "  gh auth status"]
 
     return ["In a try shell, ~ is the try's own home: `gh auth login` here would sign in only the try.",
             "Sign in from your own shell instead (exit first): gh auth login",
             "then re-enter the try (garden dev try %s) and run:" % environ.get("GARDEN_TRY_PR"),
-            '  export GH_CONFIG_DIR="%s"' % your_gh_settings]
+            "  garden dev gh-auth",
+            'or for that shell only:  export GH_CONFIG_DIR="%s"' % your_gh_settings]
 
 
 def gh_request(method, path, fields):

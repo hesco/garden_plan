@@ -183,10 +183,27 @@ async function enableVariety(confirm) {
   try {
     const data = await call("POST", "/plantings/enable", body);
     const lines = data.added.map(rowLine);
-    if (data.applied) { show("enable-result", "Added " + lines.length + " row(s). Reloading…", "ok"); location.reload(); }
-    else if (!lines.length) show("enable-result", "Already in the plan; nothing to add.");
-    else show("enable-result", "Would add " + lines.length + " row(s):\n" + lines.join("\n") +
-              "\nPress Add to plan to apply.");
+    const rebagged = data.bags_set.map(function (planting) {
+      return planting.planting_id + " #" + planting.planting_number + ": " + planting.bags_before + " → " +
+             data.bags + " bag(s)";
+    });
+    if (data.applied) {
+      const done = [];
+      if (lines.length) done.push("added " + lines.length + " row(s)");
+      if (rebagged.length) done.push("set the bags of " + rebagged.length + " planting(s) already in the plan");
+      show("enable-result", done.join("; ") + ". Reloading…", "ok");
+      location.reload();
+    }
+    else if (!lines.length && !rebagged.length) {
+      show("enable-result", "Already in the plan with " + data.bags + " bag(s). More successions add more " +
+           "plantings; Bags 0 takes it out.");
+    }
+    else {
+      const would = [];
+      if (lines.length) would.push("Would add " + lines.length + " row(s):\n" + lines.join("\n"));
+      if (rebagged.length) would.push("Already in the plan; would set its bags:\n" + rebagged.join("\n"));
+      show("enable-result", would.join("\n") + "\nPress Add to plan to apply.");
+    }
   } catch (problem) { failed("enable-result")(problem); }
 }
 async function disableVariety(variety, confirm) {
@@ -400,8 +417,9 @@ def enable_form(varieties):
     return ("<form onsubmit='return false'><b>Add to the plan</b><br>"
             "<label>Variety <select id='variety' onchange='loadWindows()'>%s</select></label>"
             "<label>Window <select id='window'></select></label>"
-            "<label>Bags <input id='bags' type='number' min='0' step='0.5' value='1'></label>"
-            "<label>Successions <input id='successions' type='number' min='1' placeholder='default'></label><br>"
+            "<label>Bags <input id='bags' type='number' min='0' step='0.5' value='1' style='width: 5em'></label>"
+            "<label>Successions <input id='successions' type='number' min='1' size='4' style='width: 5em' "
+            "placeholder='default'></label><br>"
             "<button onclick='enableVariety(false)'>Preview</button>"
             "<button onclick='enableVariety(true)'>Add to plan</button>"
             "<div id='enable-result' class='result note'></div></form>" % options)

@@ -34,7 +34,7 @@ field() {
     python3 -c 'import json, sys; data = json.load(sys.stdin); print(eval(sys.argv[1], {"d": data}))' "$1"
 }
 
-plan 4
+plan 5
 
 api POST /gardens/sample '{"kind": "four-season"}' >/dev/null
 kale_code=$(api GET "/find?q=kale&kind=planting&in_plan=1&limit=1" | field 'd[0]["code"]')
@@ -47,6 +47,13 @@ set_three=$(api PATCH "/plantings/$kale_code/bags" '{"bags": 3}' | field 'sorted
 set_zero=$(api PATCH "/plantings/$kale_code/bags" '{"bags": 0}' | field 'sorted({r["bags_to_plant"] for r in d["rows"]})')
 is "$set_three $set_zero" "([3.0], True) [0.0]" \
    "PATCH /api/v1/plantings/{planting_id}/bags sets its bags (0 disables it), as garden plant bags, and returns the planting with its new dates"
+
+direct=$(api GET "/plantings?enabled=1" | field 'next((r["species_variety"].split(" — ")[0], r["anchor"]) for r in d if r["start_method"] == "direct")')
+variety=$(echo "$direct" | python3 -c 'import ast, sys; print(ast.literal_eval(sys.stdin.read())[0])')
+anchor=$(echo "$direct" | python3 -c 'import ast, sys; print(ast.literal_eval(sys.stdin.read())[1])')
+added=$(api POST /plantings/enable "{\"variety\": \"$variety\", \"window\": \"$anchor\", \"start_method\": \"direct\", \"bags\": 4, \"confirm\": true}" | field 'd["applied"] and len(d["bags_set"]) > 0')
+is "$added" "True" \
+   "Adding a planting already in the plan sets its bags to the number given, rather than saying there's nothing to add (@hesco, in chat, 2026-12-21 14:35)"
 
 described=$(api GET /openapi.json | field '"/api/v1/find" in d["paths"] and "/api/v1/plantings/{planting_id}/bags" in d["paths"]')
 unit=$(cd "$code" && python3 -m unittest tests.unit.test_find_and_bags_api 2>&1 | tail -1)

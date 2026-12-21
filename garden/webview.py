@@ -54,7 +54,7 @@ button { margin-right: .4rem; } .result { white-space: pre-wrap; margin-top: .4r
 .feedback li { margin: .5rem 0; } #journal-fields label { display: inline-block; margin: .3rem .8rem .3rem 0; }
 .toast { position: fixed; left: 50%; bottom: 1.2rem; transform: translateX(-50%); background: #1d2a1d; color: #fff;
          padding: .5rem 1rem; border-radius: 6px; z-index: 20; max-width: 40rem; }
-.toast.fail, .toast.warn { background: #8a3b12; }
+.toast.fail, .toast.warn { background: #8a3b12; } .toast a { color: #cfe8d6; margin-left: .4rem; }
 #choose-garden { margin-top: -.6rem; } .keys { font-size: 12px; margin-top: .3rem; }
 dialog { border: 1px solid #b8c2b8; border-radius: 8px; }
 .estimate { color: #b26a00; font-style: italic; }
@@ -173,18 +173,40 @@ async function bulkApply() {
 }
 
 /* ---- the window's keys (#482): Ctrl-Q quit, Ctrl-S save, Ctrl-Shift-S a new garden, Ctrl-P print the report ---- */
-function toast(text, kind) {
+function toast(text, kind, link) {
   const box = document.getElementById("toast");
   if (!box) return;
   box.textContent = text;
+  if (link) {
+    const go = document.createElement("a");
+    go.href = link.href;
+    go.textContent = link.text;
+    box.appendChild(document.createTextNode(" "));
+    box.appendChild(go);
+  }
   box.className = "toast " + (kind || "");
   box.hidden = false;
   clearTimeout(box.hideLater);
-  box.hideLater = setTimeout(function () { box.hidden = true; }, 4000);
+  box.hideLater = setTimeout(function () { box.hidden = true; }, link ? 9000 : 4000);
 }
+/* a notice that outlives a reload: a snapshot was kept, and History is where to find it (#479) */
+function snapshotNotice(snapshot, what) {
+  return {text: what + " A snapshot of the plan as it was (" + snapshot.slice(0, 8) + ") is in History.",
+          kind: "ok", link: {href: "/history", text: "See History"}};
+}
+function noticeAfterReload(notice) {
+  try { sessionStorage.setItem("garden-notice", JSON.stringify(notice)); } catch (problem) { toast(notice.text, notice.kind, notice.link); }
+}
+window.addEventListener("load", function () {
+  let notice = null;
+  try { notice = JSON.parse(sessionStorage.getItem("garden-notice") || "null"); sessionStorage.removeItem("garden-notice"); }
+  catch (problem) { notice = null; }
+  if (notice) toast(notice.text, notice.kind, notice.link);
+});
 function saveThePlan() {
   call("POST", "/history/save", {}).then(function (kept) {
-    toast(kept.id ? "Saved: snapshot " + kept.id.slice(0, 8) + " in History." : kept.subject, "ok");
+    if (kept.id) toast("Saved: snapshot " + kept.id.slice(0, 8) + " is in History.", "ok", {href: "/history", text: "See History"});
+    else toast(kept.subject, "ok");
   }).catch(function (problem) { toast(problem.message, "fail"); });
 }
 async function openNewGarden() {

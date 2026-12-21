@@ -253,6 +253,23 @@ Tries are made in the system's temporary folder, or `GARDEN_TRY_ROOT`; the check
 
 [Offering feedback](feedback.md) says how whoever reported a problem can try its fix this way.
 
+### `garden dev gh-auth [revoke|status]`
+
+A try's HOME is its own, so `gh` in a try shell can't see the sign-in kept in your real home, and a try starts without
+it: the code under test can't use your sign-in unless you say so. In a try shell, `garden dev gh-auth` lets `gh` use
+your own sign-in (it sets `GH_CONFIG_DIR` to your `~/.config/gh`) from the next prompt, and keeps it through `exit`
+and re-entry, until `garden dev gh-auth revoke`. `garden dev gh-auth status` says which is in effect. Outside a try it
+changes nothing: your own shell already uses your sign-in (#317). It works in any try shell, one made by an older
+`garden dev try` too: a `gh` in the try's own venv reads the grant each time it runs (if `gh` still says you're not
+signed in, `hash -r` once makes bash find it).
+
+In a try of a PR whose code has no `garden dev gh-auth` (one built from master before #411 got there), export it by
+hand; it stays from prompt to prompt until you `exit`:
+
+```
+export GH_CONFIG_DIR="${GARDEN_TRY_REAL_HOME:?not in a try shell}/.config/gh"
+```
+
 ### `garden dev recipe N CHECKS.md [--reproduce STEPS.md]`
 
 Pull requests opened through the API skip `.github/pull_request_template.md`. This puts the template's "How to test this

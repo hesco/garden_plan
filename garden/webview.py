@@ -231,26 +231,57 @@ function offeredThisSession() {
   } catch (problem) { return false; }
   return false;
 }
+function geometryWords(geometry) {
+  const shape = geometry.maximized ? "maximized" : geometry.width + " × " + geometry.height;
+  return shape + (geometry.screen ? " on the screen “" + geometry.screen + "”" : "");
+}
+function restoreGeometry(geometry) {
+  document.getElementById("window-geometry").close();
+  const asked = new URLSearchParams({x: geometry.x, y: geometry.y, width: geometry.width, height: geometry.height,
+                                     maximized: geometry.maximized ? "1" : "0", screen: geometry.screen || ""});
+  window.location.href = "/window/restore?" + asked.toString();
+}
+function showWindowProfiles(profiles) {
+  const list = document.getElementById("window-profiles");
+  list.textContent = "";
+  if (!profiles.length) return;
+  const heading = document.createElement("p");
+  heading.textContent = "Or a size and place you named:";
+  list.appendChild(heading);
+  for (const profile of profiles) {
+    const choose = document.createElement("button");
+    const away = profile.screen_connected === false;
+    choose.textContent = profile.name + ": " + geometryWords(profile) + (away ? " (size only: not connected)" : "");
+    choose.onclick = function () { restoreGeometry(profile); };
+    list.appendChild(choose);
+    list.appendChild(document.createTextNode(" "));
+  }
+}
+async function nameWindowProfile() {
+  const name = document.getElementById("window-profile-name").value;
+  try {
+    await call("POST", "/window/profiles", {name: name});
+    const offer = await call("GET", "/window/geometry");
+    showWindowProfiles(offer.profiles);
+    document.getElementById("window-profile-name").value = "";
+  } catch (problem) { toast(problem.message, "fail"); }
+}
 async function offerWindowGeometry() {
   if (document.body.dataset.desktop !== "1" || offeredThisSession()) return;
   const offer = await call("GET", "/window/geometry");
   const last = offer.recorded;
-  if (!last) return;
-  const where = last.screen ? " on the screen “" + last.screen + "”" : "";
-  const shape = last.maximized ? "maximized" : last.width + " × " + last.height;
+  if (!last && !offer.profiles.length) return;
   const away = offer.screen_connected === false;
-  const dialog = document.getElementById("window-geometry");
-  document.getElementById("window-geometry-text").textContent = away ?
-    "Last time, the window was " + shape + where + ", which isn't connected now. Restore its size only?" :
-    "Last time, the window was " + shape + where + ". Restore its size and place?";
-  document.getElementById("window-geometry-restore").textContent = away ? "Restore the size" : "Restore";
-  document.getElementById("window-geometry-restore").onclick = function () {
-    dialog.close();
-    const asked = new URLSearchParams({x: last.x, y: last.y, width: last.width, height: last.height,
-                                       maximized: last.maximized ? "1" : "0", screen: last.screen || ""});
-    window.location.href = "/window/restore?" + asked.toString();
-  };
-  dialog.showModal();
+  const restore = document.getElementById("window-geometry-restore");
+  document.getElementById("window-geometry-text").textContent = !last ? "Restore a size and place you named?" :
+    away ? "Last time, the window was " + geometryWords(last) + ", which isn't connected now. Restore its size only?" :
+           "Last time, the window was " + geometryWords(last) + ". Restore its size and place?";
+  restore.hidden = !last;
+  document.getElementById("window-profile-naming").hidden = !last;
+  restore.textContent = away ? "Restore the size" : "Restore";
+  if (last) restore.onclick = function () { restoreGeometry(last); };
+  showWindowProfiles(offer.profiles);
+  document.getElementById("window-geometry").showModal();
 }
 window.addEventListener("load", function () { offerWindowGeometry().catch(function () {}); });
 
@@ -737,8 +768,12 @@ SHORTCUTS_LINE = ("<p class='keys note'>Keys: Ctrl-S save · Ctrl-Shift-S save a
 
 # #483: the offer to put the window back where it was; only the desktop window asks (body data-desktop).
 WINDOW_GEOMETRY_DIALOG = ("<dialog id='window-geometry'><p id='window-geometry-text'></p>"
-                          "<button id='window-geometry-restore'>Restore</button> "
-                          "<button onclick=\"document.getElementById('window-geometry').close()\">Not now</button>"
+                          "<div id='window-profiles'></div>"
+                          "<p id='window-profile-naming'>Name last time's size and place, to choose it again: "
+                          "<input id='window-profile-name' size='16' placeholder='desk-home, laptop'> "
+                          "<button onclick='nameWindowProfile()'>Save the name</button></p>"
+                          "<p><button id='window-geometry-restore'>Restore</button> "
+                          "<button onclick=\"document.getElementById('window-geometry').close()\">Not now</button></p>"
                           "</dialog>")
 
 # Ctrl-Shift-S: Save As, the garden shown, plan and all, under a name no garden has (#482).

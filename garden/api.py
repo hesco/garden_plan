@@ -140,6 +140,17 @@ def put_window_geometry(window, query, body):
     return window_geometry.record(body or {})
 
 
+@route("POST", "/window/profiles", "Name the last recorded size and place as a window profile (desk-home, laptop). "
+                                   "Body: name. A name already used is updated.", window=True)
+def name_window_profile(window, query, body):
+    return window_geometry.name_profile((body or {}).get("name"))
+
+
+@route("DELETE", "/window/profiles/{name}", "Forget a named window profile.", window=True)
+def forget_window_profile(window, query, body):
+    return window_geometry.forget_profile(query["path"]["name"])
+
+
 @route("PUT", "/window/screens", "The screens connected now, as the desktop window reports them when it starts. Body: "
                                  "screens ([{name}]).", window=True)
 def put_window_screens(window, query, body):

@@ -34,7 +34,7 @@ field() {
     python3 -c 'import json, sys; data = json.load(sys.stdin); print(eval(sys.argv[1], {"d": data}))' "$1"
 }
 
-plan 5
+plan 6
 
 main_rs="$code/desktop/src-tauri/src/main.rs"
 
@@ -67,3 +67,13 @@ is "$crash_records" "4" \
    "A window closed by a crash records nothing; the last clean close stands"
 # record_geometry is defined once and called only from the close button and Ctrl-Q (plus its comment): a crash
 # calls neither, so the settings keep the last clean close.
+
+api PUT /window/geometry '{"x": 0, "y": 0, "width": 2400, "height": 1300, "maximized": false, "screen": "DP-1"}' >/dev/null
+api POST /window/profiles '{"name": "desk-home"}' >/dev/null
+api PUT /window/geometry '{"x": 0, "y": 0, "width": 1366, "height": 740, "maximized": false, "screen": "eDP-1"}' >/dev/null
+api POST /window/profiles '{"name": "laptop"}' >/dev/null
+api PUT /window/screens '{"screens": [{"name": "eDP-1"}]}' >/dev/null
+named=$(api GET /window/geometry | field '[(p["name"], p["width"], p["screen_connected"]) for p in d["profiles"]]')
+choosing=$(grep -c "Or a size and place you named:\|Name last time's size and place, to choose it again" "$code/garden/webview.py")
+is "$named $choosing" "[('desk-home', 2400, False), ('laptop', 1366, True)] 2" \
+   "The popup can name last time's size and place (desk-home, desk-office, laptop) and offers each named one to restore, or Not now for the default (@hesco, in chat, 2026-12-21 16:53)"

@@ -199,6 +199,22 @@ step 0 says so. In a try, read the branch where it is instead: `origin/cli_clien
 
 **Avoid it:** each recipe step says which shell it runs in, your own or the try's.
 
+## A check says "not a git repository"
+
+**What you see**, in a try shell:
+
+```
+fatal: not a git repository (or any parent up to mount point /)
+```
+
+**Why:** the try shell starts in its `garden` folder, the try's garden, which isn't a git repository. Checks that read
+git, and the tests, run from `../code`, the pull request's checkout. (#417, 2026-12-20.)
+
+**Recover:** `cd ../code`, then run the check again.
+
+**Avoid it:** a recipe says "From `../code`" above each check that needs it, and starts that check's block with the
+`cd`.
+
 ## The phone's adb connection drops when you touch the phone
 
 **What you see:** `adb devices` lists nothing, or the emulator acceptance script stops after a few tests, each time

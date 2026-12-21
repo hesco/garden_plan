@@ -59,9 +59,9 @@ for step in tour.STEPS:
 is "$missing" "" \
    "It's a few short steps, each pointing at the real page: what the plan feeds and when, by week; finding a crop and setting its bags; the shopping list; the report. Each step is a sentence or two."
 
-TODO="#459 the report has no page in the window yet; its step comes with the report button" \
-is "$(PYTHONPATH="$code" python3 -c 'from garden import tour; print(any("report" in s["title"].lower() for s in tour.STEPS))')" "True" \
-   "... and the report"
+pages=$(PYTHONPATH="$code" python3 -c 'from garden import tour; print(" ".join(sorted({s["page"] for s in tour.STEPS})))')
+is "$pages" "/ /gardens /report /shop /weeks" \
+   "... the steps cover by week, finding a crop and its bags, the shopping list and the report"
 
 labels=$(PYTHONPATH="$code" python3 -c 'from garden import tour; print(tour.LABELS["skip"], "/", tour.LABELS["done"])')
 is "$labels" "Skip the tour / Done" \

@@ -1,0 +1,60 @@
+#!/usr/bin/env bash
+# Acceptance for #356: undo and the report, from the window's API.
+# One test per checkbox in the ticket's "Anticipated acceptance tests", worded as the box is.
+#   prove tests/acceptance/0356_history_and_report.t      or   bash tests/acceptance/0356_history_and_report.t
+here=$(cd "$(dirname "$0")" && pwd)
+. "$here/tap.sh"
+code=$(cd "$here/../.." && pwd)
+command -v curl >/dev/null || { echo "1..0 # SKIP no curl"; exit 0; }
+
+tmp=$(mktemp -d)
+export HOME="$tmp/home" XDG_CONFIG_HOME="$tmp/home/.config" GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1
+unset GARDEN_HOME GARDEN_OPEN GARDEN_OPEN_NAME
+mkdir -p "$HOME"
+
+port=$(python3 -c 'import socket; s = socket.socket(); s.bind(("127.0.0.1", 0)); print(s.getsockname()[1])')
+(cd "$HOME" && PYTHONPATH="$code" exec python3 "$code/desktop/launcher/garden_desktop.py" "$port" >"$tmp/serve.log" 2>&1) &
+server=$!
+trap 'kill $server 2>/dev/null; rm -rf "$tmp"' EXIT
+for attempt in $(seq 1 50); do
+    curl -sf -o /dev/null "http://127.0.0.1:$port/" && break
+    sleep 0.2
+done
+
+api() {
+    local method=$1 path=$2 body=${3:-}
+    if [ -n "$body" ]; then
+        curl -s -X "$method" -H "Content-Type: application/json" -d "$body" "http://127.0.0.1:$port/api/v1$path"
+    else
+        curl -s -X "$method" "http://127.0.0.1:$port/api/v1$path"
+    fi
+}
+
+field() {
+    python3 -c 'import json, sys; data = json.load(sys.stdin); print(eval(sys.argv[1], {"d": data}))' "$1"
+}
+
+plan 4
+
+api POST /gardens/sample '{"kind": "spring"}' >/dev/null
+
+first=$(api POST /history '{"note": "before more bags"}' | field 'd["id"][:8]')
+planting=$(api GET /plantings | field 'd[0]["planting_id"]')
+api PATCH "/plantings/$planting/bags" '{"bags": 4}' >/dev/null
+api POST /history '{"note": "four bags"}' >/dev/null
+listed=$(api GET /history | field '[e["subject"] for e in d[:2]]')
+is "$listed" "['four bags', 'before more bags']" \
+   "GET /api/v1/history lists the plan's snapshots (#295), newest first"
+
+refused=$(api POST "/history/$first/restore" '{}' | field '"confirm" in d["error"]')
+restored=$(api POST "/history/$first/restore" '{"confirm": true}' | field 'd["restored"]["subject"]')
+is "$refused $restored" "True before more bags" \
+   "POST /api/v1/history saves one with a note; POST /api/v1/history/{id}/restore restores one, with confirm: true"
+
+made=$(api POST /report '{}' | field '(d["pdf"].endswith("_report.pdf") and d["pages"] > 5) if "pdf" in d else ("chromium" in d["error"].lower())')
+is "$made" "True" \
+   "POST /api/v1/report builds the PDF and returns its path, for the window to open; without Chromium, a 4xx says how to install it"
+
+described=$(api GET /openapi.json | field 'sorted(p for p in d["paths"] if "report" in p or "history" in p)')
+is "$described" "['/api/v1/history', '/api/v1/history/{id}/restore', '/api/v1/report', '/api/v1/report/open']" \
+   "Each route is in /api/v1/openapi.json, with a test"

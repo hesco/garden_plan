@@ -1,0 +1,97 @@
+"""The report from the window (#356, #366): make the PDF, open it in the computer's PDF viewer, or read it in the
+window itself, which needs no Chromium (rule 9: when the PDF can't be made, the report can still be read and printed)."""
+import glob
+import os
+import subprocess
+import sys
+
+from . import db
+from .db import GardenError
+
+
+def report_folder(data_folder):
+    return os.path.join(data_folder, "local", "out", "report")
+
+
+def make_pdf(data_folder):
+    """Build the PDF, as `garden report build`. Returns {"pdf", "pages", "sections", "warnings"}.
+
+    Workbook edits not yet pulled are a warning here, not a stop: the window reports the database it shows."""
+    from . import report, report_build
+
+    workbook, edits = report_build.unpulled_edits(data_folder)
+    warnings = []
+    if edits:
+        warnings.append("%s has %d edit(s) not in the database; the report shows the database. "
+                        "`garden sheet pull` brings them in." % (workbook, len(edits)))
+
+    result = report.build(data_folder, report_folder(data_folder),
+                          photo_folder=report.default_photo_folder(data_folder))
+
+    return {
+        "pdf": result["pdf"],
+        "pages": result["pages"],
+        "sections": [{"title": title, "first_page": first_page, "pages": pages}
+                     for title, first_page, pages in result["sections"]],
+        "warnings": warnings,
+    }
+
+
+def latest_pdf(data_folder):
+    """The newest report PDF made for this garden, or None."""
+    made = glob.glob(os.path.join(report_folder(data_folder), "*.pdf"))
+
+    if not made:
+        return None
+
+    return max(made, key=os.path.getmtime)
+
+
+def open_in_viewer(path):
+    """Open a file in the computer's own viewer for it. Raises GardenError when there is none to ask."""
+    if not path or not os.path.isfile(path):
+        raise GardenError("there is no report to open yet: make it first")
+
+    if sys.platform.startswith("win"):
+        os.startfile(path)
+        return path
+
+    opener = "open" if sys.platform == "darwin" else "xdg-open"
+    try:
+        subprocess.Popen([opener, path], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    except OSError as error:
+        raise GardenError("couldn't open %s (%s); it's saved there, to open as you like" % (path, error)) from error
+
+    return path
+
+
+def read_here_html(data_folder):
+    """The report's pages as one HTML document, for reading and printing in the window. No Chromium needed: the
+    charts are SVG. The variety pages and the workbook's texts stay in the PDF."""
+    from .report import content, render
+
+    connection = db.connect(data_folder, readonly=True)
+    try:
+        report = content.report_content(connection, data_folder)
+    finally:
+        connection.close()
+
+    body = "".join([
+        WINDOW_BAR,
+        render.cover_html(report),
+        render.budget_html(report),
+        render.shopping_html(report),
+        render.settings_html(report),
+        render.plantings_html(report),
+        render.weekly_html(report),
+    ])
+    return render.html_document(body)
+
+
+# A bar along the top of the report read in the window: back to the garden, and print. Hidden when printed.
+WINDOW_BAR = ("<style>.window-bar { position: sticky; top: 0; background: #f3f6f1; padding: 8px 12px; "
+              "border-bottom: 1px solid #c5cec5; font: 14px sans-serif; z-index: 5; } "
+              ".window-bar a, .window-bar button { margin-right: 14px; } "
+              "@media print { .window-bar { display: none; } }</style>"
+              "<div class='window-bar'><a href='/report'>Back to the garden</a>"
+              "<button onclick='window.print()'>Print</button></div>")

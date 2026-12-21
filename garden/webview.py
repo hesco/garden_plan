@@ -10,10 +10,12 @@ as text, never as HTML, so a product page cannot inject script into your garden'
 """
 import html
 import json
+import time
 
 import os
 
-from . import ad_feed, db, doctor, gardens, paths, plan_by_week, plant_list, schema, shop, tour, version, window_gardens
+from . import (ad_feed, db, doctor, gardens, history, paths, plan_by_week, plant_list, report_window, schema, shop, tour,
+               version, window_gardens)
 
 STYLE = """
 body { font: 15px/1.45 system-ui, sans-serif; margin: 2rem auto; max-width: 64rem; padding: 0 1rem; color: #1d2a1d; }
@@ -76,6 +78,38 @@ function failed(id) { return function (problem) { show(id, problem.message, "fai
 function rowLine(row) {
   return [row.species_variety, row.row_type, "#" + row.planting_number, row.anchor + " " + row.offset_days + " d",
           row.bags_to_plant + " bag(s)"].join("  ");
+}
+
+/* ---- the report (#356): make the PDF, open it ---- */
+async function makeReport() {
+  show("report-result", "Making the report: a minute or so…");
+  let made;
+  try {
+    made = await call("POST", "/report", {});
+  } catch (problem) {
+    show("report-result", problem.message + ". Meanwhile, Read it here works without it.", "fail");
+    return;
+  }
+  const warned = (made.warnings || []).join(" ");
+  show("report-result", "Made " + made.pdf + " (" + made.pages + " pages). " + warned, "ok");
+  openReport();
+}
+function openReport() {
+  call("POST", "/report/open", {}).catch(failed("report-result"));
+}
+
+/* ---- undo: the plan's history (#356) ---- */
+function keepSnapshot() {
+  const note = document.getElementById("history-note").value;
+  call("POST", "/history", {note: note}).then(function (kept) {
+    if (kept.id) { window.location.reload(); } else { show("history-result", kept.subject); }
+  }).catch(failed("history-result"));
+}
+function restoreSnapshot(snapshot) {
+  if (!confirm("Restore the plan to snapshot " + snapshot + "? The plan as it is now is kept in the history first.")) return;
+  call("POST", "/history/" + snapshot + "/restore", {confirm: true}).then(function () {
+    window.location.reload();
+  }).catch(failed("history-result"));
 }
 
 /* ---- the guided tour (#459): steps that point at the real pages; its words are in garden/tour.py ---- */
@@ -330,6 +364,9 @@ def render(path, window):
         title = "Welcome to garden-plan" if not data_folder else PAGES[GARDENS_PATH][0]
         return 200, document(title, gardens_page(window), footer)
 
+    if path == REPORT_READ_PATH:
+        return 200, report_window.read_here_html(data_folder)
+
     if path not in PAGES:
         return 404, document("Not found", "<p>No page %s.</p>" % escape(path), footer)
 
@@ -553,6 +590,44 @@ def doctor_page(data_folder):
     return "<ul>%s</ul>" % items
 
 
+@page("/history", "History")
+def history_page(data_folder):
+    """The plan's snapshots, newest first, each with Restore; and a snapshot kept now, with a note (#356)."""
+    keep = ("<p id='history-keep'><input id='history-note' placeholder='a note, such as before the fall plan'> "
+            "<button onclick='keepSnapshot()'>Keep a snapshot now</button></p><p id='history-result'></p>")
+    if not history.available():
+        return "<p>The plan's history needs the dulwich library (Debian: apt install python3-dulwich).</p>"
+
+    snapshots = history.entries(data_folder, limit=50)
+    if not snapshots:
+        return keep + "<p>No snapshots yet: one is kept after each change to the plan.</p>"
+
+    rows = "".join("<tr><td>%s</td><td><code>%s</code></td><td>%s</td><td><button onclick='restoreSnapshot(%s)'>"
+                   "Restore</button></td></tr>"
+                   % (escape(time.strftime("%Y-%m-%d %H:%M", time.localtime(entry["when"]))), escape(entry["short"]),
+                      escape(entry["subject"]), escape(json.dumps(entry["short"])))
+                   for entry in snapshots)
+    return (keep + "<p>Restoring never loses anything: the plan as it is now is kept first.</p>"
+            "<table id='history-table'><tr><th>When</th><th>Snapshot</th><th>What changed</th><th></th></tr>%s</table>"
+            % rows)
+
+
+REPORT_READ_PATH = "/report/read"
+
+
+@page("/report", "Report")
+def report_page(data_folder):
+    """Make the PDF report and open it, or read the report here (no Chromium needed for that)."""
+    latest = report_window.latest_pdf(data_folder)
+    made = ("<p id='report-latest'>Last made: <code>%s</code> <button onclick='openReport()'>Open the PDF</button></p>"
+            % escape(latest)) if latest else "<p id='report-latest'>No PDF made yet.</p>"
+    return ("<p>The whole plan on paper: what to buy, what it feeds week by week, every planting step, and a page "
+            "for each variety.</p>"
+            "<p id='report-actions'><button onclick='makeReport()'>Make the PDF</button> "
+            "<a href='%s'>Read it here</a> (and print it from there)</p>"
+            "<p id='report-result'></p>%s" % (REPORT_READ_PATH, made))
+
+
 GARDENS_PATH = "/gardens"
 PAGES[GARDENS_PATH] = ("Gardens", None)
 
@@ -662,5 +737,5 @@ def gap_list(gaps):
 
 
 # The menu's order: the plan, then what it feeds by week, then the rest (#354).
-MENU_ORDER = ["/", "/weeks", "/shop", "/seeds", "/doctor", GARDENS_PATH]
+MENU_ORDER = ["/", "/weeks", "/shop", "/report", "/history", "/seeds", "/doctor", GARDENS_PATH]
 PAGES = {path: PAGES[path] for path in MENU_ORDER + [path for path in PAGES if path not in MENU_ORDER]}

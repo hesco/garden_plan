@@ -9,9 +9,9 @@ policy="$code/docs/app/privacy.md"
 
 plan 5
 
-contacts=$(grep -c -E "^\| (Check for a newer version|Check for a newer desktop app|Download a new version|Read a seed vendor|Fetch a plant photo|Build the postal-code tables|Find your desktop from the phone|Open a link|Tools for developing)" "$policy")
+contacts=$(grep -c -E "^\| (Check for a newer version|Check for a newer desktop app|Download a new version|Read a seed vendor|Fetch a plant photo|Fetch new cards|Build the postal-code tables|Find your desktop from the phone|Open a link|Tools for developing)" "$policy")
 off=$(grep -c "upgrade.check_frequency manually" "$policy")
-is "$contacts $off" "9 1" \
+is "$contacts $off" "10 1" \
    "docs/app/privacy.md says what garden sends, when, to whom, and how to turn each off: every network contact garden makes, whether asked for or automatic"
 
 third_parties=0

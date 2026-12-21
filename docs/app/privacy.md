@@ -1,13 +1,11 @@
 # Privacy: what garden sends, when, and to whom
 
-garden keeps your garden on your own computer. It has no account, no analytics, no tracking and no advertising
-identifier, and it sends no crash reports. It talks to other computers only in the cases listed below.
+garden keeps your garden on your own computer. On its own, it has no account, no analytics, no tracking and no
+advertising identifier, and it sends no crash reports. It talks to other computers only in the cases listed below.
 
-Most of them happen only when you ask. Two happen without a separate request, and each can be turned off: the
-upgrade check, and the desktop app's update check. From the first beta, garden asks your permission for these when
-you set it up. If you say no, it checks only when you ask. Now and then it reminds you that it can, without contacting anyone:
-after a week, then two weeks, a month, two months, and every three months after that, until you say not to remind you
-again (#465, #152).
+Most of them happen only when you ask. A few happen without a separate request: the upgrade checks, and fetching new
+cards about garden-plan for the card space. The upgrade checks happen only if you agreed when you set garden up; if
+you didn't, garden reminds you now and then that it can check, without contacting anyone (#465, #152).
 
 This page covers garden's command line, its desktop app and its phone app. The website garden.yourmessagedelivered.com
 is a separate service, with a policy of its own.
@@ -21,7 +19,7 @@ is a separate service, with a policy of its own.
   sets, else `login@computer-name`) into your garden's own history, as git does. You can change them. They leave your
   computer only if you send that history somewhere yourself.
 
-## When garden contacts other computers
+## When the stand-alone garden contacts other computers
 
 | What | When | Sends | To | Turn it off |
 | --- | --- | --- | --- | --- |
@@ -32,14 +30,35 @@ is a separate service, with a policy of its own.
 | Fetch a plant photo | `garden images add` or `garden images fetch`, when you run them | your computer's network address, and garden's name | Wikimedia Commons (`commons.wikimedia.org`, `upload.wikimedia.org`) | don't run them |
 | Build the postal-code tables | `garden site build`, when you run it (the packages ship these tables already built) | your computer's network address, and garden's name | PRISM at Oregon State University, the U.S. Census Bureau, NOAA (on Amazon Web Services) | don't run it |
 | Find your desktop from the phone app | when you open "Sync desktop with phone" | one ordinary web request to each address of your own home network, on the sync port | computers on your home network only | don't open Sync |
+| Fetch new cards for the card space | now and then, from the desktop and phone apps (when our card service opens) | your network address and the app's version; nothing about you or your garden | our servers (garden.yourmessagedelivered.com) | a subscription turns the cards off (`ads.off`) |
 | Open a link | when you click or tap one (a card's link, Shop, Download) | what any web browser sends | the link's site, in your browser | don't click it |
 | Tools for developing garden | `garden dev …`, when a developer runs them | what GitHub's API needs, with the developer's own GitHub sign-in | GitHub | for developers only |
 
-A card shown below the plan, when a card feed is set (`garden config set ads.feed …`), comes from a file on your
-computer. Showing it sends nothing. Only clicking its link does.
+The card space below the plan shows cards about garden-plan and things a gardener may want. The app keeps them on
+your computer and shows them in turn. Showing a card sends nothing; fetching new ones sends what the table says, and
+only clicking a card's link sends anything to the card's site.
 
 garden never sends your garden: its plantings, harvests, notes or settings. When you sync the phone with the desktop,
 your log travels between your own devices on your home network, not to us.
+
+## Your garden installation as a client of our hosted services
+
+We intend to develop hosted services to enhance the functionality of your garden-plan application. These services
+will be made available as part of a paid subscription. To provide them, your desktop or phone installations will
+communicate regularly with our servers. We will store a backup of your garden plan on our servers, so you can restore
+it after a catastrophic loss in your own installation.
+
+In addition to the cases in the previous section, when you use garden as a client of our hosted services, you consent,
+by your use of those services, that garden may send information to our servers in these additional ways:
+
+| What | When | Sends | To |
+| --- | --- | --- | --- |
+| Your subscription | when you subscribe, and when the app confirms it's active | your account's email and the subscription's status | our servers |
+| Backups of your garden | regularly, while you're subscribed | your garden plan, its log and its settings | our servers |
+| Restoring a backup | when you ask | your account's sign-in | our servers, which send your backup back |
+
+Our hosted services have a policy of their own, which this section will link to when they open. Payment is handled by
+the payment service named when you subscribe, under its own policy.
 
 ## Third parties whose policies apply
 

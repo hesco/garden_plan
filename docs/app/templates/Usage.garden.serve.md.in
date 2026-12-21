@@ -1,0 +1,24 @@
+# `garden serve`: your garden in the browser, and the JSON API every client uses (#25, #101)
+
+{{nav}}
+> **Where this page's narrative and the built-in `--help` disagree, trust the `--help`:** it is printed by the code that runs the command, and the narrative is more likely to be out of date.
+
+{{help: garden serve}}
+## About `garden serve`
+
+```
+garden serve                          # http://127.0.0.1:8765/ : the plan, the shopping list, adding seeds, health
+garden serve --port 8800              # another port, when 8765 is taken
+```
+
+**Who can reach it.** It answers on 127.0.0.1 only, so no other computer can reach it. Stop it with Ctrl-C.
+
+**Pages and the API.** The pages are under `/`. The JSON API is under `/api/v1/`: GET reads, POST and PATCH change
+the plan, and `/api/v1/openapi.json` describes every route. The desktop app shows these same pages in its own window
+(`desktop/` in the source).
+
+**Changes only from its own pages.** A change is accepted only as JSON from this server's own origin, so a web page
+elsewhere can't change your garden through your browser.
+
+**A card space, when a card feed is set** (#444). `garden config set ads.feed PATH` names a card feed; each page then
+shows one card below the plan, with a "Turn ads off" link. With no feed (the default), there's no card space at all.

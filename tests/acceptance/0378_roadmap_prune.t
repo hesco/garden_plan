@@ -99,7 +99,7 @@ like "$unchanged | $(printf '%s' "$body" | head -1)" "^Would remove from #81's l
      "--dry-run says what would go and changes nothing; --body FILE --closed N,N does it offline, for tests"
 
 workflow="$code/.github/workflows/roadmap.yml"
-like "$(tr '\n' ' ' < "$workflow")" "push:.*branches: \[master, cli_client, desktop_client\].*schedule:.*garden dev roadmap prune.*garden dev roadmap strike" \
+like "$(tr '\n' ' ' < "$workflow")" "push:.*branches: \[master, cli_client, desktop_client, phone_client\].*schedule:.*garden dev roadmap prune.*garden dev roadmap strike" \
      "The roadmap workflow runs it whenever a ticket or PR closes, on every push to master and the client branches, and once a day, before strike"
 
 like "$(tr '\n' ' ' < "$code/.claude/CLAUDE.md")" "Removed when done, struck elsewhere.*garden dev roadmap prune" \

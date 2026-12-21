@@ -1,4 +1,4 @@
-"""`garden dev roadmap prune|strike|waiting|archive`: keep the roadmap (#81) current (#235, #365, #378).
+"""`garden dev roadmap prune|strike|waiting|archive|carried`: keep the roadmap (#81) current (#235, #365, #378).
 
     garden dev roadmap prune                       # remove what's merged or closed from the to-do lists
     garden dev roadmap prune --dry-run             # say what would go; change nothing
@@ -9,17 +9,28 @@
     garden dev roadmap waiting --dry-run           # say what would change; change nothing
     garden dev roadmap archive "Ticket audit"      # move a finished audit to a new, closed audit ticket
     garden dev roadmap archive "Ticket audit" --to 142    # ... or into an existing ticket, as a comment
+    garden dev roadmap carried                     # what each client branch carries into master, from git
+    garden dev roadmap carried --fetch             # ... after fetching origin first
 
 `prune` and `strike` run by themselves whenever a ticket or pull request closes, on every push to master and the
 client branches, and once a day; `waiting` whenever a ticket is opened, edited, labeled, closed or reopened
 (.github/workflows/roadmap.yml).
 
-`prune` removes every list item whose leading tickets (the #N it starts with) are all closed, from Your next actions,
-Ready for master, Open pull requests, Open tickets by kind and Claude: working on now; "Done since" stays. `strike`
-then strikes through the mentions that are left anywhere.
+`prune` removes every list item whose leading tickets (the #N it starts with) are all done, from Your next actions,
+Open pull requests, Open tickets by kind and Claude: working on now; "Done since" stays. Done means closed, or merged
+into cli_client, desktop_client or phone_client and waiting there for master (#415): such a ticket stays open, but
+nothing is left for @hesco to do on it but merge the branch. Those are listed apart, under Where work merges, in
+"Carried into master by the next merge of …", rebuilt each time from git: the pull requests merged into the branch
+since master (git log --merges origin/master..origin/BRANCH) and the issue-N branches merged into it. `strike` then
+strikes through the closed mentions that are left anywhere. An item of Your next actions led only by tickets with
+no pull request and no open question is Claude's to build: prune moves it to Claude: working on now (#419).
 
 `waiting` lists every open ticket with an unchecked Questions on Design box (never one labeled phone_client_ios),
 assigns @hesco to it, unassigns @hesco from any whose questions are all answered, and sets "Last updated".
+
+`carried` prints those same lists, the ones prune writes under Where work merges, without touching the roadmap:
+offline, from your checkout's origin/* branches (--fetch brings them up to date first; --repo DIR to read another
+checkout).
 
 `archive` is for when an audit's responses are all in and @hesco says so: the section moves, whole, to the audit
 ticket (labeled `roadmap`), and the roadmap keeps one line pointing to it.
@@ -31,8 +42,9 @@ change instead.
 import argparse
 import json
 
-from . import roadmap
+from . import paths, roadmap
 from .cli import NOTHING, OK
+from .db import GardenError
 
 TARGET, NAME, HELP = ("dev", "roadmap",
                       "keep the roadmap current: remove what's done, strike what's closed, list what waits on @hesco")
@@ -47,6 +59,8 @@ def add_arguments(parser):
 
     prune = actions.add_parser("prune", help="remove merged and closed items from the to-do lists")
     prune.add_argument("--closed", metavar="N,N", help="with --body: the numbers to treat as closed")
+    prune.add_argument("--prs", metavar="N,N", help="with --body: the open pull requests (#419)")
+    prune.add_argument("--questions", metavar="N,N", help="with --body: the tickets with an open question (#419)")
 
     strike = actions.add_parser("strike", help="strike through every closed ticket and pull request it mentions")
     strike.add_argument("--closed", metavar="N,N", help="with --body: the numbers to treat as closed")
@@ -61,21 +75,47 @@ def add_arguments(parser):
     archive.add_argument("--title", help="the new ticket's title (default: \"Audit archive: HEADING (DATE)\")")
     archive.add_argument("--number", type=int, default=0, metavar="N",
                          help="with --body: the archive ticket's number to point to (default: N, as a placeholder)")
+    carried = actions.add_parser("carried", help="list what each client branch carries into master, from git")
+    carried.add_argument("--fetch", action="store_true", help="git fetch origin first")
+    carried.add_argument("--repo", metavar="DIR", help="the checkout to read (default: garden's own code)")
+
     for action in (prune, strike, waiting, archive):              # --dry-run after the action too, as everywhere else in garden
         action.add_argument("--dry-run", action="store_true", default=argparse.SUPPRESS,
                             help="say what would change; change nothing")
 
 
 def run(a, out):
+    if a.action == "carried":
+        lists = carried_lists(a.repo or paths.code_root(), fetch=a.fetch)
+        out.raw("\n\n".join(lists) + "\n")
+        return OK
+
     body = _read(a.body) if a.body else roadmap.issue_body(a.issue)
     if a.action == "prune":
         closed = _numbers(a.closed) if a.body else None
-        new_body, removed = prune(a.issue, body, closed, write=not (a.body or a.dry_run))
-        return print_prune(out, a.issue, new_body, removed, as_body=bool(a.body), dry_run=a.dry_run)
+        # With --body, offline and exact: only the numbers given count as done, not what git says the branches hold.
+        carried = {} if a.body else None
+        waits_on_you = None
+        if a.body:
+            given = a.prs is not None or a.questions is not None
+            waits_on_you = (_numbers(a.prs or ""), _numbers(a.questions or "")) if given else False
+        new_body, removed = prune(a.issue, body, closed, write=not (a.body or a.dry_run), carried=carried,
+                                  waits_on_you=waits_on_you, say=out.info)
+        return print_prune(out, a.issue, new_body, removed, as_body=bool(a.body), dry_run=a.dry_run,
+                           changed=new_body != body)
 
     if a.action == "strike":
         closed = _numbers(a.closed) if a.body else None
         new_body, struck = strike(a.issue, body, closed, write=not (a.body or a.dry_run))
+        if not a.body:
+            try:
+                pull_request_changes = strike_pull_request_dependencies(write=not a.dry_run)
+            except GardenError as problem:
+                out.info("Open pull requests' dependency lines weren't checked: %s" % problem)
+                pull_request_changes = []
+            for number, struck_there in pull_request_changes:
+                verb = "Would strike" if a.dry_run else "Struck"
+                out.info("%s %s in #%d's dependencies" % (verb, ", ".join("#%d" % n for n in struck_there), number))
         return print_strike(out, a.issue, new_body, struck, as_body=bool(a.body), dry_run=a.dry_run)
 
     if a.action == "waiting":
@@ -88,14 +128,51 @@ def run(a, out):
     return print_archive(out, a.issue, moved, as_body=bool(a.body), dry_run=a.dry_run, to=a.to)
 
 
-def prune(issue, body, closed=None, write=True):
+def carried_lists(repo, fetch=False):
+    """[one Markdown list per client branch]: what its next merge carries into master (#415), as prune writes it."""
+    if fetch:
+        roadmap.fetch_origin(repo)
+
+    merges_by_branch = roadmap.carried_into_master(repo)
+    return ["\n".join(roadmap.carried_lines(branch, merges)) for branch, merges in merges_by_branch.items()]
+
+
+def prune(issue, body, closed=None, write=True, carried=None, waits_on_you=None, say=None):
     """(the roadmap without the merged and closed items of its to-do lists, the numbers removed). closed: the numbers
-    to treat as closed (default: GitHub's). Writes it to the issue when write and something was removed."""
+    to treat as closed (default: GitHub's). carried: {branch: [(pull request, ticket)]} merged into a client branch
+    and not yet master (default: from git, #415); they leave the to-do lists too, and the Where work merges lists are
+    rebuilt from them. waits_on_you: (open pull requests, tickets with an open question), default GitHub's, or
+    False to leave Your next actions as it is; an item there led by tickets in neither moves to Claude's queue
+    (#419). Writes it to the issue when write and something changed."""
     if closed is None:
         closed = roadmap.closed_numbers()
-    new_body, removed = roadmap.prune_closed(body, closed)
+    if carried is None:
+        try:
+            carried = roadmap.carried_into_master(paths.code_root())
+        except GardenError as problem:
+            if say:
+                say("The lists of what master is waiting for weren't rebuilt: %s" % problem)
+            carried = {}
 
-    if write and removed:
+    new_body, removed = roadmap.prune_closed(body, set(closed) | roadmap.carried_numbers(carried),
+                                             keep_carried=bool(carried))
+    if carried:
+        new_body = roadmap.rewrite_carried(new_body, carried)
+
+    if waits_on_you is None:
+        try:
+            waits_on_you = roadmap.waiting_on_maintainer()
+        except GardenError as problem:
+            if say:
+                say("Your next actions weren't checked for tickets that are Claude's to build: %s" % problem)
+            waits_on_you = False
+    if waits_on_you is not False:
+        new_body, moved = roadmap.move_bare_tickets(new_body, *waits_on_you)
+        if moved and say:
+            for number in sorted(set(moved)):
+                say("#%d moved to Claude's queue: no pull request, no open question" % number)
+
+    if write and (removed or new_body != body):
         roadmap.set_issue_body(issue, roadmap.stamp_updated(new_body, roadmap.now_on_the_roadmap()))
     return new_body, removed
 
@@ -110,6 +187,26 @@ def strike(issue, body, closed=None, write=True):
     if write and struck:
         roadmap.set_issue_body(issue, new_body)
     return new_body, struck
+
+
+def strike_pull_request_dependencies(closed=None, pull_requests=None, write=True):
+    """Strike what's closed in every open pull request's dependency lines (#422), so a stacked PR shows at a glance
+    whether what it waits on is in. Returns [(pull request, [numbers struck])]; with write, each changed description
+    is saved."""
+    if closed is None:
+        closed = roadmap.closed_numbers()
+    if pull_requests is None:
+        pull_requests = roadmap.open_pull_requests()
+
+    changes = []
+    for pull_request in pull_requests:
+        new_body, struck = roadmap.strike_dependencies(pull_request["body"], closed)
+        if not struck:
+            continue
+        if write:
+            roadmap.set_pull_request_body(pull_request["number"], new_body)
+        changes.append((pull_request["number"], struck))
+    return changes
 
 
 def waiting(issue, body, tickets=None, write=True):
@@ -168,10 +265,13 @@ def archive(issue, body, heading, to=None, title=None, placeholder=None, write=T
     return moved
 
 
-def print_prune(out, issue, new_body, removed, as_body=False, dry_run=False):
+def print_prune(out, issue, new_body, removed, as_body=False, dry_run=False, changed=None):
     """What prune did, for the command line: the new body itself with --body, else one line."""
     if as_body and not dry_run:
         out.raw(new_body)
+        return OK
+    if not removed and changed:
+        out.info("%s #%d's lists of what master is waiting for." % ("Would rebuild" if dry_run else "Rebuilt", issue))
         return OK
     if not removed:
         out.info("Nothing to remove from #%d's lists: everything in them is still open." % issue)

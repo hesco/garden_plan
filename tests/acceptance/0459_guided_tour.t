@@ -57,7 +57,7 @@ for step in tour.STEPS:
         print(step["title"])
 ' "$port")
 is "$missing" "" \
-   "It's a few short steps, each pointing at the real page: what the plan feeds and when, by week; finding a crop and setting its bags; the shopping list; the report. Each step is a sentence or two."
+   "It's a few short steps, each pointing at the real page: what the plan feeds and when, by week; finding a crop and setting its bags; the shopping list; the report. Each step is short: a few sentences at most."
 
 TODO="#459 the report has no page in the window yet; its step comes with the report button" \
 is "$(PYTHONPATH="$code" python3 -c 'from garden import tour; print(any("report" in s["title"].lower() for s in tour.STEPS))')" "True" \

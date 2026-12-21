@@ -227,6 +227,10 @@ work does not get lost, but we get to declutter the pinned #81."
   my view of the work before us, if they relate to branches I have already merged into the *_client branches").
   Such a ticket stays open until master, but leaves the to-do lists; Where work merges lists it under "Carried into
   master by the next merge of `BRANCH`", which `prune` rebuilds from git each time. Don't list those by hand.
+- **Only what waits on @hesco leads his list** (#419; @hesco, 2026-12-20: "this tix should be in your queue for
+  implementation, rather than distracting me from the next PR"). In Your next actions, only pull requests, open
+  questions and @hesco's own steps lead an item; `prune` moves an item led by a ticket with no PR and no open question
+  to Claude: working on now, under its branch. Work that is his with no PR says `(yours)`.
 - **"Waiting on you" is generated** (#365; @hesco, 2026-12-18: "I never want to open a ticket in that queue which is
   not waiting on me to make a decision or further describe the application and how it should operate"). It holds
   exactly the open tickets with an unchecked Questions on Design box. `.github/workflows/roadmap.yml` runs `garden dev

@@ -119,7 +119,21 @@ def run(a, out):
         return OK
 
     if a.name:
-        return print_one(a, out)
+        entry = named_path(a.name, a.data_dir, a.os)
+        if entry is None:
+            out.err("garden config paths: no path named %r. The names:\n%s"
+                    % (a.name, "\n".join("  %-24s %s" % (name, what) for name, what in NAMES.items())))
+            return USAGE
+
+        # One path alone on stdout, for scripts; on stderr, a warning with the next step when it doesn't exist
+        # yet (#208 Q2).
+        if entry["path"]:
+            print(entry["path"])
+        sys.stdout.flush()
+        if entry["missing"]:
+            warning = "WARN  %s: %s" % (a.name, entry["missing"])
+            print(paint(warning, "warn") if out.error_color else warning, file=sys.stderr)
+        return OK if entry["path"] else NOTHING
 
     r = report(a.data_dir, a.os)
     print("In use:")
@@ -131,18 +145,9 @@ def run(a, out):
     return OK
 
 
-def print_one(a, out):
-    """One path on stdout; a warning with the next step on stderr when it doesn't exist yet (#208 Q2)."""
-    if a.name not in NAMES:
-        out.err("garden config paths: no path named %r. The names:\n%s"
-                % (a.name, "\n".join("  %-24s %s" % (name, what) for name, what in NAMES.items())))
-        return USAGE
-
-    entry = named_paths(a.data_dir, a.os)[a.name]
-    if entry["path"]:
-        print(entry["path"])
-    sys.stdout.flush()
-    if entry["missing"]:
-        warning = "WARN  %s: %s" % (a.name, entry["missing"])          # a warning (orange), on stderr
-        print(paint(warning, "warn") if out.error_color else warning, file=sys.stderr)
-    return OK if entry["path"] else NOTHING
+def named_path(name, data_dir=None, osname=None):
+    """{"path", "missing"} for one of NAMES, or None for a name that isn't one: what `garden config paths NAME`
+    shows."""
+    if name not in NAMES:
+        return None
+    return named_paths(data_dir, osname)[name]

@@ -139,9 +139,37 @@ All the work is in one script, which runs the same way on your machine:
 ci/run_tests.sh                    # unit-plain unit acceptance; TAP results in ci-results/
 ci/run_tests.sh unit-plain         # unit tests in a virtualenv without LibreOffice: those tests skip, the rest run
 ci/run_tests.sh report             # the PDF report from the test workbook (minutes)
+ci/run_tests.sh coverage           # both suites again, measured: ci-results/coverage/ (#253)
 ```
 
 It uses its own home folder (`.ci-home/`) and virtualenvs (`.venv-ci*/`), so it does not touch yours.
+
+### Code coverage (#253)
+
+Coverage shows which lines and branches of `garden/` the tests run, and which none do. It needs coverage.py:
+`sudo apt install python3-coverage`. Then run either of these:
+
+```sh
+ci/run_tests.sh coverage                                       # the CI virtualenv; results in ci-results/coverage/
+ci/coverage.sh --python .venv/bin/python --out /tmp/coverage   # your own virtualenv, any folder for the results
+ci/coverage.sh --python .venv/bin/python --out /tmp/c --acceptance --tests tests/acceptance/0154_garden_log.t
+```
+
+Results:
+- `report.txt`: each module's statements, branches and percentage;
+- `total.txt`: the one number;
+- `html/index.html`: each file with the lines no test reached marked.
+
+The acceptance tests run `garden` in separate processes from bash. A wrapper around `prove` would measure nothing of
+garden, so `ci/coverage.sh` puts a one-line `.pth` file into the virtualenv's site-packages for the length of the
+run. With `COVERAGE_PROCESS_START` pointing at `.coveragerc`, every Python process that virtualenv starts measures
+itself into its own data file, and the files are combined at the end. The file is removed when the run ends, and the
+script refuses to touch a Python that isn't a virtualenv's. A normal test run is unchanged. Jenkins runs the coverage
+stage on trixie and archives the results with the rest.
+
+It fails fast: first one unit test module and one acceptance test run under coverage, in seconds, and the full suites
+start only if garden was measured in both kinds of process. The report counts this checkout's `garden/` only: some
+acceptance tests run garden from a throwaway clone, and those copies are left out.
 
 **When something goes wrong**
 

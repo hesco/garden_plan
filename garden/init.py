@@ -135,42 +135,59 @@ def note_changed_site_values(answers, suggestion):
     return answers
 
 
-# --------------------------------------------------------------------------------------- asking at the terminal
-def answers(a, out):
-    """{key: value} from flags, else prompts (interactive), else defaults. Values are validated."""
-    interactive = not (a.non_interactive or a.yes) and sys.stdin.isatty()
+def complete_answers(given):
+    """Every question answered without asking: the values given ({key: value}, as typed: flags, a form), validated,
+    else the default suggested by the answers so far (a postal code's lookup among them). For --non-interactive and
+    for a GUI's form. Returns (answers, notes to show the gardener); GardenError names a value that isn't valid."""
     got = {}
     suggestion = None
     for question in QUESTIONS:
-        flagged = getattr(a, flag_dest(question.key))
-        if question.key == "site.frost_probability" and interactive and flagged is None:
+        if question.looked_up and suggestion is None:
+            suggestion = suggested_defaults(got)
+        default = (suggestion or suggested_defaults(got))["values"][question.key]
+
+        if given.get(question.key) is not None:
+            got[question.key] = config.convert(question.key, given[question.key])
+        elif default not in (None, ""):
+            got[question.key] = default
+
+    notes = suggestion["notes"] if suggestion else []
+    return note_changed_site_values(got, suggestion), notes
+
+
+# --------------------------------------------------------------------------------------- asking at the terminal
+def ask_answers(a, out, given):
+    """At the terminal: each question the flags didn't answer, with the default the answers so far suggest. An
+    answer that isn't valid is asked again."""
+    got = {}
+    suggestion = None
+    for question in QUESTIONS:
+        if question.key == "site.frost_probability" and question.key not in given:
             out.info("  " + site.PROBABILITY_NOTE % config.KEYS[question.key][1])
         if question.looked_up and suggestion is None:
             suggestion = suggested_defaults(got)
-            for note in suggestion["notes"]:
-                out.info("  (%s)" % note if not note.startswith("Postal code") else "  " + note)
+            print_site_notes(suggestion["notes"], out)
         default = (suggestion or suggested_defaults(got))["values"][question.key]
 
-        if flagged is not None:
-            got[question.key] = config.convert(question.key, flagged)
-        elif not interactive:
-            if default not in (None, ""):
-                got[question.key] = default
-        else:
-            ask_until_valid(a, out, question, default, got)
+        if question.key in given:
+            got[question.key] = config.convert(question.key, given[question.key])
+            continue
+
+        while True:
+            answer = ask(a, "  " + question.label, _fmt(default) if default not in (None, "") else "")
+            if answer in (None, ""):
+                break
+            try:
+                got[question.key] = config.convert(question.key, answer)
+                break
+            except GardenError as error:
+                out.info("    " + str(error))
     return note_changed_site_values(got, suggestion)
 
 
-def ask_until_valid(a, out, question, default, got):
-    while True:
-        answer = ask(a, "  " + question.label, _fmt(default) if default not in (None, "") else "")
-        if answer in (None, ""):
-            return
-        try:
-            got[question.key] = config.convert(question.key, answer)
-            return
-        except GardenError as error:
-            out.info("    " + str(error))
+def print_site_notes(notes, out):
+    for note in notes:
+        out.info("  (%s)" % note if not note.startswith("Postal code") else "  " + note)
 
 
 def garden_target(argument, name=None, osname=None):
@@ -198,7 +215,13 @@ def run(a, out):
             raise GardenError("--start-date must be YYYY-MM-DD")
     shown = "\"%s\"" % display_name if display_name != os.path.basename(target) else "a garden"
     out.info("Creating %s in %s" % (shown, target))
-    got = answers(a, out)
+    given = {question.key: getattr(a, flag_dest(question.key)) for question in QUESTIONS
+             if getattr(a, flag_dest(question.key)) is not None}
+    if not (a.non_interactive or a.yes) and sys.stdin.isatty():
+        got = ask_answers(a, out, given)
+    else:
+        got, notes = complete_answers(given)
+        print_site_notes(notes, out)
     got["garden.name"] = display_name
     if a.dry_run:
         out.info("Dry run: would create %s with:" % os.path.join(target, paths.CONFIG_NAME))

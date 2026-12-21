@@ -28,7 +28,7 @@ import tarfile
 import tempfile
 import urllib.request
 
-from . import paths, schema, shared_patch, textio, upgrade
+from . import db, paths, schema, shared_patch, textio, upgrade
 from .db import GardenError
 
 DEFAULT_BRANCH = "master"
@@ -325,6 +325,29 @@ def backups_with_schema(data_folder, schema_version, backup_folder=None):
     garden = upgrade.garden_name(data_folder)
     return [entry["path"] for entry in upgrade.list_backups(backup_folder, garden)
             if entry["schema"] == schema_version and entry["kind"] == "sqlite"]
+
+
+def recovery(data_folder, planned, saved, code_root=upgrade.CODE_ROOT, backup_folder=None):
+    """How to get back after an install failed partway: the backup just made, and (a downgrade) the backups made with
+    the older version's schema, newest first, any of which the older code can open."""
+    older_backups = []
+    if planned["direction"] == "downgrade":
+        _status, output = new_garden_command(code_root, data_folder, "data", "schema")
+        older_backups = backups_with_schema(data_folder, schema_number(output), backup_folder)[:5]
+
+    return {"backup": saved["database"] or saved["text"],
+            "database": db.db_path(data_folder),
+            "direction": planned["direction"],
+            "target": planned["target"],
+            "older_backups": older_backups,
+            "current": planned["current"],
+            "go_back": "garden upgrade install --version %s" % planned["current"]}
+
+
+def schema_number(output):
+    """The schema version in `garden data schema`'s output (its first number), or -1."""
+    found = re.search(r"(\d+)", output or "")
+    return int(found.group(1)) if found else -1
 
 
 NOTHING_TO_DO = re.compile(r"Nothing to (migrate|do)|Schema is current", re.I)

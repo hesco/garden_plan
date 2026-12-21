@@ -45,8 +45,7 @@ def run(args, out):
         delta = plant.year_delta(connection)
         indoor_lead = args.indoor_lead
         if indoor_lead is None and "transplant" in (args.start_method, args.to_start_method):
-            found = connection.execute("SELECT indoor_lead_days FROM varieties WHERE variety = ?", (variety,)).fetchone()
-            indoor_lead = plant.number_or_none(found[0]) if found else None
+            indoor_lead = plant.indoor_lead_days(connection, variety)
 
         out.info("%s window %s/%s for %s%s" % (args.action.capitalize(), args.window, args.start_method, target,
                                                " (the crop %s borrows from)" % variety if target != variety else ""))

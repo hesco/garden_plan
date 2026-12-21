@@ -37,7 +37,13 @@ connection.execute("DELETE FROM varieties WHERE variety = ?", (sys.argv[2],))
 connection.commit()
 EOF_PY
 g --data-dir "$tmp/pruned/data" -y data import-ods "$fixture" >/dev/null
-like "$(g --data-dir "$tmp/pruned/data" find "${first%% (*}" | grep -cF "  $first")" "^0$" \
+# the varieties table, not `garden find`: find lists a crop by its planting templates too, which stay (#331)
+like "$("$(dirname "$GARDEN")/python3" - "$tmp/pruned/data/local/garden.sqlite" "$first" <<'EOF_PY'
+import sqlite3, sys
+connection = sqlite3.connect(sys.argv[1])
+print(connection.execute("SELECT COUNT(*) FROM varieties WHERE variety = ?", (sys.argv[2],)).fetchone()[0])
+EOF_PY
+)" "^0$" \
      "A crop the gardener deleted on purpose isn't brought back by the import"
 
 # ---------------------------------------------------------------------------------------------------------------------

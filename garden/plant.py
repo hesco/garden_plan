@@ -83,6 +83,12 @@ def _first_lsf(values):
     return min(ys) if ys else None
 
 
+def indoor_lead_days(connection, variety):
+    """The variety's days from sowing indoors to transplanting, or None when it has none."""
+    found = connection.execute("SELECT indoor_lead_days FROM varieties WHERE variety = ?", (variety,)).fetchone()
+    return number_or_none(found[0]) if found else None
+
+
 def year_delta(con):
     """Plan year minus the templates' year (both from their first LSF anchor); 0 when either is unknown."""
     t = _first_lsf(r[0] for r in con.execute("SELECT DISTINCT anchor FROM planting_templates"))

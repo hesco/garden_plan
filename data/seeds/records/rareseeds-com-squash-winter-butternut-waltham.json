@@ -1,0 +1,80 @@
+{
+ "source_url": "https://www.rareseeds.com/products/squash-winter-butternut-waltham",
+ "retrieved": "2026-10-24",
+ "retrieved_via": "page read by Claude (WebFetch) for #382",
+ "vendor": {
+  "name": "Baker Creek Heirloom Seeds",
+  "domain": "rareseeds.com",
+  "website": "https://rareseeds.com"
+ },
+ "product": {
+  "name": "Winter Squash Seeds, Butternut-Waltham",
+  "crop_guess": "Winter squash",
+  "cultivar_guess": "Butternut-Waltham"
+ },
+ "images": [
+  "https://www.rareseeds.com/cdn/shop/files/squash_winter_butternut-waltham.jpg?v=1782394332&width=800",
+  "https://www.rareseeds.com/cdn/shop/files/squash-butternut-waltham-lss-dsc_4564.jpg?v=1782394338&width=800",
+  "https://www.rareseeds.com/cdn/shop/files/squash-butternut-waltham-lss-dsc_8192.jpg?v=1782394344&width=800"
+ ],
+ "offers": [
+  {
+   "sku": "SQ112",
+   "label": "Winter Squash Seeds, Butternut-Waltham",
+   "price_usd": 3.25,
+   "seed_count": 20,
+   "weight_g": null,
+   "in_stock": true
+  }
+ ],
+ "facts": {
+  "days_to_maturity": {
+   "text": "Days to Maturity\n100",
+   "num": 100.0
+  },
+  "days_to_germination": {
+   "text": "Days to Germinate\n5–10",
+   "num": 7.5
+  },
+  "planting_depth_in": {
+   "text": "Planting Depth\n½–1 in.",
+   "num": 0.75
+  },
+  "spacing_in": {
+   "text": "Plant Spacing\n18–36 in.",
+   "num": 27.0
+  },
+  "annual_perennial": {
+   "text": "Life Cycle\nAnnual",
+   "value": "annual"
+  },
+  "sun": {
+   "text": "6–8 hr."
+  },
+  "frost_hardy": {
+   "text": "Frost Hardy\nNo",
+   "value": "no"
+  },
+  "latin_name": {
+   "text": "Cucurbita moschata"
+  }
+ },
+ "found": [
+  "days_to_maturity",
+  "days_to_germination",
+  "planting_depth_in",
+  "spacing_in",
+  "annual_perennial",
+  "sun",
+  "frost_hardy",
+  "latin_name"
+ ],
+ "missing": [
+  "thin_to_in",
+  "row_spacing_in",
+  "sowing_season",
+  "height",
+  "seeds_per_lb"
+ ],
+ "price_note": "$3.25 in a December 2026 order; the page showed $3.00 when read (2026-10-24)"
+}

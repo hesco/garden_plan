@@ -24,6 +24,10 @@
   `NAME`, `HELP`, `add_arguments(p)` and `run(a, out)`, and is listed in `cli.TARGETS`. A command's logic lives in an
   importable function that takes plain arguments, returns data and raises `GardenError`, so a GUI (#25) or the JSON
   API (#101) can call the same code; `run()` only parses, calls it and prints.
+  `tests/unit/test_api_ready.py` checks this on every command module (#145): no helper takes the argparse namespace
+  (`a`) or `out`, none calls `print()` or `input()`, and `run()` does no SQL of its own. Two kinds of helper may take
+  `out`: a view helper named `print_*`, which prints data it was given, and a prompt helper, which asks through
+  `cli.ask` or `cli.confirm`. A module that doesn't keep the rule yet is listed in the test with its ticket.
 - **Shared logic** is in non-command modules (`db`, `schema`, `textio`, `dataops`, `plant`, `sheet`, `paths`, `config`,
   `workspace`, `upgrade` …) and the `garden/model/` package, one module per workbook sheet.
 - **The program and your garden live apart** (`garden config paths` shows where): the code in one place, each garden

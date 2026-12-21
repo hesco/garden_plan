@@ -360,6 +360,102 @@ class CarriedIntoMasterTest(unittest.TestCase):
     def test_without_git_prune_goes_on_and_says_why(self):
         said = []
         with mock.patch.object(roadmap, "carried_into_master", side_effect=GardenError("no git here")):
-            new_body, removed = dev_roadmap.prune(81, self.BODY, closed={600}, write=False, say=said.append)
+            new_body, removed = dev_roadmap.prune(81, self.BODY, closed={600}, write=False, waits_on_you=False,
+                                                  say=said.append)
         self.assertEqual(removed, [600])
         self.assertIn("no git here", said[0])
+
+class MoveBareTicketsTest(unittest.TestCase):
+    """#419: an item of Your next actions led only by tickets that wait on no one but Claude moves to Claude's queue."""
+
+    BODY = "\n".join([
+        '<a id="next"></a>',
+        "## Your next actions",
+        "### Infrastructure",
+        "1. **#416** (#415: a pull request).",
+        "2. **#364** (curation, Claude's tooling first)",
+        "   - its detail goes with it",
+        "3. **Merge `cli_client` into master** when it has settled.",
+        "4. **#500** (yours): read it.",
+        "5. **#501** (a ticket with an open question).",
+        "### desktop_client: the API",
+        "1. **Curate photos for the shipped varieties (#364)**: its questions are answered.",
+        '<a id="claude"></a>',
+        "## Claude: working on now",
+        "**Infrastructure**",
+        "",
+        "1. #246 (data provenance)",
+        "",
+        "**desktop_client: the week (#366)**",
+        "",
+        "- #101 (the API)",
+        "",
+        "---",
+        '<a id="story"></a>',
+    ])
+
+    def setUp(self):
+        self.new_body, self.moved = roadmap.move_bare_tickets(self.BODY, open_pull_requests={416},
+                                                               open_question_tickets={501})
+        self.next_actions = self.new_body.split('<a id="claude"></a>')[0]
+        self.claude_queue = self.new_body.split('<a id="claude"></a>')[1]
+
+    def test_a_bare_ticket_moves_with_its_detail_under_its_branch(self):
+        self.assertNotIn("#364", self.next_actions)
+        self.assertIn("1. #246 (data provenance)\n2. **#364** (curation, Claude's tooling first)\n"
+                      "   - its detail goes with it", self.claude_queue)
+
+    def test_a_bold_title_names_its_ticket(self):
+        self.assertIn("- #101 (the API)\n- **Curate photos for the shipped varieties (#364)**", self.claude_queue)
+        self.assertEqual([364, 364], self.moved)
+
+    def test_pull_requests_questions_yours_and_plain_steps_stay(self):
+        for kept in ("**#416**", "**Merge `cli_client` into master**", "**#500** (yours)", "**#501**"):
+            self.assertIn(kept, self.next_actions)
+
+    def test_a_group_left_empty_says_so_and_the_rest_are_renumbered(self):
+        self.assertIn("2. **Merge `cli_client` into master**", self.next_actions)
+        self.assertIn("### desktop_client: the API\n\n- (none open)", self.next_actions)
+
+    def test_without_a_claude_section_nothing_moves(self):
+        body = self.BODY.split('<a id="claude"></a>')[0]
+        self.assertEqual((body, []), roadmap.move_bare_tickets(body, set(), set()))
+
+
+class StrikeDependenciesTest(unittest.TestCase):
+    """#422: an open pull request's dependency lines strike what's merged; the rest of its description is left."""
+
+    BODY = "\n".join([
+        "Closes #391. Stacked on #404: merge #395, #401 and #404 first.",
+        "",
+        "## Stacked",
+        "",
+        "Merge #362, then ~~#395~~, first.",
+        "",
+        "## What's in it",
+        "",
+        "Builds on #362's menu.",
+    ])
+
+    def test_dependency_lines_strike_whats_closed(self):
+        new_body, struck = roadmap.strike_dependencies(self.BODY, {362, 395, 401})
+        self.assertIn("Stacked on #404: merge ~~#395~~, ~~#401~~ and #404 first.", new_body)
+        self.assertIn("Merge ~~#362~~, then ~~#395~~, first.", new_body)
+        self.assertEqual([362, 395, 401], struck)
+
+    def test_the_rest_of_the_description_is_left(self):
+        new_body, struck = roadmap.strike_dependencies(self.BODY, {362, 395, 401})
+        self.assertIn("Builds on #362's menu.", new_body)
+
+    def test_a_second_run_changes_nothing(self):
+        once, struck = roadmap.strike_dependencies(self.BODY, {362, 395, 401})
+        self.assertEqual((once, []), roadmap.strike_dependencies(once, {362, 395, 401}))
+
+    def test_each_open_pull_request_is_saved_only_when_something_was_struck(self):
+        saved = []
+        pull_requests = [{"number": 401, "body": "Merge #362, then #395, first."},
+                         {"number": 404, "body": "Merge #401 first."}]
+        with mock.patch.object(roadmap, "set_pull_request_body", lambda number, body: saved.append((number, body))):
+            changes = dev_roadmap.strike_pull_request_dependencies({362, 395}, pull_requests)
+        self.assertEqual([(401, [362, 395])], changes)
+        self.assertEqual([(401, "Merge ~~#362~~, then ~~#395~~, first.")], saved)

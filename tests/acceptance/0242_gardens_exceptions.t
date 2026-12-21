@@ -20,7 +20,7 @@ like "$(printf '%s' "$exceptions" | tr '\n' ' ')" \
      "It names the three that come first, then the whole order, then garden gardens which to check"
 
 like "$(sed -n '/^## About/,$p' "$page" | grep '^### ' | tr '\n' '|')" \
-     "^### Several gardens\|### Opening a garden, per shell\|### Exceptions\|### On the hosted service\|$" \
+     "^### Sample gardens\|### Several gardens\|### Opening a garden, per shell\|### Exceptions\|### On the hosted service\|$" \
      "The About section's other parts are subsections too"
 
 like "$(grep 'garden gardens open moms_yard  ' "$page" | head -1) | $(grep -c 'from any folder' "$page")" \

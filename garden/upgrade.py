@@ -381,6 +381,28 @@ YEAR_FOLDER = re.compile(r"^\d{4}$")
 MONTH_FOLDER = re.compile(r"^\d{2}$")
 
 
+def garden_setting(key, default, data_dir=None):
+    """A setting from the garden.toml of the garden in use, or the default outside a garden: checking, backing up
+    and upgrading work anywhere (rule 9). data_dir: the --data-dir given, if any."""
+    from . import config
+
+    try:
+        _, settings = config.locate(data_dir)
+    except Exception:
+        return default
+    return config.get(settings, key, default)
+
+
+def configured_channel(data_dir=None):
+    """Which versions count: upgrade.channel in garden.toml, else the default."""
+    return garden_setting("upgrade.channel", DEFAULT_CHANNEL, data_dir)
+
+
+def configured_backup_dir(chosen=None, data_dir=None):
+    """Where backups go: the folder chosen (--backup-dir), else upgrade.backup_dir in garden.toml, else the default."""
+    return chosen or garden_setting("upgrade.backup_dir", DEFAULT_BACKUP_DIR, data_dir)
+
+
 def backup_dir(configured=None):
     """The backup folder: --backup-dir or upgrade.backup_dir, else ~/.backups/garden; ~ expanded on every platform."""
     return os.path.abspath(os.path.expanduser(configured or DEFAULT_BACKUP_DIR))

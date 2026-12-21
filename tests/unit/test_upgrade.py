@@ -7,11 +7,13 @@ import sys
 import tarfile
 import tempfile
 import unittest
+from unittest import mock
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 sys.path.insert(0, ROOT)
 
 from garden import upgrade   # noqa: E402
+from garden.db import GardenError   # noqa: E402
 
 
 def make_stand_in(folder, tags):
@@ -233,3 +235,21 @@ class BackupTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class SettingsTest(unittest.TestCase):
+    """#145: the upgrade settings from plain arguments, so a GUI can ask for them without a command line."""
+
+    def test_outside_a_garden_the_defaults(self):
+        with mock.patch("garden.config.locate", side_effect=GardenError("no garden")):
+            self.assertEqual(upgrade.configured_channel(), upgrade.DEFAULT_CHANNEL)
+            self.assertEqual(upgrade.configured_backup_dir(), upgrade.DEFAULT_BACKUP_DIR)
+
+    def test_the_gardens_settings(self):
+        settings = {"upgrade": {"channel": "rc", "backup_dir": "/srv/backups"}}
+        with mock.patch("garden.config.locate", return_value=("garden.toml", settings)):
+            self.assertEqual(upgrade.configured_channel("/garden/data"), "rc")
+            self.assertEqual(upgrade.configured_backup_dir(None, "/garden/data"), "/srv/backups")
+
+    def test_a_folder_chosen_wins(self):
+        self.assertEqual(upgrade.configured_backup_dir("/chosen"), "/chosen")

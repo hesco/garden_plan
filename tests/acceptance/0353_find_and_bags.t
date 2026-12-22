@@ -34,7 +34,7 @@ field() {
     python3 -c 'import json, sys; data = json.load(sys.stdin); print(eval(sys.argv[1], {"d": data}))' "$1"
 }
 
-plan 6
+plan 7
 
 api POST /gardens/sample '{"kind": "four-season"}' >/dev/null
 kale_code=$(api GET "/find?q=kale&kind=planting&in_plan=1&limit=1" | field 'd[0]["code"]')
@@ -58,6 +58,14 @@ is "$added" "True" \
 squash=$(api PATCH "/plantings/summersquash%7CFFF27%7C-95%7Cdirect/bags" '{"bags": 2, "variety": "Summer squash (bush, variety TBD)"}' | field '(d["added"], d["bags"], bool(d["rows"]))')
 is "$squash" "(True, 2.0, True)" \
    "Setting bags on a planting the finder lists but the plan doesn't have yet adds it from its planting window, rather than saying there's no such planting (@hesco, in chat, 2026-12-21 16:53)"
+
+in_order=$(curl -s "http://127.0.0.1:$port/" | python3 -c '
+import re, sys
+rows = re.findall(r"<tr data-planting-id=.[^>]*>.*?</tr>", sys.stdin.read())
+dates = [re.findall(r"<td>([^<]*)</td>", row)[3] for row in rows]
+print(len(dates) > 5 and dates == sorted(dates))')
+is "$in_order" "True" \
+   "The Plan page's rows run in the order of their Action dates, earliest first (@hesco, in chat, 2026-12-21 20:14)"
 
 described=$(api GET /openapi.json | field '"/api/v1/find" in d["paths"] and "/api/v1/plantings/{planting_id}/bags" in d["paths"]')
 unit=$(cd "$code" && python3 -m unittest tests.unit.test_find_and_bags_api 2>&1 | tail -1)

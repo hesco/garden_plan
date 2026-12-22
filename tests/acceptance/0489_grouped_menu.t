@@ -34,7 +34,7 @@ field() {
     python3 -c 'import json, sys; data = json.load(sys.stdin); print(eval(sys.argv[1], {"d": data}))' "$1"
 }
 
-plan 5
+plan 6
 
 api POST /gardens/sample '{"kind": "spring"}' >/dev/null
 page=$(curl -s "http://127.0.0.1:$port/shop")
@@ -60,3 +60,9 @@ ctrl=$(echo "$page" | grep -c "if (!(event.ctrlKey || event.metaKey) || event.al
 links=$(echo "$page" | grep -o 'href="/[a-z]*"' | sort -u | wc -l)
 is "$ctrl $(( links >= 11 ))" "1 1" \
    "The Ctrl keys (#482) still work, and every page's links still work by mouse"
+
+library=$(echo "$page" | grep -o '<a id="nav-index" href="/library/docs/INDEX.md">Index</a>\|<a id="nav-contribute" href="/library/docs/CONTRIBUTING.md">Contribute</a>' | wc -l)
+shown=$(curl -s -o /dev/null -w '%{http_code}' "http://127.0.0.1:$port/library/docs/CONTRIBUTING.md")
+outside=$(curl -s -o /dev/null -w '%{http_code}' "http://127.0.0.1:$port/library/../garden/api.py")
+is "$library $shown $outside" "2 200 404" \
+   "Index and Contribute show the documentation in the window, as garden docs does in a terminal, with the menu still there; links to other pages stay in the window, and websites open in the browser (@hesco, in chat, 2026-12-21 20:41)"

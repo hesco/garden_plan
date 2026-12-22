@@ -15,8 +15,9 @@ import time
 
 import os
 
-from . import (ad_feed, db, doctor, feedback, gardens, glossary, history, journal_window, paths, plan_by_week, plant_list, report_window, schema, shop, tour,
-               version, window_gardens)
+from .db import GardenError
+from . import (ad_feed, db, doctor, feedback, gardens, glossary, history, journal_window, library_view, paths,
+               plan_by_week, plant_list, report_window, schema, shop, tour, version, window_gardens)
 
 STYLE = """
 body { font: 15px/1.45 system-ui, sans-serif; margin: 2rem auto; max-width: 64rem; padding: 0 1rem; color: #1d2a1d; }
@@ -71,6 +72,9 @@ button.quiet { font-size: 12px; }
 .menu-items .soon { color: #8a938a; font-style: italic; }
 kbd { font: 11px monospace; color: #5b665b; border: 1px solid #c9d1c9; border-radius: 3px; padding: 0 .25rem;
       margin-left: .8rem; }
+.library-bar { font-size: 13px; color: #5b665b; }
+.library { max-width: 52rem; line-height: 1.5; } .library pre { background: #f3f6f1; padding: .6rem; overflow-x: auto; }
+.library table { border-collapse: collapse; } .library td, .library th { border: 1px solid #d5dcd5; padding: .25rem .5rem; }
 .estimate { color: #b26a00; font-style: italic; }
 .card-space { display: flex; flex-direction: column; gap: .6rem; margin: 2rem 0 0; padding: .6rem .8rem;
               border: 1px solid #dde3dd; border-radius: 8px; background: #fbfcfa; }
@@ -233,6 +237,17 @@ document.addEventListener("keydown", function (event) {
 });
 document.addEventListener("click", function (event) {
   if (openGroup && !openGroup.contains(event.target)) closeMenu();
+});
+
+/* ---- the library in the window (#489): a website link opens in the browser ---- */
+document.addEventListener("click", function (event) {
+  const link = event.target.closest("#library-page a[data-outside]");
+  if (!link) return;
+  event.preventDefault();
+  const page = document.getElementById("library-page").dataset.page;
+  call("POST", "/library/open", {page: page, url: link.getAttribute("href")}).then(function (opened) {
+    toast("Opened in your browser: " + opened.opened, "ok");
+  }).catch(function (problem) { toast(problem.message, "fail"); });
 });
 
 /* ---- the window's keys (#482): Ctrl-Q quit, Ctrl-S save, Ctrl-Shift-S a new garden, Ctrl-P print the report ---- */
@@ -795,6 +810,9 @@ def render_page(path, window):
     if path == REPORT_READ_PATH:
         return 200, report_window.read_here_html(data_folder)
 
+    if path.startswith(library_view.ADDRESS_PREFIX):
+        return library_page(path[len(library_view.ADDRESS_PREFIX):], footer)
+
     if path == RESTORE_PATH:
         # the desktop window applies the size and place without loading this (#483); a browser has nothing to do
         return 200, document("Nothing to restore here", "<p>Only the desktop window has a size and place to restore. "
@@ -924,16 +942,31 @@ def plan_heading(data_folder):
 
 
 # The menu in four groups, with Alt-key shortcuts (@hesco, in chat, 2026-12-21 20:06; #489): Alt and a group's letter
-# opens it, the item's letter goes there. An item is a page's path, TOUR, ("elsewhere", key) for a page on GitHub,
-# or ("soon", label) for one not built yet.
+# opens it, the item's letter goes there. An item is a page's path, TOUR, ("library", page, label) for a page of the
+# documentation, shown in the window, ("elsewhere", key) for a page on GitHub, or ("soon", label) for one not built yet.
 TOUR = "tour"
 MENUS = [
     ("Garden", "g", [("/gardens", "g"), ("/", "p"), ("/journal", "j"), ("/history", "h"),
                      (("soon", "Wish-list"), "w"), ("/seeds", "s"), (("soon", "Upgrade"), "u")]),
     ("Reports", "r", [("/report", "r"), ("/doctor", "h"), ("/weeks", "w"), ("/shop", "s")]),
-    ("Docs", "d", [(TOUR, "t"), ("/glossary", "g"), (("elsewhere", "index"), "i")]),
-    ("Support", "s", [("/feedback", "f"), (("elsewhere", "contribute"), "c"), (("soon", "Subscribe"), "s")]),
+    ("Docs", "d", [(TOUR, "t"), ("/glossary", "g"), (("library", "docs/INDEX.md", "Index"), "i")]),
+    ("Support", "s", [("/feedback", "f"), (("library", "docs/CONTRIBUTING.md", "Contribute"), "c"),
+                      (("soon", "Subscribe"), "s")]),
 ]
+
+
+def library_page(relative, footer):
+    """A page of the documentation library, in the window (#489): Back, the library's index, then the page."""
+    try:
+        title, body = library_view.read_page(relative)
+    except GardenError as problem:
+        return 404, document("Not in the library", "<p>%s.</p>" % escape(str(problem)), footer)
+
+    bar = ("<p class='library-bar'><a href='#' onclick='history.back(); return false;'>Back</a> · "
+           "<a href='%sdocs/INDEX.md'>The library's index</a> · <code>%s</code></p>"
+           % (library_view.ADDRESS_PREFIX, escape(relative)))
+    return 200, document(title, bar + "<article id='library-page' class='library' data-page='%s'>%s</article>"
+                         % (escape(relative), body), footer)
 
 
 def menu_html():
@@ -957,6 +990,9 @@ def menu_item(item, key):
     shortcut = "<kbd>%s</kbd>" % key.upper() if key else ""
     if item == TOUR:
         link = '<a id="nav-tour" href="/?tour=0" onclick="startTour(); return false;">Take the tour</a>'
+    elif isinstance(item, tuple) and item[0] == "library":
+        link = '<a id="nav-%s" href="%s%s">%s</a>' % (item[2].lower(), library_view.ADDRESS_PREFIX, item[1],
+                                                       escape(item[2]))
     elif isinstance(item, tuple) and item[0] == "elsewhere":
         link = ("<a href='%s' onclick='openElsewhere(%s); return false;'>%s</a>"
                 % (escape(feedback.ADDRESSES[item[1]]), escape(json.dumps(item[1])), escape(item[1].capitalize())))

@@ -1,7 +1,7 @@
 """`garden shop`: what to buy for the plan's best harvest (#72).
 
 Bags by size (each planting in the size that suits it best; the most in use at once, less the bags you own), soil for
-the new bags and the yearly top-up, seed packets per variety, and the plants you buy rather than raise from seed,
+the new bags and the yearly top-up (its own section, #495), seed packets per variety, and the plants you buy rather than raise from seed,
 with the week each is first needed. Count your bags once: `garden config set growing.bags_owned "5:12, 7:4"`.
 Prices come from Settings and your recorded seed costs; anything without a price is listed, not guessed."""
 import os
@@ -43,10 +43,12 @@ def run(a, out):
         return NOTHING
     if not a.seeds_only:
         print_bags(out, shop)
+        print_soil(out, shop)
     print_seeds(out, shop)
     if not a.seeds_only:
         print_plants(out, shop)
         out.info("")
+        print_budget(out, shop)
         out.info("Total with a researched price: %s" % money(shop.total_priced))
         if shop.total_estimated:
             estimated = [line for line in shop.seeds if line.estimate_from]
@@ -68,9 +70,21 @@ def print_bags(out, shop):
                                                      money(line.price_each), money(line.cost), line.first_needed))
     if not shop.owned_counted:
         out.info("  (owned: not counted yet: garden config set growing.bags_owned \"5:12, 7:4\")")
-    out.info("Soil: %.1f cu ft for the new bags (%s); %.1f cu ft a year to top up the bags in use (%s)"
-             % (shop.soil_new_cu_ft, money(shop.soil_new_cost), shop.soil_topup_cu_ft, money(shop.soil_topup_cost)))
     out.info("")
+
+
+def print_soil(out, shop):
+    out.info("Soil (to fill the new bags, and to top up the bags in use each year)")
+    out.info("  %-34s %8s %10s %10s  %s" % ("", "cu ft", "per cu ft", "cost", "first needed"))
+    for line in shop.soil:
+        out.info("  %-34s %8.1f %10s %10s  %s" % (line.purpose, line.cubic_feet, money(line.price_per_cu_ft),
+                                                 money(line.cost), line.first_needed or ""))
+    out.info("")
+
+
+def print_budget(out, shop):
+    out.info("Budget, with a researched price: bags %s, soil %s, seed %s"
+             % (money(shop.budget["bags"]), money(shop.budget["soil"]), money(shop.budget["seed"])))
 
 
 def print_seeds(out, shop):

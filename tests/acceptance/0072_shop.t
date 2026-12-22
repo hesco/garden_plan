@@ -28,7 +28,7 @@ plan 8
 shop=$(g shop)
 bag_costs=$(printf '%s\n' "$shop" | sed -n 's/^  [0-9]* gal .* \$\([0-9.]*\) *\$\([0-9.,]*\) .*/\2/p' | tr -d , | paste -sd+ | bc)
 is "$bag_costs" "539.00" "the bag costs are \$539.00"
-like "$shop" "^Soil: [0-9.]+ cu ft for the new bags \(\\\$591\.62\)" "plus soil for the new bags (\$591.62)"
+like "$shop" "^  for the new bags +[0-9.]+ +\\\$[0-9.]+ +\\\$591\.62 " "plus soil for the new bags (\$591.62)"
 like "$shop" "^Total with a researched price: \\\$1,278\.53$" "Total with a researched price is \$1,278.53, the same as the Budget"
 
 g config set growing.bags_owned "5:12, 7:4" >/dev/null

@@ -16,7 +16,8 @@ import re
 import os
 import tempfile
 
-from . import db, doctor, model, paths, plant, plant_list, seed, shop
+from . import (cal, codes, db, doctor, feedback, history, journal_window, library_view, plant_bulk, window_geometry, model, paths, plan_by_week, plant, plant_bags, plant_list, report_window, seed,
+               shop, window_gardens)
 from .db import GardenError
 
 API_PREFIX = "/api/v1"
@@ -24,11 +25,15 @@ API_PREFIX = "/api/v1"
 ROUTES = []          # (method, compiled path pattern, handler, summary)
 
 
-def route(method, path, summary):
-    """Register a handler. {name} in the path is passed to the handler in query["path"][name]."""
+def route(method, path, summary, window=False):
+    """Register a handler. {name} in the path is passed to the handler in query["path"][name].
+
+    window=True: the handler chooses or makes the garden the window shows (#352), so it gets the WindowGarden in place
+    of a data folder, and works before any garden exists."""
     pattern = re.compile("^" + re.sub(r"\{(\w+)\}", r"(?P<\1>[^/]+)", path) + "$")
 
     def register(handler):
+        handler.uses_window = window
         ROUTES.append((method, path, pattern, handler, summary))
         return handler
     return register
@@ -39,8 +44,10 @@ class NotFound(Exception):
 
 
 # ================================================================================================ dispatch
-def handle(method, path, data_folder, query=None, body=None):
-    """(HTTP status, JSON-ready data) for one request."""
+def handle(method, path, data_folder, query=None, body=None, window=None):
+    """(HTTP status, JSON-ready data) for one request. window: the WindowGarden of `garden serve` and the desktop app
+    (#352); its garden is the one a request works on. Without one, data_folder is."""
+    window = window or window_gardens.WindowGarden(data_folder)
     if not path.startswith(API_PREFIX):
         return 404, {"error": "not an API path"}
     local_path = path[len(API_PREFIX):] or "/"
@@ -54,7 +61,9 @@ def handle(method, path, data_folder, query=None, body=None):
         arguments = dict(query or {})
         arguments["path"] = {name: unquote(value) for name, value in match.groupdict().items()}
         try:
-            return 200, to_json_ready(handler(data_folder, arguments, body or {}))
+            if handler.uses_window:
+                return 200, to_json_ready(handler(window, arguments, body or {}))
+            return 200, to_json_ready(handler(window.require(), arguments, body or {}))
         except NotFound as missing:
             return 404, {"error": str(missing)}
         except GardenError as problem:
@@ -95,6 +104,99 @@ def required(body, name):
 
 
 # ================================================================================================ reading
+# ================================================================================================ gardens (#352)
+@route("GET", "/gardens", "Your gardens (garden gardens list), each saying whether the window shows it.", window=True)
+def get_gardens(window, query, body):
+    return window_gardens.gardens_for_window(window)
+
+
+@route("GET", "/gardens/name", "Whether a new garden can take a name (query: name), why not, and a free name to suggest.",
+       window=True)
+def check_garden_name(window, query, body):
+    return window_gardens.name_check(query.get("name"))
+
+
+@route("POST", "/gardens/save-as", "Save As (Ctrl-Shift-S, #482): copy the garden shown, plan and all, to a new garden "
+                                   "called name, make it the default and show it. Body: name.", window=True)
+def save_garden_as(window, query, body):
+    return window_gardens.save_as(window, required(body or {}, "name"))
+
+
+@route("POST", "/history/save", "Ctrl-S in the window (#482): keep a snapshot of the plan now, noted as saved from the "
+                                "window. Returns the snapshot, or id null when nothing changed since the last one.")
+def save_from_window(data_folder, query, body):
+    return post_history(data_folder, query, {"note": (body or {}).get("note") or "saved from the window"})
+
+
+@route("GET", "/window/geometry", "The desktop window's size and place when it last closed cleanly, and whether that "
+                                  "screen is connected now: {recorded: null} when none is recorded.", window=True)
+def get_window_geometry(window, query, body):
+    return window_geometry.offer()
+
+
+@route("PUT", "/window/geometry", "Record the desktop window's size and place as it closes (#483). Body: x, y, width, "
+                                  "height (physical pixels), maximized, screen.", window=True)
+def put_window_geometry(window, query, body):
+    return window_geometry.record(body or {})
+
+
+@route("POST", "/window/profiles", "Name the last recorded size and place as a window profile (desk-home, laptop). "
+                                   "Body: name. A name already used is updated.", window=True)
+def name_window_profile(window, query, body):
+    return window_geometry.name_profile((body or {}).get("name"))
+
+
+@route("DELETE", "/window/profiles/{name}", "Forget a named window profile.", window=True)
+def forget_window_profile(window, query, body):
+    return window_geometry.forget_profile(query["path"]["name"])
+
+
+@route("PUT", "/window/screens", "The screens connected now, as the desktop window reports them when it starts. Body: "
+                                 "screens ([{name}]).", window=True)
+def put_window_screens(window, query, body):
+    return {"screens": window_geometry.note_screens((body or {}).get("screens"))}
+
+
+@route("POST", "/tour/start", "Take the tour on a sample garden: when the window shows your own, switch to a sample "
+                             "(#459). Returns switched, from (the garden to come back to) and to.", window=True)
+def start_tour(window, query, body):
+    return window_gardens.tour_start(window)
+
+
+@route("POST", "/tour/end", "After the tour, show the garden it started from. Body: back_to (its name).", window=True)
+def end_tour(window, query, body):
+    return window_gardens.tour_end(window, (body or {}).get("back_to"))
+
+
+@route("GET", "/gardens/samples", "The sample gardens to start from: kind, title, what each is for.", window=True)
+def get_samples(window, query, body):
+    return window_gardens.samples_offered()
+
+
+@route("GET", "/gardens/questions", "garden init's questions, with their suggested defaults. Query: any answers "
+                                    "given so far (site.postal_code suggests the frost dates).", window=True)
+def get_questions(window, query, body):
+    return window_gardens.questions({key: value for key, value in query.items() if key != "path"})
+
+
+@route("POST", "/gardens/sample", "Start from a sample garden (garden gardens sample) and show it. Body: kind.",
+       window=True)
+def start_sample(window, query, body):
+    return window_gardens.start_from_sample(window, required(body, "kind"))
+
+
+@route("POST", "/gardens", "Make a garden of your own (garden init), the default, and show it. Body: optional "
+                           "answers ({key: value}, as /gardens/questions lists them), name.", window=True)
+def make_garden(window, query, body):
+    return window_gardens.make_own_garden(window, body.get("answers"), body.get("name"))
+
+
+@route("POST", "/gardens/{name}/open", "Show the garden called name in the window. Body: default: true to make it "
+                                       "the default too.", window=True)
+def open_garden(window, query, body):
+    return window_gardens.open_garden(window, query["path"]["name"], make_default=bool(body.get("default")))
+
+
 @route("GET", "/plantings", "Plantings in plan order. Query: enabled, draft, dates (1 = yes), status, variety.")
 def get_plantings(data_folder, query, body):
     connection = db.connect(data_folder, readonly=not flag(query, "dates"))
@@ -104,6 +206,19 @@ def get_plantings(data_folder, query, body):
                                          dates=flag(query, "dates"))
     finally:
         connection.close()
+
+
+@route("GET", "/plan", "What the plan feeds and when: the enabled plantings with their dates, the harvest by week "
+                      "(perennials and annuals apart, bags in use) and the budget; estimates marked (#354).")
+def get_plan(data_folder, query, body):
+    return plan_by_week.plan_view(data_folder)
+
+
+@route("GET", "/gaps", "The hungry and lean weeks, each with the plantings that would fill them (garden plant gaps). "
+                      "Optional query: need_lb_per_week.")
+def get_gaps(data_folder, query, body):
+    need = query.get("need_lb_per_week")
+    return plan_by_week.gaps_view(data_folder, need_lb_per_week=float(need) if need else None)
 
 
 @route("GET", "/shop", "What to buy for the plan: bags by best size, soil, seed, plants, totals (garden shop).")
@@ -146,7 +261,7 @@ def get_windows(data_folder, query, body):
 # ================================================================================================ changing the plan
 @route("POST", "/plantings/enable", "Add a variety's plantings from its templates (garden plant enable). Body: "
                                     "variety; optional window, start_method, successions, interval_days, bags; "
-                                    "confirm: true to apply.")
+                                    "confirm: true to apply. Plantings already in the plan get the bags given.")
 def enable_variety(data_folder, query, body):
     variety = required(body, "variety")
     connection = db.connect(data_folder)
@@ -161,15 +276,35 @@ def enable_variety(data_folder, query, body):
 
         planned, to_add = plant.enable_plan(connection, variety, crop, window_key, windows[window_key], successions,
                                             interval, bags)
-        applied = bool(body.get("confirm")) and bool(to_add)
+        already_in_plan = [row for row in planned if row not in to_add]
+        bags_to_change = plantings_with_other_bags(connection, already_in_plan, bags) if bags else []
+
+        applied = bool(body.get("confirm")) and bool(to_add or bags_to_change)
         if applied:
             db.backup(db.db_path(data_folder), data_folder, "before-enable")
             with connection:
                 plant.insert_rows(connection, variety, crop, to_add)
+            for planting in bags_to_change:
+                plant_bags.set_bags(connection, planting["planting_id"], float(bags), planting["planting_number"])
+            model.refresh(connection)
     finally:
         connection.close()
-    return {"applied": applied, "window": list(window_key), "added": to_add,
-            "already_in_plan": [row for row in planned if row not in to_add]}
+    return {"applied": applied, "window": list(window_key), "added": to_add, "already_in_plan": already_in_plan,
+            "bags_set": bags_to_change, "bags": bags}
+
+
+def plantings_with_other_bags(connection, rows, bags):
+    """The plantings among `rows` already in the plan with a number of bags other than `bags`: adding a planting
+    that's there sets its bags (rule 9: never "nothing to add")."""
+    changing = []
+    for planting_id, planting_number in sorted({(row["planting_id"], row["planting_number"]) for row in rows}):
+        present = connection.execute("SELECT MAX(COALESCE(bags_to_plant, 0)) FROM plantings "
+                                     "WHERE planting_id = ? AND planting_number = ?",
+                                     (planting_id, planting_number)).fetchone()[0]
+        if float(present or 0) != float(bags):
+            changing.append({"planting_id": planting_id, "planting_number": planting_number,
+                             "bags_before": present or 0})
+    return changing
 
 
 @route("POST", "/plantings/disable", "Set every row of a variety to 0 bags (garden plant disable). Body: variety; "
@@ -185,6 +320,63 @@ def disable_variety(data_folder, query, body):
     finally:
         connection.close()
     return {"applied": True, "disabled": [list(row) for row in rows]}
+
+
+@route("GET", "/find", "Varieties and plantings by a few letters of their name, or a short code, best first "
+                      "(garden find). Query: q; optional kind (variety or planting), in_plan (1), limit.")
+def find(data_folder, query, body):
+    text = query.get("q") or ""
+    connection = db.connect(data_folder)
+    try:
+        found = codes.search(connection, text, query.get("kind") or None)
+    finally:
+        connection.close()
+
+    if flag(query, "in_plan"):
+        found = [match for match in found if match["in_plan"]]
+    found = codes.best_first(found, text)
+    limit = int(query.get("limit") or 0)
+    return found[:limit] if limit > 0 else found
+
+
+@route("POST", "/plantings/bulk", "Act on several plantings at once (#479). Body: action (resize, disable or remove), "
+                                  "plantings ([{planting_id, planting_number}]), bags (for resize). Disable sets 0 "
+                                  "bags; remove takes the rows out of the plan. History keeps a snapshot first.")
+def bulk_plantings(data_folder, query, body):
+    body = body or {}
+    return plant_bulk.apply(data_folder, required(body, "action"), body.get("plantings"), body.get("bags"))
+
+
+@route("PATCH", "/plantings/{planting_id}/bags", "Set a planting's bags (garden plant bags); 0 disables it. Body: "
+                                                 "bags; optional planting_number; variety, to add a window's planting "
+                                                 "not yet in the plan. planting_id may be its short code.")
+def set_planting_bags(data_folder, query, body):
+    try:
+        bags = float(required(body, "bags"))
+    except (TypeError, ValueError):
+        raise GardenError("bags must be a number, 0 or more")
+
+    connection = db.connect(data_folder)
+    try:
+        planting_id = codes.resolve(connection, "planting", query["path"]["planting_id"])
+        db.backup(db.db_path(data_folder), data_folder, "before-bags")
+        in_plan = connection.execute("SELECT 1 FROM plantings WHERE planting_id = ? LIMIT 1", (planting_id,)).fetchone()
+        if not in_plan and bags > 0:
+            # a window's planting the finder offered, not yet in the plan: add it with these bags (rule 9)
+            plant_bags.add_from_window(connection, paths.crop_reference(data_folder), planting_id,
+                                       body.get("variety"), bags)
+        if not in_plan and bags <= 0:
+            return {"planting_id": planting_id, "bags": 0.0, "bags_before": [], "rows": [], "added": False}
+        before = plant_bags.set_bags(connection, planting_id, bags, body.get("planting_number"))
+        model.refresh(connection)
+        rows = [row for row in plant_list.list_plantings(connection, dates=True) if row["planting_id"] == planting_id]
+    finally:
+        connection.close()
+
+    return {"planting_id": planting_id, "bags": bags,
+            "bags_before": [{"species_variety": row[0], "row_type": row[1], "planting_number": row[2],
+                             "bags_to_plant": row[3]} for row in before],
+            "rows": rows, "added": not in_plan}
 
 
 @route("PATCH", "/plantings/{planting_id}", "Record progress (garden plant status). Body: status (or \"none\"); "
@@ -286,8 +478,151 @@ def apply_seed_record(data_folder, query, body):
             "lines": report.lines()}
 
 
+# ================================================================================================ undo: the plan's history
+@route("GET", "/history", "The plan's snapshots (garden history), newest first: id, when, subject. Query: limit "
+                          "(default 50; 0 for all).")
+def get_history(data_folder, query, body):
+    limit = int(query.get("limit", 50))
+    return [snapshot_summary(entry) for entry in history.entries(data_folder, limit=limit or None)]
+
+
+@route("POST", "/history", "Keep a snapshot of the plan now (garden history save). Body: optional note. Returns the "
+                           "snapshot, or id null when nothing changed since the last one.")
+def post_history(data_folder, query, body):
+    if not history.available():
+        raise GardenError("The plan's history needs the dulwich library (Debian: apt install python3-dulwich).")
+    saved = history.save_now(data_folder, (body or {}).get("note") or None)
+
+    if saved is None:
+        return {"id": None, "subject": "Nothing to save: the plan is as the last snapshot left it."}
+
+    return {"id": saved["id"], "subject": saved["message"].splitlines()[0]}
+
+
+@route("POST", "/history/{id}/restore", "Bring the plan back to a snapshot (garden history restore); the plan as it "
+                                        "is now is kept first. Body: confirm: true.")
+def restore_history(data_folder, query, body):
+    snapshot_id = query["path"]["id"]
+    if (body or {}).get("confirm") is not True:
+        raise GardenError("confirm: true to restore (the plan as it is now is kept in the history first)")
+
+    outcome = history.restore(data_folder, snapshot_id, "window: restore " + snapshot_id)
+    return {
+        "restored": snapshot_summary(outcome["restored"]),
+        "kept_before": outcome["before"]["id"] if outcome["before"] else None,
+        "now": outcome["after"]["id"] if outcome["after"] else None,
+    }
+
+
+def snapshot_summary(entry):
+    """A snapshot as the API gives it: id, short id, when (ISO, local time) and subject."""
+    when = datetime.datetime.fromtimestamp(entry["when"]).isoformat(timespec="minutes")
+    return {"id": entry["id"], "short": entry["short"], "when": when, "subject": entry["subject"]}
+
+
+# ================================================================================================ the report
+@route("POST", "/report", "Build the PDF report (garden report build) and return its path, pages and sections, for the "
+                          "window to open. Without Chromium, a 400 says how to install it.")
+def post_report(data_folder, query, body):
+    return report_window.make_pdf(data_folder)
+
+
+@route("GET", "/report", "The newest report PDF made for this garden: its path, when it was made, and whether the "
+                         "plan has changed since (stale); all null when none has been made.")
+def get_report(data_folder, query, body):
+    return report_window.pdf_freshness(data_folder) or {"pdf": None, "made": None, "stale": None}
+
+
+@route("POST", "/report/open", "Open the newest report PDF in the computer's own PDF viewer.")
+def open_report(data_folder, query, body):
+    return {"opened": report_window.open_in_viewer(report_window.latest_pdf(data_folder))}
+
+
+# ================================================================================================ the calendar
+@route("POST", "/calendar", "Write the plan's calendar file (garden cal), for a calendar app to import. Body: harvest "
+                            "(no, with or only; default no), each (true: one event per task; default garden.toml's).")
+def post_calendar(data_folder, query, body):
+    body = body or {}
+    harvest = body.get("harvest", "no")
+    if harvest not in ("no", "with", "only"):
+        raise GardenError("harvest is no, with or only")
+    return cal.write_calendar(data_folder, harvest=harvest, each=body.get("each"))
+
+
+@route("POST", "/calendar/open", "Open the calendar file in the computer's calendar app, to import it.")
+def open_calendar(data_folder, query, body):
+    path = cal.write_calendar(data_folder, dry_run=True)["path"]
+    return {"opened": report_window.open_in_viewer(path, "calendar")}
+
+
+@route("POST", "/calendar/email", "Email the calendar file (#487): a new message in the computer's mail program with the "
+                                  ".ics attached, to address and send. 400, naming the file, when there's no mail "
+                                  "program here.")
+def email_calendar(data_folder, query, body):
+    path = cal.write_calendar(data_folder, dry_run=True)["path"]
+    return {"attached": report_window.email_file(path, "The garden plan's calendar")}
+
+
+@route("POST", "/calendar/folder", "Show the folder the calendar file is in, in the computer's file manager, to "
+                                   "import it from the calendar app's own menu.")
+def show_calendar_folder(data_folder, query, body):
+    path = cal.write_calendar(data_folder, dry_run=True)["path"]
+    if not os.path.isfile(path):
+        raise GardenError("there is no calendar to show yet: make it first")
+    return {"opened": report_window.open_in_viewer(os.path.dirname(path), "calendar")}
+
+
+# ================================================================================================ the journal
+@route("GET", "/journal/groups", "The groups to choose a kind of journal entry from, Everyday first, each with its kinds "
+                                 "(#496). Needs no garden.", window=True)
+def get_journal_groups(window, query, body):
+    return journal_window.entry_groups()
+
+
+@route("GET", "/journal/types", "The kinds of journal entry (garden log types), each with the details it asks for.")
+def get_journal_types(data_folder, query, body):
+    return journal_window.entry_types()
+
+
+@route("GET", "/journal", "The journal's entries, newest first, each with a line saying what it was. Query: limit "
+                          "(default 30; 0 for all).")
+def get_journal(data_folder, query, body):
+    return journal_window.latest_entries(data_folder, limit=int(query.get("limit", 30)))
+
+
+@route("POST", "/journal", "Record a journal entry (garden log TYPE). Body: entry_type; values ({detail: value}, as "
+                           "the type's details name them, and note); optional happened_on (YYYY-MM-DD). A missing "
+                           "detail is a warning on the entry, never a refusal.")
+def post_journal(data_folder, query, body):
+    body = body or {}
+    return journal_window.record_entry(data_folder, required(body, "entry_type"), body.get("values") or {},
+                                       happened_on=body.get("happened_on"))
+
+
+# ================================================================================================ the library
+@route("POST", "/library/open", "Open a website a library page links to, in the computer's browser (#489). Body: page "
+                                "(such as docs/INDEX.md), url (one the page holds).", window=True)
+def open_library_link(window, query, body):
+    body = body or {}
+    return {"opened": library_view.open_link(required(body, "page"), required(body, "url"))}
+
+
+# ================================================================================================ feedback
+@route("POST", "/feedback/open", "Open one of the Feedback page's addresses in the computer's own browser. Body: "
+                                 "option (works, idea, bug, area, votes, thanks).", window=True)
+def open_feedback(data_folder, query, body):
+    return {"opened": feedback.open_option(required(body or {}, "option"))}
+
+
+@route("POST", "/feedback/works-with-report", "Open the Works on my platform form in the computer's own browser, "
+                                             "with garden doctor --report filled in (#493).", window=True)
+def open_works_with_report(window, query, body):
+    report = doctor.report_text(window.data_folder)
+    return {"opened": feedback.open_works_with_report(report)}
+
+
 # ================================================================================================ describing the API
-@route("GET", "/openapi.json", "This description of the API (OpenAPI 3).")
+@route("GET", "/openapi.json", "This description of the API (OpenAPI 3).", window=True)
 def describe(data_folder, query, body):
     paths_described = {}
     for method, path, _, handler, summary in ROUTES:
@@ -295,7 +630,7 @@ def describe(data_folder, query, body):
                      "responses": {"200": {"description": "the result, as JSON"},
                                    "400": {"description": "{\"error\": message}: the request cannot be done"},
                                    "404": {"description": "{\"error\": message}: no such thing"}}}
-        if method in ("POST", "PATCH"):
+        if method in ("POST", "PATCH", "PUT"):
             operation["requestBody"] = {"content": {"application/json": {"schema": {"type": "object"}}}}
         paths_described.setdefault(API_PREFIX + path, {})[method.lower()] = operation
     return {"openapi": "3.0.3", "info": {"title": "garden", "version": "1"}, "paths": paths_described}

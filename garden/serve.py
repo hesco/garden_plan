@@ -10,7 +10,7 @@ import http.server
 import json
 from urllib.parse import parse_qsl, urlsplit
 
-from . import api, db, webview
+from . import api, crash, db, webview, window_gardens
 from .cli import OK
 
 TARGET, NAME, HELP = "serve", None, "your garden in the browser, and the JSON API for other clients (#25, #101)"
@@ -23,7 +23,9 @@ def add_arguments(parser):
 
 
 def make_server(data_folder, port):
-    """An HTTP server on 127.0.0.1:port for data_folder. port 0 picks a free one."""
+    """An HTTP server on 127.0.0.1:port for data_folder (None: no garden yet, a first run: #352). port 0 picks a free
+    one. The garden it shows can change while it runs (server.window, a WindowGarden)."""
+    window = window_gardens.WindowGarden(data_folder)
 
     class GardenRequests(http.server.BaseHTTPRequestHandler):
         def do_GET(self):
@@ -31,7 +33,11 @@ def make_server(data_folder, port):
             if address.path.startswith(api.API_PREFIX):
                 self.answer_api("GET", address, {})
                 return
-            status, page_html = webview.render(address.path, data_folder)
+            try:
+                status, page_html = webview.render(address.path, window)
+            except Exception as problem:
+                status, page_html = 500, webview.bug_page(*crash.handle(problem, "showing the page %s" % address.path,
+                                                                        window.data_folder))
             self.send(status, "text/html; charset=utf-8", page_html.encode("utf-8"))
 
         def do_POST(self):
@@ -39,6 +45,12 @@ def make_server(data_folder, port):
 
         def do_PATCH(self):
             self.change("PATCH")
+
+        def do_PUT(self):
+            self.change("PUT")
+
+        def do_DELETE(self):
+            self.change("DELETE")
 
         def change(self, method):
             address = urlsplit(self.path)
@@ -58,7 +70,9 @@ def make_server(data_folder, port):
             if not self.path.startswith(api.API_PREFIX):
                 return 405, {"error": "the pages are read-only; changes go to %s/..." % api.API_PREFIX}
             content_type = (self.headers.get("Content-Type") or "").split(";")[0].strip()
-            if content_type != "application/json":
+            # an empty DELETE carries nothing to type; like any DELETE, a browser asks before sending it cross-origin
+            empty_delete = self.command == "DELETE" and not int(self.headers.get("Content-Length") or 0)
+            if content_type != "application/json" and not empty_delete:
                 return 415, {"error": "send changes as application/json"}
             origin = self.headers.get("Origin")
             own_origins = {"http://%s:%d" % (host, self.server.server_address[1]) for host in (LOCAL_ONLY, "localhost")}
@@ -77,7 +91,13 @@ def make_server(data_folder, port):
             return body
 
         def answer_api(self, method, address, body):
-            status, data = api.handle(method, address.path, data_folder, dict(parse_qsl(address.query)), body)
+            try:
+                status, data = api.handle(method, address.path, window.data_folder, dict(parse_qsl(address.query)),
+                                          body, window=window)
+            except Exception as problem:
+                lines, saved_path = crash.handle(problem, "answering %s %s" % (method, address.path),
+                                                 window.data_folder)
+                status, data = 500, {"error": " ".join(lines), "bug": True, "details_file": saved_path}
             self.send_json(status, data)
 
         def send_json(self, status, data):
@@ -93,7 +113,9 @@ def make_server(data_folder, port):
         def log_message(self, format, *arguments):      # quiet: the terminal is for the gardener
             pass
 
-    return http.server.ThreadingHTTPServer((LOCAL_ONLY, port), GardenRequests)
+    server = http.server.ThreadingHTTPServer((LOCAL_ONLY, port), GardenRequests)
+    server.window = window
+    return server
 
 
 def run(a, out):

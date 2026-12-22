@@ -1292,10 +1292,20 @@ def code_line(planting, codes_known):
     return "<span class='codes'>%s</span>" % " · ".join(parts) if parts else ""
 
 
+def long_date(iso_date):
+    """'Tuesday 22 December 2026', with no leading zero on the day, on every platform.
+
+    The dash flag of strftime, which drops the zero, is glibc's own: Windows raises "Invalid format string" (#366).
+    """
+    day = datetime.date.fromisoformat(iso_date)
+
+    return "%s %d %s" % (day.strftime("%A"), day.day, day.strftime("%B %Y"))
+
+
 def today_row(today, columns):
     """The line across the table where today falls among the Action dates (#491)."""
     return ("<tr id='today-line' class='today-line'><td colspan='%d'>Today, %s</td></tr>"
-            % (columns, escape(datetime.date.fromisoformat(today).strftime("%A %-d %B %Y"))))
+            % (columns, escape(long_date(today))))
 
 
 def progress_table(plantings, logged=None, today=None, codes_known=None):

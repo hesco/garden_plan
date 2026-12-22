@@ -34,7 +34,7 @@ field() {
     python3 -c 'import json, sys; data = json.load(sys.stdin); print(eval(sys.argv[1], {"d": data}))' "$1"
 }
 
-plan 6
+plan 7
 
 api POST /gardens/sample '{"kind": "spring"}' >/dev/null
 api POST /calendar '{}' >/dev/null
@@ -62,3 +62,11 @@ is "$described" "True" \
 soon=$(echo "$report" | grep -o "<button disabled>[^<]* (coming soon)</button>" | wc -l)
 is "$soon" "3" \
    "A way not built yet is shown labeled \"coming soon\", never as if it worked"
+
+sylpheed=$(cd "$code" && python3 -c '
+from unittest import mock
+from garden import report_window
+with mock.patch("shutil.which", return_value="/usr/bin/sylpheed"):
+    print(" ".join(report_window.linux_mail_command("/tmp/plan.ics", "calendar", default_handler="sylpheed.desktop")))')
+is "$sylpheed" "sylpheed --compose mailto:?subject=calendar --attach /tmp/plan.ics" \
+   "Email it attaches the .ics in Sylpheed and Claws Mail too, which ignore xdg-email's attachment and take their own --attach (@hesco, in chat, 2026-12-21 21:00)"

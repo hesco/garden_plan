@@ -84,18 +84,47 @@ def email_file(path, subject, platform=None, run=None):
                   ' \n tell result to make new attachment with properties {file name:(POSIX file "%s")} at after the'
                   ' last paragraph' % (subject.replace('"', ""), path.replace('"', "")))
         command = ["osascript", "-e", script]
-    elif shutil.which("xdg-email"):
-        command = ["xdg-email", "--subject", subject, "--attach", path]
     else:
-        command = None
+        command = linux_mail_command(path, subject)
 
-    if command is None or (command[0] != "xdg-email" and not shutil.which(command[0])):
+    if command is None or not shutil.which(command[0]):
         raise GardenError(no_mail_program(path))
     try:
         run(command)
     except OSError:
         raise GardenError(no_mail_program(path))
     return path
+
+
+# Mail programs that drop the attachment xdg-email hands them in a mailto address, and take it on their own
+# command line instead (@hesco, in chat, 2026-12-21 21:00: Sylpheed "fails to attach the ical file")
+ATTACHING_THEMSELVES = ("sylpheed", "claws-mail")
+
+
+def linux_mail_command(path, subject, default_handler=None):
+    """The command that opens a new message with path attached: the mail program's own --attach when it is one
+    that ignores xdg-email's, otherwise xdg-email. None when there's neither."""
+    import shutil
+    import urllib.parse
+
+    handler = default_handler if default_handler is not None else mailto_handler()
+    for program in ATTACHING_THEMSELVES:
+        if program in handler.lower() and shutil.which(program):
+            return [program, "--compose", "mailto:?subject=" + urllib.parse.quote(subject), "--attach", path]
+
+    if shutil.which("xdg-email"):
+        return ["xdg-email", "--subject", subject, "--attach", path]
+    return None
+
+
+def mailto_handler():
+    """The desktop file that opens mailto: addresses here (xdg-mime), such as sylpheed.desktop; "" if unknown."""
+    try:
+        asked = subprocess.run(["xdg-mime", "query", "default", "x-scheme-handler/mailto"],
+                               capture_output=True, text=True, timeout=10)
+    except (OSError, subprocess.SubprocessError):
+        return ""
+    return asked.stdout.strip()
 
 
 def no_mail_program(path):

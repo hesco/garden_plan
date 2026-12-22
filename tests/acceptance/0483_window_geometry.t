@@ -34,7 +34,7 @@ field() {
     python3 -c 'import json, sys; data = json.load(sys.stdin); print(eval(sys.argv[1], {"d": data}))' "$1"
 }
 
-plan 6
+plan 8
 
 main_rs="$code/desktop/src-tauri/src/main.rs"
 
@@ -77,3 +77,15 @@ named=$(api GET /window/geometry | field '[(p["name"], p["width"], p["screen_con
 choosing=$(grep -c "Or a size and place you named:\|Name last time's size and place, to choose it again" "$code/garden/webview.py")
 is "$named $choosing" "[('desk-home', 2400, False), ('laptop', 1366, True)] 2" \
    "The popup can name last time's size and place (desk-home, desk-office, laptop) and offers each named one to restore, or Not now for the default (@hesco, in chat, 2026-12-21 16:53)"
+
+one_per_line=$(grep -c 'lines.className = "window-profiles";\|forget.textContent = "Delete";\|this can.t be undone' "$code/garden/webview.py")
+api DELETE /window/profiles/desk-home >/dev/null
+left=$(api GET /window/geometry | field '[p["name"] for p in d["profiles"]]')
+is "$one_per_line $left" "3 ['laptop']" \
+   "The named profiles are listed one per line, each with Delete, which asks first (@hesco, in chat, 2026-12-21 19:52)"
+
+defaults=$(grep -c "Restore defaults</button>" "$code/garden/webview.py")
+centered=$(grep -c 'fn restore_default_geometry\|let _ = window.center();' "$code/desktop/src-tauri/src/main.rs")
+is "$defaults $centered" "1 2" \
+   "Restore defaults gives the window its starting size, centered (@hesco, in chat, 2026-12-21 19:52)"
+# By hand, in the desktop app: Restore defaults puts the window back to 1100 × 800, in the middle of its screen.

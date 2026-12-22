@@ -101,6 +101,23 @@ class WindowGeometryTest(unittest.TestCase):
         self.assertEqual((200, []), (status, self.call("GET", "/window/geometry")[1]["profiles"]))
         self.assertEqual(400, status_blank)
 
+    def test_the_popup_lists_profiles_one_per_line_with_delete_and_restore_defaults(self):
+        window_gardens.start_from_sample(self.window, "spring")
+        page = webview.render("/shop", self.window)[1]
+
+        self.assertIn('lines.className = "window-profiles";', page)
+        self.assertIn('forget.textContent = "Delete";', page)
+        self.assertIn("this can't be undone.\")) return;", page)
+        self.assertIn("<button onclick='restoreDefaultGeometry()'>Restore defaults</button>", page)
+        self.assertIn('window.location.href = "/window/restore?default=1";', page)
+
+    def test_the_window_restores_its_starting_size_centered(self):
+        with open(os.path.join(ROOT, "desktop", "src-tauri", "src", "main.rs"), encoding="utf-8") as source:
+            code = source.read()
+
+        self.assertIn('if asked.get("default").map(String::as_str) == Some("1") {', code)
+        self.assertIn("let _ = window.center();", code)
+
     def test_each_route_is_in_the_openapi_description(self):
         status, description = self.call("GET", "/openapi.json")
 

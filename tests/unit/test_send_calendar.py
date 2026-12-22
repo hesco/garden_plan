@@ -33,10 +33,29 @@ class SendCalendarTest(unittest.TestCase):
     def test_on_linux_the_mail_program_opens_with_the_calendar_attached(self):
         ran = []
 
-        with mock.patch("shutil.which", return_value="/usr/bin/xdg-email"):
+        with mock.patch("shutil.which", return_value="/usr/bin/xdg-email"), \
+             mock.patch.object(report_window, "mailto_handler", return_value="thunderbird.desktop"):
             report_window.email_file(self.calendar, "The garden plan's calendar", platform="linux", run=ran.append)
 
         self.assertEqual(["xdg-email", "--subject", "The garden plan's calendar", "--attach", self.calendar], ran[0])
+
+    def test_sylpheed_gets_the_calendar_on_its_own_command_line(self):
+        ran = []
+
+        with mock.patch("shutil.which", return_value="/usr/bin/sylpheed"), \
+             mock.patch.object(report_window, "mailto_handler", return_value="sylpheed-compose.desktop"):
+            report_window.email_file(self.calendar, "The garden plan's calendar", platform="linux", run=ran.append)
+
+        self.assertEqual(["sylpheed", "--compose", "mailto:?subject=The%20garden%20plan%27s%20calendar",
+                          "--attach", self.calendar], ran[0])
+
+    def test_sylpheed_named_but_not_installed_falls_back_to_xdg_email(self):
+        found = {"xdg-email": "/usr/bin/xdg-email"}
+
+        with mock.patch("shutil.which", side_effect=found.get):
+            command = report_window.linux_mail_command(self.calendar, "calendar", default_handler="sylpheed.desktop")
+
+        self.assertEqual("xdg-email", command[0])
 
     def test_on_windows_outlook_opens_a_message_with_it_attached(self):
         ran = []

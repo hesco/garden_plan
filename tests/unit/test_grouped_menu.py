@@ -90,6 +90,20 @@ class GroupedMenuTest(unittest.TestCase):
             self.assertIn(arrow + ": function ()", page)
         self.assertIn(".menu-items li.menu-active {", page)
 
+    def test_alt_left_goes_back_in_the_library_and_alt_right_forward(self):
+        page = webview.render("/library/docs/INDEX.md", self.window)[1]
+
+        self.assertIn('if (event.altKey && document.getElementById("library-page") && LIBRARY_HISTORY[key]) {', page)
+        self.assertIn("arrowleft: function () { history.back(); }, arrowright: function () { history.forward(); }",
+                      page)
+        self.assertIn("Back</a> <kbd>Alt-←</kbd>", page)
+
+    def test_the_library_is_read_before_any_garden_is_made(self):
+        status, page = webview.render("/library/docs/INDEX.md", window_gardens.WindowGarden(None))
+
+        self.assertEqual(200, status)
+        self.assertIn("id='library-page'", page)
+
     def test_every_page_has_a_place_in_the_menu(self):
         for path in webview.PAGES:
             self.assertIn('href="%s"' % path, self.page, path)

@@ -251,12 +251,20 @@ function moveToMenu(step) {
   toggleMenu(next);
   moveInMenu(1);
 }
+/* In the library, Alt-Left goes back to the page you came from, as the bar's Back does; Alt-Right forward again
+   (@hesco, in chat, 2026-12-21 22:30). */
+const LIBRARY_HISTORY = {arrowleft: function () { history.back(); }, arrowright: function () { history.forward(); }};
 const MENU_ARROWS = {arrowdown: function () { moveInMenu(1); }, arrowup: function () { moveInMenu(-1); },
                      arrowright: function () { moveToMenu(1); }, arrowleft: function () { moveToMenu(-1); }};
 document.addEventListener("keydown", function (event) {
   if (event.ctrlKey || event.metaKey) return;
   const key = event.key.toLowerCase();
   if (key === "escape") { closeMenu(); return; }
+  if (event.altKey && document.getElementById("library-page") && LIBRARY_HISTORY[key]) {
+    event.preventDefault();
+    LIBRARY_HISTORY[key]();
+    return;
+  }
   if (openGroup && MENU_ARROWS[key]) { event.preventDefault(); MENU_ARROWS[key](); return; }
   if (openGroup && key === "enter") {
     const active = openGroup.querySelector("li.menu-active");
@@ -872,6 +880,10 @@ def render_page(path, window):
     data_folder = window.data_folder
     footer = footer_line(data_folder) if data_folder else ""
 
+    # the documentation needs no garden: it can be read before the first one is made (rule 9)
+    if path.startswith(library_view.ADDRESS_PREFIX):
+        return library_page(path[len(library_view.ADDRESS_PREFIX):], footer)
+
     if path == GARDENS_PATH or not data_folder:
         title = "Welcome to garden-plan" if not data_folder else PAGES[GARDENS_PATH][0]
         return 200, document(title, gardens_page(window), footer)
@@ -879,8 +891,6 @@ def render_page(path, window):
     if path == REPORT_READ_PATH:
         return 200, report_window.read_here_html(data_folder)
 
-    if path.startswith(library_view.ADDRESS_PREFIX):
-        return library_page(path[len(library_view.ADDRESS_PREFIX):], footer)
 
     if path == RESTORE_PATH:
         # the desktop window applies the size and place without loading this (#483); a browser has nothing to do
@@ -1031,7 +1041,7 @@ def library_page(relative, footer):
     except GardenError as problem:
         return 404, document("Not in the library", "<p>%s.</p>" % escape(str(problem)), footer)
 
-    bar = ("<p class='library-bar'><a href='#' onclick='history.back(); return false;'>Back</a> · "
+    bar = ("<p class='library-bar'><a href='#' onclick='history.back(); return false;'>Back</a> <kbd>Alt-←</kbd> · "
            "<a href='%sdocs/INDEX.md'>The library's index</a> · <code>%s</code></p>"
            % (library_view.ADDRESS_PREFIX, escape(relative)))
     return 200, document(title, bar + "<article id='library-page' class='library' data-page='%s'>%s</article>"

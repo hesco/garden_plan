@@ -409,3 +409,26 @@ def _run(a, out):
         except OSError:
             pass
         return OK
+    except Exception as problem:
+        return report_bug(a, out, problem)
+
+
+def report_bug(a, out, problem):
+    """A bug in garden (#363): a plain message and the traceback saved to a file; -v or GARDEN_TRACEBACK=1 print the
+    traceback too. The exit code is an error's, so scripts see a failure."""
+    from . import crash
+
+    if crash.wants_traceback(getattr(a, "verbose", False)):
+        import traceback
+        traceback.print_exc()
+
+    doing = "running `garden %s`" % " ".join(getattr(a, "command_words", []) or [])
+    try:
+        data_folder = db.data_dir(getattr(a, "data_dir", None))
+    except Exception:
+        data_folder = None
+
+    lines, _saved = crash.handle(problem, doing.strip(), data_folder)
+    for line in lines:
+        out.err(line)
+    return ERROR

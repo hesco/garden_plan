@@ -11,10 +11,10 @@ usage: garden shop [-h] [--data-dir DIR] [--dry-run] [-y] [-v] [-q] [--no-color]
 
 `garden shop`: what to buy for the plan's best harvest (#72). Bags by size (each planting in the
 size that suits it best; the most in use at once, less the bags you own), soil for the new bags
-and the yearly top-up, seed packets per variety, and the plants you buy rather than raise from
-seed, with the week each is first needed. Count your bags once: `garden config set
-growing.bags_owned "5:12, 7:4"`. Prices come from Settings and your recorded seed costs; anything
-without a price is listed, not guessed.
+and the yearly top-up (its own section, #495), seed packets per variety, and the plants you buy
+rather than raise from seed, with the week each is first needed. Count your bags once: `garden
+config set growing.bags_owned "5:12, 7:4"`. Prices come from Settings and your recorded seed
+costs; anything without a price is listed, not guessed.
 
 options:
   -h, --help      show this help message and exit

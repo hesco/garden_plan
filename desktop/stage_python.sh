@@ -11,6 +11,8 @@ mkdir -p "$staged"
 
 cp -r "$repository/garden" "$staged/garden"
 cp -r "$repository/data" "$staged/data"
+cp -r "$repository/docs" "$staged/docs"
+cp "$repository/README.md" "$staged/README.md"
 cp "$repository/desktop/launcher/garden_desktop.py" "$staged/garden_desktop.py"
 
 git -C "$repository" describe --tags --always > "$staged/garden/_version_stamp"

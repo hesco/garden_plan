@@ -449,17 +449,31 @@ window.addEventListener("load", function () { offerWindowGeometry().catch(functi
 
 /* ---- the journal (#480): garden log, in the window ---- */
 let JOURNAL_TYPES = [];
+let JOURNAL_GROUPS = [];
 async function loadJournalTypes() {
-  const choice = document.getElementById("journal-type");
-  if (!choice) return;
+  const groupChoice = document.getElementById("journal-group");
+  if (!groupChoice) return;
   JOURNAL_TYPES = await call("GET", "/journal/types");
-  for (const kind of JOURNAL_TYPES) {
+  JOURNAL_GROUPS = await call("GET", "/journal/groups");
+  for (const group of JOURNAL_GROUPS) {
     const option = document.createElement("option");
-    option.value = kind.name;
-    option.textContent = kind.name + ": " + kind.help;
+    option.value = group.title;
+    option.textContent = group.title;
+    groupChoice.appendChild(option);
+  }
+  journalGroupChosen();
+}
+function journalGroupChosen() {
+  const title = document.getElementById("journal-group").value;
+  const group = JOURNAL_GROUPS.find(function (each) { return each.title === title; });
+  const choice = document.getElementById("journal-type");
+  choice.textContent = "";
+  for (const name of (group ? group.kinds : [])) {
+    const option = document.createElement("option");
+    option.value = name;
+    option.textContent = name;
     choice.appendChild(option);
   }
-  choice.value = "note";
   journalFields();
 }
 function journalFields() {
@@ -467,8 +481,8 @@ function journalFields() {
   const fields = document.getElementById("journal-fields");
   fields.textContent = "";
   if (!kind) return;
-  document.getElementById("journal-help").textContent = kind.needs_one_of.length ?
-    "Name the " + kind.needs_one_of.join(" or ") + " (its name or short code)." : "";
+  document.getElementById("journal-help").textContent = kind.help + (kind.needs_one_of.length ?
+    " Name the " + kind.needs_one_of.join(" or ") + " (its name or short code)." : "");
   for (const detail of kind.details) {
     if (detail.name === "note") continue;
     const label = document.createElement("label");
@@ -1375,6 +1389,7 @@ def history_page(data_folder):
 def journal_page(data_folder):
     """Record what happened in the garden, as `garden log` does, and see the latest entries (#480)."""
     form = ("<form id='journal-form' onsubmit='return false'><b>Record an entry</b><br>"
+            "<label>Group <select id='journal-group' onchange='journalGroupChosen()'></select></label> "
             "<label>What <select id='journal-type' onchange='journalFields()'></select></label> "
             "<label>When <input id='journal-date' type='date' value='%s'></label>"
             "<div id='journal-help' class='note'></div>"

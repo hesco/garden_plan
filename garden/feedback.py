@@ -1,6 +1,7 @@
 """The window's Feedback page (#480): where to say it works, ask for a feature, report a bug, correct the plan for
 your area, see what others want most, and say thanks. Each opens in the computer's own browser, never in the window
 (the window shows garden's own pages only). Only these addresses can be opened this way."""
+import urllib.parse
 import webbrowser
 
 from .db import GardenError
@@ -38,5 +39,34 @@ def open_option(key, opener=None):
         raise GardenError("no feedback option %r; the options: %s" % (key, ", ".join(ADDRESSES)))
 
     address = ADDRESSES[key]
+    (opener or webbrowser.open)(address)
+    return address
+
+
+# GitHub fills an issue form's field from the address's query (?<field id>=text). Browsers and GitHub take
+# addresses of about 8,000 characters; past that, the report is cut, and the cut says so.
+LONGEST_ADDRESS = 7500
+CUT_NOTE = ("\n... (cut to fit a web address: run `garden doctor --report` in a terminal and paste all of it "
+            "here in place of this)")
+
+
+def works_address(report):
+    """The Works on my platform form, its garden doctor --report field filled in with report."""
+    form = ADDRESSES["works"] + "&outcome=It+works&doctor_report="
+    filled = form + urllib.parse.quote(report)
+    if len(filled) <= LONGEST_ADDRESS:
+        return filled
+
+    room = LONGEST_ADDRESS - len(form) - len(urllib.parse.quote(CUT_NOTE))
+    kept = report
+    while len(urllib.parse.quote(kept)) > room:
+        kept = kept[:int(len(kept) * 0.9)]
+    kept = kept[:kept.rfind("\n")] if "\n" in kept else kept
+    return form + urllib.parse.quote(kept + CUT_NOTE)
+
+
+def open_works_with_report(report, opener=None):
+    """Open the Works on my platform form with the report in it. Returns the address."""
+    address = works_address(report)
     (opener or webbrowser.open)(address)
     return address

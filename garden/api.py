@@ -608,6 +608,13 @@ def open_feedback(data_folder, query, body):
     return {"opened": feedback.open_option(required(body or {}, "option"))}
 
 
+@route("POST", "/feedback/works-with-report", "Open the Works on my platform form in the computer's own browser, "
+                                             "with garden doctor --report filled in (#493).", window=True)
+def open_works_with_report(window, query, body):
+    report = doctor.report_text(window.data_folder)
+    return {"opened": feedback.open_works_with_report(report)}
+
+
 # ================================================================================================ describing the API
 @route("GET", "/openapi.json", "This description of the API (OpenAPI 3).", window=True)
 def describe(data_folder, query, body):

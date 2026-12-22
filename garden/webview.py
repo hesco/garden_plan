@@ -30,6 +30,15 @@ table { border-collapse: collapse; width: 100%; margin: .5rem 0 1.5rem; }
 th, td { text-align: left; padding: .25rem .5rem; border-bottom: 1px solid #dde3dd; }
 td.number, th.number { text-align: right; font-variant-numeric: tabular-nums; }
 .ok { color: #2e7d32; } .warn { color: #b26a00; } .fail { color: #c62828; }
+ul.health { list-style: none; padding-left: 0; }
+ul.health li { padding: .3rem .6rem; margin: .2rem 0; border-left: 4px solid transparent; }
+.health-label { display: inline-block; min-width: 6.5rem; font-weight: 600; }
+li.finding-ok { color: #3d4a5c; } li.finding-ok .health-label { color: #0072b2; font-weight: 400; }
+li.finding-warn { background: #fff4d6; border-left: 4px dashed #8a5a00; color: #1f1f1f; }
+li.finding-warn .health-label { color: #6b4500; }
+li.finding-fail { background: #fbd9cc; border-left: 8px solid #a33a00; color: #000; font-weight: 600; }
+li.finding-fail .health-label { background: #a33a00; color: #fff; padding: 0 .35rem; border-radius: 3px; }
+.health-summary { font-weight: 600; font-size: 15px; } .health-fine { color: #0072b2; }
 .note { color: #5b665b; }
 form, .panel { background: #f4f7f4; border: 1px solid #dde3dd; padding: .6rem .8rem; margin: .5rem 0 1rem; }
 label { margin-right: .8rem; } input[type=number] { width: 4.5rem; } input[type=url] { width: 30rem; max-width: 100%; }
@@ -501,6 +510,13 @@ function openFeedback(option) {
   call("POST", "/feedback/open", {option: option}).then(function (opened) {
     show("feedback-result", "Opened in your browser: " + opened.opened, "ok");
   }).catch(failed("feedback-result"));
+}
+
+function openWorksWithReport() {
+  show("health-works-result", "Making the report…", "ok");
+  call("POST", "/feedback/works-with-report", {}).then(function () {
+    show("health-works-result", "Opened in your browser: the form, with the report in it.", "ok");
+  }).catch(failed("health-works-result"));
 }
 
 /* ---- undo: the plan's history (#356) ---- */
@@ -1272,13 +1288,43 @@ def seeds_page(data_folder):
 
 @page("/doctor", "Health")
 def doctor_page(data_folder):
-    """`garden doctor --quick`: the installation and the data, as findings."""
+    """`garden doctor --quick`: the installation and the data, as findings, failures first. Each says what it is
+    in a word and a symbol, not by color alone (#493), and the page links to the Works on my platform form."""
     findings = doctor.diagnose(data_folder, quick=True)
-    items = "".join("<li class='%s'>%s%s</li>" % (finding.level, escape(finding.text),
-                                                  " → <code>%s</code>" % escape(finding.how_to_fix)
-                                                  if finding.how_to_fix else "")
-                    for finding in findings)
-    return "<ul>%s</ul>" % items
+    in_order = sorted(findings, key=lambda finding: HEALTH_ORDER.index(finding.level))
+
+    items = "".join(health_item(finding) for finding in in_order)
+    return health_summary(findings) + "<ul class='health'>%s</ul>" % items + WORKS_LINK
+
+
+# Failures first, then warnings, then what's fine; each with its symbol and word (#493)
+HEALTH_ORDER = ["fail", "warn", "ok"]
+HEALTH_LABELS = {"fail": "✗ FAIL", "warn": "⚠ warning", "ok": "✓ ok"}
+
+WORKS_LINK = ("<p id='health-works'><a href='#' onclick='openWorksWithReport(); return false;'>"
+              "Tell us it works (or doesn't)</a>: the Works on my platform form opens in your browser with the full "
+              "report (garden doctor --report) already in it, your home folder shown as ~. Read it before you send "
+              "it.</p>"
+              "<p id='health-works-result'></p>")
+
+
+def health_item(finding):
+    """One finding: its symbol and word first, then what it says, then how to fix it."""
+    fix = " → <code>%s</code>" % escape(finding.how_to_fix) if finding.how_to_fix else ""
+    return ("<li class='finding-%s'><span class='health-label'>%s</span> %s%s</li>"
+            % (finding.level, HEALTH_LABELS[finding.level], escape(finding.text), fix))
+
+
+def health_summary(findings):
+    """A line that counts them, so a failure is seen before any list is read."""
+    failures = sum(1 for finding in findings if finding.level == "fail")
+    warnings = sum(1 for finding in findings if finding.level == "warn")
+    if not failures and not warnings:
+        return "<p class='health-summary health-fine'>✓ All is well: nothing to fix.</p>"
+
+    counted = ["%d failure%s" % (failures, "" if failures == 1 else "s")] if failures else []
+    counted += ["%d warning%s" % (warnings, "" if warnings == 1 else "s")] if warnings else []
+    return "<p class='health-summary'>%s, listed first.</p>" % " and ".join(counted)
 
 
 @page("/history", "History")

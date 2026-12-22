@@ -86,8 +86,7 @@ class FindAndBagsTest(unittest.TestCase):
         import re
 
         page = webview.render("/", self.window)[1]
-        rows = re.findall(r"<tr data-planting-id='[^']*' data-row-type='[^']*' data-number='\d+'>.*?</tr>", page)
-        action_dates = [re.findall(r"<td>([^<]*)</td>", row)[3] for row in rows]
+        action_dates = re.findall(r"data-action-date='([^']*)'", page)
 
         self.assertGreater(len(action_dates), 5)
         self.assertEqual(sorted(action_dates), action_dates)

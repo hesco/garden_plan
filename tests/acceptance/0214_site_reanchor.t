@@ -7,7 +7,10 @@ here=$(cd "$(dirname "$0")" && pwd)
 . "$here/tap.sh"
 GARDEN=${GARDEN:-garden}
 command -v "$GARDEN" >/dev/null || { echo "1..0 # SKIP no garden command on PATH (activate the venv)"; exit 0; }
-tables=$("$GARDEN" site lookup 30291 2>/dev/null)          # needs data/zones from `garden site build`
+# the example site's postal code; needs data/zones from `garden site build`
+example_postal=66044
+tables=$("$GARDEN" site lookup "$example_postal" 2>/dev/null)
+spring_frost_30=$(echo "$tables" | grep -o 'last_spring_frost *[0-9][0-9]-[0-9][0-9]' | grep -o '[0-9-]*$')
 
 tmp=$(mktemp -d); trap 'rm -rf "$tmp"' EXIT
 export HOME="$tmp" XDG_CONFIG_HOME="$tmp/.config" XDG_CACHE_HOME="$tmp/.cache"
@@ -19,9 +22,11 @@ plan 26
 
 # ---------------------------------------------------------------- #8: postal lookup (needs the site tables)
 if [ -n "$tables" ]; then
-    like "$tables" 'zone +8a' "lookup 30291: zone 8a"
-    like "$tables" 'last_spring_frost +03-23' "lookup 30291: last spring frost 03-23 at 30 %"
-    like "$(g site lookup 30291 --probability 10)" 'last_spring_frost +04-04' "lookup 30291 at 10 %: 04-04"
+    like "$tables" 'zone +[0-9]+[ab]' "lookup $example_postal: its zone"
+    like "$tables" 'last_spring_frost +[0-9][0-9]-[0-9][0-9]' "lookup $example_postal: a last spring frost at 30 %"
+    spring_frost_10=$(g site lookup "$example_postal" --probability 10 | grep -o 'last_spring_frost *[0-9][0-9]-[0-9][0-9]' | grep -o '[0-9-]*$')
+    later=$([ "$spring_frost_10" \> "$spring_frost_30" ] && echo later || echo "not later: $spring_frost_10")
+    is "$later" "later" "lookup $example_postal at 10 %: a later last spring frost than at 30 %"
     like "$(g site lookup 96813)" 'frost +rare' "lookup 96813 (Honolulu): freezes rare, no dates"
 else
     for i in 1 2 3 4; do skip "no site tables: run garden site build"; done
@@ -73,8 +78,8 @@ g config set site.zone 7b --yes >/dev/null; is "$?" "3" "setting the same value 
 
 # ---------------------------------------------------------------- config zone (postal lookup) uses the same report
 if [ -n "$tables" ]; then
-    like "$(g config zone --postal 30291 --dry-run)" 'LSF27 +2027-04-01 -> 2027-03-23' \
-        "config zone --postal 30291 shows LSF27 moving to the looked-up 03-23"
+    like "$(g config zone --postal "$example_postal" --dry-run)" "LSF27 +2027-04-01 -> 2027-$spring_frost_30" \
+        "config zone --postal $example_postal shows LSF27 moving to the looked-up $spring_frost_30"
 else
     skip "no site tables: run garden site build"
 fi

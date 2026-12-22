@@ -82,6 +82,22 @@ class FindAndBagsTest(unittest.TestCase):
         self.assertTrue(added["rows"][0]["first_harvest_date"])
         self.assertEqual((200, []), (status_zero, zero["rows"]))
 
+    def test_the_plan_page_runs_in_action_date_order(self):
+        import re
+
+        page = webview.render("/", self.window)[1]
+        rows = re.findall(r"<tr data-planting-id='[^']*' data-row-type='[^']*' data-number='\d+'>.*?</tr>", page)
+        action_dates = [re.findall(r"<td>([^<]*)</td>", row)[3] for row in rows]
+
+        self.assertGreater(len(action_dates), 5)
+        self.assertEqual(sorted(action_dates), action_dates)
+
+    def test_a_row_with_no_action_date_comes_last(self):
+        rows = [{"action_date": None, "species_variety": "a"}, {"action_date": "2027-03-01", "species_variety": "b"},
+                {"action_date": "2027-01-15", "species_variety": "c"}]
+
+        self.assertEqual(["c", "b", "a"], [row["species_variety"] for row in webview.by_action_date(rows)])
+
     def test_a_code_finds_its_own_planting_first(self):
         kale = self.kale_in_plan()
 

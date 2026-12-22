@@ -235,9 +235,10 @@ def shopping_html(report):
     owned_note = ("" if shop.owned_counted else
                   "<p class='note'>Bags you own are not counted yet: <code>garden config set growing.bags_owned "
                   "\"5:12, 7:4\"</code>.</p>")
-    soil = ("<p>Soil: %.1f cu ft for the new bags (%s); %.1f cu ft a year to top up the bags in use (%s).</p>"
-            % (shop.soil_new_cu_ft, format_value(shop.soil_new_cost, "usd"), shop.soil_topup_cu_ft,
-               format_value(shop.soil_topup_cost, "usd")))
+    soil = Table([Column("purpose", "Soil"), Column("cu_ft", "Cubic feet"), Column("each", "Per cu ft", "usd"),
+                  Column("cost", "Cost", "usd"), Column("first", "First needed", "date")],
+                 [{"purpose": line.purpose, "cu_ft": "%.1f" % line.cubic_feet, "each": line.price_per_cu_ft,
+                   "cost": line.cost, "first": line.first_needed} for line in shop.soil])
     unpriced_bags = sum(1 for line in shop.bags if line.to_buy and line.cost is None)
     unpriced_seed = sum(1 for line in shop.seeds if line.cost is None)
     estimated_seed = [line for line in shop.seeds if line.estimate_from]
@@ -256,11 +257,13 @@ def shopping_html(report):
               "off. Prices come from Settings and the seed costs you recorded. A variety still to be decided borrows the "
               "price of a named variety of its crop, shown as an estimate (orange italic); anything else without a "
               "price is listed.</p>"
-            + "<h3>Bags</h3>" + table_html(bags, "data compact") + owned_note + soil
+            + "<h3>Bags</h3>" + table_html(bags, "data compact") + owned_note
+            + "<h3>Soil</h3>" + table_html(soil, "data compact")
             + "<h3>Seed</h3>" + table_html(seeds, "data wrap", wrap_columns=("buy",))
             + ("<h3>Plants to buy</h3>" + table_html(plants, "data compact") if shop.plants else "")
-            + "<h3>Total</h3><p><b>%s</b> for everything with a researched price.</p>" % format_value(shop.total_priced,
-                                                                                                    "usd")
+            + "<h3>Total</h3><p>Bags %s, soil %s, seed %s: <b>%s</b> for everything with a researched price.</p>"
+            % (format_value(shop.budget["bags"], "usd"), format_value(shop.budget["soil"], "usd"),
+               format_value(shop.budget["seed"], "usd"), format_value(shop.total_priced, "usd"))
             + ("<p class='estimate'>Plus an estimated %s for %d seed line(s) of varieties still to be decided, priced "
                "from a named variety of the same crop (orange italic above). Research a packet for each "
                "(<code>garden seed add URL</code>) and its real price replaces the estimate.</p>"

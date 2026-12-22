@@ -1267,10 +1267,28 @@ def shopping_page(data_folder):
     plants = table(["Variety", "Quantity", "As", "Needed by"],
                    [(line.variety, line.quantity, line.kind, line.needed_by) for line in shopping.plants],
                    number_columns=(1,))
-    return ("<h2>Bags</h2>" + bags
-            + "<p>Soil for new bags: %.1f cu ft (%s).</p>" % (shopping.soil_new_cu_ft, shop.money(shopping.soil_new_cost))
+    soil = table(["Soil", "Cubic feet", "Per cu ft", "Cost", "First needed"],
+                 [(line.purpose, "%.1f" % line.cubic_feet, shop.money(line.price_per_cu_ft), shop.money(line.cost),
+                   line.first_needed or "") for line in shopping.soil], number_columns=(1, 2, 3))
+    return ("<h2>Bags</h2>" + bags + "<h2>Soil</h2>" + soil
             + "<h2>Seed</h2>" + seeds + "<h2>Plants to buy</h2>" + plants
-            + "<p><b>%s</b> for everything with a price.</p>" % shop.money(shopping.total_priced))
+            + "<h2>Budget</h2>" + budget_table(shopping))
+
+
+def budget_table(shopping):
+    """The total by part, so soil is seen beside bags and seed (#495); what has no price is said, not hidden."""
+    rows = [("Bags", shop.money(shopping.budget["bags"])), ("Soil", shop.money(shopping.budget["soil"])),
+            ("Seed", shop.money(shopping.budget["seed"])), ("<b>Total</b>", "<b>%s</b>" % shop.money(shopping.total_priced))]
+    body = "".join("<tr><td>%s</td><td class='num'>%s</td></tr>" % row for row in rows)
+    notes = ""
+    if shopping.total_estimated:
+        notes += ("<p class='estimate'>Plus an estimated %s for seed of varieties still to be decided.</p>"
+                  % shop.money(shopping.total_estimated))
+    if shopping.missing_prices:
+        items = "".join("<li>%s</li>" % escape(line) for line in shopping.missing_prices)
+        notes += ("<details class='note'><summary>Not in the total: %d item(s) with no price yet</summary><ul>%s</ul>"
+                  "</details>" % (len(shopping.missing_prices), items))
+    return "<table id='budget'><tr><th>Part</th><th>With a researched price</th></tr>%s</table>%s" % (body, notes)
 
 
 @page("/seeds", "Add seeds")

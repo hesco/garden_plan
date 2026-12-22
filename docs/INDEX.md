@@ -13,6 +13,7 @@ short version of this list.
 
 - [Why this application? Why now?](app/why_garden_now.md): the maintainer's own words
 - [Install garden](app/install.md), and [when another program is also called garden](app/different_garden_installed.md)
+  - on [Windows](app/install_windows.md), a [Mac with VirtualBox](app/install_macos.md), [Debian, Ubuntu and Mint (.deb)](app/install_debian.md), or [Fedora and others (.rpm)](app/install_rpm.md)
 - [Try garden out for the first time](app/getting_started.md), including [the example site](app/getting_started.md#the-example-site)
 - [Command line usage](app/Usage.md), with a page for each command (`garden plant`, `garden report`, …) and
   [the options every command takes](app/Usage.options.md)

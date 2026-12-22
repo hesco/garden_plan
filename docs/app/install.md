@@ -2,71 +2,40 @@
 
 [Back to the README](../../README.md) · Next: [try garden out for the first time](getting_started.md)
 
-You need: Debian or Ubuntu (other Linux, or macOS, should work but are untested), Python 3.9 or newer and git. No
-office suite. About 15 minutes.
+What to know before you start, whatever your computer. Then pick yours, below.
 
-**First, check for a different `garden`.** Other programs are called `garden` too (a DevOps tool, a git tool, a
-game). Ask the shell, without running it:
+**Two ways to run garden, the same gardens.** The desktop app is a window of its own: plan, journal, reports, all
+by mouse and keyboard. The command line (`garden`, in a terminal) does everything the app does, and more, for those
+who like a terminal. Both read and write the same gardens, so you can have both and use either.
 
-```
-type -a garden
-#   bash: type: garden: not found          <- nothing else is called garden: go ahead
-```
+**The desktop app is in beta.** It's being tested on Linux and Windows for Christmas 2026. While it's in beta, its
+packages are shared with testers directly; the first release puts them on the project's releases page.
 
-If it lists a path, read [When another program is also called garden](different_garden_installed.md) first: it says how to
-tell which program that is, and how to keep both. This garden always answers to `garden-plan` too.
+**Your gardens stay on your computer,** in your Documents folder (`Documents/garden_plans`), one folder each.
+garden reaches the internet only when you ask it to (a seed vendor's page, the postal-code tables, a check for a new
+version); [privacy.md](privacy.md) lists each time, and how to say no.
 
-**Install** (once):
+**Postal-code tables (optional).** A postal code suggests your zone and frost dates, from tables of about 60 MB that
+garden builds once (`garden site build`, needs the internet). Without them, garden asks you for your zone and frost
+dates instead.
 
-```
-sudo apt install git python3-venv python3-pypdf python3-matplotlib python3-dulwich
-git clone https://github.com/hesco/garden_plan.git && cd garden_plan
-python3 -m venv --system-site-packages .venv          # --system-site-packages: uses Debian's pypdf and matplotlib
-. .venv/bin/activate                                  # your prompt starts with (.venv)
-pip install -e .                                      # garden and its Python packages (Textual, for garden docs)
-pip install playwright && playwright install chromium # the report prints its pages with Chromium
-garden doctor --fix-link                              # puts `garden` and `garden-plan` on your PATH (~/.local/bin)
-```
+**Another program called garden?** Other programs answer to `garden` too. This one always answers to `garden-plan`
+as well; [When another program is also called garden](different_garden_installed.md) says how to keep both.
 
-`garden doctor` then lists what is installed: every line `ok`, or `WARN` with the fix. **Check that `garden` runs
-this program,** now and in a new terminal:
-
-```
-garden doctor | grep '`garden`'
-#   ok    the garden command: `garden` on your PATH runs this program (/home/you/garden_plan/.venv/bin/garden)
-type -a garden
-#   garden is /home/you/garden_plan/.venv/bin/garden       <- while the virtualenv is active
-#   garden is /home/you/.local/bin/garden                  <- what a new terminal runs
-```
-
-If another program already owns `garden`, `--fix-link` leaves it alone and links only `garden-plan`, and `garden
-doctor` says so ("`garden` is left to another program"): use `garden-plan` in place of `garden`
-everywhere. That, a `WARN` that names a different program, or another `garden` listed before
-`~/.local/bin/garden`: see [When another program is also called garden](different_garden_installed.md).
-
-**Postal-code tables** (once, needs internet, about 60 MB to download, a few minutes). In the same terminal, with
-the virtualenv still active, `garden` is this program; in a new terminal where another `garden` comes first, run
-`garden-plan site build` instead (and see [the page above](different_garden_installed.md)):
-
-```
-garden site build
-garden site lookup 30291        # zone 8a, latitude 33.6, last spring frost 03-23 ... (try your own ZIP code)
-```
-
-Without them, `garden init` asks for zone and frost dates instead (defaults: [the example site](getting_started.md#the-example-site), Lawrence, KS, 66044).
-
-**Tell us how it went.** Whether garden works on your computer or not, please say so with the
-[Works on my platform](https://github.com/hesco/garden_plan/issues/new?template=4_works_on_my_platform.yml) form:
-paste what `garden doctor --report` prints (your platform, every version, the checks, and what you've tried; your home
-folder shows as `~`), pick how it went, and press Create. Anything more, such as a trouble you hit, goes in an issue of
-its own (Something broke, or Ticket). Each report lets us say honestly where garden runs: the command line now,
-and the desktop and phone apps when they come.
+**Tell us how it went.** Whether garden works on your computer or not, the
+[Works on my platform](https://github.com/hesco/garden_plan/issues/new?template=4_works_on_my_platform.yml) form says
+so, with `garden doctor --report` pasted in (the desktop app fills it in for you: Reports, Health, then Tell us it
+works). Each report tells others where garden runs.
 
 **Upgrading later:** `garden upgrade check` says whether a newer version is out, and `garden upgrade backup` saves your
-garden first (#151).
+garden first.
 
-**Packages** (Debian, Flatpak and others) are planned; their notes are in [docs/dev/Package.md](../dev/Package.md).
+## Choose your computer
 
-**The workbook (optional).** If you'd like to plan in a spreadsheet too, `garden sheet build` makes one, with no
-office suite needed: open it in any program that reads `.ods`, such as LibreOffice Calc (`sudo apt install
-libreoffice-calc`). Excel gets its own export (#164).
+- **Windows 10 and 11:** [Install garden on Windows](install_windows.md): the desktop app's installer (coming soon)
+- **macOS:** [Install garden on a Mac, with VirtualBox](install_macos.md): garden in a Linux virtual machine, until a
+  Mac app of its own
+- **Linux:**
+  - [Debian, Ubuntu, Linux Mint and others (.deb)](install_debian.md): the desktop app, or the command line
+  - [Fedora, RHEL, openSUSE and others (.rpm)](install_rpm.md): the command line now; the desktop app's .rpm (coming
+    soon)

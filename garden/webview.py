@@ -69,6 +69,8 @@ button.quiet { font-size: 12px; }
               box-shadow: 0 3px 12px rgba(0,0,0,.12); }
 .menu-items li { display: flex; justify-content: space-between; align-items: center; padding: .25rem .8rem; }
 .menu-items li:hover { background: #f3f6f1; }
+.menu-items li.menu-active { background: #2e6b45; color: #fff; } .menu-items li.menu-active a { color: #fff; }
+.menu-items li.menu-active .soon { color: #e6efe8; }
 .menu-items .soon { color: #8a938a; font-style: italic; }
 kbd { font: 11px monospace; color: #5b665b; border: 1px solid #c9d1c9; border-radius: 3px; padding: 0 .25rem;
       margin-left: .8rem; }
@@ -215,6 +217,8 @@ function toggleMenu(group) {
 }
 function closeMenu() {
   if (!openGroup) return;
+  const active = openGroup.querySelector("li.menu-active");
+  if (active) active.classList.remove("menu-active");
   openGroup.querySelector(".menu-items").hidden = true;
   openGroup.querySelector(".menu-title").setAttribute("aria-expanded", "false");
   openGroup = null;
@@ -231,10 +235,33 @@ function openElsewhere(option) {
     toast("Opened in your browser: " + opened.opened, "ok");
   }).catch(function (problem) { toast(problem.message, "fail"); });
 }
+/* While a menu is open, the arrow keys move through it: up and down among its items, left and right to the next
+   menu; Enter chooses. With no menu open they scroll the page, as always (@hesco, in chat, 2026-12-21 21:14). */
+function moveInMenu(step) {
+  const items = Array.from(openGroup.querySelectorAll(".menu-items li"));
+  const active = openGroup.querySelector("li.menu-active");
+  const from = items.indexOf(active);
+  const next = from < 0 ? (step > 0 ? 0 : items.length - 1) : (from + step + items.length) % items.length;
+  if (active) active.classList.remove("menu-active");
+  items[next].classList.add("menu-active");
+}
+function moveToMenu(step) {
+  const groups = Array.from(document.querySelectorAll(".menu"));
+  const next = groups[(groups.indexOf(openGroup) + step + groups.length) % groups.length];
+  toggleMenu(next);
+  moveInMenu(1);
+}
+const MENU_ARROWS = {arrowdown: function () { moveInMenu(1); }, arrowup: function () { moveInMenu(-1); },
+                     arrowright: function () { moveToMenu(1); }, arrowleft: function () { moveToMenu(-1); }};
 document.addEventListener("keydown", function (event) {
   if (event.ctrlKey || event.metaKey) return;
   const key = event.key.toLowerCase();
   if (key === "escape") { closeMenu(); return; }
+  if (openGroup && MENU_ARROWS[key]) { event.preventDefault(); MENU_ARROWS[key](); return; }
+  if (openGroup && key === "enter") {
+    const active = openGroup.querySelector("li.menu-active");
+    if (active) { event.preventDefault(); chooseMenuItem(active); return; }
+  }
   if (openGroup && key.length === 1) {
     const item = openGroup.querySelector(".menu-items li[data-key='" + key + "']");
     if (item) { event.preventDefault(); chooseMenuItem(item); return; }

@@ -260,16 +260,21 @@ function showWindowProfiles(profiles) {
     const line = document.createElement("li");
     const choose = document.createElement("button");
     const away = profile.screen_connected === false;
+    line.appendChild(choose);
+    lines.appendChild(line);
+    if (profile.application_defaults) {
+      choose.textContent = profile.name + ": the window's starting size, centered";
+      choose.onclick = restoreDefaultGeometry;
+      continue;
+    }
     choose.textContent = profile.name + ": " + geometryWords(profile) + (away ? " (size only: not connected)" : "");
     choose.onclick = function () { restoreGeometry(profile); };
     const forget = document.createElement("button");
     forget.textContent = "Delete";
     forget.className = "quiet";
     forget.onclick = function () { deleteWindowProfile(profile.name); };
-    line.appendChild(choose);
     line.appendChild(document.createTextNode(" "));
     line.appendChild(forget);
-    lines.appendChild(line);
   }
   list.appendChild(lines);
 }
@@ -797,7 +802,6 @@ WINDOW_GEOMETRY_DIALOG = ("<dialog id='window-geometry'><p id='window-geometry-t
                           "<input id='window-profile-name' size='16' placeholder='desk-home, laptop'> "
                           "<button onclick='nameWindowProfile()'>Save the name</button></p>"
                           "<p><button id='window-geometry-restore'>Restore</button> "
-                          "<button onclick='restoreDefaultGeometry()'>Restore defaults</button> "
                           "<button onclick=\"document.getElementById('window-geometry').close()\">Not now</button></p>"
                           "</dialog>")
 

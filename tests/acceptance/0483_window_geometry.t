@@ -73,19 +73,19 @@ api POST /window/profiles '{"name": "desk-home"}' >/dev/null
 api PUT /window/geometry '{"x": 0, "y": 0, "width": 1366, "height": 740, "maximized": false, "screen": "eDP-1"}' >/dev/null
 api POST /window/profiles '{"name": "laptop"}' >/dev/null
 api PUT /window/screens '{"screens": [{"name": "eDP-1"}]}' >/dev/null
-named=$(api GET /window/geometry | field '[(p["name"], p["width"], p["screen_connected"]) for p in d["profiles"]]')
+named=$(api GET /window/geometry | field '[(p["name"], p.get("width"), p["screen_connected"]) for p in d["profiles"]]')
 choosing=$(grep -c "Or a size and place you named:\|Name last time's size and place, to choose it again" "$code/garden/webview.py")
-is "$named $choosing" "[('desk-home', 2400, False), ('laptop', 1366, True)] 2" \
+is "$named $choosing" "[('Application defaults', None, True), ('desk-home', 2400, False), ('laptop', 1366, True)] 2" \
    "The popup can name last time's size and place (desk-home, desk-office, laptop) and offers each named one to restore, or Not now for the default (@hesco, in chat, 2026-12-21 16:53)"
 
 one_per_line=$(grep -c 'lines.className = "window-profiles";\|forget.textContent = "Delete";\|this can.t be undone' "$code/garden/webview.py")
 api DELETE /window/profiles/desk-home >/dev/null
 left=$(api GET /window/geometry | field '[p["name"] for p in d["profiles"]]')
-is "$one_per_line $left" "3 ['laptop']" \
+is "$one_per_line $left" "3 ['Application defaults', 'laptop']" \
    "The named profiles are listed one per line, each with Delete, which asks first (@hesco, in chat, 2026-12-21 19:52)"
 
-defaults=$(grep -c "Restore defaults</button>" "$code/garden/webview.py")
+refused=$(api DELETE "/window/profiles/Application%20defaults" | field '"can'"'"'t be deleted" in d["error"]')
 centered=$(grep -c 'fn restore_default_geometry\|let _ = window.center();' "$code/desktop/src-tauri/src/main.rs")
-is "$defaults $centered" "1 2" \
-   "Restore defaults gives the window its starting size, centered (@hesco, in chat, 2026-12-21 19:52)"
-# By hand, in the desktop app: Restore defaults puts the window back to 1100 × 800, in the middle of its screen.
+is "$refused $centered" "True 2" \
+   "Naming the first profile makes an Application defaults profile too, the window's starting size, centered, which can't be deleted (@hesco, in chat, 2026-12-21 20:10)"
+# By hand, in the desktop app: Application defaults puts the window back to 1100 × 800, in the middle of its screen.

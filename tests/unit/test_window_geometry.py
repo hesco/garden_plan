@@ -86,7 +86,7 @@ class WindowGeometryTest(unittest.TestCase):
         status, offer = self.call("GET", "/window/geometry")
         named = {profile["name"]: profile for profile in offer["profiles"]}
 
-        self.assertEqual(["desk-home", "laptop"], sorted(named))
+        self.assertEqual(["Application defaults", "desk-home", "laptop"], [p["name"] for p in offer["profiles"]])
         self.assertEqual((1400, False), (named["desk-home"]["width"], named["desk-home"]["screen_connected"]))
         self.assertEqual((1366, True), (named["laptop"]["width"], named["laptop"]["screen_connected"]))
         self.assertEqual(1366, offer["recorded"]["width"])
@@ -97,19 +97,36 @@ class WindowGeometryTest(unittest.TestCase):
 
         status, forgotten = self.call("DELETE", "/window/profiles/desk-office")
         status_blank, blank = self.call("POST", "/window/profiles", {"name": " "})
+        left = [profile["name"] for profile in self.call("GET", "/window/geometry")[1]["profiles"]]
 
-        self.assertEqual((200, []), (status, self.call("GET", "/window/geometry")[1]["profiles"]))
+        self.assertEqual((200, ["Application defaults"]), (status, left))
         self.assertEqual(400, status_blank)
 
-    def test_the_popup_lists_profiles_one_per_line_with_delete_and_restore_defaults(self):
+    def test_the_first_profile_brings_application_defaults_which_cannot_be_deleted(self):
+        self.call("PUT", "/window/geometry", LAST_TIME)
+        status_none, before = self.call("GET", "/window/geometry")
+        self.call("POST", "/window/profiles", {"name": "laptop"})
+
+        status, offer = self.call("GET", "/window/geometry")
+        status_delete, refused = self.call("DELETE", "/window/profiles/Application%20defaults")
+        status_name, taken = self.call("POST", "/window/profiles", {"name": "Application defaults"})
+
+        self.assertEqual([], before["profiles"])
+        self.assertEqual({"name": "Application defaults", "application_defaults": True, "screen_connected": True},
+                         offer["profiles"][0])
+        self.assertEqual((400, 400), (status_delete, status_name))
+        self.assertIn("can't be deleted", refused["error"])
+
+    def test_the_popup_lists_profiles_one_per_line_with_delete_but_none_for_the_defaults(self):
         window_gardens.start_from_sample(self.window, "spring")
         page = webview.render("/shop", self.window)[1]
 
         self.assertIn('lines.className = "window-profiles";', page)
         self.assertIn('forget.textContent = "Delete";', page)
         self.assertIn("this can't be undone.\")) return;", page)
-        self.assertIn("<button onclick='restoreDefaultGeometry()'>Restore defaults</button>", page)
+        self.assertIn('choose.textContent = profile.name + ": the window\'s starting size, centered";', page)
         self.assertIn('window.location.href = "/window/restore?default=1";', page)
+        self.assertNotIn("Restore defaults</button>", page)
 
     def test_the_window_restores_its_starting_size_centered(self):
         with open(os.path.join(ROOT, "desktop", "src-tauri", "src", "main.rs"), encoding="utf-8") as source:

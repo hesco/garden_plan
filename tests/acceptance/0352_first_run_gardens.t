@@ -34,7 +34,7 @@ field() {
     python3 -c 'import json, sys; data = json.load(sys.stdin); print(eval(sys.argv[1], {"d": data}))' "$1"
 }
 
-plan 8
+plan 9
 
 first=$(curl -s "http://127.0.0.1:$port/shop" | grep -o "<title>[^<]*</title>\|Start from a sample garden</h2>\|Make your own garden</h2>" | tr '\n' ' ')
 is "$first" "<title>Welcome to garden-plan · garden</title> Start from a sample garden</h2> Make your own garden</h2> " \
@@ -73,3 +73,11 @@ from garden import api, window_gardens
 print(api.handle("GET", "/api/v1/plantings", None, {}, {}, window=window_gardens.WindowGarden(None)))')
 like "$refused" "400.*no garden is open yet.*Gardens page" \
      "Before any garden exists, a route that needs one says where to make one, instead of failing (rule 9)"
+
+gardens_page=$(curl -s "http://127.0.0.1:$port/gardens")
+selector=$(echo "$gardens_page" | grep -o "<select id='sample-kind'" | wc -l)
+choices=$(echo "$gardens_page" | grep -o "<option value='[a-z-]*' data-purpose=" | wc -l)
+buttons=$(echo "$gardens_page" | grep -o "startSample(&quot;" | wc -l)
+samples="$selector $choices $buttons"
+is "$samples" "1 6 0" \
+   "The samples are chosen from a selector, each with what it harvests, rather than a collection of buttons (@hesco, in chat, 2026-12-21 20:52)"

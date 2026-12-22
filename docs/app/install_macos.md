@@ -36,10 +36,13 @@ ones to try, with the [.rpm page](install_rpm.md) in place of the Debian one bel
 In the virtual machine, follow [the Debian page](install_debian.md):
 
 - **Intel Mac:** the desktop app's .deb, or the command line, or both.
-- **Apple silicon Mac:** the command line (the .deb is for PCs only, for now). Then `garden serve` shows the same
-  pages as the desktop app, in the virtual machine's web browser.
+- **Apple silicon Mac:** the command line, [with git](install_git.md) (the .deb is for PCs only, for now). Then
+  `garden serve` shows the same pages as the desktop app, in the virtual machine's web browser.
 
 Your gardens live in the virtual machine's Documents folder. VirtualBox's shared folders (Devices, Shared Folders)
 can show a folder of your Mac there, to keep copies on the Mac too.
+
+The command line also runs on macOS itself, without a virtual machine (untested so far):
+[Installing with git](install_git.md).
 
 Whatever happens, please [tell us how it went](install.md): which Mac, which Linux, and what worked.

@@ -21,34 +21,8 @@ The report prints its pages with Microsoft Edge, which Windows already has. Your
 
 To remove it later (your gardens stay): Settings, Apps, Installed apps, Garden, Uninstall.
 
-## The command line (untested on Windows)
+## The command line
 
-garden's command line is plain Python, and should run on Windows, but nobody has tried it yet. If you'd like to:
-install [Python](https://www.python.org/downloads/) (3.9 or newer, with "Add python.exe to PATH" ticked) and
-[Git](https://git-scm.com/download/win), then, in PowerShell:
-
-```
-git clone https://github.com/hesco/garden_plan.git
-```
-
-```
-cd garden_plan
-```
-
-```
-python -m venv .venv
-```
-
-```
-.venv\Scripts\Activate.ps1
-```
-
-```
-pip install -e . pypdf matplotlib
-```
-
-```
-garden doctor
-```
+To use garden in a terminal as well (untested on Windows so far): [Installing with git](install_git.md).
 
 Whatever happens, please [tell us how it went](install.md): a report from Windows helps everyone who comes after you.

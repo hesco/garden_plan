@@ -32,10 +32,9 @@ garden first.
 
 ## Choose your computer
 
-- **Windows 10 and 11:** [Install garden on Windows](install_windows.md): the desktop app's installer (coming soon)
-- **macOS:** [Install garden on a Mac, with VirtualBox](install_macos.md): garden in a Linux virtual machine, until a
-  Mac app of its own
+- **Windows 10 and 11:** [the desktop app's installer](install_windows.md) (coming soon)
+- **Mac:** [garden in a Linux virtual machine, with VirtualBox](install_macos.md), until a Mac app of its own
 - **Linux:**
-  - [Debian, Ubuntu, Linux Mint and others (.deb)](install_debian.md): the desktop app, or the command line
-  - [Fedora, RHEL, openSUSE and others (.rpm)](install_rpm.md): the command line now; the desktop app's .rpm (coming
-    soon)
+  - [Debian, Ubuntu, Linux Mint and others (.deb)](install_debian.md)
+  - [Fedora, RHEL, openSUSE and others (.rpm)](install_rpm.md) (coming soon)
+- **Any computer, with git:** [the command line, from garden's source](install_git.md)

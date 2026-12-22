@@ -499,6 +499,10 @@ function firstRun() {
   const page = document.getElementById("gardens-page");
   return Boolean(page && page.dataset.firstRun === "1");
 }
+function describeSample() {
+  const chosen = document.getElementById("sample-kind").selectedOptions[0];
+  document.getElementById("sample-purpose").textContent = chosen.dataset.purpose;
+}
 async function startSample(kind) {
   show("gardens-result", "Planting the sample… this takes a moment.");
   try {
@@ -1142,10 +1146,7 @@ def gardens_page(window):
         parts.append("<p>garden-plan helps you plan a garden that feeds you: what to plant, when, and how much it "
                      "may give. Start from a sample garden to see it at work, or make your own.</p>")
 
-    buttons = "".join("<p><button onclick='startSample(%s)'>%s</button> %s</p>"
-                      % (escape(json.dumps(sample["kind"])), escape(sample["title"]), escape(sample["purpose"]))
-                      for sample in window_gardens.samples_offered())
-    parts.append("<section><h2>Start from a sample garden</h2>%s</section>" % buttons)
+    parts.append("<section><h2>Start from a sample garden</h2>%s</section>" % sample_selector())
 
     parts.append("<section><h2>Make your own garden</h2>"
                  "<form onsubmit='return false'><label>Postal code <input id='postal' size='10' "
@@ -1247,3 +1248,17 @@ def gap_list(gaps):
 MENU_ORDER = ["/", "/weeks", "/shop", "/report", "/journal", "/history", "/seeds", "/doctor", GARDENS_PATH,
               "/glossary", "/feedback"]
 PAGES = {path: PAGES[path] for path in MENU_ORDER + [path for path in PAGES if path not in MENU_ORDER]}
+def sample_selector():
+    """The samples in one selector, each saying what it harvests, and one Start button (@hesco, in chat,
+    2026-12-21 20:52: "chosen from a selector if we can, rather than a collection of buttons")."""
+    samples = window_gardens.samples_offered()
+    options = "".join("<option value='%s' data-purpose='%s'%s>%s</option>"
+                      % (escape(sample["kind"]), escape(sample["purpose"]),
+                         " selected" if sample["kind"] == "four-season" else "",
+                         escape(sample["title"].replace("Sample: ", "", 1)))
+                      for sample in samples)
+    chosen = next((sample for sample in samples if sample["kind"] == "four-season"), samples[0])
+
+    return ("<p><label>Sample <select id='sample-kind' onchange='describeSample()'>%s</select></label> "
+            "<button onclick='startSample(document.getElementById(\"sample-kind\").value)'>Start</button></p>"
+            "<p id='sample-purpose' class='note'>%s</p>" % (options, escape(chosen["purpose"])))

@@ -8,7 +8,7 @@ from unittest import mock
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 sys.path.insert(0, ROOT)
-from garden import feedback, webview, window_gardens  # noqa: E402
+from garden import api, feedback, webview, window_gardens  # noqa: E402
 
 
 class GroupedMenuTest(unittest.TestCase):
@@ -50,11 +50,37 @@ class GroupedMenuTest(unittest.TestCase):
         for label in ("Wish-list", "Upgrade", "Subscribe"):
             self.assertIn("<span class='soon'>%s (coming soon)</span>" % label, self.page)
 
-    def test_index_and_contribute_open_on_github(self):
-        self.assertIn("openElsewhere(&quot;index&quot;)", self.group("d"))
-        self.assertIn("openElsewhere(&quot;contribute&quot;)", self.group("s"))
-        self.assertTrue(feedback.ADDRESSES["index"].endswith("/docs/INDEX.md"))
-        self.assertEqual(feedback.ADDRESSES["contribute"], feedback.open_option("contribute", opener=lambda url: None))
+    def test_index_and_contribute_open_in_the_window(self):
+        self.assertIn('<a id="nav-index" href="/library/docs/INDEX.md">Index</a><kbd>I</kbd>', self.group("d"))
+        self.assertIn('<a id="nav-contribute" href="/library/docs/CONTRIBUTING.md">Contribute</a><kbd>C</kbd>',
+                      self.group("s"))
+
+    def test_a_library_page_shows_in_the_window_with_the_menu_and_its_links_kept_inside(self):
+        status, page = webview.render("/library/docs/INDEX.md", self.window)
+
+        self.assertEqual(200, status)
+        self.assertIn("<div class='menu' data-key='g'>", page)
+        self.assertIn("href='/library/docs/app/README.md'", page)
+        self.assertEqual(1, page.count("documentation</h1>"))
+
+    def test_a_website_link_opens_in_the_browser_only_when_the_page_holds_it(self):
+        page = webview.render("/library/docs/app/install.md", self.window)[1]
+        address = re.findall(r"href='(https[^']*)' data-outside", page)[0]
+
+        with mock.patch("webbrowser.open") as opened:
+            status, answer = api.handle("POST", "/api/v1/library/open", self.window.data_folder, {},
+                                        {"page": "docs/app/install.md", "url": address}, window=self.window)
+            status_other, refused = api.handle("POST", "/api/v1/library/open", self.window.data_folder, {},
+                                               {"page": "docs/app/install.md", "url": "https://example.invalid/"},
+                                               window=self.window)
+
+        self.assertEqual((200, address), (status, answer["opened"]))
+        self.assertEqual([mock.call(address)], opened.call_args_list)
+        self.assertEqual(400, status_other)
+
+    def test_nothing_outside_the_library_is_shown(self):
+        for path in ("/library/../garden/api.py", "/library/garden/api.py", "/library/docs/nothing.md"):
+            self.assertEqual(404, webview.render(path, self.window)[0], path)
 
     def test_every_page_has_a_place_in_the_menu(self):
         for path in webview.PAGES:

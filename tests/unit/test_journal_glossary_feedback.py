@@ -67,6 +67,11 @@ class JournalGlossaryFeedbackTest(unittest.TestCase):
             self.assertIn(word, terms)
             self.assertIn(word, page)
 
+    def test_the_glossary_is_in_alphabetical_order(self):
+        terms = [term for term, _ in glossary.TERMS]
+
+        self.assertEqual(sorted(terms, key=str.lower), terms)
+
     def test_feedback_opens_only_its_own_addresses_in_the_browser(self):
         opened = []
 

@@ -49,8 +49,8 @@ is "$everyday" "harvest direct-sow seed-start plant-out water note" \
    "Everyday holds the kinds the phone app puts there: harvest, direct-sow, seed-start, plant-out, water, note"
 
 by_name=$(echo "$page" | grep -c "option.textContent = name;")
-help_below=$(echo "$page" | grep -c 'journal-help").textContent = kind.help')
-is "$by_name $help_below" "1 1" \
+help_below=$(echo "$page" | grep -c 'journal-help").textContent = kind ? kind.help')
+is "$([ "$by_name" -ge 1 ] && echo 1) $help_below" "1 1" \
    "Choosing a group fills What with its kinds only, by name; the chosen kind's help shows under them, and its fields as before"
 
 recorded=$(api POST /journal '{"entry_type": "note", "values": {"note": "from the Notes group"}}' | field 'd["entry"]["entry_type"] if "entry" in d else d.get("entry_type")')

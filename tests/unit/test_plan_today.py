@@ -57,7 +57,7 @@ class PlanTodayTest(unittest.TestCase):
 
         self.assertIn("not-logged", [state for state, _, _ in self.states(html)])
         self.assertIn("<span class='unlogged'>not logged yet</span>", html)
-        self.assertIn("onclick='openLogStep(this)'>Log it…</button>", html)
+        self.assertIn("onclick='openLog(this)'>Log it…</button>", html)
 
     def test_a_logged_step_is_greyed_and_struck_through_with_its_date(self):
         direct = next(planting for planting in self.table(LATER)[0] if planting["row_type"] == "direct sow")
@@ -90,7 +90,7 @@ class PlanTodayTest(unittest.TestCase):
         page = webview.render("/", self.window)[1]
 
         self.assertIn("<dialog id='log-step'>", page)
-        self.assertIn("const entryType = loggingRow.dataset.entryType;", page)
+        self.assertIn("const kindWanted = stepWaiting ? loggingRow.dataset.entryType : \"harvest\";", page)
         self.assertIn("data-row-type='direct sow' data-entry-type='direct-sow'", page)
         self.assertIn("class='pick'", page)
         self.assertIn("id='today-line'", page)
@@ -107,7 +107,7 @@ class PlanTodayTest(unittest.TestCase):
         for row_type in ("plant tubers/cloves", "plant crowns", "plant slips", "plant cuttings"):
             self.assertEqual("plant-out", webview.step_entry(row_type), row_type)
         self.assertIn("data-row-type='plant tubers/cloves' data-entry-type='plant-out'", html)
-        self.assertIn("onclick='openLogStep(this)'>Log it…</button>", html)
+        self.assertIn("onclick='openLog(this)'>Log it…</button>", html)
 
     def test_cloves_marked_planted_count_as_done(self):
         garlic_status = {"row_type": "plant tubers/cloves", "status": "direct-sown"}

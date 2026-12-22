@@ -23,17 +23,27 @@ EVERYDAY = "Everyday"
 EVERYDAY_KINDS = ("harvest", "direct-sow", "seed-start", "plant-out", "water", "note")
 
 
-def entry_groups():
+def entry_groups(for_a_planting=False):
     """The groups to choose from first, Everyday then garden's (journal.GROUPS, in order), each with its kinds'
-    names: what happened is chosen in two short steps, not from all of them at once (#496)."""
-    everyday = [name for name in EVERYDAY_KINDS if name in journal.ENTRY_TYPES]
+    names: what happened is chosen in two short steps, not from all of them at once (#496). for_a_planting: only the
+    kinds that can name a planting or a variety, for the Plan page's Log… (#504)."""
+    def offered(name):
+        if not for_a_planting:
+            return True
+        return bool({detail.name for detail in journal.ENTRY_TYPES[name].details} & NAMES_A_PLANTING)
+
+    everyday = [name for name in EVERYDAY_KINDS if name in journal.ENTRY_TYPES and offered(name)]
     groups = [{"title": EVERYDAY, "kinds": everyday}]
 
     for group, title in journal.GROUPS.items():
-        kinds = [name for name, kind in journal.ENTRY_TYPES.items() if kind.group == group]
+        kinds = [name for name, kind in journal.ENTRY_TYPES.items() if kind.group == group and offered(name)]
         if kinds:
             groups.append({"title": title[0].upper() + title[1:], "kinds": kinds})
     return groups
+
+
+# The details by which an entry names what it happened to, on the Plan page (#504)
+NAMES_A_PLANTING = {"planting", "variety"}
 
 
 def latest_entries(data_folder, limit=30):

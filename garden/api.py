@@ -574,9 +574,10 @@ def show_calendar_folder(data_folder, query, body):
 
 # ================================================================================================ the journal
 @route("GET", "/journal/groups", "The groups to choose a kind of journal entry from, Everyday first, each with its kinds "
-                                 "(#496). Needs no garden.", window=True)
+                                 "(#496). Needs no garden. Query: for=planting, only the kinds that can name a "
+                                 "planting or a variety (#504).", window=True)
 def get_journal_groups(window, query, body):
-    return journal_window.entry_groups()
+    return journal_window.entry_groups(for_a_planting=(query or {}).get("for") == "planting")
 
 
 @route("GET", "/journal/types", "The kinds of journal entry (garden log types), each with the details it asks for.")

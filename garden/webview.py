@@ -514,13 +514,15 @@ function journalGroupChosen() {
 }
 function journalFields() {
   const kind = JOURNAL_TYPES.find(function (each) { return each.name === document.getElementById("journal-type").value; });
-  const fields = document.getElementById("journal-fields");
+  document.getElementById("journal-help").textContent = kind ? kind.help + (kind.needs_one_of.length ?
+    " Name the " + kind.needs_one_of.join(" or ") + " (its name or short code)." : "") : "";
+  detailFields(kind, document.getElementById("journal-fields"), ["note"]);
+}
+function detailFields(kind, fields, leftOut) {
   fields.textContent = "";
   if (!kind) return;
-  document.getElementById("journal-help").textContent = kind.help + (kind.needs_one_of.length ?
-    " Name the " + kind.needs_one_of.join(" or ") + " (its name or short code)." : "");
   for (const detail of kind.details) {
-    if (detail.name === "note") continue;
+    if (leftOut.includes(detail.name)) continue;
     const label = document.createElement("label");
     label.textContent = detail.ask + (detail.required ? " *" : "") + " ";
     const input = detail.choices ? document.createElement("select") : document.createElement("input");
@@ -815,22 +817,70 @@ async function recordStatus(button) {
 
 /* ---- log a past step from the Plan page (#491) ---- */
 let loggingRow = null;
-function openLogStep(button) {
+/* Log… on every row (#504): anything that happened to this planting or variety, from the kinds that can name one.
+   It opens on the row's own step while that isn't logged yet, otherwise on harvest. */
+let PLAN_LOG_GROUPS = null;
+async function loadPlanLogChoices() {
+  if (PLAN_LOG_GROUPS) return;
+  PLAN_LOG_GROUPS = await call("GET", "/journal/groups?for=planting");
+  if (!JOURNAL_TYPES.length) JOURNAL_TYPES = await call("GET", "/journal/types");
+  const groupChoice = document.getElementById("log-group");
+  for (const group of PLAN_LOG_GROUPS) {
+    const option = document.createElement("option");
+    option.value = group.title;
+    option.textContent = group.title;
+    groupChoice.appendChild(option);
+  }
+}
+function logGroupChosen(kindWanted) {
+  const title = document.getElementById("log-group").value;
+  const group = PLAN_LOG_GROUPS.find(function (each) { return each.title === title; });
+  const choice = document.getElementById("log-type");
+  choice.textContent = "";
+  for (const name of (group ? group.kinds : [])) {
+    const option = document.createElement("option");
+    option.value = name;
+    option.textContent = name;
+    choice.appendChild(option);
+  }
+  if (kindWanted) choice.value = kindWanted;
+  logFields();
+}
+function logFields() {
+  const kind = JOURNAL_TYPES.find(function (each) { return each.name === document.getElementById("log-type").value; });
+  document.getElementById("log-help").textContent = kind ? kind.help : "";
+  detailFields(kind, document.getElementById("log-fields"), ["note", "planting", "variety"]);
+}
+async function openLog(button) {
   loggingRow = button.closest("tr");
-  const entryType = loggingRow.dataset.entryType;
-  document.getElementById("log-step-title").textContent = "Log it: " + entryType;
-  document.getElementById("log-step-what").textContent = loggingRow.dataset.variety + ", " +
-    loggingRow.dataset.rowType + " (" + loggingRow.dataset.plantingId + ")";
-  document.getElementById("log-step-date").value = loggingRow.dataset.actionDate;
+  try { await loadPlanLogChoices(); } catch (problem) { toast(problem.message, "fail"); return; }
+
+  const stepWaiting = loggingRow.classList.contains("step-not-logged");
+  const kindWanted = stepWaiting ? loggingRow.dataset.entryType : "harvest";
+  const group = PLAN_LOG_GROUPS.find(function (each) { return each.kinds.includes(kindWanted); });
+  document.getElementById("log-group").value = group ? group.title : PLAN_LOG_GROUPS[0].title;
+  logGroupChosen(kindWanted);
+
+  document.getElementById("log-step-title").textContent = "Log: " + loggingRow.dataset.variety;
+  document.getElementById("log-step-what").textContent =
+    "variety " + (loggingRow.dataset.varietyCode || "") + " (" + loggingRow.dataset.variety + ") · planting " +
+    (loggingRow.dataset.plantingCode || "") + " (" + loggingRow.dataset.plantingId + "), " + loggingRow.dataset.rowType;
+  document.getElementById("log-step-date").value = stepWaiting ? loggingRow.dataset.actionDate :
+    new Date().toISOString().slice(0, 10);
+  document.getElementById("log-step-note").value = "";
   document.getElementById("log-step-result").textContent = "";
   document.getElementById("log-step").showModal();
 }
-async function recordLogStep() {
-  const entryType = loggingRow.dataset.entryType;
-  const values = {planting: loggingRow.dataset.plantingId, variety: loggingRow.dataset.variety,
-                  quantity: document.getElementById("log-step-quantity").value,
-                  unit: document.getElementById("log-step-unit").value,
-                  note: document.getElementById("log-step-note").value};
+async function recordLog() {
+  const entryType = document.getElementById("log-type").value;
+  const kind = JOURNAL_TYPES.find(function (each) { return each.name === entryType; });
+  const names = kind ? kind.details.map(function (detail) { return detail.name; }) : [];
+  const values = {note: document.getElementById("log-step-note").value};
+  for (const input of document.querySelectorAll("#log-fields [data-detail]")) {
+    values[input.dataset.detail] = input.type === "checkbox" ? input.checked : input.value;
+  }
+  if (names.includes("planting")) values.planting = loggingRow.dataset.plantingId;
+  if (names.includes("variety")) values.variety = loggingRow.dataset.variety;
   try {
     const entry = await call("POST", "/journal", {entry_type: entryType, values: values,
                                                   happened_on: document.getElementById("log-step-date").value});
@@ -1245,17 +1295,20 @@ def step_state(planting, logged, today):
 
 
 def action_cell(planting, state, happened):
-    """The Action date, with what the past says about it: struck through when done, \"not logged yet\" and Log it…
-    when not."""
+    """The Action date, with what the past says about it: struck through when done, \"not logged yet\" when not;
+    and Log… on every row, for anything that happened to it (#504): Log it… while its own step waits."""
     action_date = escape(planting["action_date"])
+    log_any = "<button class='quiet' onclick='openLog(this)'>Log…</button>"
     if state in ("logged", "recorded"):
-        return "<s>%s</s><span class='step-note done-note'>✓ %s %s</span>" % (action_date, state, escape(happened))
-    if state == "not logged" and not step_entry(planting["row_type"]):
-        return "%s<span class='step-note'><span class='unlogged'>not logged yet</span></span>" % action_date
-    if state == "not logged":
+        return ("<s>%s</s><span class='step-note done-note'>✓ %s %s</span><span class='step-note'>%s</span>"
+                % (action_date, state, escape(happened), log_any))
+    if state == "not logged" and step_entry(planting["row_type"]):
         return ("%s<span class='step-note'><span class='unlogged'>not logged yet</span> "
-                "<button class='quiet' onclick='openLogStep(this)'>Log it…</button></span>" % action_date)
-    return action_date
+                "<button class='quiet' onclick='openLog(this)'>Log it…</button></span>" % action_date)
+    if state == "not logged":
+        return ("%s<span class='step-note'><span class='unlogged'>not logged yet</span> %s</span>"
+                % (action_date, log_any))
+    return "%s<span class='step-note'>%s</span>" % (action_date, log_any)
 
 
 def whole_or_real(value):
@@ -1320,13 +1373,16 @@ def progress_table(plantings, logged=None, today=None, codes_known=None):
         cells.append(action_cell(planting, state, happened))
         cells += [escape(planting[column]) for column in ("in_bag_date", "first_harvest_date", "harvest_window_end")]
         rows.append("<tr class='%s' data-planting-id='%s' data-row-type='%s' data-entry-type='%s' data-number='%s' "
-                    "data-variety='%s' data-action-date='%s'>"
+                    "data-variety='%s' data-action-date='%s' data-planting-code='%s' data-variety-code='%s'>"
                     "<td><input type='checkbox' class='pick' onchange='bulkPicked()' aria-label='choose this row'></td>%s"
                     "<td><select>%s</select> <input type='date' value='%s'> "
                     "<button onclick='recordStatus(this)'>Save</button> <span class='saved note'></span></td></tr>"
                     % ("step-" + state.replace(" ", "-"), escape(planting["planting_id"]), escape(planting["row_type"]),
                        escape(step_entry(planting["row_type"]) or ""), escape(planting["planting_number"]), escape(planting["species_variety"].split(" — ")[0]),
-                       escape(planting["action_date"] or ""), "".join("<td>%s</td>" % cell for cell in cells),
+                       escape(planting["action_date"] or ""),
+                       escape(codes_known["planting"].get(planting["planting_id"], "")),
+                       escape(codes_known["variety"].get(planting["species_variety"].split(" — ")[0], "")),
+                       "".join("<td>%s</td>" % cell for cell in cells),
                        status_picker, escape(planting["planted_date_actual"] or "")))
     if not today_shown:
         rows.append(today_row(today, 9))
@@ -1342,11 +1398,12 @@ def progress_table(plantings, logged=None, today=None, codes_known=None):
 # Log a past step without leaving the Plan page (#491): the entry for that step, the planting named, its date.
 LOG_STEP_DIALOG = ("<dialog id='log-step'><form method='dialog' onsubmit='return false'><b id='log-step-title'></b>"
                    "<p class='note' id='log-step-what'></p>"
-                   "<p><label>When <input id='log-step-date' type='date'></label> "
-                   "<label>How many <input id='log-step-quantity' type='number' min='0' step='any' style='width: 6em'>"
-                   "</label> <label>of <input id='log-step-unit' size='8' placeholder='seeds, cells, plants'></label></p>"
+                   "<p><label>Group <select id='log-group' onchange='logGroupChosen()'></select></label> "
+                   "<label>What <select id='log-type' onchange='logFields()'></select></label> "
+                   "<label>When <input id='log-step-date' type='date'></label></p>"
+                   "<div id='log-help' class='note'></div><div id='log-fields'></div>"
                    "<p><label>Note <input id='log-step-note' size='50'></label></p>"
-                   "<p><button onclick='recordLogStep()'>Record</button> "
+                   "<p><button onclick='recordLog()'>Record</button> "
                    "<button onclick=\"document.getElementById('log-step').close()\">Cancel</button></p>"
                    "<p id='log-step-result' class='note'></p></form></dialog>")
 

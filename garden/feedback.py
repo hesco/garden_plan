@@ -23,7 +23,13 @@ OPTIONS = [
      REPOSITORY + "/blob/master/docs/app/funding.md"),
 ]
 
-ADDRESSES = {key: address for key, _, _, address in OPTIONS}
+# The menu's other pages on GitHub (#489): the documentation library, and how to contribute.
+ELSEWHERE = {
+    "index": REPOSITORY + "/blob/master/docs/INDEX.md",
+    "contribute": REPOSITORY + "/blob/master/docs/CONTRIBUTING.md",
+}
+
+ADDRESSES = dict({key: address for key, _, _, address in OPTIONS}, **ELSEWHERE)
 
 
 def open_option(key, opener=None):

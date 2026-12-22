@@ -69,6 +69,6 @@ is "$heading" "<h1 id='page-title'>Plan — backyard</h1><p id='choose-garden'><
    "The Plan page's heading reads \"Plan -- <the garden's name>\", with a link to choose another garden on the next line"
 
 keys=$(page /shop | grep -c "Ctrl-S save · Ctrl-Shift-S save as · Ctrl-P print the report · Ctrl-Q quit")
-mac=$(page /shop | grep -c "event.ctrlKey || event.metaKey")
+mac=$(page /shop | grep -c "if (!(event.ctrlKey || event.metaKey) || event.altKey) return;")
 is "$keys $mac" "1 1" \
    "Each page's footer lists the shortcuts; Cmd works in place of Ctrl on a Mac"

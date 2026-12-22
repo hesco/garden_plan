@@ -57,6 +57,8 @@ button { margin-right: .4rem; } .result { white-space: pre-wrap; margin-top: .4r
 .toast.fail, .toast.warn { background: #8a3b12; } .toast a { color: #cfe8d6; margin-left: .4rem; }
 #choose-garden { margin-top: -.6rem; } .keys { font-size: 12px; margin-top: .3rem; }
 dialog { border: 1px solid #b8c2b8; border-radius: 8px; }
+.window-profiles { list-style: none; padding-left: 0; } .window-profiles li { margin: .35rem 0; }
+button.quiet { font-size: 12px; }
 .estimate { color: #b26a00; font-style: italic; }
 .card-space { display: flex; flex-direction: column; gap: .6rem; margin: 2rem 0 0; padding: .6rem .8rem;
               border: 1px solid #dde3dd; border-radius: 8px; background: #fbfcfa; }
@@ -241,6 +243,10 @@ function restoreGeometry(geometry) {
                                      maximized: geometry.maximized ? "1" : "0", screen: geometry.screen || ""});
   window.location.href = "/window/restore?" + asked.toString();
 }
+function restoreDefaultGeometry() {
+  document.getElementById("window-geometry").close();
+  window.location.href = "/window/restore?default=1";
+}
 function showWindowProfiles(profiles) {
   const list = document.getElementById("window-profiles");
   list.textContent = "";
@@ -248,14 +254,32 @@ function showWindowProfiles(profiles) {
   const heading = document.createElement("p");
   heading.textContent = "Or a size and place you named:";
   list.appendChild(heading);
+  const lines = document.createElement("ul");
+  lines.className = "window-profiles";
   for (const profile of profiles) {
+    const line = document.createElement("li");
     const choose = document.createElement("button");
     const away = profile.screen_connected === false;
     choose.textContent = profile.name + ": " + geometryWords(profile) + (away ? " (size only: not connected)" : "");
     choose.onclick = function () { restoreGeometry(profile); };
-    list.appendChild(choose);
-    list.appendChild(document.createTextNode(" "));
+    const forget = document.createElement("button");
+    forget.textContent = "Delete";
+    forget.className = "quiet";
+    forget.onclick = function () { deleteWindowProfile(profile.name); };
+    line.appendChild(choose);
+    line.appendChild(document.createTextNode(" "));
+    line.appendChild(forget);
+    lines.appendChild(line);
   }
+  list.appendChild(lines);
+}
+async function deleteWindowProfile(name) {
+  if (!confirm("Delete the window profile “" + name + "”? Its size and place are forgotten; this can't be undone.")) return;
+  try {
+    await call("DELETE", "/window/profiles/" + encodeURIComponent(name));
+    const offer = await call("GET", "/window/geometry");
+    showWindowProfiles(offer.profiles);
+  } catch (problem) { toast(problem.message, "fail"); }
 }
 async function nameWindowProfile() {
   const name = document.getElementById("window-profile-name").value;
@@ -773,6 +797,7 @@ WINDOW_GEOMETRY_DIALOG = ("<dialog id='window-geometry'><p id='window-geometry-t
                           "<input id='window-profile-name' size='16' placeholder='desk-home, laptop'> "
                           "<button onclick='nameWindowProfile()'>Save the name</button></p>"
                           "<p><button id='window-geometry-restore'>Restore</button> "
+                          "<button onclick='restoreDefaultGeometry()'>Restore defaults</button> "
                           "<button onclick=\"document.getElementById('window-geometry').close()\">Not now</button></p>"
                           "</dialog>")
 

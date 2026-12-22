@@ -42,6 +42,7 @@ each planting's status, dates and notes. The report offers a wide range of insig
 | Command line usage | [docs/app/Usage.md](docs/app/Usage.md) | [read on GitHub](https://github.com/hesco/garden_plan/blob/master/docs/app/Usage.md) |
 | Architecture and file layout | [docs/dev/architecture.md](docs/dev/architecture.md) | [read on GitHub](https://github.com/hesco/garden_plan/blob/master/docs/dev/architecture.md) |
 | Growing through winter: why plants slow down, and how garden models it | [docs/ag_science/winter.md](docs/ag_science/winter.md) | [read on GitHub](https://github.com/hesco/garden_plan/blob/master/docs/ag_science/winter.md) |
+| Glossary: the words garden uses, in plain words | [docs/ag_science/glossary.md](docs/ag_science/glossary.md) | [read on GitHub](https://github.com/hesco/garden_plan/blob/master/docs/ag_science/glossary.md) |
 | Contributing to development and testing | [docs/CONTRIBUTING.md](docs/CONTRIBUTING.md) | [read on GitHub](https://github.com/hesco/garden_plan/blob/master/docs/CONTRIBUTING.md) |
 | Offering feedback | [docs/app/feedback.md](docs/app/feedback.md) | [read on GitHub](https://github.com/hesco/garden_plan/blob/master/docs/app/feedback.md) |
 | Privacy: what garden sends, when, and to whom | [docs/app/privacy.md](docs/app/privacy.md) | [read on GitHub](https://github.com/hesco/garden_plan/blob/master/docs/app/privacy.md) |

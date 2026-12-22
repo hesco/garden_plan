@@ -235,9 +235,10 @@ def shopping_html(report):
     owned_note = ("" if shop.owned_counted else
                   "<p class='note'>Bags you own are not counted yet: <code>garden config set growing.bags_owned "
                   "\"5:12, 7:4\"</code>.</p>")
-    soil = ("<p>Soil: %.1f cu ft for the new bags (%s); %.1f cu ft a year to top up the bags in use (%s).</p>"
-            % (shop.soil_new_cu_ft, format_value(shop.soil_new_cost, "usd"), shop.soil_topup_cu_ft,
-               format_value(shop.soil_topup_cost, "usd")))
+    soil = Table([Column("purpose", "Soil"), Column("cu_ft", "Cubic feet"), Column("each", "Per cu ft", "usd"),
+                  Column("cost", "Cost", "usd"), Column("first", "First needed", "date")],
+                 [{"purpose": line.purpose, "cu_ft": "%.1f" % line.cubic_feet, "each": line.price_per_cu_ft,
+                   "cost": line.cost, "first": line.first_needed} for line in shop.soil])
     unpriced_bags = sum(1 for line in shop.bags if line.to_buy and line.cost is None)
     unpriced_seed = sum(1 for line in shop.seeds if line.cost is None)
     estimated_seed = [line for line in shop.seeds if line.estimate_from]
@@ -256,11 +257,13 @@ def shopping_html(report):
               "off. Prices come from Settings and the seed costs you recorded. A variety still to be decided borrows the "
               "price of a named variety of its crop, shown as an estimate (orange italic); anything else without a "
               "price is listed.</p>"
-            + "<h3>Bags</h3>" + table_html(bags, "data compact") + owned_note + soil
+            + "<h3>Bags</h3>" + table_html(bags, "data compact") + owned_note
+            + "<h3>Soil</h3>" + table_html(soil, "data compact")
             + "<h3>Seed</h3>" + table_html(seeds, "data wrap", wrap_columns=("buy",))
             + ("<h3>Plants to buy</h3>" + table_html(plants, "data compact") if shop.plants else "")
-            + "<h3>Total</h3><p><b>%s</b> for everything with a researched price.</p>" % format_value(shop.total_priced,
-                                                                                                    "usd")
+            + "<h3>Total</h3><p>Bags %s, soil %s, seed %s: <b>%s</b> for everything with a researched price.</p>"
+            % (format_value(shop.budget["bags"], "usd"), format_value(shop.budget["soil"], "usd"),
+               format_value(shop.budget["seed"], "usd"), format_value(shop.total_priced, "usd"))
             + ("<p class='estimate'>Plus an estimated %s for %d seed line(s) of varieties still to be decided, priced "
                "from a named variety of the same crop (orange italic above). Research a packet for each "
                "(<code>garden seed add URL</code>) and its real price replaces the estimate.</p>"
@@ -428,29 +431,46 @@ def chromium_missing_message(environment=None, platform=None):
 
 
 class Printer:
-    """One Chromium for the whole report: prints HTML to PDF bytes."""
+    """One Chromium for the whole report: prints HTML to PDF bytes. Playwright's Chromium when it is there; otherwise
+    a Chromium the computer has (Debian's chromium, Google Chrome, Microsoft Edge on every Windows), run headless
+    (@hesco, in chat, 2026-12-21 14:35: "can we get those dependencies managed in the installation, please?")."""
 
     def __init__(self, work_folder):
         self.work_folder = work_folder
         self.playwright = None
         self.browser = None
+        self.system_browser = None
 
     def __enter__(self):
+        playwright_problem = self.start_playwright()
+        if playwright_problem is None:
+            return self
+
+        self.system_browser = system_chromium()
+        if self.system_browser:
+            return self
+
+        from ..db import GardenError
+        raise GardenError(playwright_problem + ". Or install a Chromium the report can use: on Debian, sudo apt "
+                          "install chromium; on Windows, Microsoft Edge")
+
+    def start_playwright(self):
+        """None when Playwright's Chromium is running; otherwise why not, in words."""
         try:
+            from playwright.sync_api import Error as PlaywrightError
             from playwright.sync_api import sync_playwright
-        except ImportError as error:
-            from ..db import GardenError
-            raise GardenError("the report needs Playwright: pip install playwright && playwright install chromium") from error
-        from playwright.sync_api import Error as PlaywrightError
+        except ImportError:
+            return "the report needs Playwright: pip install playwright && playwright install chromium"
+
         self.playwright = sync_playwright().start()
         try:
             self.browser = self.playwright.chromium.launch()
-        except PlaywrightError as error:              # Playwright is there, its Chromium is not (or not where it looks)
+        except PlaywrightError:
+            # Playwright is there, its Chromium is not (or not where it looks)
             self.playwright.stop()
             self.playwright = None
-            from ..db import GardenError
-            raise GardenError(chromium_missing_message()) from error
-        return self
+            return chromium_missing_message()
+        return None
 
     def __exit__(self, *exception):
         if self.browser:
@@ -461,6 +481,10 @@ class Printer:
     def print_html(self, name, document, margins):
         """PDF bytes of an HTML document (written to the work folder so file:// images load)."""
         path = os.path.join(self.work_folder, name + ".html")
+
+        if self.system_browser:
+            return print_with_system_chromium(self.system_browser, path, document, margins)
+
         with open(path, "w", encoding="utf-8") as html_file:
             html_file.write(document)
         page = self.browser.new_page()
@@ -470,6 +494,81 @@ class Printer:
             return page.pdf(width="8.5in", height="11in", print_background=True, margin=margins)
         finally:
             page.close()
+
+
+def system_chromium(environment=None, platform=None):
+    """The path of a Chromium-family browser on this computer that can print headless, or None.
+    GARDEN_CHROMIUM names one by hand."""
+    import shutil
+
+    environment = os.environ if environment is None else environment
+    platform = platform or sys.platform
+    named = environment.get("GARDEN_CHROMIUM")
+    if named:
+        return named if os.path.isfile(named) else shutil.which(named)
+
+    for command in ("chromium", "chromium-browser", "google-chrome", "google-chrome-stable", "microsoft-edge",
+                    "msedge"):
+        found = shutil.which(command)
+        if found:
+            return found
+
+    for path in known_browser_paths(environment, platform):
+        if os.path.isfile(path):
+            return path
+    return None
+
+
+def known_browser_paths(environment, platform):
+    """Where Edge and Chrome install themselves when they aren't on the PATH (Windows, macOS)."""
+    if platform.startswith("win"):
+        program_folders = [environment.get(name) for name in ("ProgramFiles(x86)", "ProgramFiles", "LOCALAPPDATA")]
+        return [os.path.join(folder, *parts) for folder in program_folders if folder
+                for parts in (("Microsoft", "Edge", "Application", "msedge.exe"),
+                              ("Google", "Chrome", "Application", "chrome.exe"))]
+    if platform == "darwin":
+        return ["/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
+                "/Applications/Microsoft Edge.app/Contents/MacOS/Microsoft Edge",
+                "/Applications/Chromium.app/Contents/MacOS/Chromium"]
+    return []
+
+
+def print_with_system_chromium(browser, path, document, margins):
+    """PDF bytes from a headless Chromium on the command line. The page size and margins Playwright would pass go in
+    the document as an @page rule, and backgrounds print as Playwright's print_background does."""
+    import subprocess
+    import tempfile
+
+    page_rule = ("<style>@page { size: 8.5in 11in; margin: %s %s %s %s; } "
+                 "html, body { -webkit-print-color-adjust: exact; print-color-adjust: exact; }</style>"
+                 % tuple(margins.get(side, "0") for side in ("top", "right", "bottom", "left")))
+    with open(path, "w", encoding="utf-8") as html_file:
+        html_file.write(document.replace("</head>", page_rule + "</head>", 1))
+
+    pdf_path = path[:-len(".html")] + ".pdf"
+    profile = tempfile.mkdtemp(prefix="garden-chromium-")
+    # the browser prints and nothing else: no updates, sync or first-run calls home (the privacy policy's promise)
+    quiet = ["--no-first-run", "--no-default-browser-check", "--disable-background-networking",
+             "--disable-component-update", "--disable-sync", "--disable-extensions"]
+    command = [browser, "--headless", "--disable-gpu", "--no-pdf-header-footer", "--print-to-pdf-no-header",
+               "--user-data-dir=" + profile] + quiet + ["--print-to-pdf=" + pdf_path, file_url(path)]
+    try:
+        subprocess.run(command, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=180, check=False)
+    finally:
+        import shutil
+        shutil.rmtree(profile, ignore_errors=True)
+
+    if not os.path.isfile(pdf_path):
+        from ..db import GardenError
+        raise GardenError("%s didn't print %s to a PDF" % (browser, os.path.basename(path)))
+    with open(pdf_path, "rb") as pdf_file:
+        return pdf_file.read()
+
+
+def file_url(path):
+    """A file:// URL for a local path, on Linux, macOS and Windows alike."""
+    import pathlib
+    return pathlib.Path(os.path.abspath(path)).as_uri()
 
 
 def page_count(pdf_bytes):

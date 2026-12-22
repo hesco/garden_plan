@@ -485,6 +485,23 @@ def print_findings(findings, out, shown=lambda text: text):
     out.info("%d failure(s), %d warning(s)." % (failures, warnings))
 
 
+class _Lines:
+    """An `out` that keeps what it is told, in order, as plain text (no color)."""
+
+    def __init__(self):
+        self.lines = []
+
+    def info(self, text):
+        self.lines.append(text)
+
+
+def report_text(data_dir=None):
+    """`garden doctor --report` as plain text, for the window's link to the Works on my platform form (#493)."""
+    lines = _Lines()
+    print_report(diagnose(data_dir, quick=False), platform_report(data_dir), lines)
+    return "\n".join(lines.lines)
+
+
 def print_report(findings, report, out):
     """For the Works on my platform form: paste all of it. The checks run in full (--quick is ignored)."""
     out.info("garden doctor --report, %s" % dt.date.today().isoformat())

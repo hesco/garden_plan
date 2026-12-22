@@ -101,7 +101,7 @@ check_python_half() {
     rm -rf -- "$scratch_home"
 
     echo "$page" | grep -o '<title>[^<]*</title>' || { echo "build_deb: the Python half served no page" >&2; exit 1; }
-    echo "$page" | grep -o '<footer>[^<]*</footer>'
+    echo "$page" | grep -o '<footer[^>]*>[^<]*</footer>'
 }
 
 

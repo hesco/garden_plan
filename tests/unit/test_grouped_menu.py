@@ -82,6 +82,14 @@ class GroupedMenuTest(unittest.TestCase):
         for path in ("/library/../garden/api.py", "/library/garden/api.py", "/library/docs/nothing.md"):
             self.assertEqual(404, webview.render(path, self.window)[0], path)
 
+    def test_arrow_keys_move_through_an_open_menu_and_scroll_the_page_otherwise(self):
+        page = webview.render("/", self.window)[1]
+
+        self.assertIn("if (openGroup && MENU_ARROWS[key]) { event.preventDefault(); MENU_ARROWS[key](); return; }", page)
+        for arrow in ("arrowdown", "arrowup", "arrowright", "arrowleft"):
+            self.assertIn(arrow + ": function ()", page)
+        self.assertIn(".menu-items li.menu-active {", page)
+
     def test_every_page_has_a_place_in_the_menu(self):
         for path in webview.PAGES:
             self.assertIn('href="%s"' % path, self.page, path)

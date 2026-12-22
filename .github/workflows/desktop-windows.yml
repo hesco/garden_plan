@@ -23,7 +23,7 @@ jobs:
           python-version: "3.12"
 
       - name: The Python half's packages, and PyInstaller
-        run: python -m pip install pyinstaller "dulwich>=0.21" "textual>=1.0" matplotlib pypdf
+        run: python -m pip install pyinstaller "dulwich>=0.21" "textual>=1.0" matplotlib pypdf markdown-it-py
 
       - uses: dtolnay/rust-toolchain@stable
 

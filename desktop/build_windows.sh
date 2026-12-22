@@ -46,6 +46,9 @@ freeze_python_half() {
         --collect-submodules garden \
         --add-data "$repository_for_python/garden;garden" \
         --add-data "$repository_for_python/data;data" \
+        --add-data "$repository_for_python/docs;docs" \
+        --add-data "$repository_for_python/README.md;." \
+        --hidden-import markdown_it \
         "$repository_for_python/desktop/launcher/garden_desktop.py"
 
     rm -rf -- "$staged/garden-server/_internal/data/local"

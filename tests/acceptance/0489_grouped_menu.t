@@ -34,7 +34,7 @@ field() {
     python3 -c 'import json, sys; data = json.load(sys.stdin); print(eval(sys.argv[1], {"d": data}))' "$1"
 }
 
-plan 7
+plan 8
 
 api POST /gardens/sample '{"kind": "spring"}' >/dev/null
 page=$(curl -s "http://127.0.0.1:$port/shop")
@@ -70,3 +70,7 @@ is "$library $shown $outside" "2 200 404" \
 arrows=$(curl -s "http://127.0.0.1:$port/" | grep -c "if (openGroup && MENU_ARROWS\[key\]) { event.preventDefault(); MENU_ARROWS\[key\](); return; }")
 is "$arrows" "1" \
    "With a menu open (from its Alt key), the arrow keys move through it: up and down among its items, left and right to the next menu, Enter chooses; with no menu open, they scroll the page as before (@hesco, in chat, 2026-12-21 21:14)"
+
+library_keys=$(curl -s "http://127.0.0.1:$port/library/docs/INDEX.md" | grep -c 'arrowleft: function () { history.back(); }, arrowright: function () { history.forward(); }\|Back</a> <kbd>Alt-←</kbd>')
+is "$library_keys" "2" \
+   "In the library, Alt-Left goes back to the page you came from, as Back does, and Alt-Right forward again (@hesco, in chat, 2026-12-21 22:30)"

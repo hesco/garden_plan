@@ -52,15 +52,21 @@ def offer():
         return None if screens is None else (geometry.get("screen") or "") in screens
 
     recorded = settings.get("window")
-    profiles = [dict(geometry, name=name[len(PROFILE_PREFIX):], screen_connected=connected(geometry))
+    profiles = [dict(geometry, name=name[len(PROFILE_PREFIX):],
+                     screen_connected=True if geometry.get("application_defaults") else connected(geometry))
                 for name, geometry in sorted(settings.items())
                 if name.startswith(PROFILE_PREFIX) and isinstance(geometry, dict)]
+    # the application's defaults first, then yours by name
+    profiles.sort(key=lambda profile: not profile.get("application_defaults"))
     return {"recorded": recorded, "screen_connected": connected(recorded) if recorded else None,
             "profiles": profiles}
 
 
 # Each named profile is a table of its own in this computer's settings: ["window profile: desk-home"] (#483).
 PROFILE_PREFIX = "window profile: "
+
+# The window's starting size (tauri.conf.json), centered: a profile that comes with the first one named, never deleted.
+DEFAULTS_NAME = "Application defaults"
 
 
 def name_profile(name):
@@ -75,13 +81,22 @@ def name_profile(name):
     if not recorded:
         raise GardenError("there's no window size and place to name yet: one is recorded when the window closes")
 
+    if name == DEFAULTS_NAME:
+        raise GardenError("%s is the window's starting size; give yours another name" % DEFAULTS_NAME)
+
     settings[PROFILE_PREFIX + name] = {key: recorded[key] for key in NUMBERS + ("maximized", "screen")}
+    # the first profile named brings the application's defaults with it, as a profile of their own (@hesco, in chat,
+    # 2026-12-21 20:10: "simultaneously create the Application Defaults profile, with no means to delete it")
+    settings.setdefault(PROFILE_PREFIX + DEFAULTS_NAME, {"application_defaults": True})
     gardens.save_user_settings(settings)
     return dict(settings[PROFILE_PREFIX + name], name=name)
 
 
 def forget_profile(name):
-    """Remove a named profile."""
+    """Remove a named profile; the application's defaults stay."""
+    if name == DEFAULTS_NAME:
+        raise GardenError("%s can't be deleted: it's how to get back to the window's starting size" % DEFAULTS_NAME)
+
     settings = gardens.user_settings()
     if settings.pop(PROFILE_PREFIX + (name or ""), None) is None:
         raise GardenError("no window profile called %r" % name)

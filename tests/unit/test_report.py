@@ -219,7 +219,9 @@ class MissingChromiumTest(unittest.TestCase):
     def test_says_how_to_install_it(self):
         from garden.db import GardenError
         from garden.report import render
-        with tempfile.TemporaryDirectory() as empty, mock.patch.dict(os.environ, {"PLAYWRIGHT_BROWSERS_PATH": empty}):
+        # with no Chromium of the computer's own to fall back on either (#474)
+        with tempfile.TemporaryDirectory() as empty, mock.patch.dict(os.environ, {"PLAYWRIGHT_BROWSERS_PATH": empty}), \
+                mock.patch.object(render, "system_chromium", return_value=None):
             with self.assertRaises(GardenError) as raised:
                 with render.Printer(empty):
                     pass

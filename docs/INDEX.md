@@ -13,6 +13,7 @@ short version of this list.
 
 - [Why this application? Why now?](app/why_garden_now.md): the maintainer's own words
 - [Install garden](app/install.md), and [when another program is also called garden](app/different_garden_installed.md)
+  - on [Windows](app/install_windows.md), a [Mac with VirtualBox](app/install_macos.md), [Debian, Ubuntu and Mint (.deb)](app/install_debian.md), [Fedora and others (.rpm)](app/install_rpm.md), or [with git](app/install_git.md)
 - [Try garden out for the first time](app/getting_started.md), including [the example site](app/getting_started.md#the-example-site)
 - [Command line usage](app/Usage.md), with a page for each command (`garden plant`, `garden report`, …) and
   [the options every command takes](app/Usage.options.md)
@@ -30,6 +31,7 @@ What garden's projections rest on: the research, what it says, and what we don't
 - [Growing through winter](ag_science/winter.md): day length, light, temperature and soil, and how garden models them
 - [Measuring soil temperature](ag_science/soil_temp.md): what to record, and why it matters
 - [When to plant](ag_science/planting_windows.md): dates counted from your frost dates, not zone profiles (#41)
+- [Glossary](ag_science/glossary.md): the words garden uses, in plain words
 
 ## Developing garden
 

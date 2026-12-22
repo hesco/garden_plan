@@ -90,10 +90,53 @@ class PlanTodayTest(unittest.TestCase):
         page = webview.render("/", self.window)[1]
 
         self.assertIn("<dialog id='log-step'>", page)
-        self.assertIn('const STEP_ENTRY = {"start indoors": "seed-start", "direct sow": "direct-sow", '
-                      '"transplant": "plant-out"};', page)
+        self.assertIn("const entryType = loggingRow.dataset.entryType;", page)
+        self.assertIn("data-row-type='direct sow' data-entry-type='direct-sow'", page)
         self.assertIn("class='pick'", page)
         self.assertIn("id='today-line'", page)
+
+
+    def test_planting_tubers_crowns_slips_or_cuttings_is_logged_as_a_plant_out(self):
+        garlic = {"species_variety": "Elephant garlic (cloves) — tubers/cloves", "row_type": "plant tubers/cloves",
+                  "planting_id": "elephantgarlic|NOW26|0|tuber", "planting_number": 1, "bags_to_plant": 3,
+                  "action_date": "2026-11-15", "in_bag_date": "2026-11-15", "first_harvest_date": "2027-06-28",
+                  "harvest_window_end": "2027-07-12", "status": None, "planted_date_actual": None}
+
+        html = webview.progress_table([garlic], {}, "2026-12-21")
+
+        for row_type in ("plant tubers/cloves", "plant crowns", "plant slips", "plant cuttings"):
+            self.assertEqual("plant-out", webview.step_entry(row_type), row_type)
+        self.assertIn("data-row-type='plant tubers/cloves' data-entry-type='plant-out'", html)
+        self.assertIn("onclick='openLogStep(this)'>Log it…</button>", html)
+
+    def test_cloves_marked_planted_count_as_done(self):
+        garlic_status = {"row_type": "plant tubers/cloves", "status": "direct-sown"}
+
+        self.assertIn(garlic_status["status"], webview.step_done_statuses(garlic_status["row_type"]))
+        self.assertIn("transplanted", webview.step_done_statuses("plant crowns"))
+
+    def test_each_row_shows_its_variety_and_planting_codes(self):
+        page = webview.render("/", self.window)[1]
+
+        self.assertRegex(page, r"<span class='codes'><span title='this variety: type s\d{4} where garden wants it'>"
+                               r"variety s\d{4}</span> · <span title='this planting \([^)]*\): type s\d{4} where garden "
+                               r"wants it'>planting s\d{4}</span></span>")
+
+
+    def test_bags_read_as_a_count_and_a_size(self):
+        garlic = {"bags_to_plant": 3.0, "bag_size_gal": 10.0}
+        half = {"bags_to_plant": 1.5, "bag_size_gal": 7}
+        unknown = {"bags_to_plant": "2", "bag_size_gal": None}
+
+        self.assertEqual("3 x 10g", webview.bags_text(garlic))
+        self.assertEqual("1.5 x 7g", webview.bags_text(half))
+        self.assertEqual("2", webview.bags_text(unknown))
+
+    def test_the_plan_page_shows_each_rows_bag_size(self):
+        page = webview.render("/", self.window)[1]
+
+        self.assertRegex(page, r"</td><td>direct sow</td><td>\d+(\.5)? x \d+g</td>")
+        self.assertNotRegex(page, r"</td><td>(direct sow|start indoors|transplant)</td><td>\d+\.0")
 
 
 if __name__ == "__main__":

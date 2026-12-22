@@ -16,8 +16,8 @@ import time
 import os
 
 from .db import GardenError
-from . import (ad_feed, db, doctor, feedback, gardens, glossary, history, journal, journal_window, library_view, paths,
-               plan_by_week, plant_list, report_window, schema, shop, tour, version, window_gardens)
+from . import (ad_feed, codes, db, doctor, feedback, gardens, glossary, history, journal, journal_window, library_view,
+               paths, plan_by_week, plant_list, report_window, schema, shop, tour, version, window_gardens)
 
 STYLE = """
 body { font: 15px/1.45 system-ui, sans-serif; margin: 2rem auto; max-width: 64rem; padding: 0 1rem; color: #1d2a1d; }
@@ -83,6 +83,7 @@ tr.step-logged td s, tr.step-recorded td s { color: #a4aca4; }
 tr.step-not-logged td { background: #fff8e6; }
 tr.step-not-logged td:first-child { box-shadow: inset 3px 0 0 #e0a100; }
 .unlogged { font-size: 12px; color: #8a5a00; font-style: italic; }
+.codes { display: block; font-size: 12px; color: #5b665b; font-family: monospace; }
 .library-bar { font-size: 13px; color: #5b665b; }
 .library { max-width: 52rem; line-height: 1.5; } .library pre { background: #f3f6f1; padding: .6rem; overflow-x: auto; }
 .library table { border-collapse: collapse; } .library td, .library th { border: 1px solid #d5dcd5; padding: .25rem .5rem; }
@@ -783,11 +784,10 @@ async function recordStatus(button) {
 }
 
 /* ---- log a past step from the Plan page (#491) ---- */
-const STEP_ENTRY = {"start indoors": "seed-start", "direct sow": "direct-sow", "transplant": "plant-out"};
 let loggingRow = null;
 function openLogStep(button) {
   loggingRow = button.closest("tr");
-  const entryType = STEP_ENTRY[loggingRow.dataset.rowType];
+  const entryType = loggingRow.dataset.entryType;
   document.getElementById("log-step-title").textContent = "Log it: " + entryType;
   document.getElementById("log-step-what").textContent = loggingRow.dataset.variety + ", " +
     loggingRow.dataset.rowType + " (" + loggingRow.dataset.plantingId + ")";
@@ -796,7 +796,7 @@ function openLogStep(button) {
   document.getElementById("log-step").showModal();
 }
 async function recordLogStep() {
-  const entryType = STEP_ENTRY[loggingRow.dataset.rowType];
+  const entryType = loggingRow.dataset.entryType;
   const values = {planting: loggingRow.dataset.plantingId, variety: loggingRow.dataset.variety,
                   quantity: document.getElementById("log-step-quantity").value,
                   unit: document.getElementById("log-step-unit").value,
@@ -1121,6 +1121,9 @@ def plan_page(data_folder):
     try:
         plantings = by_action_date(plant_list.list_plantings(connection, enabled=True, dates=True))
         logged = logged_steps(connection)
+        codes.ensure(connection)
+        codes_known = {"variety": codes.codes_by_name(connection, "variety"),
+                       "planting": codes.codes_by_name(connection, "planting")}
         varieties = [variety for (variety,) in connection.execute("SELECT variety FROM varieties ORDER BY variety")]
     finally:
         connection.close()
@@ -1132,7 +1135,7 @@ def plan_page(data_folder):
 
     parts.append("<p>%d enabled planting step(s). Record progress on any row; the date defaults to today.</p>"
                  % len(plantings))
-    parts.append(progress_table(plantings, logged))
+    parts.append(progress_table(plantings, logged, codes_known=codes_known))
     parts.append(LOG_STEP_DIALOG)
     return "".join(parts)
 
@@ -1166,6 +1169,25 @@ STEP_DONE = {"start indoors": {"seeded", "transplanted", "harvesting", "done"},
              "direct sow": {"direct-sown", "harvesting", "done"},
              "transplant": {"transplanted", "harvesting", "done"}}
 
+# Slips, crowns, tubers and cloves, cuttings ("plant tubers/cloves" …) go into the bag as they are: a plant-out
+# (@hesco, in chat, 2026-12-21 23:47: Log it… on garlic cloves had no entry type)
+PLANTED_AS_THEY_ARE = "plant "
+PLANTED_DONE = {"transplanted", "direct-sown", "harvesting", "done"}
+
+
+def step_entry(row_type):
+    """The journal entry that records a step done: seed-start, direct-sow or plant-out; None for none."""
+    if str(row_type or "").startswith(PLANTED_AS_THEY_ARE):
+        return "plant-out"
+    return STEP_ENTRY.get(row_type)
+
+
+def step_done_statuses(row_type):
+    """The statuses that say a step is behind its planting."""
+    if str(row_type or "").startswith(PLANTED_AS_THEY_ARE):
+        return PLANTED_DONE
+    return STEP_DONE.get(row_type, set())
+
 
 def logged_steps(connection):
     """{(planting_id, entry type): the date it happened}, from the journal's seed-start, direct-sow and plant-out
@@ -1184,10 +1206,10 @@ def step_state(planting, logged, today):
     if not action_date or action_date > today:
         return "future", None
 
-    happened = logged.get((planting["planting_id"], STEP_ENTRY.get(planting["row_type"])))
+    happened = logged.get((planting["planting_id"], step_entry(planting["row_type"])))
     if happened:
         return "logged", happened
-    if (planting.get("status") or "new") in STEP_DONE.get(planting["row_type"], set()):
+    if (planting.get("status") or "new") in step_done_statuses(planting["row_type"]):
         return "recorded", planting.get("planted_date_actual") or action_date
     return "not logged", None
 
@@ -1198,10 +1220,46 @@ def action_cell(planting, state, happened):
     action_date = escape(planting["action_date"])
     if state in ("logged", "recorded"):
         return "<s>%s</s><span class='step-note done-note'>✓ %s %s</span>" % (action_date, state, escape(happened))
+    if state == "not logged" and not step_entry(planting["row_type"]):
+        return "%s<span class='step-note'><span class='unlogged'>not logged yet</span></span>" % action_date
     if state == "not logged":
         return ("%s<span class='step-note'><span class='unlogged'>not logged yet</span> "
                 "<button class='quiet' onclick='openLogStep(this)'>Log it…</button></span>" % action_date)
     return action_date
+
+
+def whole_or_real(value):
+    """3 for 3.0, 1.5 for 1.5: a count shows a decimal only when it has one."""
+    try:
+        number = float(value)
+    except (TypeError, ValueError):
+        return str(value if value is not None else "")
+    return "%d" % number if number == int(number) else "%g" % number
+
+
+def bags_text(planting):
+    """How many bags, and their size when known: "3 x 10g" (@hesco, in chat, 2026-12-21 23:51 and 23:53: integers
+    unless they aren't, and the bag size in the same column, since the table already crowds the window)."""
+    bags = whole_or_real(planting["bags_to_plant"])
+    size = planting.get("bag_size_gal")
+    if size in (None, "", 0, "0"):
+        return bags
+    return "%s x %sg" % (bags, whole_or_real(size))
+
+
+def code_line(planting, codes_known):
+    """The variety's and the planting's short codes, to type where a command or the journal wants them (#229)."""
+    variety = planting["species_variety"].split(" — ")[0]
+    variety_code = codes_known["variety"].get(variety)
+    planting_code = codes_known["planting"].get(planting["planting_id"])
+    parts = []
+    if variety_code:
+        parts.append("<span title='this variety: type %s where garden wants it'>variety %s</span>"
+                     % (escape(variety_code), escape(variety_code)))
+    if planting_code:
+        parts.append("<span title='this planting (%s): type %s where garden wants it'>planting %s</span>"
+                     % (escape(planting["planting_id"]), escape(planting_code), escape(planting_code)))
+    return "<span class='codes'>%s</span>" % " · ".join(parts) if parts else ""
 
 
 def today_row(today, columns):
@@ -1210,11 +1268,12 @@ def today_row(today, columns):
             % (columns, escape(datetime.date.fromisoformat(today).strftime("%A %-d %B %Y"))))
 
 
-def progress_table(plantings, logged=None, today=None):
+def progress_table(plantings, logged=None, today=None, codes_known=None):
     """One row per planting step, with a status picker and date (PATCH /plantings/{planting_id}). Past steps look
     like history, logged or not; a line marks today (#491)."""
     logged = logged or {}
     today = today or datetime.date.today().isoformat()
+    codes_known = codes_known or {"variety": {}, "planting": {}}
     choices = "".join("<option>%s</option>" % escape(status) for status in STATUS_CHOICES)
     rows = []
     today_shown = False
@@ -1226,16 +1285,17 @@ def progress_table(plantings, logged=None, today=None):
 
         status_picker = choices.replace("<option>%s</option>" % escape(planting["status"] or "none"),
                                         "<option selected>%s</option>" % escape(planting["status"] or "none"))
-        cells = [escape(planting[column]) for column in ("species_variety", "row_type", "bags_to_plant")]
+        cells = [escape(planting["species_variety"]) + code_line(planting, codes_known)]
+        cells += [escape(planting["row_type"]), escape(bags_text(planting))]
         cells.append(action_cell(planting, state, happened))
         cells += [escape(planting[column]) for column in ("in_bag_date", "first_harvest_date", "harvest_window_end")]
-        rows.append("<tr class='%s' data-planting-id='%s' data-row-type='%s' data-number='%s' data-variety='%s' "
-                    "data-action-date='%s'>"
+        rows.append("<tr class='%s' data-planting-id='%s' data-row-type='%s' data-entry-type='%s' data-number='%s' "
+                    "data-variety='%s' data-action-date='%s'>"
                     "<td><input type='checkbox' class='pick' onchange='bulkPicked()' aria-label='choose this row'></td>%s"
                     "<td><select>%s</select> <input type='date' value='%s'> "
                     "<button onclick='recordStatus(this)'>Save</button> <span class='saved note'></span></td></tr>"
                     % ("step-" + state.replace(" ", "-"), escape(planting["planting_id"]), escape(planting["row_type"]),
-                       escape(planting["planting_number"]), escape(planting["species_variety"].split(" — ")[0]),
+                       escape(step_entry(planting["row_type"]) or ""), escape(planting["planting_number"]), escape(planting["species_variety"].split(" — ")[0]),
                        escape(planting["action_date"] or ""), "".join("<td>%s</td>" % cell for cell in cells),
                        status_picker, escape(planting["planted_date_actual"] or "")))
     if not today_shown:

@@ -602,12 +602,21 @@ def table(headings, rows, number_columns=()):
     return "<table><tr>%s</tr>%s</table>" % (head, body)
 
 
+def by_action_date(plantings):
+    """The plan in the order its work comes (@hesco, in chat, 2026-12-21 20:14: "sorted chronologically by Action
+    date"): earliest action first; a row with no date yet last; ties by variety, then step."""
+    return sorted(plantings, key=lambda planting: (planting.get("action_date") is None or planting.get("action_date") == "",
+                                                   str(planting.get("action_date") or ""),
+                                                   str(planting.get("species_variety") or ""),
+                                                   str(planting.get("row_type") or "")))
+
+
 @page("/", "Plan")
 def plan_page(data_folder):
     """What is enabled, with its dates (`garden plant list --enabled --dates`), and the forms to change it (#102)."""
     connection = db.connect(data_folder)
     try:
-        plantings = plant_list.list_plantings(connection, enabled=True, dates=True)
+        plantings = by_action_date(plant_list.list_plantings(connection, enabled=True, dates=True))
         varieties = [variety for (variety,) in connection.execute("SELECT variety FROM varieties ORDER BY variety")]
     finally:
         connection.close()

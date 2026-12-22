@@ -50,7 +50,7 @@ the virtualenv still active, `garden` is this program; in a new terminal where a
 
 ```
 garden site build
-garden site lookup 30291        # zone 8a, latitude 33.6, last spring frost 03-23 ... (try your own ZIP code)
+garden site lookup 66044        # the example site's zone, latitude and frost dates (try your own ZIP code)
 ```
 
 Without them, `garden init` asks for zone and frost dates instead (defaults: [the example site](getting_started.md#the-example-site), Lawrence, KS, 66044).

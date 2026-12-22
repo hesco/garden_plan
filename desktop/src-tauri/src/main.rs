@@ -11,7 +11,7 @@ use std::time::{Duration, Instant};
 
 use tauri::plugin::TauriPlugin;
 use tauri::{
-    Manager, PhysicalPosition, PhysicalSize, RunEvent, Runtime, Url, WebviewWindow, Window, WindowEvent,
+    LogicalSize, Manager, PhysicalPosition, PhysicalSize, RunEvent, Runtime, Url, WebviewWindow, Window, WindowEvent,
 };
 
 const LOCAL_ONLY: &str = "127.0.0.1";
@@ -161,6 +161,11 @@ fn restore_geometry<R: Runtime>(window: &Window<R>, url: &Url) {
         .query_pairs()
         .map(|(name, value)| (name.into_owned(), value.into_owned()))
         .collect();
+    if asked.get("default").map(String::as_str) == Some("1") {
+        restore_default_geometry(window);
+        return;
+    }
+
     let number = |name: &str| asked.get(name).and_then(|value| value.parse::<i32>().ok());
     let (Some(width), Some(height)) = (number("width"), number("height")) else {
         return;
@@ -187,6 +192,14 @@ fn restore_geometry<R: Runtime>(window: &Window<R>, url: &Url) {
     if asked.get("maximized").map(String::as_str) == Some("1") {
         let _ = window.maximize();
     }
+}
+
+fn restore_default_geometry<R: Runtime>(window: &Window<R>) {
+    let _ = window.unmaximize();
+    if let Some(starting) = window.app_handle().config().app.windows.first() {
+        let _ = window.set_size(LogicalSize::new(starting.width, starting.height));
+    }
+    let _ = window.center();
 }
 
 fn window_paths<R: Runtime>() -> TauriPlugin<R> {
@@ -251,7 +264,8 @@ fn main() {
 // window_paths          two addresses the window acts on instead of loading them, so a page needs no permission to ask:
 //                       /window/quit (Ctrl-Q, #482) records the window's size and place, then exits (which stops the
 //                       Python half too); /window/restore (#483) puts back the size, and the place only when that
-//                       screen is connected now (never off screen).
+//                       screen is connected now (never off screen); /window/restore?default=1 gives the window its
+//                       starting size from tauri.conf.json, centered on the screen it's on (restore_default_geometry).
 // record_geometry       the window's size, place, maximized and screen, to the Python half (PUT /api/v1/window/geometry),
 //                       on a clean close: the close button or Ctrl-Q. A crash records nothing.
 // report_screens        the screens connected now (PUT /api/v1/window/screens), so the offer can say when one is gone.

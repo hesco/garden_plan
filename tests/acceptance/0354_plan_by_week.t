@@ -35,7 +35,7 @@ field() {
 }
 
 
-plan 27
+plan 28
 
 api POST /gardens/sample '{"kind": "four-season"}' >/dev/null
 
@@ -264,4 +264,9 @@ exclusive=$(cd "$code" && python3 -m unittest tests.unit.test_gap_bags.GapBagsTe
 is "$exclusive" "OK" \
    "Opening one hungry window closes the one open before (@hesco, in chat, 2026-12-23 07:26)"
 # By eye: open one window, then another: the first closes; its running total, if any, stays under its headline.
+
+find_here=$(cd "$code" && python3 -m unittest tests.unit.test_gap_bags.GapBagsTest.test_find_a_crop_here_clears_the_search_and_redraws_the_windows 2>&1 | tail -1)
+is "$find_here" "OK" \
+   "On Harvest by Week, setting a crop's bags with Find a crop clears the search and redraws the page, back at Find a crop; while bags typed into the windows are unsaved, it says to press Add all these bags first instead of losing them (@hesco, in chat, 2026-12-23 07:31)"
+# By eye: type okra in Find a crop, Add, 1, Set bags: the search clears and the page returns at Find a crop with okra offered in its windows.
 

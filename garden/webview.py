@@ -63,7 +63,7 @@ button.working::before { content: ''; display: inline-block; width: .7em; height
 #choose-garden { margin-top: -.6rem; } .keys { font-size: 12px; margin-top: .3rem; }
 dialog { border: 1px solid #b8c2b8; border-radius: 8px; }
 .hunger-form { text-align: center; }
-.gap-candidate .gap-bags { width: 4.5rem; }
+.gap-candidate .gap-bags { width: 2.5rem; }
 .gap-add-all { margin: .3rem 0 .6rem; }
 .hunger-form input { width: 5rem; }
 .found-plantings { margin: .1rem 0 .6rem 2.4rem; padding-left: .8rem; border-left: 2px solid #d9e3d6; }

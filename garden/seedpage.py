@@ -330,6 +330,12 @@ def fill_single_offer_seed_count(record, text):
             count = re.search(r"(\d[\d,]*)\s*seeds", text[:4000], re.I)
             if count and len(record["offers"]) == 1:
                 item["seed_count"] = int(count.group(1).replace(",", ""))
+        if not item["seed_count"] and len(record["offers"]) == 1:
+            # "Approximate Seed Count: 8 - 15" beside a packet sold by weight (Ferry-Morse, #431)
+            approximate = re.search(r"seed\s+count\s*:\s*(\d[\d,]*)" + RANGE_TAIL, text, re.I)
+            if approximate:
+                low = approximate.group(1).replace(",", "")
+                item["seed_count"] = int(round(midpoint(low, approximate.group(2))))
 
 
 def swatch_offers(page_html, text):
@@ -551,7 +557,8 @@ def add_baby_and_mature_days(facts, text):
 
 def add_length_facts(facts, text):
     """Planting depth, thin-to, spacing and row spacing, in inches."""
-    depth = (re.search(r"(?:planting|sowing|seed)\s+depth\s*[:\-]?\s*([^\n.;]{1,40})", text, re.I)
+    # a decimal point inside a number ("0.5\"", Ferry-Morse #431) isn't the end of the sentence
+    depth = (re.search(r"(?:planting|sowing|seed)\s+depth\s*[:\-]?\s*((?:[^\n.;]|(?<=\d)\.(?=\d)){1,40})", text, re.I)
              or re.search(r"(?:sow|plant)\w*\s+(?:seeds?\s+)?([^\n.;]{0,12}?(?:\d|[⅛¼⅜½¾])[^\n.;]{0,10}?"
                           r"(?:inch|in\b|\"|cm|mm))[^\n.;]{0,20}deep", text, re.I))
     if not depth:                                        # "Direct Seed: 1/2" Deep" (Seed Savers Exchange, #291)
@@ -577,9 +584,20 @@ def add_length_facts(facts, text):
         facts["spacing_in"] = {"text": hills.group(0).strip()[:80],
                                "num": whole_if_whole(midpoint(hills.group(1), hills.group(2)) * 12)}
 
+    in_rows_feet = re.search(r"(\d+)" + RANGE_TAIL + r"\s*(?:'|ft\b|feet|foot)\s+apart\s+in\s+rows", text, re.I)
+    if in_rows_feet and "spacing_in" not in facts and "thin_to_in" not in facts:   # "5' apart in rows" (Ferry-Morse, #431)
+        facts["spacing_in"] = {"text": in_rows_feet.group(0).strip()[:80],
+                               "num": whole_if_whole(midpoint(in_rows_feet.group(1), in_rows_feet.group(2)) * 12)}
+
+    rows_feet = re.search(r"rows?\s+(?:approximately\s+|about\s+|roughly\s+)?(\d+)" + RANGE_TAIL +
+                          r"\s*(?:'|ft\b|feet|foot)\s+apart", text, re.I)
+    if rows_feet:                                        # "keeping rows approximately 6' apart" (Ferry-Morse, #431)
+        facts["row_spacing_in"] = {"text": rows_feet.group(0).strip()[:80],
+                                   "num": whole_if_whole(midpoint(rows_feet.group(1), rows_feet.group(2)) * 12)}
+
     rows = (re.search(r"rows?\s+(?:spaced\s+)?(\d+)" + RANGE_TAIL + r"\s*(?:inches|in\b|\")\s*apart", text, re.I)
             or re.search(r"rows?\s+apart\s*:\s*(\d+)" + RANGE_TAIL + r"\s*(?:inches|in\b|\")", text, re.I))
-    if rows:
+    if rows and "row_spacing_in" not in facts:
         facts["row_spacing_in"] = {"text": rows.group(0).strip()[:80], "num": midpoint(rows.group(1), rows.group(2))}
 
 
@@ -684,10 +702,14 @@ def guess_crop_and_cultivar(record, url, text=""):
     name = re.sub(r"\b(organic|heirloom|seeds?|seed packet)\b", "", name, flags=re.I)
     name = re.sub(r"\(\s*\)", "", name).strip()            # "Mizuna Asian Green (Organic)" leaves "()"
     parts = [part.strip(" ,-") for part in re.split(r",|\s[-–—]\s", name) if part.strip(" ,-")]
+    # the packet's size isn't part of the name: "Watermelon, Sugar Baby Organic Seeds, 1.9g" (Ferry-Morse, #431)
+    parts = [part for part in parts if not PACKET_SIZE_PART.match(part)] or parts
     product["crop_guess"] = parts[0] if parts else ""
     product["cultivar_guess"] = ", ".join(parts[1:])
 
     if len(parts) == 1 and split_crop_named_last(product, parts[0], text):
+        return
+    if len(parts) == 1 and split_crop_by_common_name(product, parts[0], text):
         return
 
     categories = [segment for segment in urllib.parse.urlparse(url).path.strip("/").split("/")[:-1]
@@ -697,6 +719,23 @@ def guess_crop_and_cultivar(record, url, text=""):
         if category and category.lower() not in product["crop_guess"].lower():
             product["cultivar_guess"] = product["crop_guess"]
             product["crop_guess"] = category.title()
+
+
+def split_crop_by_common_name(product, name, text):
+    """'Watermelon Sugar Baby' with 'Common Name: Watermelon' on the page (Ferry-Morse, #431) -> crop Watermelon,
+    cultivar Sugar Baby. True when it split the name."""
+    common = re.search(r"(?m)^\s*common\s+name\s*:\s*([^\n]+?)\s*$", text or "", re.I)
+    if not common:
+        return False
+    crop = common.group(1)
+    if not name.lower().startswith(crop.lower() + " "):
+        return False
+    product["crop_guess"] = name[:len(crop)]
+    product["cultivar_guess"] = name[len(crop):].strip()
+    return True
+
+
+PACKET_SIZE_PART = re.compile(r"^\d[\d.,]*\s*(?:mg|g|grams?|oz|ounces?|seeds?|ct)\.?$", re.I)
 
 
 def split_crop_named_last(product, name, text):

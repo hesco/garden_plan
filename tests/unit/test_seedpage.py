@@ -181,3 +181,39 @@ class VictorySeedPageTest(unittest.TestCase):
     def test_number_words_only_before_a_unit(self):
         self.assertEqual(seedpage.with_digits_for_number_words("one of twelve to sixteen inches"),
                          "one of 12 to 16 inches")
+
+
+class FerryMorseTest(unittest.TestCase):
+    """#431: a Ferry-Morse page (Shopify, read in a browser 2026-12-20), with and without the shop's product JSON."""
+
+    URL = "https://ferrymorse.com/products/watermelon-sugar-baby-organic-seeds"
+
+    def setUp(self):
+        with open(os.path.join(SAMPLES, "ferrymorse-com-watermelon-sugar-baby-organic-seeds.html"), encoding="utf-8") as page:
+            self.page = page.read()
+        with open(os.path.join(ROOT, "tests", "fixtures", "ferrymorse_watermelon_sugar_baby_shop.json"),
+                  encoding="utf-8") as shop:
+            self.shop = json.load(shop)
+
+    def test_a_decimal_depth_is_read_whole(self):
+        record = seedpage.parse_page(self.page, self.URL)
+        self.assertEqual(0.5, record["facts"]["planting_depth_in"]["num"])
+
+    def test_the_packet_size_is_not_part_of_the_cultivar(self):
+        record = seedpage.parse_page(self.page, self.URL, shop_json=self.shop)
+        self.assertEqual(("Watermelon", "Sugar Baby"),
+                         (record["product"]["crop_guess"], record["product"]["cultivar_guess"]))
+
+    def test_without_the_shop_json_the_common_name_splits_the_name(self):
+        record = seedpage.parse_page(self.page, self.URL)
+        self.assertEqual(("Watermelon", "Sugar Baby"),
+                         (record["product"]["crop_guess"], record["product"]["cultivar_guess"]))
+
+    def test_an_approximate_seed_count_counts(self):
+        record = seedpage.parse_page(self.page, self.URL, shop_json=self.shop)
+        self.assertEqual((12, 1.9, "0821", 4.95), tuple(record["offers"][0][key]
+                                                         for key in ("seed_count", "weight_g", "sku", "price_usd")))
+
+    def test_spacing_in_feet_apart_in_rows(self):
+        facts = seedpage.parse_page(self.page, self.URL)["facts"]
+        self.assertEqual((60, 72), (facts["spacing_in"]["num"], facts["row_spacing_in"]["num"]))

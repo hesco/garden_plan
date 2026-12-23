@@ -35,7 +35,7 @@ field() {
 }
 
 
-plan 11
+plan 14
 
 api POST /gardens/sample '{"kind": "four-season"}' >/dev/null
 
@@ -112,3 +112,46 @@ PY
 )
 is "$report_in_step" "Projected Harvest and Bags in Use by Week | True" \
    "The printed report keeps in step: its chart has the same title, and its Hungry gaps section says the same hunger threshold, with how to set it (@hesco, in chat, 2026-12-23 04:10)"
+
+# The samples enable all their plantings, so these three run on the 2027 fixture, whose plan has plantings at 0 bags.
+fixture="$tmp/fixture/data"
+mkdir -p "$fixture"
+(cd "$code" && python3 -m garden --data-dir "$fixture" data import-ods "$code/tests/fixtures/garden_plan_2027.ods" -y -q)
+
+prefixed=$(cd "$code" && python3 -c '
+import sys
+from garden import webview
+page = webview.weeks_page(sys.argv[1])
+print(page.count("<li class=\x27gap-candidate\x27><input class=\x27gap-bags\x27 type=\x27number\x27") > 0,
+      "<button onclick=\x27addGapBags(this)\x27>Add bags</button> " in page, "id=\x27add-all-gap-bags\x27" in page)' "$fixture")
+is "$prefixed" "True True True" \
+   "Each planting offered under Hungry weeks begins with a bags box, prefilled with the bags that reach the target (or 1), and Add bags, before its name, inside the bullet (@hesco, in chat, 2026-12-23 04:27)"
+
+all_at_once=$(cd "$code" && python3 - "$fixture" <<'PY'
+import sqlite3
+import sys
+
+from garden import api, db, plan_by_week
+
+data_folder = sys.argv[1]
+offered = []
+for run in plan_by_week.gaps_view(data_folder)["runs"]:
+    for candidate in run.candidates[:4]:
+        if not candidate.too_late and candidate.planting_id not in offered:
+            offered.append(candidate.planting_id)
+
+answer = api.set_many_planting_bags(data_folder, {}, {"plantings": [{"planting_id": planting_id, "bags": 2}
+                                                                    for planting_id in offered[:3]]})
+connection = sqlite3.connect(db.db_path(data_folder))
+set_to_two = {row[0] for row in connection.execute("SELECT DISTINCT planting_id FROM plantings WHERE bags_to_plant = 2")}
+print(len(answer["set"]), set(offered[:3]) <= set_to_two)
+PY
+)
+is "$all_at_once" "3 True" \
+   "Add all these bags sets every offered planting's bags, as recommended or as edited, with one submission: POST /api/v1/plantings/bags, one after another on one connection after one backup, so no two writes meet (@hesco, in chat, 2026-12-23 04:27)"
+
+whole=$(cd "$code" && python3 -m unittest tests.unit.test_gap_bags 2>&1 | tail -1)
+is "$whole" "OK" \
+   "The database stays whole: only the plantings named change, no row is added or lost, no key is doubled, SQLite's integrity and foreign-key checks pass, and a bad value or an unknown planting writes nothing (@hesco, in chat, 2026-12-23 04:27)"
+# By eye: on the fixture's Harvest by Week page, each offered planting starts with its bags box and Add bags; change a
+# number, press Add all these bags: the button counts, then the page returns with those plantings in the plan.

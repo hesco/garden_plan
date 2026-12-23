@@ -242,6 +242,10 @@ class ViewAllAndAddACropTest(unittest.TestCase):
         self.assertEqual(page.count("additional available varieties harvest-able in this window</a><sup class='footnote-mark'><a href='#footnote-4'>4</a></sup>"), runs_with_more)
         self.assertIn("class='harvest_by_the_week--add_a_crop'", page)
         self.assertIn("Even adding a single bag to the plan will make a variety visible here.", page)
+        self.assertIn("Because of space limitations we have collapsed the view. Click on one of the hunger windows.", page)
+        self.assertIn("use the <b>Add all these bags</b> button to update your plan, which reloads this page, permitting "
+                      "you to continue to plan what might feed your family three, six or more months from now.</p>", page)
+        self.assertNotIn("View … additional available varieties</em> links", page)
         self.assertIn("id='refresh-weeks'", page)
         self.assertGreater(page.index("harvest_by_the_week--add_a_crop"), page.index("Hungry weeks</h2>"))
 

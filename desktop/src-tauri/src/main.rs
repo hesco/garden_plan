@@ -1,8 +1,9 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
+use std::fs::{self, File};
 use std::net::{TcpListener, TcpStream};
 use std::path::Path;
-use std::process::{Child, Command};
+use std::process::{Child, Command, Stdio};
 use std::sync::Mutex;
 use std::thread;
 use std::time::{Duration, Instant};
@@ -12,6 +13,8 @@ use tauri::{Manager, RunEvent, Url, WebviewWindow};
 const LOCAL_ONLY: &str = "127.0.0.1";
 const STARTUP_LIMIT: Duration = Duration::from_secs(60);
 const POLL_INTERVAL: Duration = Duration::from_millis(200);
+const SERVER_LOG: &str = "garden-server.log";
+const PREVIOUS_SERVER_LOG: &str = "garden-server.previous.log";
 
 #[cfg(not(windows))]
 const STARTUP_FAILED: &str = "Your garden did not start. Is python3 (3.11 or newer) installed?";
@@ -27,27 +30,54 @@ fn free_port() -> u16 {
         .unwrap_or(8765)
 }
 
+fn server_log(log_folder: &Path) -> Option<(File, File)> {
+    fs::create_dir_all(log_folder).ok()?;
+
+    let log_path = log_folder.join(SERVER_LOG);
+    let _ = fs::rename(&log_path, log_folder.join(PREVIOUS_SERVER_LOG));
+
+    let for_output = File::create(&log_path).ok()?;
+    let for_errors = for_output.try_clone().ok()?;
+    Some((for_output, for_errors))
+}
+
+fn log_to(command: &mut Command, log_folder: &Path) {
+    command
+        .env("PYTHONUNBUFFERED", "1")
+        .env("GARDEN_SERVER_LOG", log_folder.join(SERVER_LOG));
+
+    if let Some((for_output, for_errors)) = server_log(log_folder) {
+        command.stdout(Stdio::from(for_output)).stderr(Stdio::from(for_errors));
+    }
+}
+
 #[cfg(not(windows))]
-fn start_garden_server(python_folder: &Path, home: &Path, port: u16) -> std::io::Result<Child> {
-    Command::new("python3")
+fn start_garden_server(python_folder: &Path, home: &Path, log_folder: &Path, port: u16) -> std::io::Result<Child> {
+    let mut command = Command::new("python3");
+    command
         .arg(python_folder.join("garden_desktop.py"))
         .arg(port.to_string())
         .env("PYTHONPATH", python_folder)
-        .current_dir(home)
-        .spawn()
+        .current_dir(home);
+
+    log_to(&mut command, log_folder);
+    command.spawn()
 }
 
 #[cfg(windows)]
-fn start_garden_server(python_folder: &Path, home: &Path, port: u16) -> std::io::Result<Child> {
+fn start_garden_server(python_folder: &Path, home: &Path, log_folder: &Path, port: u16) -> std::io::Result<Child> {
     use std::os::windows::process::CommandExt;
 
     const CREATE_NO_WINDOW: u32 = 0x0800_0000;
 
-    Command::new(python_folder.join("garden-server").join("garden-server.exe"))
+    let mut command = Command::new(python_folder.join("garden-server").join("garden-server.exe"));
+    command
         .arg(port.to_string())
         .current_dir(home)
-        .creation_flags(CREATE_NO_WINDOW)
-        .spawn()
+        .creation_flags(CREATE_NO_WINDOW);
+
+    log_to(&mut command, log_folder);
+    command.spawn()
 }
 
 fn answers_within(port: u16, limit: Duration) -> bool {
@@ -94,9 +124,10 @@ fn main() {
         .setup(|app| {
             let python_folder = app.path().resource_dir()?.join("python");
             let home = app.path().home_dir()?;
+            let log_folder = app.path().app_log_dir()?;
             let port = free_port();
 
-            let child = start_garden_server(&python_folder, &home, port)?;
+            let child = start_garden_server(&python_folder, &home, &log_folder, port)?;
             app.manage(GardenServer(Mutex::new(Some(child))));
 
             let window = app.get_webview_window("main").expect("tauri.conf.json defines the main window");
@@ -117,6 +148,10 @@ fn main() {
 // The window of the garden desktop app (a prototype for the desktop client; Tauri 2).
 //
 // free_port             asks the system for a free port on 127.0.0.1, so two copies, or another program, never clash.
+// server_log            the Python half's messages go to garden-server.log in the app's log folder (Windows:
+//                       %LOCALAPPDATA%\io.github.hesco.garden\logs; Linux: ~/.local/share/io.github.hesco.garden/logs),
+//                       the run before kept as garden-server.previous.log; GARDEN_SERVER_LOG tells `garden doctor` where.
+//                       When the folder can't be made, the messages go where they went before.
 // start_garden_server   runs the Python half in the gardener's home folder, so no stray garden.toml is picked up: on
 //                       Linux, garden_desktop.py (in the package's python/ folder) with the system's python3; on
 //                       Windows, the frozen garden-server.exe (desktop/build_windows.sh), with no console window.

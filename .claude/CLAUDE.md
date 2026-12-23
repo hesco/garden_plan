@@ -90,6 +90,13 @@ moves to the end.
    ahead with details still undecided, so every feature works with what it has and gets more precise as blanks are
    filled in. A planting shows in the projections the moment it is enabled. Missing details become warnings and
    reminders, never refusals or gates. "Warn and remind, not refuse and frustrate" (the user, 2026-12-08).
+   One exception (#506; @hesco, in chat, 2026-12-22 20:47): a garden of one's own needs a site, a postal code garden
+   knows or latitude with frost dates, since "without the ability to tie a garden to a location, nothing else we offer
+   as the application makes sense"; sample gardens need none.
+10. A click is answered at once (#507; @hesco, in chat, 2026-12-22 21:13: "lets not keep a use[r] waiting, confused
+   about whether their click was translated into action"). A slow action says what it is doing until it is done: the
+   button reads what it's doing, greyed out, with the seconds counting (`working()` in `garden/webview.py`), and the
+   page says what came of it.
 
 ## Direction: the `garden` API should be able to carry a GUI (#25)
 The long-term aim is a cross-platform GUI client (Linux, macOS, Windows) built on this package. Code written now

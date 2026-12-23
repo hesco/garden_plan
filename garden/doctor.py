@@ -297,6 +297,9 @@ def _places(r, data_dir):
     data, ws, how = paths.resolve(data_dir)
     r.ok("platform %s; program in %s" % (paths.system(), paths.code_root()))
     r.ok("data folder %s, chosen by %s" % (data, how))
+    server_log = os.environ.get("GARDEN_SERVER_LOG")
+    if server_log:
+        r.ok("the desktop app's server log: %s" % server_log)
     if ws:
         try:
             from . import config

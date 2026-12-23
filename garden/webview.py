@@ -30,6 +30,9 @@ td.number, th.number { text-align: right; font-variant-numeric: tabular-nums; }
 form, .panel { background: #f4f7f4; border: 1px solid #dde3dd; padding: .6rem .8rem; margin: .5rem 0 1rem; }
 label { margin-right: .8rem; } input[type=number] { width: 4.5rem; } input[type=url] { width: 30rem; max-width: 100%; }
 button { margin-right: .4rem; } .result { white-space: pre-wrap; margin-top: .4rem; }
+.found { display: flex; gap: .6rem; align-items: center; margin: .25rem 0; }
+.found input { width: 4.5rem; }
+.found-plantings { margin: .1rem 0 .6rem 2.4rem; padding-left: .8rem; border-left: 2px solid #d9e3d6; }
 .estimate { color: #b26a00; font-style: italic; }
 .card-space { display: flex; flex-direction: column; gap: .6rem; margin: 2rem 0 0; padding: .6rem .8rem;
               border: 1px solid #dde3dd; border-radius: 8px; background: #fbfcfa; }
@@ -98,6 +101,93 @@ async function openGarden(name, makeDefault) {
   } catch (problem) { failed("gardens-result")(problem); }
 }
 
+/* ---- plan: find a crop or planting by a few letters, and set its bags (#353) ---- */
+let findTimer = null;
+function findSoon() {
+  clearTimeout(findTimer);
+  findTimer = setTimeout(findCrops, 250);
+}
+async function findCrops() {
+  const text = document.getElementById("find").value.trim();
+  const list = document.getElementById("find-results");
+  list.textContent = "";
+  if (text.length < 2) return;
+  try {
+    const found = await call("GET", "/find?kind=variety&limit=12&q=" + encodeURIComponent(text));
+    if (!found.length) { list.textContent = "Nothing matches: try fewer letters, or another part of the name."; return; }
+    for (const match of found) list.appendChild(foundRow(match));
+  } catch (problem) { list.textContent = problem.message; }
+}
+function foundRow(match) {
+  const block = document.createElement("div");
+  block.className = "found-variety";
+  const row = document.createElement("div");
+  row.className = "found";
+  const add = document.createElement("button");
+  add.textContent = "Add";
+  add.onclick = function () { toggleVarietyPlantings(block, match.name, add); };
+  row.appendChild(add);
+  const name = document.createElement("span");
+  name.textContent = (match.code ? match.code + "  " : "") + match.name +
+    (match.in_plan ? "  · in the plan, " + match.bags + " bag(s)" : "");
+  row.appendChild(name);
+  block.appendChild(row);
+  return block;
+}
+async function toggleVarietyPlantings(block, variety, button) {
+  const open = block.querySelector(".found-plantings");
+  if (open) { open.remove(); return; }
+  const list = document.createElement("div");
+  list.className = "found-plantings";
+  list.textContent = "The plantings recommended for " + variety + "…";
+  block.appendChild(list);
+  try {
+    const offered = await call("GET", "/find/plantings/" + encodeURIComponent(variety));
+    list.textContent = "";
+    if (!offered.plantings.length) { list.textContent = "No plantings recommended for " + variety + " yet."; return; }
+    for (const planting of offered.plantings) list.appendChild(plantingRow(planting, offered));
+    const first = list.querySelector("input");
+    if (first) first.focus();
+  } catch (problem) { list.textContent = problem.message; }
+}
+function plantingRow(planting, offered) {
+  const row = document.createElement("div");
+  row.className = "found found-planting";
+  const bags = document.createElement("input");
+  bags.type = "number"; bags.min = "0"; bags.step = "0.5"; bags.value = planting.bags || "";
+  bags.placeholder = "bags";
+  bags.setAttribute("aria-label", "bags for " + planting.words);
+  const set = document.createElement("button");
+  set.textContent = "Set bags";
+  set.onclick = function () { setBags(planting.planting_id, bags.value || 0, offered.variety); };
+  bags.onkeydown = function (event) { if (event.key === "Enter") set.click(); };
+  const words = document.createElement("span");
+  words.textContent = (planting.code ? planting.code + " " : "") + "for variety " +
+    (offered.variety_code || offered.variety) + "  " + planting.words +
+    (planting.in_plan ? "  · in the plan, " + planting.bags + " bag(s)" : "");
+  row.appendChild(bags);
+  row.appendChild(set);
+  row.appendChild(words);
+  return row;
+}
+function chooseVariety(variety) {
+  const choice = document.getElementById("variety");
+  choice.value = variety;
+  loadWindows();
+  choice.scrollIntoView({behavior: "smooth", block: "center"});
+}
+async function setBags(plantingId, bags, variety) {
+  try {
+    const done = await call("PATCH", "/plantings/" + encodeURIComponent(plantingId) + "/bags",
+                            {bags: Number(bags), variety: variety || null});
+    const said = done.added && done.bags ? " added to the plan with " + done.bags + " bag(s)" :
+                 !done.rows.length ? " isn't in the plan; nothing to set" :
+                 ": " + done.bags + " bag(s)" + (done.bags ? "" : " (disabled)");
+    show("find-result", plantingId + said + (done.rows.length ? ". Updating the plan…" : "."), "ok");
+    if (done.rows.length) setTimeout(function () { window.location.reload(); }, 600);
+  } catch (problem) { failed("find-result")(problem); }
+}
+
 /* ---- plan: add a variety ---- */
 async function loadWindows() {
   const variety = document.getElementById("variety").value;
@@ -127,10 +217,27 @@ async function enableVariety(confirm) {
   try {
     const data = await call("POST", "/plantings/enable", body);
     const lines = data.added.map(rowLine);
-    if (data.applied) { show("enable-result", "Added " + lines.length + " row(s). Reloading…", "ok"); location.reload(); }
-    else if (!lines.length) show("enable-result", "Already in the plan; nothing to add.");
-    else show("enable-result", "Would add " + lines.length + " row(s):\n" + lines.join("\n") +
-              "\nPress Add to plan to apply.");
+    const rebagged = data.bags_set.map(function (planting) {
+      return planting.planting_id + " #" + planting.planting_number + ": " + planting.bags_before + " → " +
+             data.bags + " bag(s)";
+    });
+    if (data.applied) {
+      const done = [];
+      if (lines.length) done.push("added " + lines.length + " row(s)");
+      if (rebagged.length) done.push("set the bags of " + rebagged.length + " planting(s) already in the plan");
+      show("enable-result", done.join("; ") + ". Reloading…", "ok");
+      location.reload();
+    }
+    else if (!lines.length && !rebagged.length) {
+      show("enable-result", "Already in the plan with " + data.bags + " bag(s). More successions add more " +
+           "plantings; Bags 0 takes it out.");
+    }
+    else {
+      const would = [];
+      if (lines.length) would.push("Would add " + lines.length + " row(s):\n" + lines.join("\n"));
+      if (rebagged.length) would.push("Already in the plan; would set its bags:\n" + rebagged.join("\n"));
+      show("enable-result", would.join("\n") + "\nPress Add to plan to apply.");
+    }
   } catch (problem) { failed("enable-result")(problem); }
 }
 async function disableVariety(variety, confirm) {
@@ -307,17 +414,26 @@ def table(headings, rows, number_columns=()):
     return "<table><tr>%s</tr>%s</table>" % (head, body)
 
 
+def by_action_date(plantings):
+    """The plan in the order its work comes (@hesco, in chat, 2026-12-21 20:14: "sorted chronologically by Action
+    date"): earliest action first; a row with no date yet last; ties by variety, then step."""
+    return sorted(plantings, key=lambda planting: (planting.get("action_date") is None or planting.get("action_date") == "",
+                                                   str(planting.get("action_date") or ""),
+                                                   str(planting.get("species_variety") or ""),
+                                                   str(planting.get("row_type") or "")))
+
+
 @page("/", "Plan")
 def plan_page(data_folder):
     """What is enabled, with its dates (`garden plant list --enabled --dates`), and the forms to change it (#102)."""
     connection = db.connect(data_folder)
     try:
-        plantings = plant_list.list_plantings(connection, enabled=True, dates=True)
+        plantings = by_action_date(plant_list.list_plantings(connection, enabled=True, dates=True))
         varieties = [variety for (variety,) in connection.execute("SELECT variety FROM varieties ORDER BY variety")]
     finally:
         connection.close()
 
-    parts = [enable_form(varieties)]
+    parts = [find_form(), enable_form(varieties)]
     if not plantings:
         parts.append("<p>Nothing enabled yet.</p>")
         return "".join(parts)
@@ -329,6 +445,14 @@ def plan_page(data_folder):
     return "".join(parts)
 
 
+def find_form():
+    """Find a crop or planting by a few letters or its code, and add it or set its bags (#353)."""
+    return ("<form onsubmit='return false'><b>Find a crop</b> "
+            "<input id='find' size='30' placeholder='a few letters, or a code' oninput='findSoon()' "
+            "aria-label='Find a crop'>"
+            "<div id='find-results'></div><div id='find-result' class='result note'></div></form>")
+
+
 def enable_form(varieties):
     """Add a variety in one of its planting windows: preview, then add (POST /plantings/enable)."""
     options = "<option value=''>choose…</option>" + "".join(
@@ -336,8 +460,9 @@ def enable_form(varieties):
     return ("<form onsubmit='return false'><b>Add to the plan</b><br>"
             "<label>Variety <select id='variety' onchange='loadWindows()'>%s</select></label>"
             "<label>Window <select id='window'></select></label>"
-            "<label>Bags <input id='bags' type='number' min='0' step='0.5' value='1'></label>"
-            "<label>Successions <input id='successions' type='number' min='1' placeholder='default'></label><br>"
+            "<label>Bags <input id='bags' type='number' min='0' step='0.5' value='1' style='width: 5em'></label>"
+            "<label>Successions <input id='successions' type='number' min='1' size='4' style='width: 5em' "
+            "placeholder='default'></label><br>"
             "<button onclick='enableVariety(false)'>Preview</button>"
             "<button onclick='enableVariety(true)'>Add to plan</button>"
             "<div id='enable-result' class='result note'></div></form>" % options)

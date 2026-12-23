@@ -16,7 +16,7 @@ import re
 import os
 import tempfile
 
-from . import db, doctor, model, paths, plant, plant_list, seed, shop, window_gardens
+from . import codes, db, doctor, model, paths, plant, plant_bags, plant_list, seed, shop, window_gardens
 from .db import GardenError
 
 API_PREFIX = "/api/v1"
@@ -189,7 +189,7 @@ def get_windows(data_folder, query, body):
 # ================================================================================================ changing the plan
 @route("POST", "/plantings/enable", "Add a variety's plantings from its templates (garden plant enable). Body: "
                                     "variety; optional window, start_method, successions, interval_days, bags; "
-                                    "confirm: true to apply.")
+                                    "confirm: true to apply. Plantings already in the plan get the bags given.")
 def enable_variety(data_folder, query, body):
     variety = required(body, "variety")
     connection = db.connect(data_folder)
@@ -204,15 +204,35 @@ def enable_variety(data_folder, query, body):
 
         planned, to_add = plant.enable_plan(connection, variety, crop, window_key, windows[window_key], successions,
                                             interval, bags)
-        applied = bool(body.get("confirm")) and bool(to_add)
+        already_in_plan = [row for row in planned if row not in to_add]
+        bags_to_change = plantings_with_other_bags(connection, already_in_plan, bags) if bags else []
+
+        applied = bool(body.get("confirm")) and bool(to_add or bags_to_change)
         if applied:
             db.backup(db.db_path(data_folder), data_folder, "before-enable")
             with connection:
                 plant.insert_rows(connection, variety, crop, to_add)
+            for planting in bags_to_change:
+                plant_bags.set_bags(connection, planting["planting_id"], float(bags), planting["planting_number"])
+            model.refresh(connection)
     finally:
         connection.close()
-    return {"applied": applied, "window": list(window_key), "added": to_add,
-            "already_in_plan": [row for row in planned if row not in to_add]}
+    return {"applied": applied, "window": list(window_key), "added": to_add, "already_in_plan": already_in_plan,
+            "bags_set": bags_to_change, "bags": bags}
+
+
+def plantings_with_other_bags(connection, rows, bags):
+    """The plantings among `rows` already in the plan with a number of bags other than `bags`: adding a planting
+    that's there sets its bags (rule 9: never "nothing to add")."""
+    changing = []
+    for planting_id, planting_number in sorted({(row["planting_id"], row["planting_number"]) for row in rows}):
+        present = connection.execute("SELECT MAX(COALESCE(bags_to_plant, 0)) FROM plantings "
+                                     "WHERE planting_id = ? AND planting_number = ?",
+                                     (planting_id, planting_number)).fetchone()[0]
+        if float(present or 0) != float(bags):
+            changing.append({"planting_id": planting_id, "planting_number": planting_number,
+                             "bags_before": present or 0})
+    return changing
 
 
 @route("POST", "/plantings/disable", "Set every row of a variety to 0 bags (garden plant disable). Body: variety; "
@@ -228,6 +248,67 @@ def disable_variety(data_folder, query, body):
     finally:
         connection.close()
     return {"applied": True, "disabled": [list(row) for row in rows]}
+
+
+@route("GET", "/find", "Varieties and plantings by a few letters of their name, or a short code, best first "
+                      "(garden find). Query: q; optional kind (variety or planting), in_plan (1), limit.")
+def find(data_folder, query, body):
+    text = query.get("q") or ""
+    connection = db.connect(data_folder)
+    try:
+        found = codes.search(connection, text, query.get("kind") or None)
+    finally:
+        connection.close()
+
+    if flag(query, "in_plan"):
+        found = [match for match in found if match["in_plan"]]
+    found = codes.best_first(found, text)
+    limit = int(query.get("limit") or 0)
+    return found[:limit] if limit > 0 else found
+
+
+@route("GET", "/find/plantings/{variety}", "The plantings recommended for a variety, each with its code, when it "
+                                          "goes in (in words) and its bags in the plan: the finder's Add opens these.")
+def get_variety_plantings(data_folder, query, body):
+    connection = db.connect(data_folder, readonly=True)
+    try:
+        variety = codes.resolve(connection, "variety", query["path"]["variety"])
+        return plant_bags.variety_plantings(connection, paths.crop_reference(data_folder), variety)
+    finally:
+        connection.close()
+
+
+@route("PATCH", "/plantings/{planting_id}/bags", "Set a planting's bags (garden plant bags); 0 disables it. Body: "
+                                                 "bags; optional planting_number; variety, to add a window's planting "
+                                                 "not yet in the plan. planting_id may be its short code.")
+def set_planting_bags(data_folder, query, body):
+    try:
+        bags = float(required(body, "bags"))
+    except (TypeError, ValueError):
+        raise GardenError("bags must be a number, 0 or more")
+
+    connection = db.connect(data_folder)
+    try:
+        planting_id = codes.resolve(connection, "planting", query["path"]["planting_id"])
+        db.backup(db.db_path(data_folder), data_folder, "before-bags")
+        in_plan = connection.execute("SELECT 1 FROM plantings WHERE planting_id = ? LIMIT 1", (planting_id,)).fetchone()
+        if not in_plan and bags > 0:
+            # a window's planting the finder offered, not yet in the plan: add it with these bags (rule 9)
+            plant_bags.add_from_window(connection, paths.crop_reference(data_folder), planting_id,
+                                       body.get("variety"), bags)
+            codes.ensure(connection)
+        if not in_plan and bags <= 0:
+            return {"planting_id": planting_id, "bags": 0.0, "bags_before": [], "rows": [], "added": False}
+        before = plant_bags.set_bags(connection, planting_id, bags, body.get("planting_number"))
+        model.refresh(connection)
+        rows = [row for row in plant_list.list_plantings(connection, dates=True) if row["planting_id"] == planting_id]
+    finally:
+        connection.close()
+
+    return {"planting_id": planting_id, "bags": bags,
+            "bags_before": [{"species_variety": row[0], "row_type": row[1], "planting_number": row[2],
+                             "bags_to_plant": row[3]} for row in before],
+            "rows": rows, "added": not in_plan}
 
 
 @route("PATCH", "/plantings/{planting_id}", "Record progress (garden plant status). Body: status (or \"none\"); "

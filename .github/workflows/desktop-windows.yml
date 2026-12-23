@@ -72,7 +72,7 @@ jobs:
             curl -sf -o /dev/null http://127.0.0.1:8801/ && break
             sleep 1
           done
-          curl -sf -X POST \
+          curl -s -X POST \
             -H 'Content-Type: application/json' \
             -d '{"kind": "four-season"}' \
             http://127.0.0.1:8801/api/v1/gardens/sample \

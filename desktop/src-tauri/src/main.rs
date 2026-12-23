@@ -80,6 +80,38 @@ fn start_garden_server(python_folder: &Path, home: &Path, log_folder: &Path, por
     command.spawn()
 }
 
+#[cfg(windows)]
+fn end_with_this_window(child: &Child) {
+    use std::os::windows::io::AsRawHandle;
+    use windows_sys::Win32::System::JobObjects::{
+        AssignProcessToJobObject, CreateJobObjectW, JobObjectExtendedLimitInformation, SetInformationJobObject,
+        JOBOBJECT_EXTENDED_LIMIT_INFORMATION, JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE,
+    };
+
+    unsafe {
+        let job = CreateJobObjectW(std::ptr::null(), std::ptr::null());
+        if job.is_null() {
+            return;
+        }
+
+        let mut limits: JOBOBJECT_EXTENDED_LIMIT_INFORMATION = std::mem::zeroed();
+        limits.BasicLimitInformation.LimitFlags = JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE;
+        let limits_set = SetInformationJobObject(
+            job,
+            JobObjectExtendedLimitInformation,
+            &limits as *const JOBOBJECT_EXTENDED_LIMIT_INFORMATION as *const std::ffi::c_void,
+            std::mem::size_of::<JOBOBJECT_EXTENDED_LIMIT_INFORMATION>() as u32,
+        );
+
+        if limits_set != 0 {
+            AssignProcessToJobObject(job, child.as_raw_handle() as _);
+        }
+    }
+}
+
+#[cfg(not(windows))]
+fn end_with_this_window(_child: &Child) {}
+
 fn answers_within(port: u16, limit: Duration) -> bool {
     let started = Instant::now();
 
@@ -128,6 +160,7 @@ fn main() {
             let port = free_port();
 
             let child = start_garden_server(&python_folder, &home, &log_folder, port)?;
+            end_with_this_window(&child);
             app.manage(GardenServer(Mutex::new(Some(child))));
 
             let window = app.get_webview_window("main").expect("tauri.conf.json defines the main window");
@@ -152,6 +185,10 @@ fn main() {
 //                       %LOCALAPPDATA%\io.github.hesco.garden\logs; Linux: ~/.local/share/io.github.hesco.garden/logs),
 //                       the run before kept as garden-server.previous.log; GARDEN_SERVER_LOG tells `garden doctor` where.
 //                       When the folder can't be made, the messages go where they went before.
+// end_with_this_window  on Windows, puts the Python half in a job that Windows ends when the window's process goes,
+//                       however it goes (a crash, End task, "Close the program"), so no garden-server.exe is left
+//                       holding the installer's files (#366). The job's handle is never closed: the process's end
+//                       closes it.
 // start_garden_server   runs the Python half in the gardener's home folder, so no stray garden.toml is picked up: on
 //                       Linux, garden_desktop.py (in the package's python/ folder) with the system's python3; on
 //                       Windows, the frozen garden-server.exe (desktop/build_windows.sh), with no console window.

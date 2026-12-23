@@ -12,7 +12,7 @@ throwaway_home=$(mktemp -d)
 trap 'rm -rf "${throwaway_home:?}"' EXIT
 window_code="$code/desktop/src-tauri/src/main.rs"
 
-plan 4
+plan 5
 
 skip "The MSI and NSIS installers build on GitHub's Windows runner, and the frozen server answers with no Python: the desktop Windows installers workflow checks this on every push"
 
@@ -28,5 +28,10 @@ without_log=$(env -u GARDEN_SERVER_LOG HOME="$throwaway_home" "$GARDEN" doctor -
 unlike "$without_log" "server log" \
        "garden doctor says nothing of a server log when garden runs without the desktop app"
 
+tied=$(grep -c -E "JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE;|end_with_this_window\(&child\);" "$window_code")
+is "$tied" "2" \
+   "When the window ends any way at all (a crash, End task, Close the program), Windows ends garden-server.exe with it, so nothing holds the installer's files"
+
 # By hand, on Windows (#470's recipe): install Garden_…_x64-setup.exe, start Garden from the Start menu, pick a
 # sample, then find %LOCALAPPDATA%\io.github.hesco.garden\logs\garden-server.log holding the server's messages.
+# Then End task on Garden in Task Manager: garden-server goes too.

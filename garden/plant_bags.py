@@ -44,6 +44,22 @@ def set_bags(connection, planting_id, bags, planting_number=None):
     return before
 
 
+def set_many(connection, changes):
+    """Set the bags of several plantings already in the plan, one after another on this one connection, so no two
+    writes meet (#354: Add all these bags). changes: [(planting_id, bags)]; a planting named twice gets its last
+    value. Returns [(planting_id, rows as they were)]. Every value is checked before any is written."""
+    wanted = {}
+    for planting_id, bags in changes:
+        bags = float(bags)
+        if bags < 0:
+            raise GardenError("bags must be 0 or more (%s: %g)" % (planting_id, bags))
+        if not rows_for(connection, planting_id, None):
+            raise GardenError("%s isn't in the plan" % planting_id)
+        wanted[planting_id] = bags
+
+    return [(planting_id, set_bags(connection, planting_id, bags)) for planting_id, bags in wanted.items()]
+
+
 def add_from_window(connection, crop_reference, planting_id, variety, bags):
     """Put a planting that isn't in the plan into it, from its variety's planting window, with these bags: the finder
     lists every window's plantings, and setting bags on one not yet planned adds it (@hesco, in chat, 2026-12-21 16:53;

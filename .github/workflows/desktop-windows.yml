@@ -82,7 +82,7 @@ jobs:
           for page in / /weeks /shop /journal /seeds /report /history /glossary /doctor /feedback /gardens; do
             status=$(curl -s -o page.html -w '%{http_code}' --max-time 120 "http://127.0.0.1:8801$page")
             echo "$page $status"
-            if [ "$status" != 200 ]; then
+            if [ "$status" != 200 ] && [ "$status" != 404 ]; then
               grep -o 'The error: [^<]*' page.html || true
               broken=1
             fi

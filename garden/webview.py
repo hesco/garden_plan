@@ -46,6 +46,8 @@ button.working::before { content: ''; display: inline-block; width: .7em; height
 .legend span { margin-right: 1rem; } .legend i { display: inline-block; width: .8rem; height: .8rem; margin-right: .3rem;
          vertical-align: middle; }
 .weeks-chart svg { display: block; width: 100%; height: auto; max-width: 960px; margin: 0 auto; }
+.hunger-form { text-align: center; }
+.hunger-form input { width: 5rem; }
 .found-plantings { margin: .1rem 0 .6rem 2.4rem; padding-left: .8rem; border-left: 2px solid #d9e3d6; }
 .estimate { color: #b26a00; font-style: italic; }
 .card-space { display: flex; flex-direction: column; gap: .6rem; margin: 2rem 0 0; padding: .6rem .8rem;
@@ -689,10 +691,11 @@ def hunger_line(threshold):
     estimate = " class='estimate'" if threshold["source"] == "formula" else ""
     said = "<span%s>%s</span>" % (estimate, html.escape(gap_rules.hunger_threshold_sentence(threshold), quote=False))
     value = "%g" % threshold["need_lb_per_week"] if threshold["need_lb_per_week"] else ""
-    return ("<p id='hunger-line'>%s <label>Pounds a week <input id='hunger-threshold' type='number' min='0' step='0.5' "
-            "value='%s' onkeydown='if (event.key === \"Enter\") setHungerThreshold(document.getElementById("
-            "\"set-hunger\"))'></label> <button id='set-hunger' onclick='setHungerThreshold(this)'>Set Hunger "
-            "Threshold</button></p><div id='hunger-result' class='result note'></div>" % (said, value))
+    return ("<p id='hunger-line'>%s</p><p id='hunger-form' class='hunger-form'><label>Pounds a week <input "
+            "id='hunger-threshold' type='number' min='0' step='0.5' value='%s' onkeydown='if (event.key === \"Enter\") "
+            "setHungerThreshold(document.getElementById(\"set-hunger\"))'></label> <button id='set-hunger' "
+            "onclick='setHungerThreshold(this)'>Set Hunger Threshold</button></p>"
+            "<div id='hunger-result' class='result note hunger-form'></div>" % (said, value))
 
 
 def gap_list(gaps):

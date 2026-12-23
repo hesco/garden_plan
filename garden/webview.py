@@ -57,6 +57,8 @@ details.gap-run[open] .gap-open-hint { display: none; }
 .gap-collapse { text-align: center; margin: 0 0 .6rem; }
 .gap-met { color: #2e6b45; }
 .gap-standing { display: block; text-align: center; margin: .2rem 0; font-weight: normal; }
+/* Each half of the running total stays whole, so a line too wide for the window breaks at the comma. */
+.gap-standing-phrase { display: inline-block; }
 .gap-bag-size { color: #5b665b; margin-right: .3rem; }
 .gap-growing { color: #5b665b; }
 .gap-footnote { margin-top: 1rem; }
@@ -280,6 +282,12 @@ function gapStanding(input) {
   run.dataset.edited = "yes";
   gapRunStanding(run);
 }
+function standingPhrase(text) {
+  const phrase = document.createElement("span");
+  phrase.className = "gap-standing-phrase";
+  phrase.textContent = text;
+  return phrase;
+}
 function gapRunStanding(run) {
   let added = 0;
   for (const box of run.querySelectorAll(".gap-bags")) {
@@ -291,11 +299,11 @@ function gapRunStanding(run) {
   const left = shortWeekly - added;
   const standing = run.querySelector(".gap-standing");
   standing.hidden = false;
-  standing.textContent = left > 0.05
-    ? "You've added to your weekly projected harvest in this window " + added.toFixed(1) + " lb, still " +
-      left.toFixed(1) + " lb shy of the hunger threshold set above."
-    : "You've added to your weekly projected harvest in this window " + added.toFixed(1) + " lb, which clears the " +
-      "hunger threshold set above by " + (-left).toFixed(1) + " lb.";
+  const addedWords = "You've added to your weekly projected harvest in this window " + added.toFixed(1) + " lb,";
+  const thresholdWords = left > 0.05
+    ? "still " + left.toFixed(1) + " lb shy of the hunger threshold set above."
+    : "which clears the hunger threshold set above by " + (-left).toFixed(1) + " lb.";
+  standing.replaceChildren(standingPhrase(addedWords), " ", standingPhrase(thresholdWords));
   standing.classList.toggle("gap-met", left <= 0.05);
 }
 async function refreshWeeks(button) {

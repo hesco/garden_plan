@@ -28,7 +28,7 @@ is "$missing" "" \
    "It starts with the stumbles already met (a half-done merge on a client branch, a stash during a merge, a try that can't sign in to GitHub, the phone's adb connection, a try left behind, a branch a recipe made)"
 
 rule=$(tr '\n' ' ' < "$code/.claude/CLAUDE.md")
-like "$rule" "docs/dev/recovery.md.*A recipe never changes .master., .cli_client., .desktop_client. or .phone_client." \
+like "$rule" "docs/dev/recovery.md.*A recipe never changes .master., .cli_client., .desktop_client., .phone_client. or .add_seed." \
      "CLAUDE.md says: when @hesco asks for help with a stumble, the recovery goes into recovery.md in the same sitting (and the recipe that caused it is fixed); a recipe never merges, rebases or resets on a client branch"
 
 printf 'On cli_client:\n\n```\ngit merge origin/master\n```\n' > "$tmp/steps.md"

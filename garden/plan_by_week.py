@@ -2,6 +2,7 @@
 hungry weeks with what would fill them. The numbers behind the report's cover chart, for the window and any client.
 
 Every projection is an estimate (rule 8): the JSON says which values are, and where the estimates come from."""
+import dataclasses
 import os
 
 from . import config, db, model, paths, plant_gaps, plant_list
@@ -95,6 +96,7 @@ def gaps_view(data_folder, today=None, need_lb_per_week=None):
 # The window marks hungry weeks in red, as its tour says (@hesco, in chat, 2026-12-21 14:35); the printed report keeps
 # its greys.
 WINDOW_HUNGRY_FILLS = ("#f2b8b0", "#fbe1dd")
+WINDOW_CHART_TITLE = "Projected Harvest and Bags in Use by Week"
 
 
 def harvest_chart_svg(data_folder):
@@ -117,4 +119,36 @@ def harvest_chart_svg(data_folder):
     finally:
         connection.close()
 
+    chart = dataclasses.replace(chart, title=WINDOW_CHART_TITLE)
     return charts.harvest_chart_svg(chart, width_in=10, height_in=3.6, hungry_fills=WINDOW_HUNGRY_FILLS)
+
+
+def hunger_threshold(gaps):
+    """How this plan tells a hungry or lean week (#354): the household's weekly need when it's set
+    (growing.need_lb_per_week), else garden's own rule, half the average harvest week. gaps: gaps_view's answer."""
+    from .model import gaps as gap_rules
+
+    average_week = gaps["average_week_lb"] or 0.0
+    need = gaps["need_lb_per_week"]
+    if need:
+        return {"source": "setting", "need_lb_per_week": need, "lean_line_lb": need, "average_week_lb": average_week,
+                "lean_share": None}
+    return {"source": "formula", "need_lb_per_week": None, "lean_line_lb": average_week * gap_rules.LEAN_SHARE,
+            "average_week_lb": average_week, "lean_share": gap_rules.LEAN_SHARE}
+
+
+def set_hunger_threshold(data_folder, pounds_per_week):
+    """Set growing.need_lb_per_week in the garden's garden.toml (0 clears it, back to garden's rule); returns the
+    value saved. The importable endpoint behind the window's Set Hunger Threshold (#354)."""
+    from . import config_set
+
+    value = config.convert("growing.need_lb_per_week", str(pounds_per_week))
+    workspace = paths._ws_of(data_folder)
+    if not workspace:
+        raise db.GardenError("no garden.toml beside %s, so the hunger threshold has nowhere to be kept" % data_folder)
+
+    config_path = os.path.join(workspace, paths.CONFIG_NAME)
+    config_data = config.read(config_path)
+    preview = config_set.preview_settings_change(config_path, config_data, {"growing.need_lb_per_week": value})
+    config_set.apply_settings_change(config_data, preview)
+    return value

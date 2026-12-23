@@ -211,12 +211,18 @@ function describeSample() {
   document.getElementById("sample-purpose").textContent = chosen.dataset.purpose;
 }
 async function startSample(kind) {
+  const button = document.getElementById("sample-start");
+  if (button.disabled) return;
+  button.disabled = true;
   show("gardens-result", "Planting the sample… this takes a moment.");
   try {
     const made = await call("POST", "/gardens/sample", {kind: kind});
     show("gardens-result", made.name + ": " + made.plantings + " planting(s). Opening it…", "ok");
     if (firstRun()) startTour(); else window.location.href = "/";
-  } catch (problem) { failed("gardens-result")(problem); }
+  } catch (problem) {
+    button.disabled = false;
+    failed("gardens-result")(problem);
+  }
 }
 async function makeGarden() {
   const postal = document.getElementById("postal").value.trim();
@@ -735,14 +741,20 @@ GARDENS_PATH = "/gardens"
 PAGES[GARDENS_PATH] = ("Gardens", None)
 
 
+SAMPLE_INVITATION = ("Try it out, throw it away. These sample gardens are intended as tools for learning the "
+                     "application. When you are ready, you can make a real garden to plan what you have in mind "
+                     "this year for the back yard, or the back forty.")
+
+
 def gardens_page(window):
     """Start from a sample, make your own garden, or open one you have (#352). The first page of a first run."""
     parts = ["<div id='gardens-page' data-first-run='%s'></div>" % ("0" if window.data_folder else "1")]
     if not window.data_folder:
         parts.append("<p>garden-plan helps you plan a garden that feeds you: what to plant, when, and how much it "
-                     "may give. Start from a sample garden to see it at work, or make your own.</p>")
+                     "may give. Try out a sample garden to see it at work, or make your own.</p>")
 
-    parts.append("<section><h2>Start from a sample garden</h2>%s</section>" % sample_selector())
+    parts.append("<section><h2>Try out a sample garden</h2><p>%s</p>%s</section>"
+                 % (SAMPLE_INVITATION, sample_selector()))
 
     parts.append("<section><h2>Make your own garden</h2>"
                  "<form onsubmit='return false'><label>Postal code <input id='postal' size='10' "
@@ -855,5 +867,6 @@ def sample_selector():
     chosen = next((sample for sample in samples if sample["kind"] == "four-season"), samples[0])
 
     return ("<p><label>Sample <select id='sample-kind' onchange='describeSample()'>%s</select></label> "
-            "<button onclick='startSample(document.getElementById(\"sample-kind\").value)'>Start</button></p>"
+            "<button id='sample-start' onclick='startSample(document.getElementById(\"sample-kind\").value)'>"
+            "Try out a sample garden</button></p>"
             "<p id='sample-purpose' class='note'>%s</p>" % (options, escape(chosen["purpose"])))

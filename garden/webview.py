@@ -52,8 +52,6 @@ button.working::before { content: ''; display: inline-block; width: .7em; height
 .gap-view-all { text-align: center; margin: .2rem 0 .8rem; }
 .gap-runs > li { margin: .3rem 0; }
 details.gap-run > summary { cursor: pointer; }
-details.gap-run[open] .gap-open-hint { display: none; }
-.gap-open-hint { color: #2e6b45; text-decoration: underline; margin-left: .3rem; }
 .gap-collapse { text-align: center; margin: 0 0 .6rem; }
 .gap-met { color: #2e6b45; }
 .gap-standing { display: block; text-align: center; margin: .2rem 0; font-weight: normal; }
@@ -239,7 +237,7 @@ async function viewAllCandidates(index, link) {
     const all = await call("GET", "/gaps/runs/" + index + "/candidates");
     list.textContent = "";
     for (const candidate of all.candidates) list.appendChild(candidateItem(candidate, all.weeks));
-    link.parentElement.textContent = "All " + all.candidates.length + " available* planting(s) that harvest in these weeks.";
+    link.parentElement.textContent = "All " + all.candidates.length + " available** planting(s) that harvest in these weeks.";
     if (run.dataset.edited) gapRunStanding(run);
   } catch (problem) { link.textContent = problem.message; }
 }
@@ -282,6 +280,15 @@ function gapStanding(input) {
   run.dataset.edited = "yes";
   gapRunStanding(run);
 }
+/* Opening one hungry window closes the one open before (@hesco, in chat, 2026-12-23 07:26); details name= does
+   this where the webview knows it, and this listener where it doesn't. */
+document.addEventListener("toggle", function (event) {
+  const opened = event.target;
+  if (!(opened instanceof HTMLDetailsElement) || !opened.matches("details.gap-run") || !opened.open) return;
+  for (const other of document.querySelectorAll("details.gap-run[open]")) {
+    if (other !== opened) other.open = false;
+  }
+}, true);
 function standingPhrase(text) {
   const phrase = document.createElement("span");
   phrase.className = "gap-standing-phrase";
@@ -779,6 +786,7 @@ def weeks_page(data_folder):
     threshold = plan_by_week.hunger_threshold(gaps)
     parts.append(gap_list(gaps, threshold))
     parts.append(add_a_crop())
+    parts.append("<p class='note gap-footnote'>%s</p>" % NOTHING_FOOTNOTE)
     parts.append("<p class='note gap-footnote'>%s</p>" % AVAILABLE_FOOTNOTE)
     return "".join(parts)
 
@@ -821,7 +829,7 @@ GAP_CANDIDATES_SHOWN = 4
 
 
 def view_all_text(additional):
-    return "View %d additional available* varieties harvest-able in this window" % additional
+    return "View %d additional available** varieties harvest-able in this window" % additional
 
 
 def gap_list(gaps, threshold):
@@ -835,7 +843,7 @@ def gap_list(gaps, threshold):
     offered = 0
     for index, run in enumerate(gaps["runs"]):
         shortfall_lb = run.pounds_short if run.kind == "lean" else threshold["lean_line_lb"] * run.weeks
-        what = ("nothing to harvest" if run.kind == "gap" else "less than usual (%.1f lb short, %.1f lb per week)"
+        what = ("nothing* to harvest" if run.kind == "gap" else "less than usual (%.1f lb short, %.1f lb per week)"
                 % (run.pounds_short, run.pounds_short / max(run.weeks, 1)))
         shown = run.candidates[:GAP_CANDIDATES_SHOWN]
         offered += sum(1 for candidate in shown if not candidate.too_late)
@@ -845,15 +853,15 @@ def gap_list(gaps, threshold):
         if shown:
             fill = "<ul id='run-%d'>%s</ul>" % (index, lines)
         else:
-            fill = ("<p class='note'>None of this garden's available* plantings harvests then: add one below, and it "
+            fill = ("<p class='note'>None of this garden's available** plantings harvests then: add one below, and it "
                     "shows here.</p>")
         view_all = ("<p class='gap-view-all'><a href='#run-%d' onclick='viewAllCandidates(%d, this); return false'>"
                     "%s</a></p>" % (index, index, view_all_text(additional)) if additional else "")
         collapse = ("<p class='gap-collapse'><a href='#gap-run-%d' onclick='this.closest(\"details\").open = false; "
                     "return true'>Collapse this window</a></p>" % index)
         items.append(
-            "<li><details class='gap-run' id='gap-run-%d' data-weeks='%d' data-shortfall-lb='%.2f'><summary>"
-            "<b>%d week(s) from %s</b>: %s. <span class='gap-open-hint'>Show the crops harvest-able then</span>"
+            "<li><details class='gap-run' name='gap-runs' id='gap-run-%d' data-weeks='%d' data-shortfall-lb='%.2f'>"
+            "<summary><b>%d week(s) from %s</b>: %s."
             "<span class='gap-standing' hidden></span></summary>%s%s%s</details></li>"
             % (index, run.weeks, shortfall_lb, run.weeks, run.first_week, what, fill, view_all, collapse))
 
@@ -891,7 +899,12 @@ def bag_size_words(gallons):
         return "bags"
 
 
-AVAILABLE_FOOTNOTE = ("* <b>Available</b> means a planting in your plan whose harvest would fall in that window: one "
+NOTHING_FOOTNOTE = ("* <b>Nothing to harvest</b> means no planting in your plan, annual or perennial, is projected to "
+                    "bring anything in that week: what you eat from the garden then comes from what you stored. The "
+                    "crops that would fill such a window are sown weeks or months before it, so it is closed by "
+                    "planning early: mark these weeks now, and sow for them in time next year.")
+
+AVAILABLE_FOOTNOTE = ("** <b>Available</b> means a planting in your plan whose harvest would fall in that window: one "
                       "switched off, at 0 bags, with its box empty; or one you're already growing whose sowing or "
                       "planting date is still ahead, with its box showing the bags already in the plan, so you can "
                       "grow more of it (or less). To make another crop available here, add it with Find a crop "

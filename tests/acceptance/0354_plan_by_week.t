@@ -35,7 +35,7 @@ field() {
 }
 
 
-plan 25
+plan 27
 
 api POST /gardens/sample '{"kind": "four-season"}' >/dev/null
 
@@ -189,7 +189,7 @@ page = webview.weeks_page(sys.argv[1])
 runs = plan_by_week.gaps_view(sys.argv[1], include_growing=True)["runs"]
 widest = max(range(len(runs)), key=lambda index: len(runs[index].candidates))
 every = api.get_run_candidates(sys.argv[1], {"path": {"index": str(widest)}}, {})["candidates"]
-print(page.count("additional available* varieties harvest-able in this window</a>") == sum(1 for run in runs if len(run.candidates) > webview.GAP_CANDIDATES_SHOWN), len(every) > 4)' "$fixture")
+print(page.count("additional available** varieties harvest-able in this window</a>") == sum(1 for run in runs if len(run.candidates) > webview.GAP_CANDIDATES_SHOWN), len(every) > 4)' "$fixture")
 centered=$(grep -c "^\.gap-view-all { text-align: center;" "$code/garden/webview.py")
 is "$view_all $centered" "True True 1" \
    "Under each window of Hungry weeks, a last line, centered: View all available varieties harvest-able in this window; it brings every planting in the plan that harvests then, past the first four (@hesco, in chat, 2026-12-23 05:15)"
@@ -207,7 +207,7 @@ is "$accordion" "OK" \
 
 counted=$(cd "$code" && python3 -m unittest tests.unit.test_gap_bags.AccordionAndRunningTotalTest.test_the_link_counts_the_additional_available_plantings tests.unit.test_gap_bags.AccordionAndRunningTotalTest.test_a_footnote_says_what_available_means_and_how_to_add_more 2>&1 | tail -1)
 is "$counted" "OK" \
-   "Opened, the link reads View N additional available* varieties harvest-able in this window, N the plantings past the first four; a footnote at the foot of the page says what available means and how to make more crops available (@hesco, in chat, 2026-12-23 06:07)"
+   "Opened, the link reads View N additional available** varieties harvest-able in this window, N the plantings past the first four; a footnote at the foot of the page says what available means and how to make more crops available (@hesco, in chat, 2026-12-23 06:07)"
 
 standing=$(cd "$code" && python3 -c '
 from garden import webview
@@ -255,3 +255,13 @@ wraps=$(cd "$code" && python3 -m unittest tests.unit.test_gap_bags.GapBagsTest.t
 is "$wraps" "OK" \
    "The running total breaks onto two centered lines at its comma, and only when one line would overflow the window anyway (@hesco, in chat, 2026-12-23 07:09)"
 # By eye: narrow the window until the running total no longer fits on one line: it breaks after "lb," and both halves stay centered.
+
+starred=$(cd "$code" && python3 -m unittest tests.unit.test_gap_bags.GapBagsTest.test_nothing_to_harvest_has_its_own_footnote_and_available_becomes_two_stars 2>&1 | tail -1)
+is "$starred" "OK" \
+   "A hungry window reads nothing* to harvest, with no Show the crops harvest-able then link; a footnote * says what it means and urges planning early to close that window next year, and Available becomes footnote ** (@hesco, in chat, 2026-12-23 07:26)"
+
+exclusive=$(cd "$code" && python3 -m unittest tests.unit.test_gap_bags.GapBagsTest.test_opening_one_window_closes_the_one_open_before 2>&1 | tail -1)
+is "$exclusive" "OK" \
+   "Opening one hungry window closes the one open before (@hesco, in chat, 2026-12-23 07:26)"
+# By eye: open one window, then another: the first closes; its running total, if any, stays under its headline.
+

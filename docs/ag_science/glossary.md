@@ -53,9 +53,17 @@ The USDA's map of how cold winters get (6b, 8b, ...). garden uses it, with your 
 
 How many weeks a planting goes on giving, from its first harvest to its last.
 
+### Hunger threshold
+
+The harvest, in pounds a week, that your household needs from the garden. A week that brings in less is lean. Set it on the Harvest by Week page; until you do, garden uses half the plan's average harvest week.
+
+### Hunger window
+
+Weeks in a row when the garden's projected harvest falls below the hunger threshold, with nothing to harvest or less than usual. The crops that would fill it are sown weeks or months before, so plan early for next year's.
+
 ### Hungry weeks
 
-Weeks the plan has nothing to harvest (nothing to eat), or less than you need (lean weeks). The By week page shades them red and lists plantings that would fill them.
+Weeks the plan has nothing to harvest (nothing to eat), or less than you need (lean weeks). The Harvest by Week page shades them red and lists plantings that would fill each hunger window.
 
 ### Journal
 

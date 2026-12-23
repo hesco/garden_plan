@@ -35,7 +35,7 @@ field() {
 }
 
 
-plan 29
+plan 30
 
 api POST /gardens/sample '{"kind": "four-season"}' >/dev/null
 
@@ -189,7 +189,7 @@ page = webview.weeks_page(sys.argv[1])
 runs = plan_by_week.gaps_view(sys.argv[1], include_growing=True)["runs"]
 widest = max(range(len(runs)), key=lambda index: len(runs[index].candidates))
 every = api.get_run_candidates(sys.argv[1], {"path": {"index": str(widest)}}, {})["candidates"]
-print(page.count("additional available<sup class=\x27footnote-mark\x27><a href=\x27#footnote-4\x27>4</a></sup> varieties harvest-able in this window</a>") == sum(1 for run in runs if len(run.candidates) > webview.GAP_CANDIDATES_SHOWN), len(every) > 4)' "$fixture")
+print(page.count("additional available varieties harvest-able in this window</a><sup class=\x27footnote-mark\x27><a href=\x27#footnote-4\x27>4</a></sup>") == sum(1 for run in runs if len(run.candidates) > webview.GAP_CANDIDATES_SHOWN), len(every) > 4)' "$fixture")
 centered=$(grep -c "^\.gap-view-all { text-align: center;" "$code/garden/webview.py")
 is "$view_all $centered" "True True 1" \
    "Under each window of Hungry weeks, a last line, centered: View all available varieties harvest-able in this window; it brings every planting in the plan that harvests then, past the first four (@hesco, in chat, 2026-12-23 05:15)"
@@ -207,7 +207,7 @@ is "$accordion" "OK" \
 
 counted=$(cd "$code" && python3 -m unittest tests.unit.test_gap_bags.AccordionAndRunningTotalTest.test_the_link_counts_the_additional_available_plantings tests.unit.test_gap_bags.AccordionAndRunningTotalTest.test_a_footnote_says_what_available_means_and_how_to_add_more 2>&1 | tail -1)
 is "$counted" "OK" \
-   "Opened, the link reads View N additional available⁴ varieties harvest-able in this window, N the plantings past the first four; a footnote at the foot of the page says what available means and how to make more crops available (@hesco, in chat, 2026-12-23 06:07)"
+   "Opened, the link reads View N additional available varieties harvest-able in this window, with footnote 4's mark after it, N the plantings past the first four; a footnote at the foot of the page says what available means and how to make more crops available (@hesco, in chat, 2026-12-23 06:07)"
 
 standing=$(cd "$code" && python3 -c '
 from garden import webview
@@ -273,4 +273,8 @@ is "$find_here" "OK" \
 numbered=$(cd "$code" && python3 -m unittest tests.unit.test_gap_bags.GapBagsTest.test_the_footnotes_are_numbered_superscripts_in_the_order_the_page_uses_them 2>&1 | tail -1)
 is "$numbered" "OK" \
    "The page's footnotes are superscript numbers, in the order the page uses them: hunger threshold, nothing to harvest in @hesco's words, hunger window, available (@hesco, in chat, 2026-12-23 07:45); the glossary's terms are checked in 0480_journal_glossary_feedback.t"
+
+nested=$(cd "$code" && python3 -m unittest tests.unit.test_gap_bags.GapBagsTest.test_no_link_sits_inside_another_on_the_page 2>&1 | tail -1)
+is "$nested" "OK" \
+   "No link sits inside another, so no stray footnote number splits the View N additional available varieties link (@hesco, in chat, 2026-12-23 09:22: \"spurious numeral four in there\")"
 

@@ -35,7 +35,7 @@ field() {
 }
 
 
-plan 24
+plan 25
 
 api POST /gardens/sample '{"kind": "four-season"}' >/dev/null
 
@@ -212,11 +212,14 @@ is "$counted" "OK" \
 standing=$(cd "$code" && python3 -c '
 from garden import webview
 script = webview.SCRIPT
-start = script.index("function gapRunStanding(run) {")
-print(script[start:script.index("\n}\n", start) + 3])' > "$tmp/standing.js" && command -v node >/dev/null && node -e '
+start = script.index("function standingPhrase(text) {")
+end = script.index("function gapRunStanding(run) {")
+print(script[start:script.index("\n}\n", end) + 3])' > "$tmp/standing.js" && command -v node >/dev/null && node -e '
 const fs = require("fs");
+global.document = {createElement: () => ({textContent: ""})};
 eval(fs.readFileSync(process.argv[1], "utf8"));
-const standing = {textContent: "", classList: {toggle() {}}};
+const standing = {textContent: "", classList: {toggle() {}},
+                  replaceChildren(...parts) { this.textContent = parts.map(part => part.textContent ?? part).join(""); }};
 const run = {dataset: {shortfallLb: "0.9", weeks: "1"}, querySelector: () => standing,
              querySelectorAll: () => [{value: "1", dataset: {lbPerBagWeek: "0.3"}}]};
 gapRunStanding(run);
@@ -247,3 +250,8 @@ is "$per_week" "OK" \
 growing=$(cd "$code" && python3 -m unittest tests.unit.test_gap_bags.GrowingPlantingsOfferedTest 2>&1 | tail -1)
 is "$growing" "OK" \
    "Plantings already in the plan are offered too, while their sowing or planting date is ahead, their box prefilled with the bags already in the plan; the running total counts only the change, and Add all sets only the boxes that differ from the plan; garden plant gaps and the report still offer only switched-off plantings (@hesco, in chat, 2026-12-23 06:43)"
+
+wraps=$(cd "$code" && python3 -m unittest tests.unit.test_gap_bags.GapBagsTest.test_the_running_total_breaks_at_its_comma_only_when_too_wide 2>&1 | tail -1)
+is "$wraps" "OK" \
+   "The running total breaks onto two centered lines at its comma, and only when one line would overflow the window anyway (@hesco, in chat, 2026-12-23 07:09)"
+# By eye: narrow the window until the running total no longer fits on one line: it breaks after "lb," and both halves stay centered.

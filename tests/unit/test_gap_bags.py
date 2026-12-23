@@ -140,6 +140,14 @@ class GapBagsTest(unittest.TestCase):
         self.assertIn("<span class='gap-standing' hidden></span></summary>", page)
         self.assertIn(".gap-standing { display: block; text-align: center;", webview.STYLE)
 
+    def test_the_running_total_breaks_at_its_comma_only_when_too_wide(self):
+        start = webview.SCRIPT.index("function gapRunStanding(run) {")
+        standing = webview.SCRIPT[start:webview.SCRIPT.index("\n}\n", start)]
+
+        self.assertIn('standing.replaceChildren(standingPhrase(addedWords), " ", standingPhrase(thresholdWords));', standing)
+        self.assertIn('" lb,";', standing)
+        self.assertIn(".gap-standing-phrase { display: inline-block; }", webview.STYLE)
+
     def test_a_variety_with_no_bag_size_just_says_bags(self):
         self.assertEqual(webview.bag_size_words(None), "bags")
         self.assertEqual(webview.bag_size_words(10.0), "10g bags")

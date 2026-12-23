@@ -57,7 +57,7 @@ def add_from_window(connection, crop_reference, planting_id, variety, bags):
     # the finder labels a planting's variety as the plan's rows do ("Summer squash (bush, variety TBD) — seed")
     variety = variety.split(" — ")[0].strip()
     crop, _ = plant.resolve(connection, variety, crop_reference)
-    windows = plant.windows(connection, crop, plant.year_delta(connection))
+    windows = plant.windows_for_variety(connection, variety, crop, plant.year_delta(connection))
     for window_key, window_rows in windows.items():
         successions, interval = plant.defaults(window_rows)
         planned, new_rows = plant.enable_plan(connection, variety, crop, window_key, window_rows, successions,
@@ -69,6 +69,41 @@ def add_from_window(connection, crop_reference, planting_id, variety, bags):
             return wanted
 
     raise GardenError("%s has no planting window that makes %s" % (variety, planting_id))
+
+
+def variety_plantings(connection, crop_reference, variety):
+    """The plantings recommended for a variety, one per planting_id, in its windows' order: each with its code (once
+    it has one), when it goes in, in words, and its bags in the plan (#353: the finder's Add opens these)."""
+    from . import codes, plant
+
+    crop, _ = plant.resolve(connection, variety, crop_reference)
+    windows = plant.windows_for_variety(connection, variety, crop, plant.year_delta(connection))
+    code_of_planting = codes.codes_by_name(connection, "planting")
+    code_of_variety = codes.codes_by_name(connection, "variety")
+
+    plantings, seen = [], set()
+    for window_key, window_rows in windows.items():
+        successions, interval = plant.defaults(window_rows)
+        planned, _ = plant.enable_plan(connection, variety, crop, window_key, window_rows, successions,
+                                       interval or 14, 0)
+        for row in planned:
+            if row["planting_id"] in seen:
+                continue
+            seen.add(row["planting_id"])
+            plantings.append(planting_line(connection, row["planting_id"], variety, code_of_planting))
+
+    return {"variety": variety, "variety_code": code_of_variety.get(variety), "crop": crop, "plantings": plantings}
+
+
+def planting_line(connection, planting_id, variety, code_of_planting):
+    """One of variety_plantings' lines: the planting's code, its words, and its bags for this variety."""
+    from . import plant
+
+    bags = connection.execute("SELECT MAX(bags_to_plant) FROM plantings WHERE planting_id = ? "
+                              "AND (species_variety = ? OR species_variety LIKE ?)",
+                              (planting_id, variety, variety + " — %")).fetchone()[0]
+    return {"planting_id": planting_id, "code": code_of_planting.get(planting_id),
+            "words": plant.planting_words(planting_id), "bags": bags or 0, "in_plan": bool(bags)}
 
 
 def run(args, out):

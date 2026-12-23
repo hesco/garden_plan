@@ -148,14 +148,24 @@ class GapBagsTest(unittest.TestCase):
         self.assertIn('" lb,";', standing)
         self.assertIn(".gap-standing-phrase { display: inline-block; }", webview.STYLE)
 
-    def test_nothing_to_harvest_has_its_own_footnote_and_available_becomes_two_stars(self):
+    def test_the_footnotes_are_numbered_superscripts_in_the_order_the_page_uses_them(self):
         page = webview.weeks_page(self.data_folder)
 
-        self.assertIn(": nothing* to harvest.", page)
-        self.assertIn("* <b>Nothing to harvest</b> means", page)
-        self.assertIn("sow for them in time next year", page)
-        self.assertIn("** <b>Available</b> means", page)
-        self.assertLess(page.index("* <b>Nothing to harvest</b>"), page.index("** <b>Available</b>"))
+        self.assertIn("Hunger threshold<sup class='footnote-mark'><a href='#footnote-1'>1</a></sup>:", page)
+        self.assertIn(": nothing<sup class='footnote-mark'><a href='#footnote-2'>2</a></sup> to harvest.", page)
+        self.assertNotIn("nothing* to harvest", page)
+        self.assertNotIn("available**", page)
+        notes = [page.index("id='footnote-%d'><sup>%d</sup> " % (number, number)) for number in (1, 2, 3, 4)]
+        self.assertEqual(notes, sorted(notes))
+        self.assertIn("<b>Hunger threshold</b> is the harvest, in pounds a week", page)
+        self.assertIn("<strong>Nothing to harvest</strong> means no planting in your plan, annual or perennial, is "
+                      "projected to produce anything ready for harvest during the weeks of that <em>hunger window</em>"
+                      "<sup class='footnote-mark'><a href='#footnote-3'>3</a></sup>. You're left to rely on your pantry "
+                      "or the grocery store.", page)
+        self.assertIn("But you are none too early to plan now, so your garden feeds your family during this window "
+                      "next year.", page)
+        self.assertIn("<b>Hunger window</b>: weeks in a row", page)
+        self.assertIn("<b>Available</b> means", page)
 
     def test_opening_one_window_closes_the_one_open_before(self):
         self.assertIn('document.querySelectorAll("details.gap-run[open]")', webview.SCRIPT)
@@ -211,7 +221,7 @@ class ViewAllAndAddACropTest(unittest.TestCase):
         runs_with_more = sum(1 for run in plan_by_week.gaps_view(self.data_folder, include_growing=True)["runs"]
                              if len(run.candidates) > webview.GAP_CANDIDATES_SHOWN)
 
-        self.assertEqual(page.count("additional available** varieties harvest-able in this window</a>"), runs_with_more)
+        self.assertEqual(page.count("additional available<sup class='footnote-mark'><a href='#footnote-4'>4</a></sup> varieties harvest-able in this window</a>"), runs_with_more)
         self.assertIn("class='harvest_by_the_week--add_a_crop'", page)
         self.assertIn("Even adding a single bag to the plan will make a variety visible here.", page)
         self.assertIn("id='refresh-weeks'", page)
@@ -294,7 +304,7 @@ class AccordionAndRunningTotalTest(unittest.TestCase):
         additional = len(widest.candidates) - webview.GAP_CANDIDATES_SHOWN
 
         self.assertIn(webview.view_all_text(additional) + "</a>", self.page)
-        self.assertIn("View %d additional available** varieties harvest-able in this window" % additional, self.page)
+        self.assertIn("View %d additional available<sup class='footnote-mark'><a href='#footnote-4'>4</a></sup> varieties harvest-able in this window" % additional, self.page)
 
     def test_a_footnote_says_what_available_means_and_how_to_add_more(self):
         self.assertIn("<b>Available</b> means a planting in your plan whose harvest would fall in that window", self.page)

@@ -34,10 +34,10 @@ field() {
     python3 -c 'import json, sys; data = json.load(sys.stdin); print(eval(sys.argv[1], {"d": data}))' "$1"
 }
 
-plan 9
+plan 11
 
-first=$(curl -s "http://127.0.0.1:$port/shop" | grep -o "<title>[^<]*</title>\|Start from a sample garden</h2>\|Make your own garden</h2>" | tr '\n' ' ')
-is "$first" "<title>Welcome to garden-plan · garden</title> Start from a sample garden</h2> Make your own garden</h2> " \
+first=$(curl -s "http://127.0.0.1:$port/shop" | grep -o "<title>[^<]*</title>\|Try out a sample garden</h2>\|Make your own garden</h2>" | tr '\n' ' ')
+is "$first" "<title>Welcome to garden-plan · garden</title> Try out a sample garden</h2> Make your own garden</h2> " \
    "On a first run, with no garden yet, the window opens on the Gardens page: start from a sample garden, or make your own (@hesco, 2026-12-21 01:06)"
 
 sample=$(api POST /gardens/sample '{"kind": "four-season"}' | field 'd["name"], d["plantings"] > 0')
@@ -81,3 +81,12 @@ buttons=$(echo "$gardens_page" | grep -o "startSample(&quot;" | wc -l)
 samples="$selector $choices $buttons"
 is "$samples" "1 6 0" \
    "The samples are chosen from a selector, each with what it harvests, rather than a collection of buttons (@hesco, in chat, 2026-12-21 20:52)"
+
+invitation=$(echo "$gardens_page" | grep -c "Try it out, throw it away. These sample gardens are intended as tools for learning the application. When you are ready, you can make a real garden to plan what you have in mind this year for the back yard, or the back forty.")
+labelled=$(echo "$gardens_page" | grep -c "id='sample-start'[^>]*>Try out a sample garden</button>")
+is "$invitation $labelled" "1 1" \
+   "The button reads Try out a sample garden, and the samples are offered as tools for learning, to throw away (@hesco, in chat, 2026-12-22 19:05)"
+
+guarded=$(grep -c "if (button.disabled) return;" "$code/garden/webview.py")
+is "$guarded" "1" \
+   "Pressing the button again while a sample is being planted does nothing: it is disabled until the sample opens or fails (@hesco, in chat, 2026-12-22 19:05)"

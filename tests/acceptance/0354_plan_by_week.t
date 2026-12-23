@@ -35,7 +35,7 @@ field() {
 }
 
 
-plan 17
+plan 21
 
 api POST /gardens/sample '{"kind": "four-season"}' >/dev/null
 
@@ -177,7 +177,7 @@ page = webview.weeks_page(sys.argv[1])
 runs = plan_by_week.gaps_view(sys.argv[1])["runs"]
 widest = max(range(len(runs)), key=lambda index: len(runs[index].candidates))
 every = api.get_run_candidates(sys.argv[1], {"path": {"index": str(widest)}}, {})["candidates"]
-print(page.count(webview.VIEW_ALL_TEXT + "</a>") == sum(1 for run in runs if run.candidates), len(every) > 4)' "$fixture")
+print(page.count("additional available* varieties harvest-able in this window</a>") == sum(1 for run in runs if len(run.candidates) > webview.GAP_CANDIDATES_SHOWN), len(every) > 4)' "$fixture")
 centered=$(grep -c "^\.gap-view-all { text-align: center;" "$code/garden/webview.py")
 is "$view_all $centered" "True True 1" \
    "Under each window of Hungry weeks, a last line, centered: View all available varieties harvest-able in this window; it brings every planting in the plan that harvests then, past the first four (@hesco, in chat, 2026-12-23 05:15)"
@@ -188,3 +188,34 @@ is "$add_a_crop $foot" "OK 1" \
    "At the foot of the page, in harvest_by_the_week--add_a_crop: Not seeing the varieties you hoped for?, the paragraph, the Find a crop form, and Refresh; a crop added there with a single bag shows on the page after Refresh, and can be disabled later; 0 bags on a planting not in the plan still adds nothing (@hesco, in chat, 2026-12-23 05:15, 05:24)"
 # By eye: on the fixture's Harvest by Week page, press a window's "View all…" link: its list grows past four. At the
 # foot, find a crop, press Add, type 1 and Enter: "added to the plan with 1 bag(s). Add more, then Refresh."
+
+accordion=$(cd "$code" && python3 -m unittest tests.unit.test_gap_bags.AccordionAndRunningTotalTest.test_each_window_is_collapsed_with_a_link_to_open_and_one_to_close 2>&1 | tail -1)
+is "$accordion" "OK" \
+   "Each window of Hungry weeks is collapsed, like an accordion: its heading opens it to the crops harvest-able then, and Collapse this window closes it again (@hesco, in chat, 2026-12-23 06:07)"
+
+counted=$(cd "$code" && python3 -m unittest tests.unit.test_gap_bags.AccordionAndRunningTotalTest.test_the_link_counts_the_additional_available_plantings tests.unit.test_gap_bags.AccordionAndRunningTotalTest.test_a_footnote_says_what_available_means_and_how_to_add_more 2>&1 | tail -1)
+is "$counted" "OK" \
+   "Opened, the link reads View N additional available* varieties harvest-able in this window, N the plantings past the first four; a footnote at the foot of the page says what available means and how to make more crops available (@hesco, in chat, 2026-12-23 06:07)"
+
+standing=$(cd "$code" && python3 -c '
+from garden import webview
+script = webview.SCRIPT
+start = script.index("function gapRunStanding(run) {")
+print(script[start:script.index("\n}\n", start) + 3])' > "$tmp/standing.js" && command -v node >/dev/null && node -e '
+const fs = require("fs");
+eval(fs.readFileSync(process.argv[1], "utf8"));
+const standing = {textContent: "", classList: {toggle() {}}};
+const run = {dataset: {shortfallLb: "0.9", weeks: "1"}, querySelector: () => standing,
+             querySelectorAll: () => [{value: "1", dataset: {lbPerBagWeek: "0.3"}}]};
+gapRunStanding(run);
+console.log(standing.textContent);' "$tmp/standing.js")
+if command -v node >/dev/null; then
+    is "$standing" "You've added to your weekly projected harvest in this window 0.3 lb, still 0.6 lb shy of the hunger threshold set above." \
+       "As a bags box changes, the window's line becomes You've added to your weekly projected harvest in this window N lb, still N lb shy of the hunger threshold set above, or says by how much it clears the line (@hesco, in chat, 2026-12-23 06:07)"
+else
+    skip "As a bags box changes, the window's line says what the boxes add against the hunger threshold: node isn't here to run the page's script"
+fi
+
+TODO="#354 Q1: the bag counts wait on your answer" \
+is "$(grep -c 'bags to lift the window to the line' "$code/garden/model/gaps.py")" "1" \
+   "The prefilled bag counts are sized as #354 Q1 decides"

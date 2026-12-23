@@ -37,7 +37,7 @@ class HungerThresholdTest(unittest.TestCase):
 
         self.assertEqual((answer["source"], answer["lean_line_lb"]), ("setting", 4.0))
         self.assertEqual(self.saved_need(), 4.0)
-        self.assertIn("4 lb a week</b>, your household's weekly need",
+        self.assertIn("4 lb a week, your household's weekly need",
                       webview.hunger_line(plan_by_week.hunger_threshold(plan_by_week.gaps_view(self.data_folder))))
 
     def test_zero_clears_it_back_to_gardens_rule(self):

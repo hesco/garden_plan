@@ -1726,16 +1726,12 @@ def week_bars(weeks):
 
 
 def hunger_line(threshold):
-    """Under the chart, before the Hungry weeks: the line a week is measured against, and a form to set it (#354;
-    @hesco, in chat, 2026-12-23 03:57)."""
-    if threshold["source"] == "setting":
-        said = ("Hunger threshold: <b>%g lb a week</b>, your household's weekly need. A week with nothing to harvest is "
-                "hungry; a week under %g lb is lean." % (threshold["need_lb_per_week"], threshold["need_lb_per_week"]))
-    else:
-        said = ("Hunger threshold: <b>not set</b>. Until it is, a week with nothing to harvest is hungry, and a week "
-                "under half the average harvest week is lean: half of <span class='estimate'>%.1f lb</span>, so "
-                "<span class='estimate'>%.1f lb</span> for this plan."
-                % (threshold["average_week_lb"], threshold["lean_line_lb"]))
+    """Under the chart, before the Hungry weeks: the line a week is measured against, as the report says it, and a
+    form to set it (#354; @hesco, in chat, 2026-12-23 03:57)."""
+    from .model import gaps as gap_rules
+
+    estimate = " class='estimate'" if threshold["source"] == "formula" else ""
+    said = "<span%s>%s</span>" % (estimate, html.escape(gap_rules.hunger_threshold_sentence(threshold), quote=False))
     value = "%g" % threshold["need_lb_per_week"] if threshold["need_lb_per_week"] else ""
     return ("<p id='hunger-line'>%s <label>Pounds a week <input id='hunger-threshold' type='number' min='0' step='0.5' "
             "value='%s' onkeydown='if (event.key === \"Enter\") setHungerThreshold(document.getElementById("

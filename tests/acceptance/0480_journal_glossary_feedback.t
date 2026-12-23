@@ -34,7 +34,7 @@ field() {
     python3 -c 'import json, sys; data = json.load(sys.stdin); print(eval(sys.argv[1], {"d": data}))' "$1"
 }
 
-plan 6
+plan 7
 
 api POST /gardens/sample '{"kind": "four-season"}' >/dev/null
 page() {
@@ -73,4 +73,8 @@ linked=$(grep -l "glossary.md" "$code/docs/ag_science/README.md" "$code/docs/IND
 current=$(cd "$code" && python3 -m garden docs rebuild --check 2>&1 | tail -1 | grep -c "^ok ")
 is "$docs_page $linked $current" "1 4 1" \
    "The glossary is in docs/ag_science/glossary.md too, made from the same file by garden docs rebuild, and linked from the growing science's index, the library's index, the README and Getting started (@hesco, in chat, 2026-12-21 15:52)"
+
+hunger_terms=$(page /glossary | grep -o "Hunger window\|Hunger threshold" | sort -u | wc -l)
+is "$hunger_terms" "2" \
+   "The glossary defines hunger window and hunger threshold, the terms Harvest by Week footnotes (@hesco, in chat, 2026-12-23 07:45: \"Lets make sure we add hunger window to the glossary.\")"
 

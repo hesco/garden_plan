@@ -158,14 +158,15 @@ class GapBagsTest(unittest.TestCase):
         self.assertNotIn("available**", page)
         notes = [page.index("id='footnote-%d'><sup>%d</sup> " % (number, number)) for number in (1, 2, 3, 4)]
         self.assertEqual(notes, sorted(notes))
-        self.assertIn("<b>Hunger threshold</b> is the harvest, in pounds a week", page)
+        self.assertIn("<b>Hunger threshold</b> is a configuration value you may set using the form above.", page)
         self.assertIn("<strong>Nothing to harvest</strong> means no planting in your plan, annual or perennial, is "
                       "projected to produce anything ready for harvest during the weeks of that <em>hunger window</em>"
                       "<sup class='footnote-mark'><a href='#footnote-3'>3</a></sup>. You're left to rely on your pantry "
                       "or the grocery store.", page)
         self.assertIn("But you are none too early to plan now, so your garden feeds your family during this window "
                       "next year.", page)
-        self.assertIn("<b>Hunger window</b>: weeks in a row", page)
+        self.assertIn("<b>Hunger window</b>: the weeks when the garden's projected harvest falls below the configured "
+                      "or default hunger threshold<sup class='footnote-mark'><a href='#footnote-1'>1</a></sup>", page)
         self.assertIn("<b>Available</b> means", page)
 
     def test_no_link_sits_inside_another_on_the_page(self):

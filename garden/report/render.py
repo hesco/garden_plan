@@ -550,16 +550,40 @@ def print_with_system_chromium(browser, path, document, margins):
     command = [browser, "--headless", "--disable-gpu", "--no-pdf-header-footer", "--print-to-pdf-no-header",
                "--user-data-dir=" + profile] + quiet + ["--print-to-pdf=" + pdf_path, file_url(path)]
     try:
-        subprocess.run(command, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=180, check=False)
+        finished = subprocess.run(command, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=180,
+                                  check=False)
+        printed = wait_for_file(pdf_path, PDF_HANDOFF_SECONDS)
     finally:
         import shutil
         shutil.rmtree(profile, ignore_errors=True)
 
-    if not os.path.isfile(pdf_path):
+    if not printed:
         from ..db import GardenError
-        raise GardenError("%s didn't print %s to a PDF" % (browser, os.path.basename(path)))
+
+        browser_said = finished.stdout.decode("utf-8", errors="replace").strip()
+        sys.stderr.write("garden: %s printing %s exited %s and said:\n%s\n"
+                         % (browser, path, finished.returncode, browser_said or "(nothing)"))
+        last_line = browser_said.splitlines()[-1] if browser_said else "it said nothing"
+        raise GardenError("%s didn't print %s to a PDF (exit %s: %s)"
+                          % (browser, os.path.basename(path), finished.returncode, last_line[:200]))
     with open(pdf_path, "rb") as pdf_file:
         return pdf_file.read()
+
+
+PDF_HANDOFF_SECONDS = 15
+
+
+def wait_for_file(path, seconds):
+    """True once path exists, waiting up to `seconds`: on Windows, msedge.exe can hand the work to another of its
+    processes and exit before the PDF is written."""
+    import time
+
+    deadline = time.monotonic() + seconds
+    while not os.path.isfile(path):
+        if time.monotonic() > deadline:
+            return False
+        time.sleep(0.25)
+    return True
 
 
 def file_url(path):

@@ -86,7 +86,7 @@ kbd { font: 11px monospace; color: #5b665b; border: 1px solid #c9d1c9; border-ra
 .library { max-width: 52rem; line-height: 1.5; } .library pre { background: #f3f6f1; padding: .6rem; overflow-x: auto; }
 .library table { border-collapse: collapse; } .library td, .library th { border: 1px solid #d5dcd5; padding: .25rem .5rem; }
 .hunger-form { text-align: center; }
-.gap-candidate .gap-bags { width: 4.5rem; }
+.gap-candidate .gap-bags { width: 2.5rem; }
 .gap-add-all { margin: .3rem 0 .6rem; }
 .hunger-form input { width: 5rem; }
 .found-plantings { margin: .1rem 0 .6rem 2.4rem; padding-left: .8rem; border-left: 2px solid #d9e3d6; }

@@ -206,12 +206,17 @@ fn window_paths<R: Runtime>() -> TauriPlugin<R> {
     tauri::plugin::Builder::new("garden-window")
         .on_navigation(|webview, url| {
             if url.path() == QUIT_PATH {
-                record_geometry(&webview.window());
-                webview.app_handle().exit(0);
+                let window = webview.window();
+                thread::spawn(move || {
+                    record_geometry(&window);
+                    window.app_handle().exit(0);
+                });
                 return false;
             }
             if url.path() == RESTORE_PATH {
-                restore_geometry(&webview.window(), url);
+                let window = webview.window();
+                let asked = url.clone();
+                thread::spawn(move || restore_geometry(&window, &asked));
                 return false;
             }
             true
@@ -261,7 +266,9 @@ fn main() {
 //                       shows "Opening your garden…" (ui/index.html) until then, then the pages of `garden serve`;
 //                       if it never answers, says so in the window rather than closing (rule 9: warn, never refuse).
 // stop_garden_server    stops the Python half when the window closes.
-// window_paths          two addresses the window acts on instead of loading them, so a page needs no permission to ask:
+// window_paths          two addresses the window acts on instead of loading them, on a thread of their own once the
+//                       page change is turned down: resizing inside the navigation handler can freeze the window on
+//                       Windows ("Not Responding", #483). So a page needs no permission to ask:
 //                       /window/quit (Ctrl-Q, #482) records the window's size and place, then exits (which stops the
 //                       Python half too); /window/restore (#483) puts back the size, and the place only when that
 //                       screen is connected now (never off screen); /window/restore?default=1 gives the window its

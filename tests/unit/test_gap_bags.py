@@ -163,9 +163,10 @@ class ViewAllAndAddACropTest(unittest.TestCase):
 
     def test_each_run_has_its_centered_view_all_link_and_the_page_ends_with_add_a_crop(self):
         page = webview.weeks_page(self.data_folder)
-        runs_with_plantings = sum(1 for run in plan_by_week.gaps_view(self.data_folder)["runs"] if run.candidates)
+        runs_with_more = sum(1 for run in plan_by_week.gaps_view(self.data_folder)["runs"]
+                             if len(run.candidates) > webview.GAP_CANDIDATES_SHOWN)
 
-        self.assertEqual(page.count(webview.VIEW_ALL_TEXT + "</a>"), runs_with_plantings)
+        self.assertEqual(page.count("additional available* varieties harvest-able in this window</a>"), runs_with_more)
         self.assertIn("class='harvest_by_the_week--add_a_crop'", page)
         self.assertIn("Even adding a single bag to the plan will make a variety visible here.", page)
         self.assertIn("id='refresh-weeks'", page)
@@ -214,3 +215,53 @@ class ViewAllAndAddACropTest(unittest.TestCase):
 
         self.assertIn("lean line:", svg)
         self.assertIn("#c0392b", svg)
+
+
+class AccordionAndRunningTotalTest(unittest.TestCase):
+    """Each hungry window collapsed, opening to its crops; the link counts the rest; a footnote says what available
+    means; the boxes carry what a bag adds a week, for the running total (#354; @hesco, in chat, 2026-12-23 06:07)."""
+
+    @classmethod
+    def setUpClass(cls):
+        home = tempfile.mkdtemp()
+        cls.environment = mock.patch.dict(os.environ, {"HOME": home, "USERPROFILE": home})
+        cls.environment.start()
+        cls.data_folder = os.path.join(home, "garden", "data")
+        os.makedirs(cls.data_folder)
+        command = [sys.executable, "-m", "garden", "--data-dir", cls.data_folder, "data", "import-ods", ODS, "-y", "-q"]
+        subprocess.run(command, cwd=ROOT, check=True, capture_output=True, env=dict(os.environ))
+        cls.runs = plan_by_week.gaps_view(cls.data_folder)["runs"]
+        cls.page = webview.weeks_page(cls.data_folder)
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.environment.stop()
+
+    def test_each_window_is_collapsed_with_a_link_to_open_and_one_to_close(self):
+        self.assertEqual(self.page.count("<details class='gap-run'"), len(self.runs))
+        self.assertNotIn("<details class='gap-run' open", self.page)
+        self.assertEqual(self.page.count("Show the crops harvest-able then"), len(self.runs))
+        self.assertEqual(self.page.count(">Collapse this window</a>"), len(self.runs))
+
+    def test_the_link_counts_the_additional_available_plantings(self):
+        widest = max(self.runs, key=lambda run: len(run.candidates))
+        additional = len(widest.candidates) - webview.GAP_CANDIDATES_SHOWN
+
+        self.assertIn(webview.view_all_text(additional) + "</a>", self.page)
+        self.assertIn("View %d additional available* varieties harvest-able in this window" % additional, self.page)
+
+    def test_a_footnote_says_what_available_means_and_how_to_add_more(self):
+        self.assertIn("<b>Available</b> means a planting already in your plan but switched off, at 0 bags", self.page)
+        self.assertGreater(self.page.index("gap-footnote"), self.page.index("harvest_by_the_week--add_a_crop"))
+
+    def test_each_box_knows_what_a_bag_adds_a_week_and_each_window_its_weekly_shortfall(self):
+        import re
+
+        lean = next(index for index, run in enumerate(self.runs) if run.kind == "lean")
+        window = re.search(r"<details class='gap-run' id='gap-run-%d' data-weeks='(\d+)' data-shortfall-lb='([\d.]+)'>"
+                           % lean, self.page)
+        self.assertEqual(int(window.group(1)), self.runs[lean].weeks)
+        self.assertAlmostEqual(float(window.group(2)), self.runs[lean].pounds_short, places=1)
+        self.assertIn("data-lb-per-bag-week='", self.page)
+        self.assertIn("oninput='gapStanding(this)'", self.page)
+

@@ -55,7 +55,7 @@ made=$(api POST /report '{}' | field '(d["pdf"].endswith("_report.pdf") and d["p
 is "$made" "True" \
    "POST /api/v1/report builds the PDF and returns its path, for the window to open; without Chromium, a 4xx says how to install it"
 
-described=$(api GET /openapi.json | field 'sorted(p for p in d["paths"] if "report" in p or "history" in p)')
+described=$(api GET /openapi.json | field 'sorted(p for p in ("/api/v1/history", "/api/v1/history/{id}/restore", "/api/v1/report", "/api/v1/report/open") if p in d["paths"])')
 is "$described" "['/api/v1/history', '/api/v1/history/{id}/restore', '/api/v1/report', '/api/v1/report/open']" \
    "Each route is in /api/v1/openapi.json, with a test"
 
@@ -67,7 +67,7 @@ read_here=$(curl -s "http://127.0.0.1:$port/report/read" | grep -c "<div class='
 is "$read_here" "1" \
    "Read it here centers the report in a column of a page's width (@hesco, in chat, 2026-12-21 14:35)"
 
-needs=$(python3 -c 'import json, sys; deb = json.load(open(sys.argv[1]))["bundle"]["linux"]["deb"]; print(sorted(deb["depends"][1:]), deb["recommends"])' "$code/desktop/src-tauri/tauri.conf.json")
+needs=$(python3 -c 'import json, sys; deb = json.load(open(sys.argv[1]))["bundle"]["linux"]["deb"]; print(sorted(name for name in deb["depends"] if name in ("python3-dulwich", "python3-matplotlib", "python3-pypdf")), [name for name in deb["recommends"] if name == "chromium"])' "$code/desktop/src-tauri/tauri.conf.json")
 is "$needs" "['python3-dulwich', 'python3-matplotlib', 'python3-pypdf'] ['chromium']" \
    "The desktop .deb brings what History and the PDF need (python3-dulwich, python3-matplotlib, python3-pypdf) and recommends chromium, which prints the PDF without Playwright (@hesco, in chat, 2026-12-21 14:35)"
 

@@ -87,6 +87,27 @@ def average_harvest_week(weeks):
     return sum(harvests) / len(harvests) if harvests else 0.0
 
 
+def hunger_threshold(average_week_lb, need_lb_per_week=None, lean_share=LEAN_SHARE):
+    """How a plan tells a hungry or lean week (#354): the household's weekly need when it's set
+    (growing.need_lb_per_week), else half the average harvest week. The window and the report both say it."""
+    average_week_lb = average_week_lb or 0.0
+    if need_lb_per_week:
+        return {"source": "setting", "need_lb_per_week": need_lb_per_week, "lean_line_lb": need_lb_per_week,
+                "average_week_lb": average_week_lb, "lean_share": None}
+    return {"source": "formula", "need_lb_per_week": None, "lean_line_lb": average_week_lb * lean_share,
+            "average_week_lb": average_week_lb, "lean_share": lean_share}
+
+
+def hunger_threshold_sentence(threshold):
+    """The threshold in words, the same in the window and the report."""
+    if threshold["source"] == "setting":
+        return ("Hunger threshold: %g lb a week, your household's weekly need. A week with nothing to harvest is "
+                "hungry; a week under %g lb is lean." % (threshold["need_lb_per_week"], threshold["need_lb_per_week"]))
+    return ("Hunger threshold: not set. Until it is, a week with nothing to harvest is hungry, and a week under half "
+            "the average harvest week is lean: half of %.1f lb, so %.1f lb for this plan."
+            % (threshold["average_week_lb"], threshold["lean_line_lb"]))
+
+
 def lean_line(weeks, lean_share=LEAN_SHARE, need_lb_per_week=None):
     """The household's weekly need when known, else a share of the average producing week."""
     return need_lb_per_week if need_lb_per_week else average_harvest_week(weeks) * lean_share

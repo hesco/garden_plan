@@ -128,7 +128,6 @@ class GapBagsTest(unittest.TestCase):
         page = webview.weeks_page(self.data_folder)
 
         self.assertIn("<li class='gap-candidate'><input class='gap-bags' type='number'", page)
-        self.assertNotIn("class='gap-bags' type='number' min='0' step='0.5' value='1", page)
         self.assertIn("step='0.5' value='' placeholder='bags'", page)
         self.assertIn("<button onclick='addGapBags(this)'>Add bags</button> ", page)
         self.assertIn("id='add-all-gap-bags'", page)
@@ -155,7 +154,7 @@ class ViewAllAndAddACropTest(unittest.TestCase):
         self.environment.stop()
 
     def test_view_all_gives_every_planting_of_a_run_past_the_first_four(self):
-        runs = plan_by_week.gaps_view(self.data_folder)["runs"]
+        runs = plan_by_week.gaps_view(self.data_folder, include_growing=True)["runs"]
         widest = max(range(len(runs)), key=lambda index: len(runs[index].candidates))
 
         answer = api.get_run_candidates(self.data_folder, {"path": {"index": str(widest)}}, {})
@@ -165,7 +164,7 @@ class ViewAllAndAddACropTest(unittest.TestCase):
 
     def test_each_run_has_its_centered_view_all_link_and_the_page_ends_with_add_a_crop(self):
         page = webview.weeks_page(self.data_folder)
-        runs_with_more = sum(1 for run in plan_by_week.gaps_view(self.data_folder)["runs"]
+        runs_with_more = sum(1 for run in plan_by_week.gaps_view(self.data_folder, include_growing=True)["runs"]
                              if len(run.candidates) > webview.GAP_CANDIDATES_SHOWN)
 
         self.assertEqual(page.count("additional available* varieties harvest-able in this window</a>"), runs_with_more)
@@ -232,7 +231,7 @@ class AccordionAndRunningTotalTest(unittest.TestCase):
         os.makedirs(cls.data_folder)
         command = [sys.executable, "-m", "garden", "--data-dir", cls.data_folder, "data", "import-ods", ODS, "-y", "-q"]
         subprocess.run(command, cwd=ROOT, check=True, capture_output=True, env=dict(os.environ))
-        cls.runs = plan_by_week.gaps_view(cls.data_folder)["runs"]
+        cls.runs = plan_by_week.gaps_view(cls.data_folder, include_growing=True)["runs"]
         cls.page = webview.weeks_page(cls.data_folder)
 
     @classmethod
@@ -253,7 +252,7 @@ class AccordionAndRunningTotalTest(unittest.TestCase):
         self.assertIn("View %d additional available* varieties harvest-able in this window" % additional, self.page)
 
     def test_a_footnote_says_what_available_means_and_how_to_add_more(self):
-        self.assertIn("<b>Available</b> means a planting already in your plan but switched off, at 0 bags", self.page)
+        self.assertIn("<b>Available</b> means a planting in your plan whose harvest would fall in that window", self.page)
         self.assertGreater(self.page.index("gap-footnote"), self.page.index("harvest_by_the_week--add_a_crop"))
 
     def test_each_box_knows_what_a_bag_adds_a_week_and_each_window_its_weekly_shortfall(self):
@@ -274,5 +273,66 @@ class AccordionAndRunningTotalTest(unittest.TestCase):
 
         self.assertIn('document.querySelectorAll(".gap-bags")', add_all)
         self.assertNotIn("[open]", add_all)
-        self.assertIn("return item.bags > 0;", add_all)
+        self.assertIn("return item.bags !== null && item.bags >= 0 && item.bags !== item.in_plan;", add_all)
 
+
+
+class GrowingPlantingsOfferedTest(unittest.TestCase):
+    """Plantings already in the plan are offered too while their date is ahead, their box showing their bags; the
+    heading gives the shortfall per week (#354; @hesco, in chat, 2026-12-23 06:43)."""
+
+    @classmethod
+    def setUpClass(cls):
+        home = tempfile.mkdtemp()
+        cls.environment = mock.patch.dict(os.environ, {"HOME": home, "USERPROFILE": home})
+        cls.environment.start()
+        cls.data_folder = os.path.join(home, "garden", "data")
+        os.makedirs(cls.data_folder)
+        command = [sys.executable, "-m", "garden", "--data-dir", cls.data_folder, "data", "import-ods", ODS, "-y", "-q"]
+        subprocess.run(command, cwd=ROOT, check=True, capture_output=True, env=dict(os.environ))
+        cls.window_runs = plan_by_week.gaps_view(cls.data_folder, include_growing=True)["runs"]
+        cls.command_line_runs = plan_by_week.gaps_view(cls.data_folder)["runs"]
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.environment.stop()
+
+    def growing(self):
+        return [candidate for run in self.window_runs for candidate in run.candidates if candidate.bags_in_plan]
+
+    def test_growing_plantings_whose_date_is_ahead_are_offered_in_the_window(self):
+        self.assertTrue(self.growing())
+        self.assertTrue(all(not candidate.too_late for candidate in self.growing()))
+
+    def test_the_command_line_and_report_still_offer_only_switched_off_plantings(self):
+        offered = [candidate for run in self.command_line_runs for candidate in run.candidates]
+
+        self.assertTrue(offered)
+        self.assertTrue(all(candidate.bags_in_plan == 0 for candidate in offered))
+
+    def test_a_growing_plantings_box_shows_its_bags_and_a_switched_off_ones_is_empty(self):
+        growing = self.growing()[0]
+
+        line = webview.candidate_line(growing, 4)
+
+        self.assertIn("value='%g'" % growing.bags_in_plan, line)
+        self.assertIn("data-bags-in-plan='%g'" % growing.bags_in_plan, line)
+        self.assertIn("(in your plan: %g bag(s))" % growing.bags_in_plan, line)
+        switched_off = next(candidate for run in self.window_runs for candidate in run.candidates
+                            if not candidate.bags_in_plan and not candidate.too_late)
+        self.assertIn("value='' placeholder='bags'", webview.candidate_line(switched_off, 4))
+
+    def test_the_lean_heading_gives_the_shortfall_per_week(self):
+        lean = next(run for run in self.window_runs if run.kind == "lean")
+        page = webview.weeks_page(self.data_folder)
+
+        self.assertIn("less than usual (%.1f lb short, %.1f lb per week)"
+                      % (lean.pounds_short, lean.pounds_short / lean.weeks), page)
+
+    def test_the_running_total_counts_only_the_change_from_the_plan(self):
+        script = webview.SCRIPT
+        start = script.index("function gapRunStanding(run) {")
+        standing = script[start:script.index("\n}\n", start)]
+
+        self.assertIn('const bags = box.value === "" ? inPlan : Number(box.value);', standing)
+        self.assertIn("added += (bags - inPlan) *", standing)

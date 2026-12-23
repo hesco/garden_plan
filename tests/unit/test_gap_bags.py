@@ -3,6 +3,7 @@ whole: only the plantings named change, no row is added or lost, no key is doubl
 fixture, whose plan has plantings at 0 bags to offer (the sample gardens enable all of theirs)."""
 
 import os
+import re
 import sqlite3
 import subprocess
 import sys
@@ -167,6 +168,13 @@ class GapBagsTest(unittest.TestCase):
         self.assertIn("<b>Hunger window</b>: weeks in a row", page)
         self.assertIn("<b>Available</b> means", page)
 
+    def test_no_link_sits_inside_another_on_the_page(self):
+        page = webview.weeks_page(self.data_folder)
+
+        for opening in re.finditer(r"<a ", page):
+            closing = page.index("</a>", opening.end())
+            self.assertNotIn("<a ", page[opening.end():closing])
+
     def test_opening_one_window_closes_the_one_open_before(self):
         self.assertIn('document.querySelectorAll("details.gap-run[open]")', webview.SCRIPT)
         self.assertIn("if (other !== opened) other.open = false;", webview.SCRIPT)
@@ -221,7 +229,7 @@ class ViewAllAndAddACropTest(unittest.TestCase):
         runs_with_more = sum(1 for run in plan_by_week.gaps_view(self.data_folder, include_growing=True)["runs"]
                              if len(run.candidates) > webview.GAP_CANDIDATES_SHOWN)
 
-        self.assertEqual(page.count("additional available<sup class='footnote-mark'><a href='#footnote-4'>4</a></sup> varieties harvest-able in this window</a>"), runs_with_more)
+        self.assertEqual(page.count("additional available varieties harvest-able in this window</a><sup class='footnote-mark'><a href='#footnote-4'>4</a></sup>"), runs_with_more)
         self.assertIn("class='harvest_by_the_week--add_a_crop'", page)
         self.assertIn("Even adding a single bag to the plan will make a variety visible here.", page)
         self.assertIn("id='refresh-weeks'", page)
@@ -304,7 +312,7 @@ class AccordionAndRunningTotalTest(unittest.TestCase):
         additional = len(widest.candidates) - webview.GAP_CANDIDATES_SHOWN
 
         self.assertIn(webview.view_all_text(additional) + "</a>", self.page)
-        self.assertIn("View %d additional available<sup class='footnote-mark'><a href='#footnote-4'>4</a></sup> varieties harvest-able in this window" % additional, self.page)
+        self.assertIn("View %d additional available varieties harvest-able in this window</a>" % additional, self.page)
 
     def test_a_footnote_says_what_available_means_and_how_to_add_more(self):
         self.assertIn("<b>Available</b> means a planting in your plan whose harvest would fall in that window", self.page)

@@ -67,6 +67,8 @@ button.quiet { font-size: 12px; }
 .hunger-form { text-align: center; }
 .gap-candidate .gap-bags { width: 2.5rem; }
 .gap-add-all { margin: .3rem 0 .6rem; }
+.gap-view-all { text-align: center; margin: .2rem 0 .8rem; }
+.harvest_by_the_week--add_a_crop { margin-top: 1.6rem; padding-top: .8rem; border-top: 1px solid #e3e8e1; }
 .hunger-form input { width: 5rem; }
 .found-plantings { margin: .1rem 0 .6rem 2.4rem; padding-left: .8rem; border-left: 2px solid #d9e3d6; }
 .estimate { color: #b26a00; font-style: italic; }
@@ -616,20 +618,54 @@ async function addGapBags(button) {
   const done = working(button, "Adding…");
   try {
     await call("POST", "/plantings/bags", {plantings: [wanted]});
-    show("find-result", wanted.planting_id + ": " + wanted.bags + " bag(s). Recalculating the weeks…", "ok");
+    show("gap-result", wanted.planting_id + ": " + wanted.bags + " bag(s). Recalculating the weeks…", "ok");
     window.location.reload();
-  } catch (problem) { done(); failed("find-result")(problem); }
+  } catch (problem) { done(); failed("gap-result")(problem); }
+}
+async function viewAllCandidates(index, link) {
+  const list = document.getElementById("run-" + index);
+  link.textContent = "Finding every planting for these weeks…";
+  try {
+    const run = await call("GET", "/gaps/runs/" + index + "/candidates");
+    list.textContent = "";
+    for (const candidate of run.candidates) list.appendChild(candidateItem(candidate));
+    link.parentElement.textContent = "All " + run.candidates.length + " planting(s) in your plan that harvest in these weeks.";
+  } catch (problem) { link.textContent = problem.message; }
+}
+function candidateItem(candidate) {
+  const item = document.createElement("li");
+  const pounds = document.createElement("span");
+  pounds.className = "estimate";
+  pounds.textContent = candidate.pounds_per_bag_in_gap.toFixed(1) + " lb a bag in these weeks";
+  if (candidate.too_late) {
+    item.append(candidate.variety + ": its sowing date has passed; ", pounds, " next year");
+    return item;
+  }
+  item.className = "gap-candidate";
+  const bags = document.createElement("input");
+  bags.className = "gap-bags"; bags.type = "number"; bags.min = "0"; bags.step = "0.5"; bags.value = candidate.bags;
+  bags.dataset.plantingId = candidate.planting_id;
+  bags.setAttribute("aria-label", "bags of " + candidate.variety);
+  const add = document.createElement("button");
+  add.textContent = "Add bags";
+  add.onclick = function () { addGapBags(add); };
+  item.append(bags, " ", add, " " + candidate.variety + ": sow or plant by " + candidate.action_date + "; ", pounds);
+  return item;
+}
+async function refreshWeeks(button) {
+  working(button, "Refreshing…");
+  window.location.reload();
 }
 async function addAllGapBags(button) {
   if (button.disabled) return;
   const wanted = Array.from(document.querySelectorAll(".gap-bags")).map(gapBags).filter(function (item) {
     return item.bags > 0;
   });
-  if (!wanted.length) { show("find-result", "Every box is 0: nothing to add.", "warn"); return; }
+  if (!wanted.length) { show("gap-result", "Every box is 0: nothing to add.", "warn"); return; }
   const done = working(button, "Adding " + wanted.length + " planting(s)…");
   try {
     const answer = await call("POST", "/plantings/bags", {plantings: wanted});
-    show("find-result", "Set the bags of " + answer.set.length + " planting(s). Recalculating the weeks…", "ok");
+    show("gap-result", "Set the bags of " + answer.set.length + " planting(s). Recalculating the weeks…", "ok");
     window.location.reload();
   } catch (problem) { done(); failed("find-result")(problem); }
 }
@@ -656,8 +692,10 @@ async function setBags(plantingId, bags, variety) {
     const said = done.added && done.bags ? " added to the plan with " + done.bags + " bag(s)" :
                  !done.rows.length ? " isn't in the plan; nothing to set" :
                  ": " + done.bags + " bag(s)" + (done.bags ? "" : " (disabled)");
-    show("find-result", plantingId + said + (done.rows.length ? ". Updating the plan…" : "."), "ok");
-    if (done.rows.length) setTimeout(function () { window.location.reload(); }, 600);
+    const stays = document.getElementById("add-a-crop");
+    show("find-result", plantingId + said + (stays ? ". Add more, then Refresh." :
+                                            done.rows.length ? ". Updating the plan…" : "."), "ok");
+    if (done.rows.length && !stays) setTimeout(function () { window.location.reload(); }, 600);
   } catch (problem) { failed("find-result")(problem); }
 }
 
@@ -1267,7 +1305,7 @@ def weeks_page(data_folder):
 
     parts.append(hunger_line(plan_by_week.hunger_threshold(gaps)))
     parts.append(gap_list(gaps))
-    parts.append("<div id='find-result' class='result note'></div>")
+    parts.append(add_a_crop())
     return "".join(parts)
 
 
@@ -1305,39 +1343,60 @@ def hunger_line(threshold):
             "<div id='hunger-result' class='result note hunger-form'></div>" % (said, value))
 
 
+GAP_CANDIDATES_SHOWN = 4
+VIEW_ALL_TEXT = "View all available varieties harvest-able in this window"
+
+
 def gap_list(gaps):
     """The hungry and lean runs, each with the plantings that would fill it: a bags box and Add bags before each
-    (prefilled with the bags that reach the target, or 1), and Add all these bags for every box at once (#354;
-    @hesco, in chat, 2026-12-23 04:27)."""
+    (prefilled with the bags that reach the target, or 1), and Add all these bags for every box at once; under each
+    run, a link to all its plantings, past the first four (#354; @hesco, in chat, 2026-12-23 04:27, 05:15)."""
     if not gaps["runs"]:
         return "<p>No hungry weeks: something is in harvest every week of the plan.</p>"
 
     items = []
     offered = 0
-    for run in gaps["runs"]:
+    for index, run in enumerate(gaps["runs"]):
         what = "nothing to harvest" if run.kind == "gap" else "less than usual (%.1f lb short)" % run.pounds_short
         lines = []
-        for candidate in run.candidates[:4]:
-            bags = candidate.bags_for_target or 1
-            pounds = "<span class='estimate'>%.1f lb a bag in these weeks</span>" % candidate.pounds_per_bag_in_gap
-            if candidate.too_late:
-                lines.append("<li>%s: its sowing date has passed; %s next year</li>"
-                             % (escape(candidate.variety), pounds))
-                continue
-            offered += 1
-            lines.append("<li class='gap-candidate'><input class='gap-bags' type='number' min='0' step='0.5' value='%g' "
-                         "data-planting-id='%s' aria-label='bags of %s'> <button onclick='addGapBags(this)'>Add bags"
-                         "</button> %s: sow or plant by %s; %s</li>"
-                         % (bags, escape(candidate.planting_id), escape(candidate.variety), escape(candidate.variety),
-                            escape(candidate.action_date), pounds))
-        fill = ("<ul>%s</ul>" % "".join(lines) if lines else
-                "<p class='note'>None of this garden's plantings harvests then: find a crop for these weeks on the "
-                "Plan page.</p>")
-        items.append("<li><b>%d week(s) from %s</b>: %s.%s</li>" % (run.weeks, run.first_week, what, fill))
+        for candidate in run.candidates[:GAP_CANDIDATES_SHOWN]:
+            offered += 0 if candidate.too_late else 1
+            lines.append(candidate_line(candidate))
+        fill = ("<ul id='run-%d'>%s</ul>" % (index, "".join(lines)) if lines else
+                "<p class='note'>None of this garden's plantings harvests then: add one below, and it shows here.</p>")
+        view_all = ("<p class='gap-view-all'><a href='#run-%d' onclick='viewAllCandidates(%d, this); return false'>"
+                    "%s</a></p>" % (index, index, VIEW_ALL_TEXT)) if lines else ""
+        items.append("<li><b>%d week(s) from %s</b>: %s.%s%s</li>" % (run.weeks, run.first_week, what, fill, view_all))
 
     add_all = ("<p class='gap-add-all'><button id='add-all-gap-bags' onclick='addAllGapBags(this)'>Add all these bags"
                "</button></p>" if offered else "")
-    return "<h2>Hungry weeks</h2>%s<ul>%s</ul>" % (add_all, "".join(items))
+    return ("<h2>Hungry weeks</h2>%s<div id='gap-result' class='result note'></div><ul>%s</ul>"
+            % (add_all, "".join(items)))
+
+
+def candidate_line(candidate):
+    """One planting that would fill a hungry run: its bags box and Add bags first, or a note when its date has passed."""
+    pounds = "<span class='estimate'>%.1f lb a bag in these weeks</span>" % candidate.pounds_per_bag_in_gap
+    if candidate.too_late:
+        return "<li>%s: its sowing date has passed; %s next year</li>" % (escape(candidate.variety), pounds)
+    return ("<li class='gap-candidate'><input class='gap-bags' type='number' min='0' step='0.5' value='%g' "
+            "data-planting-id='%s' aria-label='bags of %s'> <button onclick='addGapBags(this)'>Add bags</button> "
+            "%s: sow or plant by %s; %s</li>"
+            % (candidate.bags_for_target or 1, escape(candidate.planting_id), escape(candidate.variety),
+               escape(candidate.variety), escape(candidate.action_date), pounds))
+
+
+def add_a_crop():
+    """At the foot of Harvest by Week: why a favourite may be missing, and the Plan page's finder to add it with a bag,
+    then Refresh (@hesco, in chat, 2026-12-23 05:15, 05:24)."""
+    return ("<section class='harvest_by_the_week--add_a_crop' id='add-a-crop'><p><strong>Not seeing the varieties you "
+            "hoped for?</strong> The suggestions above are drawn from the currently active plan. Because of space "
+            "limitations we are showing you only a handful of your options. Use the <em>%s</em> links to see all of "
+            "your options. Or if your favorite fruit or vegetable is still not listed, use this form to add them to "
+            "the plan. Even adding a single bag to the plan will make a variety visible here. You can always disable it "
+            "later if you'd like. When you are done, use the "
+            "<b>Refresh</b> button to update this page, and continue.</p>%s<p><button id='refresh-weeks' "
+            "onclick='refreshWeeks(this)'>Refresh</button></p></section>" % (VIEW_ALL_TEXT, find_form()))
 
 
 # The menu's order: the plan, then what it feeds by week, then the rest (#354).

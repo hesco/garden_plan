@@ -34,7 +34,7 @@ field() {
     python3 -c 'import json, sys; data = json.load(sys.stdin); print(eval(sys.argv[1], {"d": data}))' "$1"
 }
 
-plan 7
+plan 8
 
 api POST /gardens/sample '{"kind": "spring"}' >/dev/null
 
@@ -70,3 +70,8 @@ is "$read_here" "1" \
 needs=$(python3 -c 'import json, sys; deb = json.load(open(sys.argv[1]))["bundle"]["linux"]["deb"]; print(sorted(deb["depends"][1:]), deb["recommends"])' "$code/desktop/src-tauri/tauri.conf.json")
 is "$needs" "['python3-dulwich', 'python3-matplotlib', 'python3-pypdf'] ['chromium']" \
    "The desktop .deb brings what History and the PDF need (python3-dulwich, python3-matplotlib, python3-pypdf) and recommends chromium, which prints the PDF without Playwright (@hesco, in chat, 2026-12-21 14:35)"
+
+answered=$(grep -c -E "makeReport\(this\)|working\(button, \"Making the PDF…\"\)|Handing it to your PDF viewer…|It's open in your PDF viewer\." "$code/garden/webview.py")
+is "$answered" "4" \
+   "Make the PDF answers the click at once: the button reads Making the PDF… with the seconds counting, then the page says it's handing the PDF to your viewer, then that it's open (@hesco, in chat, 2026-12-22 21:13)"
+# By hand: Reports → Report → Make the PDF; the button counts up, greyed out, until the PDF viewer opens.

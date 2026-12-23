@@ -46,6 +46,11 @@ li.finding-fail .health-label { background: #a33a00; color: #fff; padding: 0 .35
 form, .panel { background: #f4f7f4; border: 1px solid #dde3dd; padding: .6rem .8rem; margin: .5rem 0 1rem; }
 label { margin-right: .8rem; } input[type=number] { width: 4.5rem; } input[type=url] { width: 30rem; max-width: 100%; }
 button { margin-right: .4rem; } .result { white-space: pre-wrap; margin-top: .4rem; }
+button.working { cursor: progress; }
+button.working::before { content: ''; display: inline-block; width: .7em; height: .7em; margin-right: .4em;
+                         border: 2px solid #2e6b45; border-right-color: transparent; border-radius: 50%;
+                         vertical-align: -.05em; animation: garden-spin .8s linear infinite; }
+@keyframes garden-spin { to { transform: rotate(360deg); } }
 .found { display: flex; gap: .6rem; align-items: center; margin: .25rem 0; }
 .found input { width: 4.5rem; }
 .weeks { display: flex; align-items: flex-end; gap: 2px; height: 180px; margin: 1rem 0 .3rem;
@@ -131,22 +136,48 @@ function rowLine(row) {
           row.bags_to_plant + " bag(s)"].join("  ");
 }
 
+/* ---- a click is answered at once: the button says what it's doing, and for how long (@hesco, 2026-12-22 21:13) ---- */
+function working(button, label) {
+  const original = button.textContent;
+  const started = Date.now();
+  button.disabled = true;
+  button.classList.add("working");
+  const tick = function () { button.textContent = label + " " + Math.round((Date.now() - started) / 1000) + "s"; };
+  tick();
+  const timer = setInterval(tick, 1000);
+  return function done() {
+    clearInterval(timer);
+    button.disabled = false;
+    button.classList.remove("working");
+    button.textContent = original;
+  };
+}
+
 /* ---- the report (#356): make the PDF, open it ---- */
-async function makeReport() {
-  show("report-result", "Making the report: a minute or so…");
+async function makeReport(button) {
+  if (button && button.disabled) return;
+  const done = button ? working(button, "Making the PDF…") : function () {};
+  show("report-result", "Making the report: every page of the plan, which takes a minute or so…");
   let made;
   try {
     made = await call("POST", "/report", {});
   } catch (problem) {
+    done();
     show("report-result", problem.message.replace(/\.+$/, "") + ". Meanwhile, Read it here works without the PDF.", "fail");
     const latest = document.getElementById("report-latest");
     if (latest) latest.classList.add("warn");
     return;
   }
   const warned = (made.warnings || []).join(" ");
-  show("report-result", "Made " + made.pdf + " (" + made.pages + " pages). " + warned + " Opening it…", "ok");
-  openReport();
-  setTimeout(function () { window.location.reload(); }, 1500);
+  show("report-result", "Made " + made.pdf + " (" + made.pages + " pages). " + warned + " Handing it to your PDF viewer…", "ok");
+  try {
+    await call("POST", "/report/open", {});
+    show("report-result", "Made " + made.pdf + " (" + made.pages + " pages). " + warned + " It's open in your PDF viewer.", "ok");
+  } catch (problem) {
+    failed("report-result")(problem);
+  }
+  done();
+  setTimeout(function () { window.location.reload(); }, 6000);
 }
 function openReport() {
   call("POST", "/report/open", {}).catch(failed("report-result"));
@@ -1631,7 +1662,7 @@ def report_page(data_folder):
     made = last_made_line(report_window.pdf_freshness(data_folder))
     return ("<p>The whole plan on paper: what to buy, what it feeds week by week, every planting step, and a page "
             "for each variety.</p>"
-            "<p id='report-actions'><button onclick='makeReport()'>Make the PDF</button> "
+            "<p id='report-actions'><button onclick='makeReport(this)'>Make the PDF</button> "
             "<a href='%s'>Read it here</a> (and print it from there)</p>"
             "<p id='report-result'></p>%s"
             "<h2>Calendar</h2>"

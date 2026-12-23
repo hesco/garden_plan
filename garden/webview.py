@@ -1565,9 +1565,13 @@ def footnote_mark(number):
     return "<sup class='footnote-mark'><a href='#footnote-%d'>%d</a></sup>" % (number, number)
 
 
-HUNGER_THRESHOLD_WORDS = ("<b>Hunger threshold</b> is the harvest, in pounds a week, that your household needs from "
-                          "the garden; set it above. A week that brings in less is lean. Until you set it, garden uses "
-                          "half this plan's average harvest week.")
+HUNGER_THRESHOLD_WORDS = ("<b>Hunger threshold</b> is a configuration value you may set using the form above. It is "
+                          "meant to express your expectations for the harvest, in pounds each week, required to feed "
+                          "your household's needs from the garden. It defaults to half this plan's average weekly "
+                          "harvest (considering only the weeks in which a harvest is projected). Best to set this value "
+                          "in the configuration for the garden. It is represented in the chart above by the horizontal "
+                          "line. A week projecting a smaller harvest is called a lean week. One with no harvest "
+                          "projected is called a hungry week. Both are represented in the hunger windows outlined above.")
 
 NOTHING_WORDS = ("<strong>Nothing to harvest</strong> means no planting in your plan, annual or perennial, is projected "
                  "to produce anything ready for harvest during the weeks of that <em>hunger window</em>%s. You're left "
@@ -1575,9 +1579,11 @@ NOTHING_WORDS = ("<strong>Nothing to harvest</strong> means no planting in your 
                  "have had to already be in the ground. But you are none too early to plan now, so your garden feeds "
                  "your family during this window next year." % footnote_mark(HUNGER_WINDOW))
 
-HUNGER_WINDOW_WORDS = ("<b>Hunger window</b>: weeks in a row when the garden's projected harvest falls below the hunger "
-                       "threshold%s, with nothing%s to harvest or less than usual. Each is listed under Hungry weeks, "
-                       "with the crops that could fill it." % (footnote_mark(HUNGER_THRESHOLD), footnote_mark(NOTHING)))
+HUNGER_WINDOW_WORDS = ("<b>Hunger window</b>: the weeks when the garden's projected harvest falls below the configured "
+                       "or default hunger threshold%s, with nothing%s to harvest or at any rate, less to harvest than "
+                       "the hunger threshold. The form above displays your options for increasing the size of "
+                       "plantings already in the plan, or to add new plantings to the harvest projected during those "
+                       "hungry weeks." % (footnote_mark(HUNGER_THRESHOLD), footnote_mark(NOTHING)))
 
 AVAILABLE_WORDS = ("<b>Available</b> means a planting in your plan whose harvest would fall in that window: one "
                       "switched off, at 0 bags, with its box empty; or one you're already growing whose sowing or "

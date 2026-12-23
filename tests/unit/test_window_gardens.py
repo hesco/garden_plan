@@ -35,7 +35,7 @@ class FirstRunTest(unittest.TestCase):
 
         self.assertEqual(200, status)
         self.assertIn("<title>Welcome to garden-plan", page)
-        self.assertIn("Start from a sample garden", page)
+        self.assertIn("Try out a sample garden", page)
         self.assertIn("<select id='sample-kind' onchange='describeSample()'>", page)
         self.assertIn("<option value='four-season' data-purpose='something to harvest in every season of the plan "
                       "year' selected>four-season</option>", page)

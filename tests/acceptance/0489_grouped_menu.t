@@ -34,7 +34,7 @@ field() {
     python3 -c 'import json, sys; data = json.load(sys.stdin); print(eval(sys.argv[1], {"d": data}))' "$1"
 }
 
-plan 8
+plan 9
 
 api POST /gardens/sample '{"kind": "spring"}' >/dev/null
 page=$(curl -s "http://127.0.0.1:$port/shop")
@@ -74,3 +74,8 @@ is "$arrows" "1" \
 library_keys=$(curl -s "http://127.0.0.1:$port/library/docs/INDEX.md" | grep -c 'arrowleft: function () { history.back(); }, arrowright: function () { history.forward(); }\|Back</a> <kbd>Alt-←</kbd>')
 is "$library_keys" "2" \
    "In the library, Alt-Left goes back to the page you came from, as Back does, and Alt-Right forward again (@hesco, in chat, 2026-12-21 22:30)"
+
+sticky=$(grep -c -E "position: sticky; top: 0; z-index: 20|scroll-margin-top: 7rem" "$code/garden/webview.py")
+is "$sticky" "2" \
+   "The menu bar stays at the top of the window while the page scrolls, and nothing a page jumps to hides under it (@hesco, in chat, 2026-12-22 21:07)"
+# By hand: scroll down the Plan page; Garden, Reports, Docs and Support stay in view, above the tour's box.

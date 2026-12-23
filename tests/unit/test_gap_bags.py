@@ -1,0 +1,136 @@
+"""Harvest by Week's Add bags and Add all these bags (#354): many plantings' bags set at once, and the database left
+whole: only the plantings named change, no row is added or lost, no key is doubled, SQLite's checks pass. On the 2027
+fixture, whose plan has plantings at 0 bags to offer (the sample gardens enable all of theirs)."""
+
+import os
+import sqlite3
+import subprocess
+import sys
+import tempfile
+import unittest
+from unittest import mock
+
+from garden import api, db, plan_by_week, webview
+from garden.db import GardenError
+
+ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+ODS = os.path.join(ROOT, "tests", "fixtures", "garden_plan_2027.ods")
+
+PLANTING_KEY = ("species_variety", "planting_id", "row_type", "planting_number")
+
+
+class GapBagsTest(unittest.TestCase):
+
+    def setUp(self):
+        home = tempfile.mkdtemp()
+        self.environment = mock.patch.dict(os.environ, {"HOME": home, "USERPROFILE": home})
+        self.environment.start()
+        self.data_folder = os.path.join(home, "garden", "data")
+        os.makedirs(self.data_folder)
+        command = [sys.executable, "-m", "garden", "--data-dir", self.data_folder, "data", "import-ods", ODS, "-y", "-q"]
+        subprocess.run(command, cwd=ROOT, check=True, capture_output=True, env=dict(os.environ))
+        self.offered = self.offered_plantings()
+
+    def tearDown(self):
+        self.environment.stop()
+
+    def offered_plantings(self):
+        """The planting_ids Harvest by Week offers to fill its hungry weeks, in order, each once."""
+        found = []
+        for run in plan_by_week.gaps_view(self.data_folder)["runs"]:
+            for candidate in run.candidates[:4]:
+                if not candidate.too_late and candidate.planting_id not in found:
+                    found.append(candidate.planting_id)
+        return found
+
+    def plantings_table(self):
+        """{key: bags_to_plant} for every row of plantings, read straight from the database file."""
+        connection = sqlite3.connect(db.db_path(self.data_folder))
+        try:
+            columns = ", ".join(PLANTING_KEY)
+            return {tuple(row[:4]): row[4] for row in
+                    connection.execute("SELECT %s, bags_to_plant FROM plantings" % columns)}
+        finally:
+            connection.close()
+
+    def sqlite_checks(self):
+        connection = sqlite3.connect(db.db_path(self.data_folder))
+        try:
+            integrity = connection.execute("PRAGMA integrity_check").fetchone()[0]
+            foreign_keys = connection.execute("PRAGMA foreign_key_check").fetchall()
+            doubled = connection.execute(
+                "SELECT %s, COUNT(*) FROM plantings GROUP BY %s HAVING COUNT(*) > 1"
+                % (", ".join(PLANTING_KEY), ", ".join(PLANTING_KEY))).fetchall()
+        finally:
+            connection.close()
+        return integrity, foreign_keys, doubled
+
+    def add_all(self, plantings):
+        return api.set_many_planting_bags(self.data_folder, {}, {"plantings": plantings})
+
+    def test_the_sample_offers_plantings_to_fill_its_hungry_weeks(self):
+        self.assertGreaterEqual(len(self.offered), 2)
+
+    def test_add_all_sets_each_named_planting_and_nothing_else(self):
+        before = self.plantings_table()
+        wanted = {planting_id: 2 + index for index, planting_id in enumerate(self.offered[:3])}
+
+        answer = self.add_all([{"planting_id": planting_id, "bags": bags} for planting_id, bags in wanted.items()])
+
+        after = self.plantings_table()
+        self.assertEqual(len(after), len(before))
+        self.assertEqual(set(after), set(before))
+        for key, bags in after.items():
+            planting_id = key[1]
+            expected = wanted.get(planting_id, before[key])
+            self.assertEqual(bags, expected, key)
+        self.assertEqual({item["planting_id"] for item in answer["set"]}, set(wanted))
+
+    def test_the_database_stays_whole(self):
+        self.add_all([{"planting_id": planting_id, "bags": 1.5} for planting_id in self.offered])
+
+        self.assertEqual(self.sqlite_checks(), ("ok", [], []))
+
+    def test_a_planting_named_twice_gets_its_last_value(self):
+        target = self.offered[0]
+
+        self.add_all([{"planting_id": target, "bags": 1}, {"planting_id": target, "bags": 3}])
+
+        self.assertEqual({bags for key, bags in self.plantings_table().items() if key[1] == target}, {3.0})
+
+    def test_a_bad_value_writes_nothing(self):
+        before = self.plantings_table()
+
+        with self.assertRaises(GardenError):
+            self.add_all([{"planting_id": self.offered[0], "bags": 2}, {"planting_id": self.offered[1], "bags": -1}])
+
+        self.assertEqual(self.plantings_table(), before)
+
+    def test_a_planting_not_in_the_plan_writes_nothing(self):
+        before = self.plantings_table()
+
+        with self.assertRaises(GardenError):
+            self.add_all([{"planting_id": self.offered[0], "bags": 2}, {"planting_id": "no-such|LSF27|0|direct",
+                                                                         "bags": 1}])
+
+        self.assertEqual(self.plantings_table(), before)
+
+    def test_a_backup_is_kept_before_the_change(self):
+        backups = os.path.join(self.data_folder, "local", "backup")
+        before = set(os.listdir(backups)) if os.path.isdir(backups) else set()
+
+        self.add_all([{"planting_id": self.offered[0], "bags": 2}])
+
+        after = set(os.listdir(backups))
+        self.assertTrue(any("before-bags" in name for name in after - before), after - before)
+
+    def test_the_page_puts_a_prefilled_box_and_add_bags_before_each_planting(self):
+        page = webview.weeks_page(self.data_folder)
+
+        self.assertIn("<li class='gap-candidate'><input class='gap-bags' type='number'", page)
+        self.assertIn("<button onclick='addGapBags(this)'>Add bags</button> ", page)
+        self.assertIn("id='add-all-gap-bags'", page)
+
+
+if __name__ == "__main__":
+    unittest.main()

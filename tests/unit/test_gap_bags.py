@@ -128,6 +128,8 @@ class GapBagsTest(unittest.TestCase):
         page = webview.weeks_page(self.data_folder)
 
         self.assertIn("<li class='gap-candidate'><input class='gap-bags' type='number'", page)
+        self.assertNotIn("class='gap-bags' type='number' min='0' step='0.5' value='1", page)
+        self.assertIn("step='0.5' value='' placeholder='bags'", page)
         self.assertIn("<button onclick='addGapBags(this)'>Add bags</button> ", page)
         self.assertIn("id='add-all-gap-bags'", page)
 
@@ -264,4 +266,13 @@ class AccordionAndRunningTotalTest(unittest.TestCase):
         self.assertAlmostEqual(float(window.group(2)), self.runs[lean].pounds_short, places=1)
         self.assertIn("data-lb-per-bag-week='", self.page)
         self.assertIn("oninput='gapStanding(this)'", self.page)
+
+    def test_add_all_reads_every_box_on_the_page_open_or_collapsed(self):
+        script = webview.SCRIPT
+        start = script.index("async function addAllGapBags(button) {")
+        add_all = script[start:script.index("\n}\n", start)]
+
+        self.assertIn('document.querySelectorAll(".gap-bags")', add_all)
+        self.assertNotIn("[open]", add_all)
+        self.assertIn("return item.bags > 0;", add_all)
 

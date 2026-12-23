@@ -10,7 +10,7 @@ import http.server
 import json
 from urllib.parse import parse_qsl, urlsplit
 
-from . import api, db, webview
+from . import api, db, webview, window_gardens
 from .cli import OK
 
 TARGET, NAME, HELP = "serve", None, "your garden in the browser, and the JSON API for other clients (#25, #101)"
@@ -23,7 +23,9 @@ def add_arguments(parser):
 
 
 def make_server(data_folder, port):
-    """An HTTP server on 127.0.0.1:port for data_folder. port 0 picks a free one."""
+    """An HTTP server on 127.0.0.1:port for data_folder (None: no garden yet, a first run: #352). port 0 picks a free
+    one. The garden it shows can change while it runs (server.window, a WindowGarden)."""
+    window = window_gardens.WindowGarden(data_folder)
 
     class GardenRequests(http.server.BaseHTTPRequestHandler):
         def do_GET(self):
@@ -31,7 +33,7 @@ def make_server(data_folder, port):
             if address.path.startswith(api.API_PREFIX):
                 self.answer_api("GET", address, {})
                 return
-            status, page_html = webview.render(address.path, data_folder)
+            status, page_html = webview.render(address.path, window)
             self.send(status, "text/html; charset=utf-8", page_html.encode("utf-8"))
 
         def do_POST(self):
@@ -77,7 +79,8 @@ def make_server(data_folder, port):
             return body
 
         def answer_api(self, method, address, body):
-            status, data = api.handle(method, address.path, data_folder, dict(parse_qsl(address.query)), body)
+            status, data = api.handle(method, address.path, window.data_folder, dict(parse_qsl(address.query)), body,
+                                      window=window)
             self.send_json(status, data)
 
         def send_json(self, status, data):
@@ -93,7 +96,9 @@ def make_server(data_folder, port):
         def log_message(self, format, *arguments):      # quiet: the terminal is for the gardener
             pass
 
-    return http.server.ThreadingHTTPServer((LOCAL_ONLY, port), GardenRequests)
+    server = http.server.ThreadingHTTPServer((LOCAL_ONLY, port), GardenRequests)
+    server.window = window
+    return server
 
 
 def run(a, out):

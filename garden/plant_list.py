@@ -59,6 +59,8 @@ def list_plantings(connection, enabled=False, draft=False, status=None, variety=
             row = calculated.get(tuple(planting[key] for key in PLANTING_KEY), {})
             for column in DATE_COLUMNS:
                 planting[column] = row.get(column)
+            # the bag size it grows in, for the window's Bags cell ("3 x 10g"); not a CSV column
+            planting["bag_size_gal"] = row.get("bag_size_preferred_gal")
     return plantings
 
 

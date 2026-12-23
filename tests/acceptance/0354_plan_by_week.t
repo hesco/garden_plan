@@ -1,0 +1,157 @@
+#!/usr/bin/env bash
+# Acceptance for #354: what the plan feeds and when (GET /plan, GET /gaps), and the window's By week page.
+# One test per checkbox in the ticket's "Anticipated acceptance tests", worded as the box is.
+#   prove tests/acceptance/0354_plan_by_week.t      or   bash tests/acceptance/0354_plan_by_week.t
+here=$(cd "$(dirname "$0")" && pwd)
+. "$here/tap.sh"
+code=$(cd "$here/../.." && pwd)
+command -v curl >/dev/null || { echo "1..0 # SKIP no curl"; exit 0; }
+
+tmp=$(mktemp -d)
+export HOME="$tmp/home" XDG_CONFIG_HOME="$tmp/home/.config" GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1
+unset GARDEN_HOME GARDEN_OPEN GARDEN_OPEN_NAME
+mkdir -p "$HOME"
+
+port=$(python3 -c 'import socket; s = socket.socket(); s.bind(("127.0.0.1", 0)); print(s.getsockname()[1])')
+(cd "$HOME" && PYTHONPATH="$code" exec python3 "$code/desktop/launcher/garden_desktop.py" "$port" >"$tmp/serve.log" 2>&1) &
+server=$!
+trap 'kill $server 2>/dev/null; rm -rf "$tmp"' EXIT
+for attempt in $(seq 1 50); do
+    curl -sf -o /dev/null "http://127.0.0.1:$port/" && break
+    sleep 0.2
+done
+
+api() {
+    local method=$1 path=$2 body=${3:-}
+    if [ -n "$body" ]; then
+        curl -s -X "$method" -H "Content-Type: application/json" -d "$body" "http://127.0.0.1:$port/api/v1$path"
+    else
+        curl -s -X "$method" "http://127.0.0.1:$port/api/v1$path"
+    fi
+}
+
+field() {
+    python3 -c 'import json, sys; data = json.load(sys.stdin); print(eval(sys.argv[1], {"d": data}))' "$1"
+}
+
+
+plan 14
+
+api POST /gardens/sample '{"kind": "four-season"}' >/dev/null
+
+plan_shape=$(api GET /plan | field 'bool(d["plantings"]) and any(p.get("first_harvest_date") for p in d["plantings"]) and all(k in d["weeks"][0] for k in ("harvest_lb", "perennial_lb", "annual_lb", "bags_in_use")) and "summary" in d["budget"]')
+is "$plan_shape" "True" \
+   "GET /api/v1/plan returns the calculated dates per planting, the harvest by week (perennials and annuals apart, bags in use) and the budget: the numbers behind the report's cover chart (#274)"
+
+gaps_shape=$(api GET /gaps | field 'bool(d["runs"]) and all(k in d["runs"][0] for k in ("first_week", "weeks", "kind", "candidates"))')
+is "$gaps_shape" "True" \
+   "GET /api/v1/gaps returns the hungry and lean weeks with the plantings that would fill them, as garden plant gaps"
+
+marked=$(api GET /plan | field '"harvest_lb" in d["estimates"]["week_fields"] and "zone 8b" in d["estimates"]["origin"] and any(p["estimated"] for p in d["plantings"])')
+is "$marked" "True" \
+   "Estimates are marked as estimates in the JSON, as the report marks them (rule 8)"
+
+described=$(api GET /openapi.json | field '"/api/v1/plan" in d["paths"] and "/api/v1/gaps" in d["paths"]')
+unit=$(cd "$code" && python3 -m unittest tests.unit.test_plan_by_week_api 2>&1 | tail -1)
+is "$described $unit" "True OK" \
+   "Each route is in /api/v1/openapi.json, with a test"
+
+page=$(curl -s "http://127.0.0.1:$port/weeks" | grep -o "harvest, lb per week\|nothing to eat\|Every pound here is an estimate\|Hungry weeks" | sort -u | tr '\n' ' ')
+is "$page" "Every pound here is an estimate Hungry weeks harvest, lb per week nothing to eat " \
+   "The window's By week page draws a bar for each week's harvest, marks the weeks with nothing, says the pounds are estimates, and lists the hungry weeks with what would fill them"
+# By eye: the By week page, after the Plan page in the menu: the chart has its title, both axes and a legend; the
+# hungry weeks are shaded red (@hesco, in chat, 2026-12-21 14:35: "the real chart, with the scales and legends and titles").
+
+centered=$(grep -c "^\.weeks-chart svg { display: block;.*margin: 0 auto; }" "$code/garden/webview.py")
+is "$centered" "1" \
+   "The By week chart sits centered in its frame, however wide the window (@hesco, in chat, 2026-12-22 20:08)"
+# By hand: widen the window past the chart's 960 pixels; the chart stays in the middle.
+
+weeks_page=$(curl -s "http://127.0.0.1:$port/weeks")
+menu_and_head=$(echo "$weeks_page" | grep -c ">Harvest by Week<")
+is "$([ "$menu_and_head" -ge 1 ] && echo yes)" "yes" \
+   "The page is called Harvest by Week, in the menu and at its head (@hesco, in chat, 2026-12-23 03:57)"
+
+like "$weeks_page" "Projected Harvest and Bags in Use by Week" \
+     "Its chart is titled \"Projected Harvest and Bags in Use by Week\" (@hesco, in chat, 2026-12-23 03:57)"
+
+line_before_gaps=$(echo "$weeks_page" | python3 -c 'import sys; page = sys.stdin.read(); line = page.find("id=\x27hunger-line\x27"); chart = page.find("weeks-chart"); gaps = page.find("Hungry weeks</h2>") if "Hungry weeks</h2>" in page else page.find("No hungry weeks"); print(chart < line < gaps and "half the average harvest week" in page)')
+is "$line_before_gaps" "True" \
+   "Under the chart, before Hungry weeks, a line says the hunger threshold: the household's weekly need when it's set; otherwise garden's rule, half the average harvest week, with this plan's numbers (@hesco, in chat, 2026-12-23 03:57)"
+
+saved=$(api PATCH /settings/hunger-threshold '{"need_lb_per_week": 4}' | field 'd["source"], d["lean_line_lb"]')
+redrawn=$(curl -s "http://127.0.0.1:$port/weeks" | grep -c "4 lb a week, your household's weekly need")
+cleared=$(api PATCH /settings/hunger-threshold '{"need_lb_per_week": 0}' | field 'd["source"]')
+counts=$(grep -c 'const done = working(button, "Recalculating…");' "$code/garden/webview.py")
+own_line=$(grep -c "^\.hunger-form { text-align: center; }" "$code/garden/webview.py")
+form_apart=$(curl -s "http://127.0.0.1:$port/weeks" | grep -c "</p><p id='hunger-form' class='hunger-form'>")
+is "$saved | $redrawn | $cleared | $counts | $own_line $form_apart" "('setting', 4.0) | 1 | formula | 1 | 1 1" \
+   "Under that line, on a line of its own, centered, a pounds-a-week box and Set Hunger Threshold: the button counts the seconds while it saves, says it's recalculating, and the page comes back with the chart and Hungry weeks redrawn against the new line; 0 clears it (@hesco, in chat, 2026-12-23 03:57, 04:19)"
+# By eye: Garden → Harvest by Week; type 4 in Pounds a week and press Set Hunger Threshold: the button reads
+# "Recalculating… 1s", then the page returns with "4 lb a week" and the Hungry weeks measured against it.
+
+data_folder="$HOME/Documents/garden_plans/sample_four-season/data"
+report_in_step=$(cd "$code" && python3 - "$data_folder" <<'PY' 2>&1 | tail -1
+import sys
+from garden import db, model
+from garden.model import inputs as plan_inputs
+from garden.report import content, render
+
+data_folder = sys.argv[1]
+connection = db.connect(data_folder, readonly=True)
+report = content.report_content(connection, data_folder)
+budget_page = render.budget_html(report)
+
+inputs = plan_inputs.read_inputs(connection)
+results = model.calculate_from_inputs(inputs)
+chart = content.bags_and_harvest_chart(content.PlanView(inputs, results, connection))
+
+said = "Hunger threshold:" in budget_page and "garden config set growing.need_lb_per_week" in budget_page
+print(chart.title, "|", said)
+PY
+)
+is "$report_in_step" "Projected Harvest and Bags in Use by Week | True" \
+   "The printed report keeps in step: its chart has the same title, and its Hungry gaps section says the same hunger threshold, with how to set it (@hesco, in chat, 2026-12-23 04:10)"
+
+# The samples enable all their plantings, so these three run on the 2027 fixture, whose plan has plantings at 0 bags.
+fixture="$tmp/fixture/data"
+mkdir -p "$fixture"
+(cd "$code" && python3 -m garden --data-dir "$fixture" data import-ods "$code/tests/fixtures/garden_plan_2027.ods" -y -q)
+
+prefixed=$(cd "$code" && python3 -c '
+import sys
+from garden import webview
+page = webview.weeks_page(sys.argv[1])
+print(page.count("<li class=\x27gap-candidate\x27><input class=\x27gap-bags\x27 type=\x27number\x27") > 0,
+      "<button onclick=\x27addGapBags(this)\x27>Add bags</button> " in page, "id=\x27add-all-gap-bags\x27" in page)' "$fixture")
+is "$prefixed" "True True True" \
+   "Each planting offered under Hungry weeks begins with a bags box, prefilled with the bags that reach the target (or 1), and Add bags, before its name, inside the bullet (@hesco, in chat, 2026-12-23 04:27)"
+
+all_at_once=$(cd "$code" && python3 - "$fixture" <<'PY'
+import sqlite3
+import sys
+
+from garden import api, db, plan_by_week
+
+data_folder = sys.argv[1]
+offered = []
+for run in plan_by_week.gaps_view(data_folder)["runs"]:
+    for candidate in run.candidates[:4]:
+        if not candidate.too_late and candidate.planting_id not in offered:
+            offered.append(candidate.planting_id)
+
+answer = api.set_many_planting_bags(data_folder, {}, {"plantings": [{"planting_id": planting_id, "bags": 2}
+                                                                    for planting_id in offered[:3]]})
+connection = sqlite3.connect(db.db_path(data_folder))
+set_to_two = {row[0] for row in connection.execute("SELECT DISTINCT planting_id FROM plantings WHERE bags_to_plant = 2")}
+print(len(answer["set"]), set(offered[:3]) <= set_to_two)
+PY
+)
+is "$all_at_once" "3 True" \
+   "Add all these bags sets every offered planting's bags, as recommended or as edited, with one submission: POST /api/v1/plantings/bags, one after another on one connection after one backup, so no two writes meet (@hesco, in chat, 2026-12-23 04:27)"
+
+whole=$(cd "$code" && python3 -m unittest tests.unit.test_gap_bags 2>&1 | tail -1)
+is "$whole" "OK" \
+   "The database stays whole: only the plantings named change, no row is added or lost, no key is doubled, SQLite's integrity and foreign-key checks pass, and a bad value or an unknown planting writes nothing (@hesco, in chat, 2026-12-23 04:27)"
+# By eye: on the fixture's Harvest by Week page, each offered planting starts with its bags box and Add bags; change a
+# number, press Add all these bags: the button counts, then the page returns with those plantings in the plan.

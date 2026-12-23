@@ -61,8 +61,7 @@ is "$squash" "(True, 2.0, True)" \
 
 in_order=$(curl -s "http://127.0.0.1:$port/" | python3 -c '
 import re, sys
-rows = re.findall(r"<tr data-planting-id=.[^>]*>.*?</tr>", sys.stdin.read())
-dates = [re.findall(r"<td>([^<]*)</td>", row)[3] for row in rows]
+dates = re.findall(r"data-action-date=.([0-9-]*).", sys.stdin.read())
 print(len(dates) > 5 and dates == sorted(dates))')
 is "$in_order" "True" \
    "The Plan page's rows run in the order of their Action dates, earliest first (@hesco, in chat, 2026-12-21 20:14)"

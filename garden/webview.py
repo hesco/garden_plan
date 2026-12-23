@@ -9,16 +9,23 @@ each form shows what would change first. Text that comes back from the API (vend
 as text, never as HTML, so a product page cannot inject script into your garden's pages.
 """
 import html
+import datetime
 import json
+import time
 
 import os
 
-from . import ad_feed, db, doctor, gardens, paths, plant_list, schema, shop, version, window_gardens
+from .db import GardenError
+from . import (ad_feed, codes, db, doctor, feedback, gardens, glossary, history, journal, journal_window, library_view,
+               paths, plan_by_week, plant_list, report_window, schema, shop, tour, version, window_gardens)
 
 STYLE = """
 body { font: 15px/1.45 system-ui, sans-serif; margin: 2rem auto; max-width: 64rem; padding: 0 1rem; color: #1d2a1d; }
 nav a { margin-right: 1rem; }
-header { display: flex; justify-content: space-between; align-items: flex-start; gap: 1rem; }
+header { display: flex; justify-content: space-between; align-items: flex-start; gap: 1rem;
+         position: sticky; top: 0; z-index: 20; background: #ffffff; padding: .4rem 0;
+         border-bottom: 1px solid #e3e8e1; }
+[id] { scroll-margin-top: 7rem; }
 .logo-slot { width: 140px; height: 56px; flex: none; border: 1px dashed #c5cec5; border-radius: 6px;
              display: grid; place-items: center; color: #8a958a; font-size: 12px; }
 footer { margin-top: 3rem; padding-top: .6rem; border-top: 1px solid #dde3dd; color: #5b665b; font-size: 13px; }
@@ -26,12 +33,81 @@ table { border-collapse: collapse; width: 100%; margin: .5rem 0 1.5rem; }
 th, td { text-align: left; padding: .25rem .5rem; border-bottom: 1px solid #dde3dd; }
 td.number, th.number { text-align: right; font-variant-numeric: tabular-nums; }
 .ok { color: #2e7d32; } .warn { color: #b26a00; } .fail { color: #c62828; }
+ul.health { list-style: none; padding-left: 0; }
+ul.health li { padding: .3rem .6rem; margin: .2rem 0; border-left: 4px solid transparent; }
+.health-label { display: inline-block; min-width: 6.5rem; font-weight: 600; }
+li.finding-ok { color: #3d4a5c; } li.finding-ok .health-label { color: #0072b2; font-weight: 400; }
+li.finding-warn { background: #fff4d6; border-left: 4px dashed #8a5a00; color: #1f1f1f; }
+li.finding-warn .health-label { color: #6b4500; }
+li.finding-fail { background: #fbd9cc; border-left: 8px solid #a33a00; color: #000; font-weight: 600; }
+li.finding-fail .health-label { background: #a33a00; color: #fff; padding: 0 .35rem; border-radius: 3px; }
+.health-summary { font-weight: 600; font-size: 15px; } .health-fine { color: #0072b2; }
 .note { color: #5b665b; }
 form, .panel { background: #f4f7f4; border: 1px solid #dde3dd; padding: .6rem .8rem; margin: .5rem 0 1rem; }
 label { margin-right: .8rem; } input[type=number] { width: 4.5rem; } input[type=url] { width: 30rem; max-width: 100%; }
 button { margin-right: .4rem; } .result { white-space: pre-wrap; margin-top: .4rem; }
+button.working { cursor: progress; }
+button.working::before { content: ''; display: inline-block; width: .7em; height: .7em; margin-right: .4em;
+                         border: 2px solid #2e6b45; border-right-color: transparent; border-radius: 50%;
+                         vertical-align: -.05em; animation: garden-spin .8s linear infinite; }
+@keyframes garden-spin { to { transform: rotate(360deg); } }
 .found { display: flex; gap: .6rem; align-items: center; margin: .25rem 0; }
 .found input { width: 4.5rem; }
+.weeks { display: flex; align-items: flex-end; gap: 2px; height: 180px; margin: 1rem 0 .3rem;
+         border-bottom: 1px solid #b8c2b8; }
+.weeks .week { flex: 1; min-width: 3px; background: #6a9f6a; position: relative; }
+.weeks .week .perennial { position: absolute; bottom: 0; left: 0; right: 0; background: #2e6b45; }
+.weeks .week.gap { background: transparent; border-bottom: 3px solid #c0392b; }
+.weeks-axis { display: flex; justify-content: space-between; color: #5b665b; font-size: 12px; }
+.legend span { margin-right: 1rem; } .legend i { display: inline-block; width: .8rem; height: .8rem; margin-right: .3rem;
+         vertical-align: middle; }
+.tour { position: fixed; right: 1.2rem; bottom: 1.2rem; max-width: 28rem; background: #ffffff;
+        border: 2px solid #2e6b45; border-radius: 8px; padding: .8rem 1rem; box-shadow: 0 4px 18px rgba(0,0,0,.18);
+        z-index: 10; }
+.tour h2 { margin: .1rem 0 .4rem; font-size: 1.1rem; } .tour-progress { margin: 0; color: #5b665b; font-size: 12px; }
+.tour-buttons { display: flex; gap: .5rem; margin-top: .6rem; }
+.tour-target { outline: 3px solid #e0a100; outline-offset: 4px; border-radius: 4px; }
+.weeks-chart svg { display: block; width: 100%; height: auto; max-width: 960px; margin: 0 auto; }
+.glossary dt { font-weight: 600; margin-top: .7rem; } .glossary dd { margin: .15rem 0 0 1.2rem; }
+.feedback li { margin: .5rem 0; } #journal-fields label { display: inline-block; margin: .3rem .8rem .3rem 0; }
+.toast { position: fixed; left: 50%; bottom: 1.2rem; transform: translateX(-50%); background: #1d2a1d; color: #fff;
+         padding: .5rem 1rem; border-radius: 6px; z-index: 20; max-width: 40rem; }
+.toast.fail, .toast.warn { background: #8a3b12; } .toast a { color: #cfe8d6; margin-left: .4rem; }
+#choose-garden { margin-top: -.6rem; } .keys { font-size: 12px; margin-top: .3rem; }
+dialog { border: 1px solid #b8c2b8; border-radius: 8px; }
+.window-profiles { list-style: none; padding-left: 0; } .window-profiles li { margin: .35rem 0; }
+button.quiet { font-size: 12px; }
+.menu { position: relative; display: inline-block; margin-right: .3rem; }
+.menu-title { background: none; border: 1px solid transparent; border-radius: 4px; padding: .25rem .5rem; font: inherit;
+              cursor: pointer; }
+.menu-title[aria-expanded='true'], .menu-title:hover { border-color: #b8c2b8; background: #f3f6f1; }
+.menu-items { position: absolute; left: 0; top: 100%; z-index: 15; list-style: none; margin: .2rem 0 0; padding: .3rem 0;
+              min-width: 15rem; background: #ffffff; border: 1px solid #b8c2b8; border-radius: 6px;
+              box-shadow: 0 3px 12px rgba(0,0,0,.12); }
+.menu-items li { display: flex; justify-content: space-between; align-items: center; padding: .25rem .8rem; }
+.menu-items li:hover { background: #f3f6f1; }
+.menu-items li.menu-active { background: #2e6b45; color: #fff; } .menu-items li.menu-active a { color: #fff; }
+.menu-items li.menu-active .soon { color: #e6efe8; }
+.menu-items .soon { color: #8a938a; font-style: italic; }
+kbd { font: 11px monospace; color: #5b665b; border: 1px solid #c9d1c9; border-radius: 3px; padding: 0 .25rem;
+      margin-left: .8rem; }
+.today-line td { background: #e6f2ea; border-top: 2px solid #2e6b45; border-bottom: 2px solid #2e6b45;
+                 font-weight: 600; color: #1f4d31; padding: .35rem .6rem; }
+tr.step-logged td, tr.step-recorded td { color: #8a938a; }
+tr.step-logged td s, tr.step-recorded td s { color: #a4aca4; }
+.step-note { display: block; white-space: nowrap; margin-top: .15rem; }
+.done-note { font-size: 12px; color: #4f7f5f; }
+tr.step-not-logged td { background: #fff8e6; }
+tr.step-not-logged td:first-child { box-shadow: inset 3px 0 0 #e0a100; }
+.unlogged { font-size: 12px; color: #8a5a00; font-style: italic; }
+.codes { display: block; font-size: 12px; color: #5b665b; font-family: monospace; }
+.library-bar { font-size: 13px; color: #5b665b; }
+.library { max-width: 52rem; line-height: 1.5; } .library pre { background: #f3f6f1; padding: .6rem; overflow-x: auto; }
+.library table { border-collapse: collapse; } .library td, .library th { border: 1px solid #d5dcd5; padding: .25rem .5rem; }
+.hunger-form { text-align: center; }
+.gap-candidate .gap-bags { width: 2.5rem; }
+.gap-add-all { margin: .3rem 0 .6rem; }
+.hunger-form input { width: 5rem; }
 .found-plantings { margin: .1rem 0 .6rem 2.4rem; padding-left: .8rem; border-left: 2px solid #d9e3d6; }
 .estimate { color: #b26a00; font-style: italic; }
 .card-space { display: flex; flex-direction: column; gap: .6rem; margin: 2rem 0 0; padding: .6rem .8rem;
@@ -65,7 +141,540 @@ function rowLine(row) {
           row.bags_to_plant + " bag(s)"].join("  ");
 }
 
+/* ---- a click is answered at once: the button says what it's doing, and for how long (@hesco, 2026-12-22 21:13) ---- */
+function working(button, label) {
+  const original = button.textContent;
+  const started = Date.now();
+  button.disabled = true;
+  button.classList.add("working");
+  const tick = function () { button.textContent = label + " " + Math.round((Date.now() - started) / 1000) + "s"; };
+  tick();
+  const timer = setInterval(tick, 1000);
+  return function done() {
+    clearInterval(timer);
+    button.disabled = false;
+    button.classList.remove("working");
+    button.textContent = original;
+  };
+}
+
+/* ---- the report (#356): make the PDF, open it ---- */
+async function makeReport(button) {
+  if (button && button.disabled) return;
+  const done = button ? working(button, "Making the PDF…") : function () {};
+  show("report-result", "Making the report: every page of the plan, which takes a minute or so…");
+  let made;
+  try {
+    made = await call("POST", "/report", {});
+  } catch (problem) {
+    done();
+    show("report-result", problem.message.replace(/\.+$/, "") + ". Meanwhile, Read it here works without the PDF.", "fail");
+    const latest = document.getElementById("report-latest");
+    if (latest) latest.classList.add("warn");
+    return;
+  }
+  const warned = (made.warnings || []).join(" ");
+  show("report-result", "Made " + made.pdf + " (" + made.pages + " pages). " + warned + " Handing it to your PDF viewer…", "ok");
+  try {
+    await call("POST", "/report/open", {});
+    show("report-result", "Made " + made.pdf + " (" + made.pages + " pages). " + warned + " It's open in your PDF viewer.", "ok");
+  } catch (problem) {
+    failed("report-result")(problem);
+  }
+  done();
+  setTimeout(function () { window.location.reload(); }, 6000);
+}
+function openReport() {
+  call("POST", "/report/open", {}).catch(failed("report-result"));
+}
+
+/* ---- the calendar (#14, #474): write the .ics, open it in the calendar app ---- */
+async function makeCalendar() {
+  const harvest = document.getElementById("calendar-harvest").value;
+  let made;
+  try {
+    made = await call("POST", "/calendar", {harvest: harvest});
+  } catch (problem) {
+    show("calendar-result", problem.message, "fail");
+    return;
+  }
+  if (!made.events) { show("calendar-result", "No events: no planting has bags yet."); return; }
+  show("calendar-result", "Made " + made.path + ": " + made.events + " event(s), " + made.first_day + " to " +
+       made.last_day + ". Most calendar apps import it from their own menu (Import, or File → Import); " +
+       "Show the folder finds it for you.", "ok");
+  document.getElementById("calendar-open").hidden = false;
+}
+function openCalendar() {
+  call("POST", "/calendar/open", {}).catch(failed("calendar-result"));
+}
+function emailCalendar() {
+  call("POST", "/calendar/email", {}).then(function (sent) {
+    show("calendar-result", "Your mail program has a new message with " + sent.attached + " attached: address it, and send.", "ok");
+  }).catch(failed("calendar-result"));
+}
+function showCalendarFolder() {
+  call("POST", "/calendar/folder", {}).catch(failed("calendar-result"));
+}
+
+/* ---- the Plan page's checked rows (#479): resize, disable in plan, remove from plan ---- */
+function bulkChosen() {
+  const chosen = new Map();
+  for (const box of document.querySelectorAll("#plan-table .pick:checked")) {
+    const row = box.closest("tr");
+    chosen.set(row.dataset.plantingId + "#" + row.dataset.number,
+               {planting_id: row.dataset.plantingId, planting_number: Number(row.dataset.number)});
+  }
+  return Array.from(chosen.values());
+}
+function bulkPicked() {
+  const chosen = bulkChosen();
+  const action = document.getElementById("bulk-action").value;
+  document.getElementById("bulk-bags").hidden = action !== "resize";
+  document.getElementById("bulk-apply").disabled = chosen.length === 0;
+  document.getElementById("bulk-count").textContent = chosen.length ?
+    chosen.length + " planting(s) checked." : "Check the rows to act on.";
+}
+function bulkPickAll(box) {
+  for (const each of document.querySelectorAll("#plan-table .pick")) each.checked = box.checked;
+  bulkPicked();
+}
+async function bulkApply() {
+  const chosen = bulkChosen();
+  const action = document.getElementById("bulk-action").value;
+  const bags = Number(document.getElementById("bulk-bags").value);
+  if (action === "remove" && !confirm("Remove " + chosen.length + " planting(s) from the plan? History keeps a " +
+                                      "snapshot first, and the finder adds them back.")) return;
+  try {
+    const done = await call("POST", "/plantings/bulk", {action: action, plantings: chosen, bags: bags});
+    const said = {resize: done.plantings + " planting(s) resized to " + done.bags + " bag(s)",
+                  disable: done.plantings + " planting(s) disabled in the plan (0 bags)",
+                  remove: done.plantings + " planting(s) removed from the plan"}[action];
+    show("bulk-result", said + ". Reloading…", "ok");
+    noticeAfterReload(done.snapshot ? snapshotNotice(done.snapshot, said + ".") : {text: said + ".", kind: "ok"});
+    setTimeout(function () { window.location.reload(); }, 600);
+  } catch (problem) { failed("bulk-result")(problem); }
+}
+
+/* ---- the menu's groups (#489): click, or Alt and a group's letter, then the item's letter ---- */
+let openGroup = null;
+function toggleMenu(group) {
+  if (openGroup === group) { closeMenu(); return; }
+  closeMenu();
+  openGroup = group;
+  group.querySelector(".menu-items").hidden = false;
+  group.querySelector(".menu-title").setAttribute("aria-expanded", "true");
+}
+function closeMenu() {
+  if (!openGroup) return;
+  const active = openGroup.querySelector("li.menu-active");
+  if (active) active.classList.remove("menu-active");
+  openGroup.querySelector(".menu-items").hidden = true;
+  openGroup.querySelector(".menu-title").setAttribute("aria-expanded", "false");
+  openGroup = null;
+}
+function chooseMenuItem(item) {
+  closeMenu();
+  if (item.dataset.soon) { toast(item.dataset.soon + " is coming soon."); return; }
+  const link = item.querySelector("a");
+  if (link) link.click();
+}
+function openElsewhere(option) {
+  closeMenu();
+  call("POST", "/feedback/open", {option: option}).then(function (opened) {
+    toast("Opened in your browser: " + opened.opened, "ok");
+  }).catch(function (problem) { toast(problem.message, "fail"); });
+}
+/* While a menu is open, the arrow keys move through it: up and down among its items, left and right to the next
+   menu; Enter chooses. With no menu open they scroll the page, as always (@hesco, in chat, 2026-12-21 21:14). */
+function moveInMenu(step) {
+  const items = Array.from(openGroup.querySelectorAll(".menu-items li"));
+  const active = openGroup.querySelector("li.menu-active");
+  const from = items.indexOf(active);
+  const next = from < 0 ? (step > 0 ? 0 : items.length - 1) : (from + step + items.length) % items.length;
+  if (active) active.classList.remove("menu-active");
+  items[next].classList.add("menu-active");
+}
+function moveToMenu(step) {
+  const groups = Array.from(document.querySelectorAll(".menu"));
+  const next = groups[(groups.indexOf(openGroup) + step + groups.length) % groups.length];
+  toggleMenu(next);
+  moveInMenu(1);
+}
+/* In the library, Alt-Left goes back to the page you came from, as the bar's Back does; Alt-Right forward again
+   (@hesco, in chat, 2026-12-21 22:30). */
+const LIBRARY_HISTORY = {arrowleft: function () { history.back(); }, arrowright: function () { history.forward(); }};
+const MENU_ARROWS = {arrowdown: function () { moveInMenu(1); }, arrowup: function () { moveInMenu(-1); },
+                     arrowright: function () { moveToMenu(1); }, arrowleft: function () { moveToMenu(-1); }};
+document.addEventListener("keydown", function (event) {
+  if (event.ctrlKey || event.metaKey) return;
+  const key = event.key.toLowerCase();
+  if (key === "escape") { closeMenu(); return; }
+  if (event.altKey && document.getElementById("library-page") && LIBRARY_HISTORY[key]) {
+    event.preventDefault();
+    LIBRARY_HISTORY[key]();
+    return;
+  }
+  if (openGroup && MENU_ARROWS[key]) { event.preventDefault(); MENU_ARROWS[key](); return; }
+  if (openGroup && key === "enter") {
+    const active = openGroup.querySelector("li.menu-active");
+    if (active) { event.preventDefault(); chooseMenuItem(active); return; }
+  }
+  if (openGroup && key.length === 1) {
+    const item = openGroup.querySelector(".menu-items li[data-key='" + key + "']");
+    if (item) { event.preventDefault(); chooseMenuItem(item); return; }
+  }
+  if (event.altKey && key.length === 1) {
+    const group = document.querySelector(".menu[data-key='" + key + "']");
+    if (group) { event.preventDefault(); if (openGroup !== group) toggleMenu(group); }
+  }
+});
+document.addEventListener("click", function (event) {
+  if (openGroup && !openGroup.contains(event.target)) closeMenu();
+});
+
+/* ---- the library in the window (#489): a website link opens in the browser ---- */
+document.addEventListener("click", function (event) {
+  const link = event.target.closest("#library-page a[data-outside]");
+  if (!link) return;
+  event.preventDefault();
+  const page = document.getElementById("library-page").dataset.page;
+  call("POST", "/library/open", {page: page, url: link.getAttribute("href")}).then(function (opened) {
+    toast("Opened in your browser: " + opened.opened, "ok");
+  }).catch(function (problem) { toast(problem.message, "fail"); });
+});
+
+/* ---- the window's keys (#482): Ctrl-Q quit, Ctrl-S save, Ctrl-Shift-S a new garden, Ctrl-P print the report ---- */
+function toast(text, kind, link) {
+  const box = document.getElementById("toast");
+  if (!box) return;
+  box.textContent = text;
+  if (link) {
+    const go = document.createElement("a");
+    go.href = link.href;
+    go.textContent = link.text;
+    box.appendChild(document.createTextNode(" "));
+    box.appendChild(go);
+  }
+  box.className = "toast " + (kind || "");
+  box.hidden = false;
+  clearTimeout(box.hideLater);
+  box.hideLater = setTimeout(function () { box.hidden = true; }, link ? 9000 : 4000);
+}
+/* a notice that outlives a reload: a snapshot was kept, and History is where to find it (#479) */
+function snapshotNotice(snapshot, what) {
+  return {text: what + " A snapshot of the plan as it was (" + snapshot.slice(0, 8) + ") is in History.",
+          kind: "ok", link: {href: "/history", text: "See History"}};
+}
+function noticeAfterReload(notice) {
+  try { sessionStorage.setItem("garden-notice", JSON.stringify(notice)); } catch (problem) { toast(notice.text, notice.kind, notice.link); }
+}
+window.addEventListener("load", function () {
+  let notice = null;
+  try { notice = JSON.parse(sessionStorage.getItem("garden-notice") || "null"); sessionStorage.removeItem("garden-notice"); }
+  catch (problem) { notice = null; }
+  if (notice) toast(notice.text, notice.kind, notice.link);
+});
+function saveThePlan() {
+  call("POST", "/history/save", {}).then(function (kept) {
+    if (kept.id) toast("Saved: snapshot " + kept.id.slice(0, 8) + " is in History.", "ok", {href: "/history", text: "See History"});
+    else toast(kept.subject, "ok");
+  }).catch(function (problem) { toast(problem.message, "fail"); });
+}
+async function openNewGarden() {
+  const dialog = document.getElementById("new-garden");
+  const shown = (document.getElementById("garden-name").textContent.match(/Garden: ([^·]+)/) || [])[1];
+  const checked = await call("GET", "/gardens/name?name=" + encodeURIComponent((shown || "my garden").trim()));
+  document.getElementById("new-garden-name").value = checked.suggestion;
+  dialog.showModal();
+  checkGardenName();
+}
+function closeNewGarden() { document.getElementById("new-garden").close(); }
+let nameCheckLater = null;
+function checkGardenName() {
+  clearTimeout(nameCheckLater);
+  nameCheckLater = setTimeout(async function () {
+    const name = document.getElementById("new-garden-name").value;
+    const checked = await call("GET", "/gardens/name?name=" + encodeURIComponent(name));
+    const note = document.getElementById("new-garden-note");
+    note.textContent = checked.free ? "A copy of this garden, plan and all, under this name; it becomes your default." :
+                       checked.why + ". A free name: " + checked.suggestion;
+    note.className = checked.free ? "note" : "warn";
+    document.getElementById("new-garden-make").disabled = !checked.free;
+  }, 200);
+}
+async function makeNewGarden() {
+  const name = document.getElementById("new-garden-name").value;
+  try {
+    const made = await call("POST", "/gardens/save-as", {name: name});
+    closeNewGarden();
+    toast("Saved " + made.copied_from + " as " + made.name + "; opening it…", "ok");
+    window.location.href = "/";
+  } catch (problem) {
+    document.getElementById("new-garden-note").textContent = problem.message;
+    document.getElementById("new-garden-note").className = "warn";
+  }
+}
+async function printTheReport() {
+  toast("Making the PDF, then the print dialog…");
+  try {
+    const made = await call("POST", "/report", {});
+    toast("Made " + made.pdf + ". Opening the print dialog…", "ok");
+  } catch (problem) {
+    toast(problem.message + ". Printing the report as read here instead.", "warn");
+  }
+  window.location.href = "/report/read?print=1";
+}
+document.addEventListener("keydown", function (event) {
+  if (!(event.ctrlKey || event.metaKey) || event.altKey) return;
+  const key = event.key.toLowerCase();
+  if (key === "q") { event.preventDefault(); window.location.href = "/window/quit"; }
+  else if (key === "s" && event.shiftKey) { event.preventDefault(); openNewGarden(); }
+  else if (key === "s") { event.preventDefault(); saveThePlan(); }
+  else if (key === "p") { event.preventDefault(); printTheReport(); }
+});
+
+/* ---- the window's size and place (#483): offered back once a session, never restored by itself ---- */
+function offeredThisSession() {
+  try {
+    if (sessionStorage.getItem("garden-geometry-offered")) return true;
+    sessionStorage.setItem("garden-geometry-offered", "1");
+  } catch (problem) { return false; }
+  return false;
+}
+function geometryWords(geometry) {
+  const shape = geometry.maximized ? "maximized" : geometry.width + " × " + geometry.height;
+  return shape + (geometry.screen ? " on the screen “" + geometry.screen + "”" : "");
+}
+function restoreGeometry(geometry) {
+  document.getElementById("window-geometry").close();
+  const asked = new URLSearchParams({x: geometry.x, y: geometry.y, width: geometry.width, height: geometry.height,
+                                     maximized: geometry.maximized ? "1" : "0", screen: geometry.screen || ""});
+  window.location.href = "/window/restore?" + asked.toString();
+}
+function restoreDefaultGeometry() {
+  document.getElementById("window-geometry").close();
+  window.location.href = "/window/restore?default=1";
+}
+function showWindowProfiles(profiles) {
+  const list = document.getElementById("window-profiles");
+  list.textContent = "";
+  if (!profiles.length) return;
+  const heading = document.createElement("p");
+  heading.textContent = "Or a size and place you named:";
+  list.appendChild(heading);
+  const lines = document.createElement("ul");
+  lines.className = "window-profiles";
+  for (const profile of profiles) {
+    const line = document.createElement("li");
+    const choose = document.createElement("button");
+    const away = profile.screen_connected === false;
+    line.appendChild(choose);
+    lines.appendChild(line);
+    if (profile.application_defaults) {
+      choose.textContent = profile.name + ": the window's starting size, centered";
+      choose.onclick = restoreDefaultGeometry;
+      continue;
+    }
+    choose.textContent = profile.name + ": " + geometryWords(profile) + (away ? " (size only: not connected)" : "");
+    choose.onclick = function () { restoreGeometry(profile); };
+    const forget = document.createElement("button");
+    forget.textContent = "Delete";
+    forget.className = "quiet";
+    forget.onclick = function () { deleteWindowProfile(profile.name); };
+    line.appendChild(document.createTextNode(" "));
+    line.appendChild(forget);
+  }
+  list.appendChild(lines);
+}
+async function deleteWindowProfile(name) {
+  if (!confirm("Delete the window profile “" + name + "”? Its size and place are forgotten; this can't be undone.")) return;
+  try {
+    await call("DELETE", "/window/profiles/" + encodeURIComponent(name));
+    const offer = await call("GET", "/window/geometry");
+    showWindowProfiles(offer.profiles);
+  } catch (problem) { toast(problem.message, "fail"); }
+}
+async function nameWindowProfile() {
+  const name = document.getElementById("window-profile-name").value;
+  try {
+    await call("POST", "/window/profiles", {name: name});
+    const offer = await call("GET", "/window/geometry");
+    showWindowProfiles(offer.profiles);
+    document.getElementById("window-profile-name").value = "";
+  } catch (problem) { toast(problem.message, "fail"); }
+}
+async function offerWindowGeometry() {
+  if (document.body.dataset.desktop !== "1" || offeredThisSession()) return;
+  const offer = await call("GET", "/window/geometry");
+  const last = offer.recorded;
+  if (!last && !offer.profiles.length) return;
+  const away = offer.screen_connected === false;
+  const restore = document.getElementById("window-geometry-restore");
+  document.getElementById("window-geometry-text").textContent = !last ? "Restore a size and place you named?" :
+    away ? "Last time, the window was " + geometryWords(last) + ", which isn't connected now. Restore its size only?" :
+           "Last time, the window was " + geometryWords(last) + ". Restore its size and place?";
+  restore.hidden = !last;
+  document.getElementById("window-profile-naming").hidden = !last;
+  restore.textContent = away ? "Restore the size" : "Restore";
+  if (last) restore.onclick = function () { restoreGeometry(last); };
+  showWindowProfiles(offer.profiles);
+  document.getElementById("window-geometry").showModal();
+}
+window.addEventListener("load", function () { offerWindowGeometry().catch(function () {}); });
+
+/* ---- the journal (#480): garden log, in the window ---- */
+let JOURNAL_TYPES = [];
+async function loadJournalTypes() {
+  const choice = document.getElementById("journal-type");
+  if (!choice) return;
+  JOURNAL_TYPES = await call("GET", "/journal/types");
+  for (const kind of JOURNAL_TYPES) {
+    const option = document.createElement("option");
+    option.value = kind.name;
+    option.textContent = kind.name + ": " + kind.help;
+    choice.appendChild(option);
+  }
+  choice.value = "note";
+  journalFields();
+}
+function journalFields() {
+  const kind = JOURNAL_TYPES.find(function (each) { return each.name === document.getElementById("journal-type").value; });
+  const fields = document.getElementById("journal-fields");
+  fields.textContent = "";
+  if (!kind) return;
+  document.getElementById("journal-help").textContent = kind.needs_one_of.length ?
+    "Name the " + kind.needs_one_of.join(" or ") + " (its name or short code)." : "";
+  for (const detail of kind.details) {
+    if (detail.name === "note") continue;
+    const label = document.createElement("label");
+    label.textContent = detail.ask + (detail.required ? " *" : "") + " ";
+    const input = detail.choices ? document.createElement("select") : document.createElement("input");
+    if (detail.choices) {
+      for (const value of [""].concat(detail.choices)) {
+        const option = document.createElement("option");
+        option.value = value; option.textContent = value || "choose…";
+        input.appendChild(option);
+      }
+    } else if (detail.kind === "number") { input.type = "number"; input.step = "any"; }
+    else if (detail.kind === "date") { input.type = "date"; }
+    else if (detail.kind === "flag") { input.type = "checkbox"; }
+    input.dataset.detail = detail.name;
+    label.appendChild(input);
+    fields.appendChild(label);
+  }
+}
+async function recordEntry() {
+  const values = {note: document.getElementById("journal-note").value};
+  for (const input of document.querySelectorAll("#journal-fields [data-detail]")) {
+    values[input.dataset.detail] = input.type === "checkbox" ? input.checked : input.value;
+  }
+  try {
+    const entry = await call("POST", "/journal", {entry_type: document.getElementById("journal-type").value,
+                                                  happened_on: document.getElementById("journal-date").value,
+                                                  values: values});
+    const warned = entry.warnings.length ? " Noted: " + entry.warnings.join("; ") + "." : "";
+    show("journal-result", "Recorded " + entry.entry_type + ", " + entry.happened_on + ": " + entry.described +
+         "." + warned + " Reloading…", entry.warnings.length ? "warn" : "ok");
+    setTimeout(function () { window.location.reload(); }, 1200);
+  } catch (problem) { failed("journal-result")(problem); }
+}
+window.addEventListener("load", function () { loadJournalTypes().catch(failed("journal-result")); });
+
+/* ---- feedback (#480): each option opens in the computer's browser ---- */
+function openFeedback(option) {
+  call("POST", "/feedback/open", {option: option}).then(function (opened) {
+    show("feedback-result", "Opened in your browser: " + opened.opened, "ok");
+  }).catch(failed("feedback-result"));
+}
+
+function openWorksWithReport() {
+  show("health-works-result", "Making the report…", "ok");
+  call("POST", "/feedback/works-with-report", {}).then(function () {
+    show("health-works-result", "Opened in your browser: the form, with the report in it.", "ok");
+  }).catch(failed("health-works-result"));
+}
+
+/* ---- undo: the plan's history (#356) ---- */
+function keepSnapshot() {
+  const note = document.getElementById("history-note").value;
+  call("POST", "/history", {note: note}).then(function (kept) {
+    if (kept.id) { window.location.reload(); } else { show("history-result", kept.subject); }
+  }).catch(failed("history-result"));
+}
+function restoreSnapshot(snapshot) {
+  if (!confirm("Restore the plan to snapshot " + snapshot + "? The plan as it is now is kept in the history first.")) return;
+  call("POST", "/history/" + snapshot + "/restore", {confirm: true}).then(function () {
+    window.location.reload();
+  }).catch(failed("history-result"));
+}
+
+/* ---- the guided tour (#459): steps that point at the real pages; its words are in garden/tour.py ---- */
+function tourStep() {
+  const asked = new URLSearchParams(window.location.search).get("tour");
+  return asked === null ? null : Number(asked);
+}
+/* the tour runs on a sample garden; your own is shown again when it ends (@hesco, in chat, 2026-12-21 16:53) */
+async function startTour() {
+  try {
+    const started = await call("POST", "/tour/start", {});
+    if (started.switched && started.from) sessionStorage.setItem("garden-tour-return", started.from);
+  } catch (problem) { /* the tour runs on the garden shown */ }
+  window.location.href = "/?tour=0";
+  return false;
+}
+async function endTour() {
+  let back = null;
+  try { back = sessionStorage.getItem("garden-tour-return"); sessionStorage.removeItem("garden-tour-return"); }
+  catch (problem) { back = null; }
+  if (!back) { window.location.href = window.location.pathname; return; }
+  try { await call("POST", "/tour/end", {back_to: back}); } catch (problem) { /* stays on the sample */ }
+  window.location.href = "/";
+}
+function goToStep(number) {
+  if (number < 0 || number >= TOUR.steps.length) { endTour(); return; }
+  window.location.href = TOUR.steps[number].page + "?tour=" + number;
+}
+function showTour() {
+  const number = tourStep();
+  if (number === null || !(number in TOUR.steps)) return;
+  const step = TOUR.steps[number];
+  if (step.page !== window.location.pathname) { goToStep(number); return; }
+
+  const target = step.target ? document.getElementById(step.target) : null;
+  if (target) {
+    target.classList.add("tour-target");
+    target.scrollIntoView({behavior: "smooth", block: "center"});
+  }
+  const last = number === TOUR.steps.length - 1;
+  const panel = document.createElement("aside");
+  panel.className = "tour";
+  panel.setAttribute("role", "dialog");
+  panel.setAttribute("aria-label", step.title);
+  const progress = TOUR.labels.step.replace("{n}", number + 1).replace("{total}", TOUR.steps.length);
+  panel.innerHTML = "<p class='tour-progress'></p><h2></h2><p class='tour-text'></p><div class='tour-buttons'></div>";
+  panel.querySelector(".tour-progress").textContent = progress;
+  panel.querySelector("h2").textContent = step.title;
+  panel.querySelector(".tour-text").textContent = step.text;
+  const buttons = panel.querySelector(".tour-buttons");
+  function button(label, action) {
+    const made = document.createElement("button");
+    made.textContent = label;
+    made.onclick = action;
+    buttons.appendChild(made);
+    return made;
+  }
+  if (number > 0) button(TOUR.labels.back, function () { goToStep(number - 1); });
+  button(last ? TOUR.labels.done : TOUR.labels.next, function () { goToStep(last ? -1 : number + 1); }).focus();
+  if (!last) button(TOUR.labels.skip, function () { goToStep(-1); });
+  document.body.appendChild(panel);
+}
+window.addEventListener("load", showTour);
+
 /* ---- gardens: a first run's choices, and switching gardens (#352) ---- */
+function firstRun() {
+  const page = document.getElementById("gardens-page");
+  return Boolean(page && page.dataset.firstRun === "1");
+}
 function describeSample() {
   const chosen = document.getElementById("sample-kind").selectedOptions[0];
   document.getElementById("sample-purpose").textContent = chosen.dataset.purpose;
@@ -78,7 +687,7 @@ async function startSample(kind) {
   try {
     const made = await call("POST", "/gardens/sample", {kind: kind});
     show("gardens-result", made.name + ": " + made.plantings + " planting(s). Opening it…", "ok");
-    window.location.href = "/";
+    if (firstRun()) startTour(); else window.location.href = "/";
   } catch (problem) {
     button.disabled = false;
     failed("gardens-result")(problem);
@@ -91,7 +700,7 @@ async function makeGarden() {
   try {
     const made = await call("POST", "/gardens", body);
     show("gardens-result", made.name + " is made, and is now your default garden. Opening it…", "ok");
-    window.location.href = "/";
+    if (firstRun()) startTour(); else window.location.href = "/";
   } catch (problem) { failed("gardens-result")(problem); }
 }
 async function openGarden(name, makeDefault) {
@@ -175,6 +784,49 @@ function chooseVariety(variety) {
   choice.value = variety;
   loadWindows();
   choice.scrollIntoView({behavior: "smooth", block: "center"});
+}
+/* ---- Harvest by Week (#354): a hungry week's plantings, one at a time or all at once ---- */
+function gapBags(input) {
+  return {planting_id: input.dataset.plantingId, bags: Number(input.value || 0)};
+}
+async function addGapBags(button) {
+  if (button.disabled) return;
+  const wanted = gapBags(button.parentElement.querySelector(".gap-bags"));
+  const done = working(button, "Adding…");
+  try {
+    await call("POST", "/plantings/bags", {plantings: [wanted]});
+    show("find-result", wanted.planting_id + ": " + wanted.bags + " bag(s). Recalculating the weeks…", "ok");
+    window.location.reload();
+  } catch (problem) { done(); failed("find-result")(problem); }
+}
+async function addAllGapBags(button) {
+  if (button.disabled) return;
+  const wanted = Array.from(document.querySelectorAll(".gap-bags")).map(gapBags).filter(function (item) {
+    return item.bags > 0;
+  });
+  if (!wanted.length) { show("find-result", "Every box is 0: nothing to add.", "warn"); return; }
+  const done = working(button, "Adding " + wanted.length + " planting(s)…");
+  try {
+    const answer = await call("POST", "/plantings/bags", {plantings: wanted});
+    show("find-result", "Set the bags of " + answer.set.length + " planting(s). Recalculating the weeks…", "ok");
+    window.location.reload();
+  } catch (problem) { done(); failed("find-result")(problem); }
+}
+
+/* ---- Harvest by Week (#354): the hunger threshold, then the page again ---- */
+async function setHungerThreshold(button) {
+  if (button.disabled) return;
+  const pounds = Number(document.getElementById("hunger-threshold").value || 0);
+  const done = working(button, "Recalculating…");
+  show("hunger-result", "Saving " + (pounds ? pounds + " lb a week" : "no threshold (garden's own rule)") + "…");
+  try {
+    await call("PATCH", "/settings/hunger-threshold", {need_lb_per_week: pounds});
+    show("hunger-result", "Saved. Recalculating the chart and the hungry weeks…", "ok");
+    window.location.reload();
+  } catch (problem) {
+    done();
+    failed("hunger-result")(problem);
+  }
 }
 async function setBags(plantingId, bags, variety) {
   try {
@@ -262,6 +914,34 @@ async function recordStatus(button) {
   } catch (problem) { row.querySelector(".saved").textContent = problem.message; }
 }
 
+/* ---- log a past step from the Plan page (#491) ---- */
+let loggingRow = null;
+function openLogStep(button) {
+  loggingRow = button.closest("tr");
+  const entryType = loggingRow.dataset.entryType;
+  document.getElementById("log-step-title").textContent = "Log it: " + entryType;
+  document.getElementById("log-step-what").textContent = loggingRow.dataset.variety + ", " +
+    loggingRow.dataset.rowType + " (" + loggingRow.dataset.plantingId + ")";
+  document.getElementById("log-step-date").value = loggingRow.dataset.actionDate;
+  document.getElementById("log-step-result").textContent = "";
+  document.getElementById("log-step").showModal();
+}
+async function recordLogStep() {
+  const entryType = loggingRow.dataset.entryType;
+  const values = {planting: loggingRow.dataset.plantingId, variety: loggingRow.dataset.variety,
+                  quantity: document.getElementById("log-step-quantity").value,
+                  unit: document.getElementById("log-step-unit").value,
+                  note: document.getElementById("log-step-note").value};
+  try {
+    const entry = await call("POST", "/journal", {entry_type: entryType, values: values,
+                                                  happened_on: document.getElementById("log-step-date").value});
+    document.getElementById("log-step").close();
+    noticeAfterReload({text: "Logged " + entry.entry_type + ", " + entry.happened_on + ": " + entry.described + ".",
+                       kind: "ok", link: {href: "/journal", text: "See the journal"}});
+    window.location.reload();
+  } catch (problem) { document.getElementById("log-step-result").textContent = problem.message; }
+}
+
 /* ---- seeds ---- */
 let seedRecordFile = null;
 async function readSeedPage() {
@@ -316,22 +996,56 @@ def page(path, title):
 
 def render(path, window):
     """(status, HTML) for a path: 200 with the page, or 404. window: the WindowGarden the page shows (a data folder is
-    taken as one). With no garden yet, every page is the Gardens page, where a first run starts (#352)."""
+    taken as one). With no garden yet, every page is the Gardens page, where a first run starts (#352). Pages for the
+    desktop app's window say so, and offer there to restore its size and place (#483)."""
     if not isinstance(window, window_gardens.WindowGarden):
         window = window_gardens.WindowGarden(window)
+
+    status, page_html = render_page(path, window)
+    if getattr(window, "desktop", False):
+        page_html = page_html.replace("<body>", "<body data-desktop='1'>", 1)
+    return status, page_html
+
+
+def render_page(path, window):
     data_folder = window.data_folder
     footer = footer_line(data_folder) if data_folder else ""
+
+    # the documentation needs no garden: it can be read before the first one is made (rule 9)
+    if path.startswith(library_view.ADDRESS_PREFIX):
+        return library_page(path[len(library_view.ADDRESS_PREFIX):], footer)
 
     if path == GARDENS_PATH or not data_folder:
         title = "Welcome to garden-plan" if not data_folder else PAGES[GARDENS_PATH][0]
         return 200, document(title, gardens_page(window), footer)
+
+    if path == REPORT_READ_PATH:
+        return 200, report_window.read_here_html(data_folder)
+
+
+    if path == RESTORE_PATH:
+        # the desktop window applies the size and place without loading this (#483); a browser has nothing to do
+        return 200, document("Nothing to restore here", "<p>Only the desktop window has a size and place to restore. "
+                             "<a href='/'>Back to the plan</a></p>", footer)
+
+    if path == QUIT_PATH:
+        # the desktop window exits before this loads (#482); in a browser, garden serve keeps running
+        return 200, document("garden is still running", "<p>Close this tab when you're done. garden serve keeps "
+                             "running until you stop it: Ctrl-C where you started it.</p>", footer)
 
     if path not in PAGES:
         return 404, document("Not found", "<p>No page %s.</p>" % escape(path), footer)
 
     title, body = PAGES[path]
     feed = ad_feed.read_feed(data_folder)
-    return 200, document(title, body(data_folder), footer, card_space(feed), shop_link(feed))
+    heading, under_heading = plan_heading(data_folder) if path == "/" else (None, "")
+    return 200, document(title, body(data_folder), footer, card_space(feed), shop_link(feed), heading, under_heading)
+
+
+def bug_page(lines, saved_path=None):
+    """The page shown when garden hits a bug while drawing one (#363): the plain message, never a traceback."""
+    paragraphs = "".join("<p>%s</p>" % escape(line) for line in lines)
+    return document("Something broke", paragraphs + "<p><a href='/'>Back to the plan</a></p>")
 
 
 def garden_name(data_folder):
@@ -391,12 +1105,120 @@ def shop_link(feed):
         escape(feed["shop"]["link"]), escape(feed["shop"]["label"] or "Shop"))
 
 
-def document(title, body, footer="", cards="", shop=""):
-    links = "".join('<a href="%s">%s</a>' % (path, escape(page_title)) for path, (page_title, _) in PAGES.items())
+def document(title, body, footer="", cards="", shop="", heading=None, under_heading=""):
+    """A whole page. heading: the page's own heading when it says more than its title (the Plan page names its garden,
+    #482); under_heading: a line of HTML just under it."""
+    links = menu_html()
+    tour_link = ""
+    tour_data = "<script>const TOUR = %s;</script>" % json.dumps({"steps": tour.STEPS, "labels": tour.LABELS})
     return ("<!DOCTYPE html><html><head><meta charset='utf-8'><title>%s · garden</title><style>%s</style></head>"
-            "<body><header><nav>%s%s</nav><div class='logo-slot' aria-hidden='true'>logo</div></header>"
-            "<h1>%s</h1>%s%s<footer>%s</footer><script>%s</script></body></html>"
-            % (escape(title), STYLE, links, shop, escape(title), body, cards, footer, SCRIPT))
+            "<body><header><nav>%s%s%s</nav><div class='logo-slot' aria-hidden='true'>logo</div></header>"
+            "<h1 id='page-title'>%s</h1>%s%s%s<footer id='garden-name'>%s</footer>%s%s%s<script>%s</script></body></html>"
+            % (escape(title), STYLE, links, shop, tour_link, escape(heading or title), under_heading, body, cards,
+               footer, SHORTCUTS_LINE, NEW_GARDEN_DIALOG + WINDOW_GEOMETRY_DIALOG, tour_data, SCRIPT))
+
+
+# The window's keys (#482), listed under every page; Cmd in place of Ctrl on a Mac.
+SHORTCUTS_LINE = ("<p class='keys note'>Menus: Alt-G Garden · Alt-R Reports · Alt-D Docs · Alt-S Support. Keys: Ctrl-S save · Ctrl-Shift-S save as · Ctrl-P print the report · "
+                  "Ctrl-Q quit</p><div id='toast' class='toast' role='status' hidden></div>")
+
+# #483: the offer to put the window back where it was; only the desktop window asks (body data-desktop).
+WINDOW_GEOMETRY_DIALOG = ("<dialog id='window-geometry'><p id='window-geometry-text'></p>"
+                          "<div id='window-profiles'></div>"
+                          "<p id='window-profile-naming'>Name last time's size and place, to choose it again: "
+                          "<input id='window-profile-name' size='16' placeholder='desk-home, laptop'> "
+                          "<button onclick='nameWindowProfile()'>Save the name</button></p>"
+                          "<p><button id='window-geometry-restore'>Restore</button> "
+                          "<button onclick=\"document.getElementById('window-geometry').close()\">Not now</button></p>"
+                          "</dialog>")
+
+# Ctrl-Shift-S: Save As, the garden shown, plan and all, under a name no garden has (#482).
+NEW_GARDEN_DIALOG = ("<dialog id='new-garden'><form method='dialog' onsubmit='return false'><b>Save as a new garden</b>"
+                     "<p>Its name: <input id='new-garden-name' size='30' oninput='checkGardenName()'></p>"
+                     "<p id='new-garden-note' class='note'></p>"
+                     "<button id='new-garden-make' onclick='makeNewGarden()'>Make it</button> "
+                     "<button onclick='closeNewGarden()'>Cancel</button></form></dialog>")
+
+QUIT_PATH = "/window/quit"
+RESTORE_PATH = "/window/restore"
+
+
+def plan_heading(data_folder):
+    """(heading, the line under it): "Plan — NAME" and a link to choose another garden (@hesco, in chat,
+    2026-12-21 15:13)."""
+    name = garden_name(data_folder)
+    heading = "Plan — %s" % name if name else "Plan"
+    return heading, "<p id='choose-garden'><a href='%s'>Choose another garden</a></p>" % GARDENS_PATH
+
+
+# The menu in four groups, with Alt-key shortcuts (@hesco, in chat, 2026-12-21 20:06; #489): Alt and a group's letter
+# opens it, the item's letter goes there. An item is a page's path, TOUR, ("library", page, label) for a page of the
+# documentation, shown in the window, ("elsewhere", key) for a page on GitHub, or ("soon", label) for one not built yet.
+TOUR = "tour"
+MENUS = [
+    ("Garden", "g", [("/gardens", "g"), ("/", "p"), ("/journal", "j"), ("/history", "h"),
+                     (("soon", "Wish-list"), "w"), ("/seeds", "s"), (("soon", "Upgrade"), "u")]),
+    ("Reports", "r", [("/report", "r"), ("/doctor", "h"), ("/weeks", "w"), ("/shop", "s")]),
+    ("Docs", "d", [(TOUR, "t"), ("/glossary", "g"), (("library", "docs/INDEX.md", "Index"), "i")]),
+    ("Support", "s", [("/feedback", "f"), (("library", "docs/CONTRIBUTING.md", "Contribute"), "c"),
+                      (("soon", "Subscribe"), "s")]),
+]
+
+
+def library_page(relative, footer):
+    """A page of the documentation library, in the window (#489): Back, the library's index, then the page."""
+    try:
+        title, body = library_view.read_page(relative)
+    except GardenError as problem:
+        return 404, document("Not in the library", "<p>%s.</p>" % escape(str(problem)), footer)
+
+    bar = ("<p class='library-bar'><a href='#' onclick='history.back(); return false;'>Back</a> <kbd>Alt-←</kbd> · "
+           "<a href='%sdocs/INDEX.md'>The library's index</a> · <code>%s</code></p>"
+           % (library_view.ADDRESS_PREFIX, escape(relative)))
+    return 200, document(title, bar + "<article id='library-page' class='library' data-page='%s'>%s</article>"
+                         % (escape(relative), body), footer)
+
+
+def menu_html():
+    """The menu's four groups, each a button that opens its list; every item shows its key."""
+    in_menus = {item for _, _, items in MENUS for item, _ in items if isinstance(item, str)}
+    groups = []
+    for group_label, group_key, items in MENUS:
+        if group_label == "Garden":
+            # a page not placed in a group yet still has a way in
+            items = items + [(path, "") for path in PAGES if path not in in_menus]
+        entries = "".join(menu_item(item, key) for item, key in items)
+        groups.append("<div class='menu' data-key='%s'><button type='button' class='menu-title' "
+                      "onclick='toggleMenu(this.parentNode)' aria-expanded='false'>%s <kbd>Alt-%s</kbd></button>"
+                      "<ul class='menu-items' hidden>%s</ul></div>"
+                      % (group_key, escape(group_label), group_key.upper(), entries))
+    return "".join(groups)
+
+
+def menu_item(item, key):
+    """One item of a group: a link, the tour, a page on GitHub, or one coming soon."""
+    shortcut = "<kbd>%s</kbd>" % key.upper() if key else ""
+    if item == TOUR:
+        link = '<a id="nav-tour" href="/?tour=0" onclick="startTour(); return false;">Take the tour</a>'
+    elif isinstance(item, tuple) and item[0] == "library":
+        link = '<a id="nav-%s" href="%s%s">%s</a>' % (item[2].lower(), library_view.ADDRESS_PREFIX, item[1],
+                                                       escape(item[2]))
+    elif isinstance(item, tuple) and item[0] == "elsewhere":
+        link = ("<a href='%s' onclick='openElsewhere(%s); return false;'>%s</a>"
+                % (escape(feedback.ADDRESSES[item[1]]), escape(json.dumps(item[1])), escape(item[1].capitalize())))
+    elif isinstance(item, tuple) and item[0] == "soon":
+        return ("<li data-key='%s' data-soon='%s'><span class='soon'>%s (coming soon)</span>%s</li>"
+                % (key, escape(item[1]), escape(item[1]), shortcut))
+    elif item in PAGES:
+        link = '<a id="nav-%s" href="%s">%s</a>' % (nav_id(item), item, escape(PAGES[item][0]))
+    else:
+        return ""
+    return "<li data-key='%s'>%s%s</li>" % (key, link, shortcut)
+
+
+def nav_id(path):
+    """'/' -> 'plan', '/weeks' -> 'weeks': the menu link's id, for the tour to point at."""
+    return path.strip("/") or "plan"
 
 
 def escape(value):
@@ -429,6 +1251,10 @@ def plan_page(data_folder):
     connection = db.connect(data_folder)
     try:
         plantings = by_action_date(plant_list.list_plantings(connection, enabled=True, dates=True))
+        logged = logged_steps(connection)
+        codes.ensure(connection)
+        codes_known = {"variety": codes.codes_by_name(connection, "variety"),
+                       "planting": codes.codes_by_name(connection, "planting")}
         varieties = [variety for (variety,) in connection.execute("SELECT variety FROM varieties ORDER BY variety")]
     finally:
         connection.close()
@@ -440,8 +1266,8 @@ def plan_page(data_folder):
 
     parts.append("<p>%d enabled planting step(s). Record progress on any row; the date defaults to today.</p>"
                  % len(plantings))
-    parts.append(progress_table(plantings))
-    parts.append(disable_buttons(sorted({planting["species_variety"] for planting in plantings})))
+    parts.append(progress_table(plantings, logged, codes_known=codes_known))
+    parts.append(LOG_STEP_DIALOG)
     return "".join(parts)
 
 
@@ -468,34 +1294,186 @@ def enable_form(varieties):
             "<div id='enable-result' class='result note'></div></form>" % options)
 
 
-def progress_table(plantings):
-    """One row per planting step, with a status picker and date (PATCH /plantings/{planting_id})."""
+# Each step's journal entry, and the statuses that mean the step was done (#491): recording the entry sets them.
+STEP_ENTRY = {"start indoors": "seed-start", "direct sow": "direct-sow", "transplant": "plant-out"}
+STEP_DONE = {"start indoors": {"seeded", "transplanted", "harvesting", "done"},
+             "direct sow": {"direct-sown", "harvesting", "done"},
+             "transplant": {"transplanted", "harvesting", "done"}}
+
+# Slips, crowns, tubers and cloves, cuttings ("plant tubers/cloves" …) go into the bag as they are: a plant-out
+# (@hesco, in chat, 2026-12-21 23:47: Log it… on garlic cloves had no entry type)
+PLANTED_AS_THEY_ARE = "plant "
+PLANTED_DONE = {"transplanted", "direct-sown", "harvesting", "done"}
+
+
+def step_entry(row_type):
+    """The journal entry that records a step done: seed-start, direct-sow or plant-out; None for none."""
+    if str(row_type or "").startswith(PLANTED_AS_THEY_ARE):
+        return "plant-out"
+    return STEP_ENTRY.get(row_type)
+
+
+def step_done_statuses(row_type):
+    """The statuses that say a step is behind its planting."""
+    if str(row_type or "").startswith(PLANTED_AS_THEY_ARE):
+        return PLANTED_DONE
+    return STEP_DONE.get(row_type, set())
+
+
+def logged_steps(connection):
+    """{(planting_id, entry type): the date it happened}, from the journal's seed-start, direct-sow and plant-out
+    entries that name a planting (retracted ones left out)."""
+    logged = {}
+    for entry in journal.entries(connection):
+        if entry.get("planting") and entry["entry_type"] in STEP_ENTRY.values():
+            logged[(entry["planting"], entry["entry_type"])] = entry["happened_on"]
+    return logged
+
+
+def step_state(planting, logged, today):
+    """("future", None), ("logged", date), ("recorded", date) or ("not logged", None) for a plan row (#491): a past step
+    is logged when the journal has its entry, recorded when only its progress was saved on the row."""
+    action_date = planting.get("action_date") or ""
+    if not action_date or action_date > today:
+        return "future", None
+
+    happened = logged.get((planting["planting_id"], step_entry(planting["row_type"])))
+    if happened:
+        return "logged", happened
+    if (planting.get("status") or "new") in step_done_statuses(planting["row_type"]):
+        return "recorded", planting.get("planted_date_actual") or action_date
+    return "not logged", None
+
+
+def action_cell(planting, state, happened):
+    """The Action date, with what the past says about it: struck through when done, \"not logged yet\" and Log it…
+    when not."""
+    action_date = escape(planting["action_date"])
+    if state in ("logged", "recorded"):
+        return "<s>%s</s><span class='step-note done-note'>✓ %s %s</span>" % (action_date, state, escape(happened))
+    if state == "not logged" and not step_entry(planting["row_type"]):
+        return "%s<span class='step-note'><span class='unlogged'>not logged yet</span></span>" % action_date
+    if state == "not logged":
+        return ("%s<span class='step-note'><span class='unlogged'>not logged yet</span> "
+                "<button class='quiet' onclick='openLogStep(this)'>Log it…</button></span>" % action_date)
+    return action_date
+
+
+def whole_or_real(value):
+    """3 for 3.0, 1.5 for 1.5: a count shows a decimal only when it has one."""
+    try:
+        number = float(value)
+    except (TypeError, ValueError):
+        return str(value if value is not None else "")
+    return "%d" % number if number == int(number) else "%g" % number
+
+
+def bags_text(planting):
+    """How many bags, and their size when known: "3 x 10g" (@hesco, in chat, 2026-12-21 23:51 and 23:53: integers
+    unless they aren't, and the bag size in the same column, since the table already crowds the window)."""
+    bags = whole_or_real(planting["bags_to_plant"])
+    size = planting.get("bag_size_gal")
+    if size in (None, "", 0, "0"):
+        return bags
+    return "%s x %sg" % (bags, whole_or_real(size))
+
+
+def code_line(planting, codes_known):
+    """The variety's and the planting's short codes, to type where a command or the journal wants them (#229)."""
+    variety = planting["species_variety"].split(" — ")[0]
+    variety_code = codes_known["variety"].get(variety)
+    planting_code = codes_known["planting"].get(planting["planting_id"])
+    parts = []
+    if variety_code:
+        parts.append("<span title='this variety: type %s where garden wants it'>variety %s</span>"
+                     % (escape(variety_code), escape(variety_code)))
+    if planting_code:
+        parts.append("<span title='this planting (%s): type %s where garden wants it'>planting %s</span>"
+                     % (escape(planting["planting_id"]), escape(planting_code), escape(planting_code)))
+    return "<span class='codes'>%s</span>" % " · ".join(parts) if parts else ""
+
+
+def long_date(iso_date):
+    """'Tuesday 22 December 2026', with no leading zero on the day, on every platform.
+
+    The dash flag of strftime, which drops the zero, is glibc's own: Windows raises "Invalid format string" (#366).
+    """
+    day = datetime.date.fromisoformat(iso_date)
+
+    return "%s %d %s" % (day.strftime("%A"), day.day, day.strftime("%B %Y"))
+
+
+def today_row(today, columns):
+    """The line across the table where today falls among the Action dates (#491)."""
+    return ("<tr id='today-line' class='today-line'><td colspan='%d'>Today, %s</td></tr>"
+            % (columns, escape(long_date(today))))
+
+
+def progress_table(plantings, logged=None, today=None, codes_known=None):
+    """One row per planting step, with a status picker and date (PATCH /plantings/{planting_id}). Past steps look
+    like history, logged or not; a line marks today (#491)."""
+    logged = logged or {}
+    today = today or datetime.date.today().isoformat()
+    codes_known = codes_known or {"variety": {}, "planting": {}}
     choices = "".join("<option>%s</option>" % escape(status) for status in STATUS_CHOICES)
     rows = []
+    today_shown = False
     for planting in plantings:
+        state, happened = step_state(planting, logged, today)
+        if state == "future" and not today_shown:
+            rows.append(today_row(today, 9))
+            today_shown = True
+
         status_picker = choices.replace("<option>%s</option>" % escape(planting["status"] or "none"),
                                         "<option selected>%s</option>" % escape(planting["status"] or "none"))
-        cells = [escape(planting[column]) for column in
-                 ("species_variety", "row_type", "bags_to_plant", "action_date", "in_bag_date", "first_harvest_date",
-                  "harvest_window_end")]
-        rows.append("<tr data-planting-id='%s' data-row-type='%s' data-number='%s'>%s"
+        cells = [escape(planting["species_variety"]) + code_line(planting, codes_known)]
+        cells += [escape(planting["row_type"]), escape(bags_text(planting))]
+        cells.append(action_cell(planting, state, happened))
+        cells += [escape(planting[column]) for column in ("in_bag_date", "first_harvest_date", "harvest_window_end")]
+        rows.append("<tr class='%s' data-planting-id='%s' data-row-type='%s' data-entry-type='%s' data-number='%s' "
+                    "data-variety='%s' data-action-date='%s'>"
+                    "<td><input type='checkbox' class='pick' onchange='bulkPicked()' aria-label='choose this row'></td>%s"
                     "<td><select>%s</select> <input type='date' value='%s'> "
                     "<button onclick='recordStatus(this)'>Save</button> <span class='saved note'></span></td></tr>"
-                    % (escape(planting["planting_id"]), escape(planting["row_type"]),
-                       escape(planting["planting_number"]), "".join("<td>%s</td>" % cell for cell in cells),
+                    % ("step-" + state.replace(" ", "-"), escape(planting["planting_id"]), escape(planting["row_type"]),
+                       escape(step_entry(planting["row_type"]) or ""), escape(planting["planting_number"]), escape(planting["species_variety"].split(" — ")[0]),
+                       escape(planting["action_date"] or ""), "".join("<td>%s</td>" % cell for cell in cells),
                        status_picker, escape(planting["planted_date_actual"] or "")))
+    if not today_shown:
+        rows.append(today_row(today, 9))
+
     headings = "".join("<th>%s</th>" % heading for heading in
                        ("Variety", "Step", "Bags", "Action", "In bag", "First harvest", "Harvest ends", "Progress"))
-    return ("<table><tr>%s</tr>%s</table>" % (headings, "".join(rows))
-            + "<script>for (const field of document.querySelectorAll(\"input[type=date]\")) "
+    pick_all = "<th><input type='checkbox' id='pick-all' onchange='bulkPickAll(this)' aria-label='choose every row'></th>"
+    return (bulk_bar() + "<table id='plan-table'><tr>%s%s</tr>%s</table>" % (pick_all, headings, "".join(rows))
+            + "<script>for (const field of document.querySelectorAll(\"#plan-table input[type=date]\")) "
               "if (!field.value) field.valueAsDate = new Date();</script>")
 
 
-def disable_buttons(varieties):
-    """Take a variety out of the plan (its rows go to 0 bags; POST /plantings/disable)."""
-    buttons = "".join("<button onclick='disableVariety(%s, false)'>%s</button>"
-                      % (escape(json.dumps(variety)), escape(variety)) for variety in varieties)
-    return "<div class='panel'><b>Disable a variety</b> (its rows go to 0 bags)<br>%s</div>" % buttons
+# Log a past step without leaving the Plan page (#491): the entry for that step, the planting named, its date.
+LOG_STEP_DIALOG = ("<dialog id='log-step'><form method='dialog' onsubmit='return false'><b id='log-step-title'></b>"
+                   "<p class='note' id='log-step-what'></p>"
+                   "<p><label>When <input id='log-step-date' type='date'></label> "
+                   "<label>How many <input id='log-step-quantity' type='number' min='0' step='any' style='width: 6em'>"
+                   "</label> <label>of <input id='log-step-unit' size='8' placeholder='seeds, cells, plants'></label></p>"
+                   "<p><label>Note <input id='log-step-note' size='50'></label></p>"
+                   "<p><button onclick='recordLogStep()'>Record</button> "
+                   "<button onclick=\"document.getElementById('log-step').close()\">Cancel</button></p>"
+                   "<p id='log-step-result' class='note'></p></form></dialog>")
+
+
+def bulk_bar():
+    """Act on the checked rows at once (#479): disable them in the plan, remove them from it, or resize them. It
+    replaces the per-variety disable buttons (@hesco, in chat, 2026-12-21 15:52)."""
+    return ("<div id='bulk-bar' class='panel'><b>With the checked plantings</b> "
+            "<select id='bulk-action' onchange='bulkPicked()'>"
+            "<option value='resize'>Resize to … bags</option>"
+            "<option value='disable'>Disable in plan (0 bags; the rows stay)</option>"
+            "<option value='remove'>Remove from plan (the rows go; the finder adds them back)</option></select> "
+            "<input id='bulk-bags' type='number' min='0.5' step='0.5' value='2' style='width: 5em' aria-label='bags'> "
+            "<button id='bulk-apply' onclick='bulkApply()' disabled>Apply</button> "
+            "<span id='bulk-count' class='note'>Check the rows to act on.</span>"
+            "<div id='bulk-result' class='result note'></div></div>")
 
 
 @page("/shop", "Shopping list")
@@ -536,13 +1514,157 @@ def seeds_page(data_folder):
 
 @page("/doctor", "Health")
 def doctor_page(data_folder):
-    """`garden doctor --quick`: the installation and the data, as findings."""
+    """`garden doctor --quick`: the installation and the data, as findings, failures first. Each says what it is
+    in a word and a symbol, not by color alone (#493), and the page links to the Works on my platform form."""
     findings = doctor.diagnose(data_folder, quick=True)
-    items = "".join("<li class='%s'>%s%s</li>" % (finding.level, escape(finding.text),
-                                                  " → <code>%s</code>" % escape(finding.how_to_fix)
-                                                  if finding.how_to_fix else "")
-                    for finding in findings)
-    return "<ul>%s</ul>" % items
+    in_order = sorted(findings, key=lambda finding: HEALTH_ORDER.index(finding.level))
+
+    items = "".join(health_item(finding) for finding in in_order)
+    return health_summary(findings) + "<ul class='health'>%s</ul>" % items + WORKS_LINK
+
+
+# Failures first, then warnings, then what's fine; each with its symbol and word (#493)
+HEALTH_ORDER = ["fail", "warn", "ok"]
+HEALTH_LABELS = {"fail": "✗ FAIL", "warn": "⚠ warning", "ok": "✓ ok"}
+
+WORKS_LINK = ("<p id='health-works'><a href='#' onclick='openWorksWithReport(); return false;'>"
+              "Tell us it works (or doesn't)</a>: the Works on my platform form opens in your browser with the full "
+              "report (garden doctor --report) already in it, your home folder shown as ~. Read it before you send "
+              "it.</p>"
+              "<p id='health-works-result'></p>")
+
+
+def health_item(finding):
+    """One finding: its symbol and word first, then what it says, then how to fix it."""
+    fix = " → <code>%s</code>" % escape(finding.how_to_fix) if finding.how_to_fix else ""
+    return ("<li class='finding-%s'><span class='health-label'>%s</span> %s%s</li>"
+            % (finding.level, HEALTH_LABELS[finding.level], escape(finding.text), fix))
+
+
+def health_summary(findings):
+    """A line that counts them, so a failure is seen before any list is read."""
+    failures = sum(1 for finding in findings if finding.level == "fail")
+    warnings = sum(1 for finding in findings if finding.level == "warn")
+    if not failures and not warnings:
+        return "<p class='health-summary health-fine'>✓ All is well: nothing to fix.</p>"
+
+    counted = ["%d failure%s" % (failures, "" if failures == 1 else "s")] if failures else []
+    counted += ["%d warning%s" % (warnings, "" if warnings == 1 else "s")] if warnings else []
+    return "<p class='health-summary'>%s, listed first.</p>" % " and ".join(counted)
+
+
+@page("/history", "History")
+def history_page(data_folder):
+    """The plan's snapshots, newest first, each with Restore; and a snapshot kept now, with a note (#356)."""
+    keep = ("<p id='history-keep'><input id='history-note' placeholder='a note, such as before the fall plan'> "
+            "<button onclick='keepSnapshot()'>Keep a snapshot now</button></p><p id='history-result'></p>")
+    if not history.available():
+        return "<p>The plan's history needs the dulwich library (Debian: apt install python3-dulwich).</p>"
+
+    snapshots = history.entries(data_folder, limit=50)
+    if not snapshots:
+        return keep + "<p>No snapshots yet: one is kept after each change to the plan.</p>"
+
+    rows = "".join("<tr><td>%s</td><td><code>%s</code></td><td>%s</td><td><button onclick='restoreSnapshot(%s)'>"
+                   "Restore</button></td></tr>"
+                   % (escape(time.strftime("%Y-%m-%d %H:%M", time.localtime(entry["when"]))), escape(entry["short"]),
+                      escape(entry["subject"]), escape(json.dumps(entry["short"])))
+                   for entry in snapshots)
+    return (keep + "<p>Restoring never loses anything: the plan as it is now is kept first.</p>"
+            "<table id='history-table'><tr><th>When</th><th>Snapshot</th><th>What changed</th><th></th></tr>%s</table>"
+            % rows)
+
+
+@page("/journal", "Journal")
+def journal_page(data_folder):
+    """Record what happened in the garden, as `garden log` does, and see the latest entries (#480)."""
+    form = ("<form id='journal-form' onsubmit='return false'><b>Record an entry</b><br>"
+            "<label>What <select id='journal-type' onchange='journalFields()'></select></label> "
+            "<label>When <input id='journal-date' type='date' value='%s'></label>"
+            "<div id='journal-help' class='note'></div>"
+            "<div id='journal-fields'></div>"
+            "<label>Note <input id='journal-note' size='60' placeholder='anything worth remembering'></label><br>"
+            "<button onclick='recordEntry()'>Record</button>"
+            "<div id='journal-result' class='result note'></div></form>" % datetime.date.today().isoformat())
+
+    entries = journal_window.latest_entries(data_folder, limit=30)
+    if not entries:
+        return form + "<p>No entries yet. Record your first above: a seed order, a sowing, a harvest, a note.</p>"
+
+    rows = "".join("<tr><td>%s</td><td>%s</td><td>%s</td></tr>"
+                   % (escape(entry["happened_on"]), escape(entry["entry_type"]), escape(entry["described"]))
+                   for entry in entries)
+    return (form + "<h2>Latest entries</h2><table id='journal-table'><tr><th>When</th><th>What</th>"
+            "<th>Details</th></tr>%s</table>" % rows)
+
+
+@page("/glossary", "Glossary")
+def glossary_page(data_folder):
+    """The words garden uses, in plain words (#480)."""
+    entries = "".join("<dt id='term-%s'>%s</dt><dd>%s</dd>" % (escape(slug(term)), escape(term), escape(meaning))
+                      for term, meaning in glossary.TERMS)
+    return ("<p>New to gardening? Here are the words this application uses.</p><dl id='glossary' class='glossary'>%s"
+            "</dl>" % entries)
+
+
+@page("/feedback", "Feedback")
+def feedback_page(data_folder):
+    """Say it works, ask for a feature, report a bug, and say thanks (#480). Each opens in your browser."""
+    items = "".join("<li><b>%s</b> <button onclick='openFeedback(%s)'>%s</button></li>"
+                    % (escape(question), escape(json.dumps(key)), escape(action))
+                    for key, question, action, _ in feedback.OPTIONS)
+    return ("<ul id='feedback-options' class='feedback'>%s</ul>"
+            "<p class='note'>Each opens on GitHub, in your web browser. Nothing from your garden is sent unless you "
+            "choose to add it.</p><p id='feedback-result' class='result note'></p>" % items)
+
+
+def slug(text):
+    return "".join(character.lower() if character.isalnum() else "-" for character in text).strip("-")
+
+
+REPORT_READ_PATH = "/report/read"
+
+
+def last_made_line(freshness):
+    """The newest PDF: when it was made, and Open; a PDF older than the plan's last change says so, and its button
+    says it opens the older one."""
+    if not freshness:
+        return "<p id='report-latest'>No PDF made yet.</p>"
+
+    when = freshness["made"].replace("T", " ")
+    if freshness["stale"]:
+        return ("<p id='report-latest' class='warn'>The last PDF, made %s, is older than your plan's last change: "
+                "Make the PDF for one that matches. <button onclick='openReport()'>Open the older PDF</button><br>"
+                "<code>%s</code></p>" % (escape(when), escape(freshness["pdf"])))
+
+    return ("<p id='report-latest'>Last made %s: <code>%s</code> <button onclick='openReport()'>Open the PDF</button>"
+            "</p>" % (escape(when), escape(freshness["pdf"])))
+
+
+@page("/report", "Report")
+def report_page(data_folder):
+    """Make the PDF report and open it, or read the report here (no Chromium needed for that)."""
+    made = last_made_line(report_window.pdf_freshness(data_folder))
+    return ("<p>The whole plan on paper: what to buy, what it feeds week by week, every planting step, and a page "
+            "for each variety.</p>"
+            "<p id='report-actions'><button onclick='makeReport(this)'>Make the PDF</button> "
+            "<a href='%s'>Read it here</a> (and print it from there)</p>"
+            "<p id='report-result'></p>%s"
+            "<h2>Calendar</h2>"
+            "<p>The plan's tasks as calendar events, one a week with something to do, for your phone or computer's "
+            "calendar. Importing a newer file updates the events rather than doubling them.</p>"
+            "<p id='calendar-actions'><label>Harvests <select id='calendar-harvest'>"
+            "<option value='no'>left out</option><option value='with'>included</option>"
+            "<option value='only'>only harvests</option></select></label> "
+            "<button onclick='makeCalendar()'>Make the calendar</button></p>"
+            "<p id='calendar-result'></p>"
+            "<div id='calendar-open' hidden><p><button onclick='emailCalendar()'>Email it</button> "
+            "<button onclick='showCalendarFolder()'>Show the folder</button> "
+            "<button onclick='openCalendar()'>Open in my calendar app</button></p>"
+            "<p class='note'>To a phone: email it to yourself, and tap the attachment there. Coming soon: "
+            "<button disabled>Through the garden phone app (coming soon)</button> "
+            "<button disabled>A QR code to scan (coming soon)</button> "
+            "<button disabled>A subscription that keeps up with the plan (coming soon)</button></p></div>" % (REPORT_READ_PATH, made))
 
 
 GARDENS_PATH = "/gardens"
@@ -556,7 +1678,7 @@ SAMPLE_INVITATION = ("Try it out, throw it away. These sample gardens are intend
 
 def gardens_page(window):
     """Start from a sample, make your own garden, or open one you have (#352). The first page of a first run."""
-    parts = []
+    parts = ["<div id='gardens-page' data-first-run='%s'></div>" % ("0" if window.data_folder else "1")]
     if not window.data_folder:
         parts.append("<p>garden-plan helps you plan a garden that feeds you: what to plant, when, and how much it "
                      "may give. Try out a sample garden to see it at work, or make your own.</p>")
@@ -584,6 +1706,111 @@ def gardens_page(window):
     return "".join(parts)
 
 
+@page("/weeks", "Harvest by Week")
+def weeks_page(data_folder):
+    """What the plan feeds and when (#354): a bar for each week's harvest, the weeks with nothing, and what would fill
+    them. Every pound is an estimate (rule 8), and the page says so."""
+    plan = plan_by_week.plan_view(data_folder)
+    gaps = plan_by_week.gaps_view(data_folder)
+    weeks = plan["weeks"]
+    if not plan["plantings"]:
+        return ("<p>Nothing in the plan yet: add a crop on the Plan page, or start from a sample garden on the Gardens "
+                "page, and the weeks fill in here.</p>")
+
+    parts = ["<p class='estimate'>Every pound here is an estimate: %s.</p>" % escape(plan["estimates"]["origin"])]
+    chart = plan_by_week.harvest_chart_svg(data_folder)
+    if chart:
+        parts.append("<div id='weeks-chart' class='weeks-chart'>%s</div>" % chart)
+    else:
+        parts.append(week_bars(weeks))
+        parts.append("<div class='legend'><span><i style='background:#6a9f6a'></i>annuals</span>"
+                     "<span><i style='background:#2e6b45'></i>perennials</span>"
+                     "<span><i style='border-bottom:3px solid #c0392b'></i>nothing to harvest</span></div>")
+
+    total = sum(week["harvest_lb"] for week in weeks)
+    harvest_weeks = sum(1 for week in weeks if week["harvest_lb"] > 0)
+    parts.append("<p>About <span class='estimate'>%.0f lb</span> over %d weeks of harvest, from %d planting step(s).</p>"
+                 % (total, harvest_weeks, len(plan["plantings"])))
+
+    parts.append(hunger_line(plan_by_week.hunger_threshold(gaps)))
+    parts.append(gap_list(gaps))
+    parts.append("<div id='find-result' class='result note'></div>")
+    return "".join(parts)
+
+
+def week_bars(weeks):
+    """One bar per week, its height the week's pounds, its darker foot the perennials'; a week with nothing to
+    harvest is a red line on the axis."""
+    tallest = max([week["harvest_lb"] for week in weeks] + [0.1])
+    bars = []
+    for week in weeks:
+        title = "week of %s: %.1f lb (%.1f lb perennials), %d bag(s) in use" % (
+            week["week_start"], week["harvest_lb"], week["perennial_lb"], week["bags_in_use"])
+        if week["gap"] or week["harvest_lb"] <= 0:
+            bars.append("<div class='week gap' title='%s'></div>" % escape(title))
+            continue
+        perennial_share = 100.0 * week["perennial_lb"] / week["harvest_lb"]
+        bars.append("<div class='week' style='height:%.1f%%' title='%s'><div class='perennial' style='height:%.1f%%'>"
+                    "</div></div>" % (100.0 * week["harvest_lb"] / tallest, escape(title), perennial_share))
+    axis = ("<div class='weeks-axis'><span>%s</span><span>%s</span></div>"
+            % (escape(weeks[0]["week_start"]), escape(weeks[-1]["week_start"])))
+    return "<div id='weeks-chart' class='weeks' role='img' aria-label='harvest by week'>%s</div>%s" % ("".join(bars), axis)
+
+
+def hunger_line(threshold):
+    """Under the chart, before the Hungry weeks: the line a week is measured against, as the report says it, and a
+    form to set it (#354; @hesco, in chat, 2026-12-23 03:57)."""
+    from .model import gaps as gap_rules
+
+    estimate = " class='estimate'" if threshold["source"] == "formula" else ""
+    said = "<span%s>%s</span>" % (estimate, html.escape(gap_rules.hunger_threshold_sentence(threshold), quote=False))
+    value = "%g" % threshold["need_lb_per_week"] if threshold["need_lb_per_week"] else ""
+    return ("<p id='hunger-line'>%s</p><p id='hunger-form' class='hunger-form'><label>Pounds a week <input "
+            "id='hunger-threshold' type='number' min='0' step='0.5' value='%s' onkeydown='if (event.key === \"Enter\") "
+            "setHungerThreshold(document.getElementById(\"set-hunger\"))'></label> <button id='set-hunger' "
+            "onclick='setHungerThreshold(this)'>Set Hunger Threshold</button></p>"
+            "<div id='hunger-result' class='result note hunger-form'></div>" % (said, value))
+
+
+def gap_list(gaps):
+    """The hungry and lean runs, each with the plantings that would fill it: a bags box and Add bags before each
+    (prefilled with the bags that reach the target, or 1), and Add all these bags for every box at once (#354;
+    @hesco, in chat, 2026-12-23 04:27)."""
+    if not gaps["runs"]:
+        return "<p>No hungry weeks: something is in harvest every week of the plan.</p>"
+
+    items = []
+    offered = 0
+    for run in gaps["runs"]:
+        what = "nothing to harvest" if run.kind == "gap" else "less than usual (%.1f lb short)" % run.pounds_short
+        lines = []
+        for candidate in run.candidates[:4]:
+            bags = candidate.bags_for_target or 1
+            pounds = "<span class='estimate'>%.1f lb a bag in these weeks</span>" % candidate.pounds_per_bag_in_gap
+            if candidate.too_late:
+                lines.append("<li>%s: its sowing date has passed; %s next year</li>"
+                             % (escape(candidate.variety), pounds))
+                continue
+            offered += 1
+            lines.append("<li class='gap-candidate'><input class='gap-bags' type='number' min='0' step='0.5' value='%g' "
+                         "data-planting-id='%s' aria-label='bags of %s'> <button onclick='addGapBags(this)'>Add bags"
+                         "</button> %s: sow or plant by %s; %s</li>"
+                         % (bags, escape(candidate.planting_id), escape(candidate.variety), escape(candidate.variety),
+                            escape(candidate.action_date), pounds))
+        fill = ("<ul>%s</ul>" % "".join(lines) if lines else
+                "<p class='note'>None of this garden's plantings harvests then: find a crop for these weeks on the "
+                "Plan page.</p>")
+        items.append("<li><b>%d week(s) from %s</b>: %s.%s</li>" % (run.weeks, run.first_week, what, fill))
+
+    add_all = ("<p class='gap-add-all'><button id='add-all-gap-bags' onclick='addAllGapBags(this)'>Add all these bags"
+               "</button></p>" if offered else "")
+    return "<h2>Hungry weeks</h2>%s<ul>%s</ul>" % (add_all, "".join(items))
+
+
+# The menu's order: the plan, then what it feeds by week, then the rest (#354).
+MENU_ORDER = ["/", "/weeks", "/shop", "/report", "/journal", "/history", "/seeds", "/doctor", GARDENS_PATH,
+              "/glossary", "/feedback"]
+PAGES = {path: PAGES[path] for path in MENU_ORDER + [path for path in PAGES if path not in MENU_ORDER]}
 def sample_selector():
     """The samples in one selector, each saying what it harvests, and one Start button (@hesco, in chat,
     2026-12-21 20:52: "chosen from a selector if we can, rather than a collection of buttons")."""

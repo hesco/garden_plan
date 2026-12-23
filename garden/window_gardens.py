@@ -4,15 +4,17 @@
 run, before any garden exists. These functions change it; they never print and never prompt (#25)."""
 import os
 
-from . import gardens, init, paths, samples, workspace
+from . import config, gardens, init, paths, samples, workspace
 from .db import GardenError
 
 
 class WindowGarden:
     """The garden a window shows: its data folder, or None until one is made or opened."""
 
-    def __init__(self, data_folder=None):
+    def __init__(self, data_folder=None, desktop=False):
         self.data_folder = data_folder
+        # True in the desktop app's window (garden_desktop.py), where the pages offer to restore its size (#483)
+        self.desktop = desktop
 
     def require(self):
         """The data folder; GardenError when no garden is open yet, saying where to make one."""
@@ -76,6 +78,9 @@ def make_own_garden(window, answers=None, name=None):
     target, display_name = init.garden_target(name or None)
     if os.path.exists(os.path.join(target, paths.CONFIG_NAME)):
         raise GardenError("%s is already a garden: open it from the list instead" % display_name)
+    taken = name_taken_because(display_name) if name else None
+    if taken:
+        raise GardenError("%s. A free name: %s" % (taken, free_name_like(display_name)))
 
     got, notes = init.complete_answers(dict(answers or {}))
     got["garden.name"] = display_name
@@ -84,6 +89,113 @@ def make_own_garden(window, answers=None, name=None):
 
     return {"name": display_name, "folder": target, "data": made["data"], "year": made["year"],
             "notes": [str(note) for note in notes]}
+
+
+def name_check(name):
+    """{"name", "free", "why", "suggestion"}: whether a new garden can take this name (no garden in your list, and no
+    garden folder, already has it), and a free one to suggest (#482: Ctrl-Shift-S)."""
+    name = (name or "").strip()
+    why = name_taken_because(name) if name else "give the garden a name"
+    return {"name": name, "free": why is None, "why": why, "suggestion": free_name_like(name or "garden")}
+
+
+def name_taken_because(name):
+    """Why a new garden can't be called name, or None when it can."""
+    if not paths.is_garden_name(name):
+        return "a name, not a folder: no / or ~ in it"
+
+    slug = paths.garden_slug(name)
+    taken = {garden["name"] for garden in gardens.all_gardens()}
+    taken |= {paths.garden_slug(garden["display_name"]) for garden in gardens.all_gardens()}
+    if slug in taken:
+        return "%s is already one of your gardens" % name
+
+    target, _ = init.garden_target(name)
+    if os.path.exists(target):
+        return "%s already exists" % target
+    return None
+
+
+def free_name_like(base):
+    """base itself when free, else "base 2", "base 3", ...: a name for a new garden that no garden has."""
+    base = base.strip() or "garden"
+    if name_taken_because(base) is None:
+        return base
+
+    number = 2
+    while name_taken_because("%s %d" % (base, number)) is not None:
+        number += 1
+    return "%s %d" % (base, number)
+
+
+# What a copy leaves behind (#482, Save As): the old garden's own history, its outputs and its crash notes. The copy
+# starts its own history from where the plan stands now.
+NOT_COPIED = ("history.git", "out", "crashes", "backup", ".history-pending.json", ".history-unavailable-warned")
+
+
+def save_as(window, name):
+    """Ctrl-Shift-S (#482): the garden shown now, plan and all, copied to a new garden called name, which becomes the
+    default and is shown in the window (@hesco, in chat, 2026-12-21 15:52: "the usual save-as behavior")."""
+    import re
+    import shutil
+
+    source_data = window.require()
+    source_folder = os.path.dirname(os.path.abspath(source_data))
+    taken = name_taken_because(name or "")
+    if not name or taken:
+        raise GardenError("%s. A free name: %s" % (taken or "give the garden a name", free_name_like(name or "garden")))
+
+    target, display_name = init.garden_target(name)
+    shutil.copytree(source_folder, target, ignore=shutil.ignore_patterns(*NOT_COPIED))
+
+    # the copy's own name, in its garden.toml; the rest of the file, comments and all, as it was
+    config_path = os.path.join(target, paths.CONFIG_NAME)
+    with open(config_path, encoding="utf-8") as config_file:
+        text = config_file.read()
+    named = re.sub(r'(?m)^(\[garden\][^\[]*?^name\s*=\s*).*$', lambda match: match.group(1) + config._q(display_name),
+                   text, count=1)
+    if named == text:
+        named = text.replace("[garden]\n", "[garden]\nname = %s\n" % config._q(display_name), 1)
+    with open(config_path, "w", encoding="utf-8") as config_file:
+        config_file.write(named)
+
+    list_name = gardens.add(target)
+    gardens.make_default(list_name)
+    window.data_folder = data_folder_of(target)
+    return {"name": display_name, "folder": target, "data": window.data_folder,
+            "copied_from": gardens.display_name(source_folder)}
+
+
+# The sample the tour shows when the garden in the window is your own: four seasons, so every page has something.
+TOUR_SAMPLE = "four-season"
+
+
+def tour_start(window):
+    """Take the tour on a sample garden (@hesco, in chat, 2026-12-21 16:53): when the window shows a garden of your
+    own, switch to a sample (one you have, else the four-season one, made now), and say which garden to come back to.
+    Your garden is left as it is. {"switched", "from", "to"}."""
+    shown_folder = os.path.dirname(os.path.abspath(window.data_folder)) if window.data_folder else None
+    if shown_folder and samples.is_sample_folder(shown_folder):
+        return {"switched": False, "from": None, "to": gardens.display_name(shown_folder)}
+
+    coming_back_to = gardens.display_name(shown_folder) if shown_folder else None
+    have = [garden for garden in gardens.all_gardens()
+            if garden["exists"] and samples.is_sample_folder(garden["folder"])]
+    have.sort(key=lambda garden: garden["display_name"] != samples.SAMPLE_PREFIX + TOUR_SAMPLE)
+    if have:
+        window.data_folder = data_folder_of(have[0]["folder"])
+        to = have[0]["display_name"]
+    else:
+        to = start_from_sample(window, TOUR_SAMPLE)["name"]
+
+    return {"switched": True, "from": coming_back_to, "to": to}
+
+
+def tour_end(window, back_to):
+    """After the tour, show the garden it started from again."""
+    if not back_to:
+        return {"back_to": None}
+    return {"back_to": open_garden(window, back_to)["display_name"]}
 
 
 def open_garden(window, name, make_default=False):

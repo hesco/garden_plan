@@ -35,7 +35,7 @@ field() {
 }
 
 
-plan 30
+plan 31
 
 api POST /gardens/sample '{"kind": "four-season"}' >/dev/null
 
@@ -217,6 +217,7 @@ end = script.index("function gapRunStanding(run) {")
 print(script[start:script.index("\n}\n", end) + 3])' > "$tmp/standing.js" && command -v node >/dev/null && node -e '
 const fs = require("fs");
 global.document = {createElement: () => ({textContent: ""})};
+global.drawAttentionTo = () => {};
 eval(fs.readFileSync(process.argv[1], "utf8"));
 const standing = {textContent: "", classList: {toggle() {}},
                   replaceChildren(...parts) { this.textContent = parts.map(part => part.textContent ?? part).join(""); }};
@@ -277,4 +278,9 @@ is "$numbered" "OK" \
 nested=$(cd "$code" && python3 -m unittest tests.unit.test_gap_bags.GapBagsTest.test_no_link_sits_inside_another_on_the_page 2>&1 | tail -1)
 is "$nested" "OK" \
    "No link sits inside another, so no stray footnote number splits the View N additional available varieties link (@hesco, in chat, 2026-12-23 09:22: \"spurious numeral four in there\")"
+
+glow=$(cd "$code" && python3 -m unittest tests.unit.test_gap_bags.GapBagsTest.test_the_running_total_glows_each_time_a_bag_count_changes_it 2>&1 | tail -1)
+is "$glow" "OK" \
+   "Entering a bag count animates the line it changes, drawing the eye to how the numbers entered affect the plan; a reduced-motion setting gets an outline instead (@hesco, in chat, 2026-12-23 09:45)"
+# By eye: type a number in a window's box: the line under its headline glows yellow and settles, again with every change.
 

@@ -43,7 +43,7 @@ LAST_UPDATED = re.compile(r"\*\*Last updated:\*\*[^\n]*")
 PRUNED_SECTIONS = ("merges", "next", "tickets", "prs", "claude")
 
 # Where work lands before master (@hesco, 2026-12-18), and the roadmap's list of what each carries into master (#415).
-CLIENT_BRANCHES = ("cli_client", "desktop_client", "phone_client")
+CLIENT_BRANCHES = ("desktop_client", "phone_client", "cli_client", "add_seed")
 MERGES_ANCHOR = '<a id="merges"></a>'
 CARRIED_HEADING = "### Carried into master by the next merge of `%s`"
 MERGE_SUBJECT = re.compile(r"^Merge pull request #(\d+) from [^/\s]+/(\S+)")
@@ -648,11 +648,21 @@ def fetch_origin(repo, remote="origin"):
         raise GardenError("git fetch %s failed in %s: %s" % (remote, repo, getattr(problem, "stderr", "") or problem))
 
 
+def branch_exists(repo, remote, branch):
+    """True when remote/branch is known to git: a branch not made yet (add_seed in an old clone) is skipped, not an
+    error (rule 9)."""
+    result = subprocess.run(["git", "-C", repo, "rev-parse", "--verify", "--quiet", "%s/%s" % (remote, branch)],
+                            capture_output=True, text=True)
+    return result.returncode == 0
+
+
 def carried_into_master(repo, remote="origin"):
     """{branch: [(pull request, ticket)]}: the pull requests merged into each client branch and not yet into master.
     Raises GardenError when git or the branches can't be read; the caller goes on without them (rule 9)."""
     carried = {}
     for branch in CLIENT_BRANCHES:
+        if not branch_exists(repo, remote, branch):
+            continue
         result = subprocess.run(["git", "-C", repo, "log", "--merges", "--format=%s",
                                  "%s/master..%s/%s" % (remote, remote, branch)], capture_output=True, text=True)
         if result.returncode != 0:

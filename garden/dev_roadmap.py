@@ -18,7 +18,7 @@ client branches, and once a day; `waiting` whenever a ticket is opened, edited, 
 
 `prune` removes every list item whose leading tickets (the #N it starts with) are all done, from Your next actions,
 Open pull requests, Open tickets by kind and Claude: working on now; "Done since" stays. Done means closed, or merged
-into cli_client, desktop_client or phone_client and waiting there for master (#415): such a ticket stays open, but
+into cli_client, desktop_client, phone_client or add_seed and waiting there for master (#415): such a ticket stays open, but
 nothing is left for @hesco to do on it but merge the branch. Those are listed apart, under Where work merges, in
 "Carried into master by the next merge of …", rebuilt each time from git: the pull requests merged into the branch
 since master (git log --merges origin/master..origin/BRANCH) and the issue-N branches merged into it. `strike` then

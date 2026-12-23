@@ -172,7 +172,7 @@ def budget_html(report):
             + "<h3>Projected harvest value</h3>" + table_html(budget.value_table, "data compact")
             + "<p class='note'>%s</p>" % escape(budget.value_note)
             + "<h3>Charts</h3>" + chart_html
-            + hungry_gaps_html(budget.hungry_gaps)
+            + hungry_gaps_html(budget.hungry_gaps, budget.hunger_threshold)
             + "<h3 style='page-break-before: always'>Weekly view (weeks start Monday)</h3>"
             + table_html(budget.week_table))
 
@@ -180,17 +180,29 @@ def budget_html(report):
 REPORT_CANDIDATES = 5
 
 
-def hungry_gaps_html(runs):
+def hunger_threshold_html(threshold):
+    """The hunger threshold, as the window's Harvest by Week page says it (#354), and how to set it."""
+    if not threshold:
+        return ""
+    from ..model import gaps
+    how = ("Set it with <code>garden config set growing.need_lb_per_week N</code>, or Set Hunger Threshold on the "
+           "window's Harvest by Week page.")
+    estimate = " class='estimate'" if threshold["source"] == "formula" else ""
+    return "<p%s>%s %s</p>" % (estimate, escape(gaps.hunger_threshold_sentence(threshold), quote=False), how)
+
+
+def hungry_gaps_html(runs, threshold=None):
     """#119: the weeks with no enabled food crop in harvest, and the disabled plantings that would fill them
     (`garden plant gaps`). Pounds are estimates at one bag, shown as such (rule 8)."""
     if not runs:
-        return "<h3>Hungry gaps</h3><p class='note'>None: an enabled food crop is in harvest every week.</p>"
-    intro = ("Weeks with no enabled food crop in harvest (the Budget's GAP weeks) and lean weeks (below half the "
-             "average week's harvest), and the disabled plantings in your plan that would harvest in them; the best "
+        return ("<h3>Hungry gaps</h3>%s<p class='note'>None: an enabled food crop is in harvest every week.</p>"
+                % hunger_threshold_html(threshold))
+    intro = ("Weeks with no enabled food crop in harvest (the Budget's GAP weeks) and lean weeks (under the hunger "
+             "threshold above), and the disabled plantings in your plan that would harvest in them; the best "
              "%d per run. Pounds are <span class='estimate'>estimates</span> for one bag. Enable one with "
              "<code>garden plant bags PLANTING_ID N</code>; <code>garden plant gaps</code> lists the commands."
              % REPORT_CANDIDATES)
-    parts = ["<h3>Hungry gaps and lean weeks</h3><p class='note'>%s</p>" % intro]
+    parts = ["<h3>Hungry gaps and lean weeks</h3>%s<p class='note'>%s</p>" % (hunger_threshold_html(threshold), intro)]
     for run in runs:
         kind = "lean: %.1f lb short in all" % run.pounds_short if run.kind == "lean" else "nothing to eat"
         parts.append("<p><b>%s to %s</b> (%d week%s, %s)</p>" % (run.first_week, run.last_day, run.weeks,

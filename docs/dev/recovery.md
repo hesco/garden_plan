@@ -131,6 +131,52 @@ export GH_CONFIG_DIR="$GARDEN_TRY_REAL_HOME/.config/gh"
 
 **Avoid it:** #424 keeps a `GH_CONFIG_DIR` you export yourself; `garden dev gh-auth` hands the sign-in to tries.
 
+## A try can't fetch the PR from GitHub
+
+**What you see** (@hesco, 2026-12-23 02:47, on #515):
+
+```
+garden dev try: git fetch -q origin pull/515/head:try-515-… failed: fatal: Could not read from remote repository.
+```
+
+and every run after it:
+
+```
+garden dev try: /tmp/garden-try-515-…/env is missing or unreadable: the try for #515 was not finished.
+```
+
+**Why:** a try begins by fetching the PR from your `origin`. "Could not read from remote repository" is git's own
+message when GitHub refuses the connection: most often the SSH key isn't loaded in this shell, or the network is
+down. The try stopped halfway, so the next run finds a try with no `env` in it.
+
+**Recover:** see whether git reaches GitHub at all, outside garden:
+
+```
+git fetch origin
+```
+
+If that fails too, see whether GitHub accepts your key; expect "Hi hesco! You've successfully authenticated":
+
+```
+ssh -T git@github.com
+```
+
+If it asks for a passphrase or says "Permission denied (publickey)", load your key:
+
+```
+ssh-add
+```
+
+Then make the try again, fresh:
+
+```
+garden dev try 515 --new
+```
+
+**Clean up:** `--new` replaces the half-made try; `garden dev try --clean` removes it otherwise.
+
+**Avoid it:** a `git fetch origin` before `garden dev try` shows a connection problem before a try is half made.
+
 ## A try left behind
 
 **What you see:** `garden dev try N` re-enters an old try with yesterday's code, or `git branch` lists `try-*`

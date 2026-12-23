@@ -49,7 +49,7 @@ button { margin-right: .4rem; } .result { white-space: pre-wrap; margin-top: .4r
 .tour h2 { margin: .1rem 0 .4rem; font-size: 1.1rem; } .tour-progress { margin: 0; color: #5b665b; font-size: 12px; }
 .tour-buttons { display: flex; gap: .5rem; margin-top: .6rem; }
 .tour-target { outline: 3px solid #e0a100; outline-offset: 4px; border-radius: 4px; }
-.weeks-chart svg { width: 100%; height: auto; max-width: 960px; }
+.weeks-chart svg { display: block; width: 100%; height: auto; max-width: 960px; margin: 0 auto; }
 .glossary dt { font-weight: 600; margin-top: .7rem; } .glossary dd { margin: .15rem 0 0 1.2rem; }
 .feedback li { margin: .5rem 0; } #journal-fields label { display: inline-block; margin: .3rem .8rem .3rem 0; }
 .estimate { color: #b26a00; font-style: italic; }

@@ -35,7 +35,7 @@ field() {
 }
 
 
-plan 32
+plan 34
 
 api POST /gardens/sample '{"kind": "four-season"}' >/dev/null
 
@@ -80,7 +80,7 @@ is "$line_before_gaps" "True" \
    "Under the chart, before Hungry weeks, a line says the hunger threshold: the household's weekly need when it's set; otherwise garden's rule, half the average harvest week, with this plan's numbers (@hesco, in chat, 2026-12-23 03:57)"
 
 saved=$(api PATCH /settings/hunger-threshold '{"need_lb_per_week": 4}' | field 'd["source"], d["lean_line_lb"]')
-redrawn=$(curl -s "http://127.0.0.1:$port/weeks" | grep -c "4 lb a week, your household's weekly need")
+redrawn=$(curl -s "http://127.0.0.1:$port/weeks" | grep -c "has been set in your garden's configuration at 4 lb of produce each week")
 cleared=$(api PATCH /settings/hunger-threshold '{"need_lb_per_week": 0}' | field 'd["source"]')
 counts=$(grep -c 'const done = working(button, "Recalculating…");' "$code/garden/webview.py")
 own_line=$(grep -c "^\.hunger-form { text-align: center; }" "$code/garden/webview.py")
@@ -189,7 +189,7 @@ page = webview.weeks_page(sys.argv[1])
 runs = plan_by_week.gaps_view(sys.argv[1], include_growing=True)["runs"]
 widest = max(range(len(runs)), key=lambda index: len(runs[index].candidates))
 every = api.get_run_candidates(sys.argv[1], {"path": {"index": str(widest)}}, {})["candidates"]
-print(page.count("additional available varieties harvest-able in this window</a><sup class=\x27footnote-mark\x27><a href=\x27#footnote-4\x27>4</a></sup>") == sum(1 for run in runs if len(run.candidates) > webview.GAP_CANDIDATES_SHOWN), len(every) > 4)' "$fixture")
+print(page.count("additional available varieties harvest-able in this window</a><sup class=\x27footnote-mark\x27><a href=\x27#footnote-5\x27>5</a></sup>") == sum(1 for run in runs if len(run.candidates) > webview.GAP_CANDIDATES_SHOWN), len(every) > 4)' "$fixture")
 centered=$(grep -c "^\.gap-view-all { text-align: center;" "$code/garden/webview.py")
 is "$view_all $centered" "True True 1" \
    "Under each window of Hungry weeks, a last line, centered: View all available varieties harvest-able in this window; it brings every planting in the plan that harvests then, past the first four (@hesco, in chat, 2026-12-23 05:15)"
@@ -207,7 +207,7 @@ is "$accordion" "OK" \
 
 counted=$(cd "$code" && python3 -m unittest tests.unit.test_gap_bags.AccordionAndRunningTotalTest.test_the_link_counts_the_additional_available_plantings tests.unit.test_gap_bags.AccordionAndRunningTotalTest.test_a_footnote_says_what_available_means_and_how_to_add_more 2>&1 | tail -1)
 is "$counted" "OK" \
-   "Opened, the link reads View N additional available varieties harvest-able in this window, with footnote 4's mark after it, N the plantings past the first four; a footnote at the foot of the page says what available means and how to make more crops available (@hesco, in chat, 2026-12-23 06:07)"
+   "Opened, the link reads View N additional available varieties harvest-able in this window, with footnote 5's mark after it, N the plantings past the first four; a footnote at the foot of the page says what available means and how to make more crops available (@hesco, in chat, 2026-12-23 06:07)"
 
 standing=$(cd "$code" && python3 -c '
 from garden import webview
@@ -287,4 +287,14 @@ is "$glow" "OK" \
 rewritten=$(cd "$code" && python3 -m unittest tests.unit.test_gap_bags.ViewAllAndAddACropTest 2>&1 | tail -1)
 is "$rewritten" "OK" \
    "The foot of the page reads in two paragraphs, in @hesco's words: the windows are collapsed, click one to see the crops that could fill it; then Find a crop, and Add all these bags to update the plan, which reloads the page (@hesco, in chat, 2026-12-23 15:18)"
+
+threshold_words=$(cd "$code" && python3 -m unittest \
+    tests.unit.test_gap_bags.GapBagsTest.test_the_threshold_paragraph_says_how_it_was_set_and_what_people_eat \
+    tests.unit.test_gap_bags.GapBagsTest.test_footnote_two_cites_the_guidelines_and_the_yield_guide 2>&1 | tail -1)
+is "$threshold_words" "OK" \
+   "The threshold paragraph says whether the threshold was set or defaulted, and to how many pounds; what the Dietary Guidelines and homestead growers suggest a person eats, with footnote 2 citing them (@hesco, in chat, 2026-12-23 16:53)"
+
+prefilled=$(cd "$code" && python3 -m unittest tests.unit.test_gap_bags.GapBagsTest.test_the_form_holds_the_configured_value_or_nothing 2>&1 | tail -1)
+is "$prefilled" "OK" \
+   "The threshold form holds the configured value, or is blank when the key has not been set (@hesco, in chat, 2026-12-23 16:53)"
 

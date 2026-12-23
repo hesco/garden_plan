@@ -124,13 +124,25 @@ class GapBagsTest(unittest.TestCase):
         after = set(os.listdir(backups))
         self.assertTrue(any("before-bags" in name for name in after - before), after - before)
 
-    def test_the_page_puts_a_prefilled_box_and_add_bags_before_each_planting(self):
+    def test_the_page_puts_an_empty_box_and_the_best_bag_size_before_each_planting(self):
         page = webview.weeks_page(self.data_folder)
 
-        self.assertIn("<li class='gap-candidate'><input class='gap-bags' type='number'", page)
-        self.assertIn("step='0.5' value='' placeholder='bags'", page)
-        self.assertIn("<button onclick='addGapBags(this)'>Add bags</button> ", page)
+        self.assertIn("<li class='gap-candidate'><label><input class='gap-bags' type='number'", page)
+        self.assertIn("step='0.5' value='' data-planting-id=", page)
+        self.assertRegex(page, r"<span class='gap-bag-size'>\d+(\.\d+)?g bags</span></label> ")
+        self.assertNotIn("placeholder='bags'", page)
+        self.assertNotIn("Add bags</button>", page)
         self.assertIn("id='add-all-gap-bags'", page)
+
+    def test_the_running_total_waits_hidden_under_the_headline(self):
+        page = webview.weeks_page(self.data_folder)
+
+        self.assertIn("<span class='gap-standing' hidden></span></summary>", page)
+        self.assertIn(".gap-standing { display: block; text-align: center;", webview.STYLE)
+
+    def test_a_variety_with_no_bag_size_just_says_bags(self):
+        self.assertEqual(webview.bag_size_words(None), "bags")
+        self.assertEqual(webview.bag_size_words(10.0), "10g bags")
 
 
 if __name__ == "__main__":
@@ -320,7 +332,7 @@ class GrowingPlantingsOfferedTest(unittest.TestCase):
         self.assertIn("(in your plan: %g bag(s))" % growing.bags_in_plan, line)
         switched_off = next(candidate for run in self.window_runs for candidate in run.candidates
                             if not candidate.bags_in_plan and not candidate.too_late)
-        self.assertIn("value='' placeholder='bags'", webview.candidate_line(switched_off, 4))
+        self.assertIn("value='' data-planting-id=", webview.candidate_line(switched_off, 4))
 
     def test_the_lean_heading_gives_the_shortfall_per_week(self):
         lean = next(run for run in self.window_runs if run.kind == "lean")

@@ -120,6 +120,7 @@ class BudgetSection:
     week_table: Table
     charts: list                # [Chart]
     hungry_gaps: list = dataclasses.field(default_factory=list)   # [gaps.GapRun] (#119)
+    hunger_threshold: dict = None                                # gaps.hunger_threshold (#354)
 
 
 @dataclasses.dataclass
@@ -363,7 +364,7 @@ def perennial_facts(summary):
 
 
 def bags_and_harvest_chart(plan):
-    """Bags in use and projected harvest by week, on one chart (#274), for the cover."""
+    """Projected harvest and bags in use by week, on one chart (#274; its title as the window's, #354), for the cover."""
     budget = plan.results.budget
     weeks = budget["weeks"]
     summary = budget["summary"]
@@ -383,7 +384,7 @@ def bags_and_harvest_chart(plan):
                         "winter)\"." % ", ".join(counted))
 
     return HarvestChart(
-        title="Bags in use and projected harvest by week",
+        title="Projected Harvest and Bags in Use by Week",
         weeks=[week["week_start"] for week in weeks],
         perennial_lb=[week["projected_harvest_perennial_lb"] for week in weeks],
         annual_lb=[week["projected_harvest_annual_lb"] for week in weeks],
@@ -544,6 +545,7 @@ def budget_section(plan):
         week_table=budget_week_table(plan, budget["weeks"]),
         charts=budget_charts(plan, budget["weeks"]),
         hungry_gaps=gaps.hungry_gaps(plan.inputs, plan.results, need_lb_per_week=garden_need(plan)),
+        hunger_threshold=gaps.hunger_threshold(gaps.average_harvest_week(budget["weeks"]), garden_need(plan)),
     )
 
 

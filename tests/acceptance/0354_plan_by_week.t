@@ -35,7 +35,7 @@ field() {
 }
 
 
-plan 10
+plan 11
 
 api POST /gardens/sample '{"kind": "four-season"}' >/dev/null
 
@@ -80,10 +80,33 @@ is "$line_before_gaps" "True" \
    "Under the chart, before Hungry weeks, a line says the hunger threshold: the household's weekly need when it's set; otherwise garden's rule, half the average harvest week, with this plan's numbers (@hesco, in chat, 2026-12-23 03:57)"
 
 saved=$(api PATCH /settings/hunger-threshold '{"need_lb_per_week": 4}' | field 'd["source"], d["lean_line_lb"]')
-redrawn=$(curl -s "http://127.0.0.1:$port/weeks" | grep -c "4 lb a week</b>, your household's weekly need")
+redrawn=$(curl -s "http://127.0.0.1:$port/weeks" | grep -c "4 lb a week, your household's weekly need")
 cleared=$(api PATCH /settings/hunger-threshold '{"need_lb_per_week": 0}' | field 'd["source"]')
 counts=$(grep -c 'const done = working(button, "Recalculating…");' "$code/garden/webview.py")
 is "$saved | $redrawn | $cleared | $counts" "('setting', 4.0) | 1 | formula | 1" \
    "On that line, a pounds-a-week box and Set Hunger Threshold: the button counts the seconds while it saves, says it's recalculating, and the page comes back with the chart and Hungry weeks redrawn against the new line; 0 clears it (@hesco, in chat, 2026-12-23 03:57)"
 # By eye: Garden → Harvest by Week; type 4 in Pounds a week and press Set Hunger Threshold: the button reads
 # "Recalculating… 1s", then the page returns with "4 lb a week" and the Hungry weeks measured against it.
+
+data_folder="$HOME/Documents/garden_plans/sample_four-season/data"
+report_in_step=$(cd "$code" && python3 - "$data_folder" <<'PY' 2>&1 | tail -1
+import sys
+from garden import db, model
+from garden.model import inputs as plan_inputs
+from garden.report import content, render
+
+data_folder = sys.argv[1]
+connection = db.connect(data_folder, readonly=True)
+report = content.report_content(connection, data_folder)
+budget_page = render.budget_html(report)
+
+inputs = plan_inputs.read_inputs(connection)
+results = model.calculate_from_inputs(inputs)
+chart = content.bags_and_harvest_chart(content.PlanView(inputs, results, connection))
+
+said = "Hunger threshold:" in budget_page and "garden config set growing.need_lb_per_week" in budget_page
+print(chart.title, "|", said)
+PY
+)
+is "$report_in_step" "Projected Harvest and Bags in Use by Week | True" \
+   "The printed report keeps in step: its chart has the same title, and its Hungry gaps section says the same hunger threshold, with how to set it (@hesco, in chat, 2026-12-23 04:10)"

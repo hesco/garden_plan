@@ -329,6 +329,19 @@ def get_variety_plantings(data_folder, query, body):
         connection.close()
 
 
+@route("GET", "/gaps/runs/{index}/candidates", "Every planting in the plan that would harvest in one hungry or lean run "
+                                              "of GET /gaps (its index, from 0), without the window's limit of four (#354).")
+def get_run_candidates(data_folder, query, body):
+    runs = plan_by_week.gaps_view(data_folder)["runs"]
+    try:
+        run = runs[int(query["path"]["index"])]
+    except (ValueError, IndexError):
+        raise GardenError("no hungry or lean run %s: there are %d" % (query["path"]["index"], len(runs)))
+
+    return {"first_week": run.first_week.isoformat(), "weeks": run.weeks, "kind": run.kind,
+            "candidates": [plan_by_week.candidate_view(candidate) for candidate in run.candidates]}
+
+
 @route("POST", "/plantings/bags", "Set the bags of several plantings already in the plan at once, one after another "
                                   "on one connection, after one backup (#354: Add all these bags). Body: plantings "
                                   "([{planting_id, bags}]).")

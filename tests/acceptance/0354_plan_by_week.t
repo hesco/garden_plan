@@ -35,7 +35,7 @@ field() {
 }
 
 
-plan 21
+plan 23
 
 api POST /gardens/sample '{"kind": "four-season"}' >/dev/null
 
@@ -174,7 +174,7 @@ view_all=$(cd "$code" && python3 -c '
 import sys
 from garden import api, plan_by_week, webview
 page = webview.weeks_page(sys.argv[1])
-runs = plan_by_week.gaps_view(sys.argv[1])["runs"]
+runs = plan_by_week.gaps_view(sys.argv[1], include_growing=True)["runs"]
 widest = max(range(len(runs)), key=lambda index: len(runs[index].candidates))
 every = api.get_run_candidates(sys.argv[1], {"path": {"index": str(widest)}}, {})["candidates"]
 print(page.count("additional available* varieties harvest-able in this window</a>") == sum(1 for run in runs if len(run.candidates) > webview.GAP_CANDIDATES_SHOWN), len(every) > 4)' "$fixture")
@@ -224,3 +224,11 @@ print("step=\x270.5\x27 value=\x27\x27 placeholder=\x27bags\x27" in page, "value
 everywhere=$(cd "$code" && python3 -m unittest tests.unit.test_gap_bags.AccordionAndRunningTotalTest.test_add_all_reads_every_box_on_the_page_open_or_collapsed 2>&1 | tail -1)
 is "$empty $everywhere" "True False OK" \
    "The bags boxes start empty, no count suggested, and Add all these bags takes every box filled in, in open and collapsed windows alike (@hesco, in chat, 2026-12-23 06:27)"
+
+per_week=$(cd "$code" && python3 -m unittest tests.unit.test_gap_bags.GrowingPlantingsOfferedTest.test_the_lean_heading_gives_the_shortfall_per_week 2>&1 | tail -1)
+is "$per_week" "OK" \
+   "A lean window's heading gives its shortfall in all and per week: less than usual (109.1 lb short, 4.5 lb per week) (@hesco, in chat, 2026-12-23 06:43)"
+
+growing=$(cd "$code" && python3 -m unittest tests.unit.test_gap_bags.GrowingPlantingsOfferedTest 2>&1 | tail -1)
+is "$growing" "OK" \
+   "Plantings already in the plan are offered too, while their sowing or planting date is ahead, their box prefilled with the bags already in the plan; the running total counts only the change, and Add all sets only the boxes that differ from the plan; garden plant gaps and the report still offer only switched-off plantings (@hesco, in chat, 2026-12-23 06:43)"

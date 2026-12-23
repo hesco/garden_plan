@@ -34,11 +34,11 @@ field() {
     python3 -c 'import json, sys; data = json.load(sys.stdin); print(eval(sys.argv[1], {"d": data}))' "$1"
 }
 
-plan 8
+plan 9
 
 main_rs="$code/desktop/src-tauri/src/main.rs"
 
-records=$(grep -c "WindowEvent::CloseRequested\|record_geometry(&webview.window());" "$main_rs")
+records=$(grep -c "WindowEvent::CloseRequested\|record_geometry(&window);" "$main_rs")
 is "$records" "2" \
    "Closing the window cleanly (its close button, or Ctrl-Q) records its size and position, and which screen it was on"
 # By hand: move and resize the window, close it, then look at ~/.config/garden/ (garden's settings): [window] has them.
@@ -89,3 +89,8 @@ centered=$(grep -c 'fn restore_default_geometry\|let _ = window.center();' "$cod
 is "$refused $centered" "True 2" \
    "Naming the first profile makes an Application defaults profile too, the window's starting size, centered, which can't be deleted (@hesco, in chat, 2026-12-21 20:10)"
 # By hand, in the desktop app: Application defaults puts the window back to 1100 × 800, in the middle of its screen.
+
+on_own_thread=$(grep -c -E "thread::spawn\(move \|\| restore_geometry|record_geometry\(&window\);" "$main_rs")
+is "$on_own_thread" "2" \
+   "Restoring the size and place, and Ctrl-Q, never freeze the window on Windows: both act after the page change, on a thread of their own (@hesco, in chat, 2026-12-22 18:56)"
+# By hand, on Windows: open Garden, choose Restore in the popup, then Ctrl-Q; the window never shows "Not Responding".

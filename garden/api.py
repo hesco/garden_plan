@@ -221,6 +221,14 @@ def get_gaps(data_folder, query, body):
     return plan_by_week.gaps_view(data_folder, need_lb_per_week=float(need) if need else None)
 
 
+@route("PATCH", "/settings/hunger-threshold", "Set the household's weekly need in pounds (growing.need_lb_per_week), the "
+                                           "line under which a week is lean; 0 clears it, back to half the average "
+                                           "harvest week. Body: need_lb_per_week.")
+def patch_hunger_threshold(data_folder, query, body):
+    saved = plan_by_week.set_hunger_threshold(data_folder, required(body, "need_lb_per_week"))
+    return plan_by_week.hunger_threshold(plan_by_week.gaps_view(data_folder)) | {"saved": saved}
+
+
 @route("GET", "/shop", "What to buy for the plan: bags by best size, soil, seed, plants, totals (garden shop).")
 def get_shop(data_folder, query, body):
     return shop.shopping_for_garden(data_folder)

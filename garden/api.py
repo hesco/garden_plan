@@ -339,6 +339,17 @@ def find(data_folder, query, body):
     return found[:limit] if limit > 0 else found
 
 
+@route("GET", "/find/plantings/{variety}", "The plantings recommended for a variety, each with its code, when it "
+                                          "goes in (in words) and its bags in the plan: the finder's Add opens these.")
+def get_variety_plantings(data_folder, query, body):
+    connection = db.connect(data_folder, readonly=True)
+    try:
+        variety = codes.resolve(connection, "variety", query["path"]["variety"])
+        return plant_bags.variety_plantings(connection, paths.crop_reference(data_folder), variety)
+    finally:
+        connection.close()
+
+
 @route("PATCH", "/plantings/{planting_id}/bags", "Set a planting's bags (garden plant bags); 0 disables it. Body: "
                                                  "bags; optional planting_number; variety, to add a window's planting "
                                                  "not yet in the plan. planting_id may be its short code.")
@@ -357,6 +368,7 @@ def set_planting_bags(data_folder, query, body):
             # a window's planting the finder offered, not yet in the plan: add it with these bags (rule 9)
             plant_bags.add_from_window(connection, paths.crop_reference(data_folder), planting_id,
                                        body.get("variety"), bags)
+            codes.ensure(connection)
         if not in_plan and bags <= 0:
             return {"planting_id": planting_id, "bags": 0.0, "bags_before": [], "rows": [], "added": False}
         before = plant_bags.set_bags(connection, planting_id, bags, body.get("planting_number"))

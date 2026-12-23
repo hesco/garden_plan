@@ -35,7 +35,7 @@ field() {
 }
 
 
-plan 23
+plan 24
 
 api POST /gardens/sample '{"kind": "four-season"}' >/dev/null
 
@@ -122,10 +122,22 @@ prefixed=$(cd "$code" && python3 -c '
 import sys
 from garden import webview
 page = webview.weeks_page(sys.argv[1])
-print(page.count("<li class=\x27gap-candidate\x27><input class=\x27gap-bags\x27 type=\x27number\x27") > 0,
-      "<button onclick=\x27addGapBags(this)\x27>Add bags</button> " in page, "id=\x27add-all-gap-bags\x27" in page)' "$fixture")
-is "$prefixed" "True True True" \
-   "Each planting offered under Hungry weeks begins with a bags box, prefilled with the bags that reach the target (or 1), and Add bags, before its name, inside the bullet (@hesco, in chat, 2026-12-23 04:27)"
+import re
+print(page.count("<li class=\x27gap-candidate\x27><label><input class=\x27gap-bags\x27 type=\x27number\x27") > 0,
+      bool(re.search(r"<span class=\x27gap-bag-size\x27>[0-9.]+g bags</span>", page)),
+      "placeholder=\x27bags\x27" not in page and "Add bags</button>" not in page,
+      "id=\x27add-all-gap-bags\x27" in page)' "$fixture")
+is "$prefixed" "True True True True" \
+   "Each planting offered begins \"[  ] 10g bags\": an empty box and the variety's best bag size, with no placeholder and no Add bags button on the line (@hesco, in chat, 2026-12-23 06:55)"
+
+standing=$(cd "$code" && python3 -c '
+import sys
+from garden import webview
+page = webview.weeks_page(sys.argv[1])
+print("<span class=\x27gap-standing\x27 hidden></span></summary>" in page,
+      ".gap-standing { display: block; text-align: center;" in webview.STYLE)' "$fixture")
+is "$standing" "True True" \
+   "Until a box changes, a window shows only its headline; after data entry, even collapsed, the line the boxes update sits centered on the next line, just above what collapses (@hesco, in chat, 2026-12-23 06:55)"
 
 all_at_once=$(cd "$code" && python3 - "$fixture" <<'PY'
 import sqlite3
@@ -153,8 +165,8 @@ is "$all_at_once" "3 True" \
 whole=$(cd "$code" && python3 -m unittest tests.unit.test_gap_bags 2>&1 | tail -1)
 is "$whole" "OK" \
    "The database stays whole: only the plantings named change, no row is added or lost, no key is doubled, SQLite's integrity and foreign-key checks pass, and a bad value or an unknown planting writes nothing (@hesco, in chat, 2026-12-23 04:27)"
-# By eye: on the fixture's Harvest by Week page, each offered planting starts with its bags box and Add bags; change a
-# number, press Add all these bags: the button counts, then the page returns with those plantings in the plan.
+# By eye: on the fixture's Harvest by Week page, each offered planting starts "[  ] 10g bags"; type a number, collapse
+# the window: the running total stays under its headline; press Add all these bags: the button counts, then the page returns with those plantings in the plan.
 
 lean=$(cd "$code" && python3 -c '
 import sys
@@ -220,7 +232,10 @@ empty=$(cd "$code" && python3 -c '
 import sys
 from garden import webview
 page = webview.weeks_page(sys.argv[1])
-print("step=\x270.5\x27 value=\x27\x27 placeholder=\x27bags\x27" in page, "value=\x271\x27 data-planting-id" in page)' "$fixture")
+import re
+boxes = re.findall(r"value=\x27([^\x27]*)\x27 data-planting-id=\x27[^\x27]*\x27 data-bags-in-plan=\x27([^\x27]*)\x27", page)
+suggested = [box for box in boxes if box[0] and box[0] != box[1]]
+print("step=\x270.5\x27 value=\x27\x27 data-planting-id" in page, bool(suggested))' "$fixture")
 everywhere=$(cd "$code" && python3 -m unittest tests.unit.test_gap_bags.AccordionAndRunningTotalTest.test_add_all_reads_every_box_on_the_page_open_or_collapsed 2>&1 | tail -1)
 is "$empty $everywhere" "True False OK" \
    "The bags boxes start empty, no count suggested, and Add all these bags takes every box filled in, in open and collapsed windows alike (@hesco, in chat, 2026-12-23 06:27)"

@@ -13,8 +13,8 @@ usage: garden docs [-h] [--data-dir DIR] [--dry-run] [-y] [-v] [-q] [--no-color]
 positional arguments:
   SUBCOMMAND
     read (index, app, ag_science, dev, claude)
-                        read the documentation (garden docs, or garden docs
-                        app|ag_science|dev|claude)
+                        read the documentation (garden docs, garden docs
+                        app|ag_science|dev|claude, or a page)
     rebuild             write the Usage pages from --help and their templates
 
 options:
@@ -34,10 +34,13 @@ options:
 ```text
 $ garden docs read --help
 usage: garden docs read [-h] [--data-dir DIR] [--dry-run] [-y] [-v] [-q] [--no-color] [--list]
+                        [PAGE]
 
-`garden docs [index|app|ag_science|dev|claude] [--list]`: read garden's documentation in the terminal (#193).
+`garden docs [index|app|ag_science|dev|claude|PAGE] [--list]`: read garden's documentation in the terminal (#193).
 
     garden docs                  # docs/INDEX.md, the library's front door (garden docs index, the same)
+    garden docs read recovery    # one page, by name or path (#288): dev/recovery, docs/dev/recovery.md, Recovery
+    garden docs recovery         # the same: a word that isn't a part of the library is a page's name
     garden docs app              # using garden: install, getting started, the commands
     garden docs ag_science       # the growing science garden's projections rest on
     garden docs dev              # developing garden: contributing, principles, architecture
@@ -47,6 +50,10 @@ usage: garden docs read [-h] [--data-dir DIR] [--dry-run] [-y] [-v] [-q] [--no-c
 Pages open in Textual's Markdown viewer, one of garden's dependencies (#201): rendered headings, tables and
 code, links you can follow and come back from, and a table of contents. Without it, garden says how to install it
 and opens the page in `less` (or $PAGER); without a terminal, it prints the page.
+
+positional arguments:
+  PAGE            a page by name or path: getting_started, app/getting_started,
+                  docs/dev/recovery.md
 
 options:
   -h, --help      show this help message and exit
@@ -94,6 +101,12 @@ options:
 `garden docs` (or `garden docs index`) opens [the library's index](../INDEX.md), which groups every page by who it's for: using garden, the
 growing science behind it, and developing it. `garden docs app`, `garden docs ag_science`, `garden docs dev` and
 `garden docs claude` open one part. `garden docs --list` prints every page's title and path as plain text.
+
+One page opens by its name or its path (#288): `garden docs read recovery`, `garden docs read dev/recovery` and
+`garden docs read docs/dev/recovery.md` all open the recovery page, and so does `garden docs recovery`, since a
+word that isn't a part of the library is taken as a page. Case doesn't matter, `.md` is optional, and a hyphen
+or a space stands for an underscore (`getting-started`). When two pages share a name, garden lists both, with
+the path that opens each, and opens neither; when none matches, it names the closest.
 
 Pages open rendered in [Textual](https://textual.textualize.io/)'s Markdown viewer, with links you can follow and
 come back from, and a table of contents (q quits). Textual is one of garden's dependencies, so `pip install -e .`

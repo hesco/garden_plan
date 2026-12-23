@@ -1,6 +1,8 @@
-"""`garden docs [index|app|ag_science|dev|claude] [--list]`: read garden's documentation in the terminal (#193).
+"""`garden docs [index|app|ag_science|dev|claude|PAGE] [--list]`: read garden's documentation in the terminal (#193).
 
     garden docs                  # docs/INDEX.md, the library's front door (garden docs index, the same)
+    garden docs read recovery    # one page, by name or path (#288): dev/recovery, docs/dev/recovery.md, Recovery
+    garden docs recovery         # the same: a word that isn't a part of the library is a page's name
     garden docs app              # using garden: install, getting started, the commands
     garden docs ag_science       # the growing science garden's projections rest on
     garden docs dev              # developing garden: contributing, principles, architecture
@@ -22,7 +24,7 @@ from . import paths
 from .cli import OK, ERROR
 
 FORMATTER = argparse.RawDescriptionHelpFormatter        # the examples above keep their lines
-TARGET, NAME, HELP = "docs", "read", "read the documentation (garden docs, or garden docs app|ag_science|dev|claude)"
+TARGET, NAME, HELP = "docs", "read", "read the documentation (garden docs, garden docs app|ag_science|dev|claude, or a page)"
 ALIASES = ["index", "app", "ag_science", "dev", "claude"]   # `garden docs app` opens that part of the library
 DEFAULT = True                                           # `garden docs` alone opens the index
 SECTIONS = ("app", "ag_science", "dev", "claude")        # the parts; `index` (and read) open the whole index
@@ -37,8 +39,14 @@ NOT_PAGES = (os.path.join("docs", "dev", "issues"), os.path.join("docs", "app", 
 LINK = re.compile(r"\[([^\]]+)\]\(([^)#\s]+\.md)(#[^)]*)?\)")
 
 
+TAKES_A_PAGE = True                                      # `garden docs PAGE` is `garden docs read PAGE` (#288)
+
+
 def add_arguments(p):
     p.add_argument("--list", action="store_true", help="print every page of the library (title and path), not a viewer")
+    if p.prog.split()[-1] == NAME:
+        p.add_argument("page", nargs="?", metavar="PAGE",
+                       help="a page by name or path: getting_started, app/getting_started, docs/dev/recovery.md")
 
 
 # ------------------------------------------------------------------ which page
@@ -107,6 +115,41 @@ def markdown_pages(root):
             folders[:] = [name for name in folders if os.path.join(relative, name) not in NOT_PAGES]
             pages += [os.path.join(relative, name) for name in files if name.endswith(".md")]
     return sorted(pages)
+
+
+def page_key(text):
+    """A name as the finder compares it: any case, without .md or a leading docs/, a hyphen or a space for _."""
+    key = text.strip().lower().replace("\\", "/")
+    key = re.sub(r"\.md$", "", key)
+    key = re.sub(r"^\./", "", key)
+    key = re.sub(r"^docs/", "", key)
+    return re.sub(r"[-\s]+", "_", key)
+
+
+def resolve_page(name, root=None):
+    """(path, matches) for a page asked for by name or path (#288): path is the one page that matches, or None;
+    matches are the pages' paths (relative to the code) when more than one does, or the closest names when none does.
+    Importable, for the window and the API."""
+    import difflib
+
+    root = root or code_root()
+    wanted = page_key(name)
+    pages = markdown_pages(root)
+    by_path = {page_key(page): page for page in pages}
+
+    if wanted in by_path:
+        return os.path.join(root, by_path[wanted]), []
+
+    by_name = [page for page in pages if page_key(os.path.basename(page)) == wanted.split("/")[-1]]
+    ending_so = [page for page in by_name if page_key(page).endswith(wanted)]
+    if len(ending_so) == 1:
+        return os.path.join(root, ending_so[0]), []
+    if ending_so:
+        return None, ending_so
+
+    names = sorted({page_key(os.path.basename(page)) for page in pages})
+    closest = difflib.get_close_matches(wanted.split("/")[-1], names, n=5, cutoff=0.5)
+    return None, [page for page in pages if page_key(os.path.basename(page)) in closest]
 
 
 # ------------------------------------------------------------------ showing it
@@ -216,6 +259,21 @@ def show_in_pager(path, heading):
     return subprocess.call(command + [path]) == 0
 
 
+def say_no_single_page(page, matches, root, out):
+    """More than one page matches (list them; open none), or none does (say so, and the closest names)."""
+    wanted = page_key(page)
+    exact = [match for match in matches if page_key(os.path.basename(match)) == wanted.split("/")[-1]]
+    if exact:
+        out.err("garden docs: %d pages are called %s; say which, by its path:" % (len(exact), page))
+    elif matches:
+        out.err("garden docs: no page is called %s. The closest:" % page)
+    else:
+        out.err("garden docs: no page is called %s. garden docs --list shows every page." % page)
+    for match in matches:
+        out.err("  garden docs read %s" % re.sub(r"^docs/", "", match)[:-len(".md")])
+    return ERROR
+
+
 def run(a, out):
     root = code_root()
     if not os.path.exists(os.path.join(root, INDEX)):
@@ -232,8 +290,15 @@ def run(a, out):
             out.info("  %-58s %s" % (title, path))
         return OK
 
-    section = a.sub if a.sub in SECTIONS else None
-    path, heading = page_for(section, root)
+    page = getattr(a, "page", None)
+    if page:
+        path, matches = resolve_page(page, root)
+        if path is None:
+            return say_no_single_page(page, matches, root, out)
+        heading = None
+    else:
+        section = a.sub if a.sub in SECTIONS else None
+        path, heading = page_for(section, root)
     if not sys.stdout.isatty():
         with open(path, encoding="utf-8") as page:
             sys.stdout.write(section_text(page.read(), heading))

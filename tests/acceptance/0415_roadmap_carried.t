@@ -59,7 +59,7 @@ like "$merges" "next merge of .cli_client.  - #317 \(in #411\) - #500 \(no ticke
 like "$merges" "next merge of .phone_client.  - \(nothing yet\)" "A branch with nothing waiting says so"
 
 listed=$(cd "$code" && python3 -m garden dev roadmap carried --repo "$clone" | tr '\n' ' ')
-like "$listed" "next merge of .cli_client.  - #317 \(in #411\) - #500 \(no ticket\) .*next merge of .phone_client." \
+like "$listed" "next merge of .phone_client.  - \(nothing yet\) .*next merge of .cli_client.  - #317 \(in #411\) - #500 \(no ticket\)" \
      "garden dev roadmap carried prints the same lists, from git, without touching the roadmap"
 
 git -C "$repo" checkout -q -b issue-501-more cli_client

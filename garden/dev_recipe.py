@@ -18,7 +18,7 @@ START, END = "<!-- how-to-test: start -->", "<!-- how-to-test: end -->"
 # Step 2's placeholder runs to step 3, whatever step 3 is called (#412 renamed it).
 CHECK_PLACEHOLDER = re.compile(r"\*\*2\. Check\*\*\n.*?(?=\n\*\*3\. )", re.S)
 REPRODUCE_PLACEHOLDER = re.compile(r"\*\*0\. How to reproduce the issue\*\*.*?(?=\*\*1\. Set up)", re.S)
-CLIENT_BRANCHES = ("master", "cli_client", "desktop_client", "phone_client")
+CLIENT_BRANCHES = ("master", "cli_client", "desktop_client", "phone_client", "add_seed")
 OWN_BRANCH = re.compile(r"\bgit\s+(?:checkout\s+-[bB]|switch\s+-[cC])\s+(\S+)")
 BACK_TO_CLIENT = re.compile(r"\bgit\s+(?:checkout|switch)\s+(%s)\b\s*$" % "|".join(CLIENT_BRANCHES))
 # a git command at the start of a line or after && ; || (not "git merge" inside a printf's text)

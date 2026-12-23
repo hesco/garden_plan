@@ -376,10 +376,33 @@ def history_after(a, out, root, before, code):
         out.info("Note: the change is made, but its snapshot in the plan's history failed: %s" % problem)
 
 
+def page_word_to_subcommand(words):
+    """`garden docs PAGE` as `garden docs read PAGE` (#288): after a target whose default subcommand TAKES_A_PAGE, a
+    word that names no subcommand is the page, not an error. Other words are left as they are."""
+    target_at = next((index for index, word in enumerate(words) if word in TARGETS), None)
+    if target_at is None:
+        return words
+
+    modules = command_modules(TARGETS[words[target_at]][1])
+    default = next((module for module in modules if getattr(module, "DEFAULT", False)), None)
+    if default is None or not getattr(default, "TAKES_A_PAGE", False):
+        return words
+
+    names = set()
+    for module in modules:
+        names.add(module.NAME)
+        names.update(getattr(module, "ALIASES", []))
+    following = next((index for index in range(target_at + 1, len(words)) if not words[index].startswith("-")), None)
+    if following is None or words[following] in names:
+        return words
+    return words[:following] + [default.NAME] + words[following:]
+
+
 def main(argv=None):
     p = build_parser()
+    words = page_word_to_subcommand(list(argv) if argv is not None else sys.argv[1:])
     try:
-        a = p.parse_args(argv)
+        a = p.parse_args(words)
     except SystemExit as e:
         return e.code if isinstance(e.code, int) else USAGE
     out = Out(a)

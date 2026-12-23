@@ -17,10 +17,12 @@ STALL_FILL = "#dde6ee"              # the winter slow-down: a cool, pale band be
 FROST_LINE = "#3c5a8a"
 
 # Bags in use and projected harvest (#274): Okabe-Ito colors, told apart by shape as well (solid and dotted bars,
-# a dashed line with markers), so the chart reads in black and white and for color-blind readers
+# a dashed line with markers), so the chart reads in black and white and for color-blind readers. The lean line
+# (#354), the hunger threshold across the harvest, is the hungry weeks' red, finely dashed.
 PERENNIAL_FILL = "#009E73"
 ANNUAL_FILL = "#56B4E9"
 BAGS_LINE = "#D55E00"
+LEAN_LINE = "#c0392b"
 GAP_FILL = "#d9d9d9"
 LEAN_FILL = "#efefef"
 
@@ -210,8 +212,13 @@ def draw_harvest_and_bags(harvest_axes, chart, mdates, hungry_fills=None):
     harvest_axes.xaxis.set_major_formatter(mdates.DateFormatter("%b '%y"))
     harvest_axes.set_xlim(positions[0], positions[-1] + 7)
 
+    lean_line = getattr(chart, "lean_line_lb", None)
+    if lean_line:
+        harvest_axes.axhline(lean_line, color=LEAN_LINE, linewidth=1.0, linestyle=(0, (4, 2)), zorder=3,
+                             label=chart.lean_line_label or "lean line")
+
     totals = [perennial + annual for perennial, annual in zip(chart.perennial_lb, chart.annual_lb)]
-    harvest_axes.set_ylim(0, max(max(totals) * 1.2, 0.5))
+    harvest_axes.set_ylim(0, max(max(totals) * 1.2, (lean_line or 0) * 1.25, 0.5))
     bags_axes.set_ylim(0, max(max(chart.bags) * 1.2, 1))
     harvest_axes.set_ylabel("harvest, lb per week", fontsize=8)
     bags_axes.set_ylabel("bags in use", fontsize=8, color=BAGS_LINE)

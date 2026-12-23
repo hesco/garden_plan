@@ -661,6 +661,7 @@ function gapBags(input) {
 async function addGapBags(button) {
   if (button.disabled) return;
   const wanted = gapBags(button.parentElement.querySelector(".gap-bags"));
+  if (!(wanted.bags > 0)) { show("gap-result", "Type how many bags first.", "warn"); return; }
   const done = working(button, "Adding…");
   try {
     await call("POST", "/plantings/bags", {plantings: [wanted]});
@@ -691,7 +692,7 @@ function candidateItem(candidate, weeks) {
   }
   item.className = "gap-candidate";
   const bags = document.createElement("input");
-  bags.className = "gap-bags"; bags.type = "number"; bags.min = "0"; bags.step = "0.5"; bags.value = candidate.bags;
+  bags.className = "gap-bags"; bags.type = "number"; bags.min = "0"; bags.step = "0.5"; bags.placeholder = "bags";
   bags.dataset.plantingId = candidate.planting_id;
   bags.dataset.lbPerBagWeek = String(candidate.pounds_per_bag_in_gap / Math.max(weeks, 1));
   bags.setAttribute("aria-label", "bags of " + candidate.variety);
@@ -733,7 +734,7 @@ async function addAllGapBags(button) {
   const wanted = Array.from(document.querySelectorAll(".gap-bags")).map(gapBags).filter(function (item) {
     return item.bags > 0;
   });
-  if (!wanted.length) { show("gap-result", "Every box is 0: nothing to add.", "warn"); return; }
+  if (!wanted.length) { show("gap-result", "No box has a number of bags yet: nothing to add.", "warn"); return; }
   const done = working(button, "Adding " + wanted.length + " planting(s)…");
   try {
     const answer = await call("POST", "/plantings/bags", {plantings: wanted});
@@ -1471,16 +1472,18 @@ def gap_list(gaps, threshold):
 
 
 def candidate_line(candidate, run_weeks):
-    """One planting that would fill a hungry run: its bags box and Add bags first, or a note when its date has passed.
-    The box knows what one bag adds to the run's weekly harvest, for the running total."""
+    """One planting that would fill a hungry run: its bags box, empty (no count is suggested: #354 Q1), and Add bags
+    first, or a note when its date has passed. The box knows what one bag adds to the run's weekly harvest, for the
+    running total."""
     pounds = "<span class='estimate'>%.1f lb a bag in these weeks</span>" % candidate.pounds_per_bag_in_gap
     if candidate.too_late:
         return "<li>%s: its sowing date has passed; %s next year</li>" % (escape(candidate.variety), pounds)
     weekly_per_bag = candidate.pounds_per_bag_in_gap / max(run_weeks, 1)
-    return ("<li class='gap-candidate'><input class='gap-bags' type='number' min='0' step='0.5' value='%g' "
-            "data-planting-id='%s' data-lb-per-bag-week='%.4f' aria-label='bags of %s' oninput='gapStanding(this)'> "
-            "<button onclick='addGapBags(this)'>Add bags</button> %s: sow or plant by %s; %s</li>"
-            % (candidate.bags_for_target or 1, escape(candidate.planting_id), weekly_per_bag,
+    return ("<li class='gap-candidate'><input class='gap-bags' type='number' min='0' step='0.5' value='' "
+            "placeholder='bags' data-planting-id='%s' data-lb-per-bag-week='%.4f' aria-label='bags of %s' "
+            "oninput='gapStanding(this)'> <button onclick='addGapBags(this)'>Add bags</button> %s: sow or plant by %s; "
+            "%s</li>"
+            % (escape(candidate.planting_id), weekly_per_bag,
                escape(candidate.variety), escape(candidate.variety), escape(candidate.action_date), pounds))
 
 

@@ -140,6 +140,48 @@ class GapBagsTest(unittest.TestCase):
         self.assertIn("<span class='gap-standing' hidden></span></summary>", page)
         self.assertIn(".gap-standing { display: block; text-align: center;", webview.STYLE)
 
+    def test_the_running_total_breaks_at_its_comma_only_when_too_wide(self):
+        start = webview.SCRIPT.index("function gapRunStanding(run) {")
+        standing = webview.SCRIPT[start:webview.SCRIPT.index("\n}\n", start)]
+
+        self.assertIn('standing.replaceChildren(standingPhrase(addedWords), " ", standingPhrase(thresholdWords));', standing)
+        self.assertIn('" lb,";', standing)
+        self.assertIn(".gap-standing-phrase { display: inline-block; }", webview.STYLE)
+
+    def test_the_footnotes_are_numbered_superscripts_in_the_order_the_page_uses_them(self):
+        page = webview.weeks_page(self.data_folder)
+
+        self.assertIn("Hunger threshold<sup class='footnote-mark'><a href='#footnote-1'>1</a></sup>:", page)
+        self.assertIn(": nothing<sup class='footnote-mark'><a href='#footnote-2'>2</a></sup> to harvest.", page)
+        self.assertNotIn("nothing* to harvest", page)
+        self.assertNotIn("available**", page)
+        notes = [page.index("id='footnote-%d'><sup>%d</sup> " % (number, number)) for number in (1, 2, 3, 4)]
+        self.assertEqual(notes, sorted(notes))
+        self.assertIn("<b>Hunger threshold</b> is the harvest, in pounds a week", page)
+        self.assertIn("<strong>Nothing to harvest</strong> means no planting in your plan, annual or perennial, is "
+                      "projected to produce anything ready for harvest during the weeks of that <em>hunger window</em>"
+                      "<sup class='footnote-mark'><a href='#footnote-3'>3</a></sup>. You're left to rely on your pantry "
+                      "or the grocery store.", page)
+        self.assertIn("But you are none too early to plan now, so your garden feeds your family during this window "
+                      "next year.", page)
+        self.assertIn("<b>Hunger window</b>: weeks in a row", page)
+        self.assertIn("<b>Available</b> means", page)
+
+    def test_opening_one_window_closes_the_one_open_before(self):
+        self.assertIn('document.querySelectorAll("details.gap-run[open]")', webview.SCRIPT)
+        self.assertIn("if (other !== opened) other.open = false;", webview.SCRIPT)
+
+    def test_find_a_crop_here_clears_the_search_and_redraws_the_windows(self):
+        start = webview.SCRIPT.index("function afterAddingOnHarvestByWeek(said) {")
+        after = webview.SCRIPT[start:webview.SCRIPT.index("\n}\n", start)]
+
+        self.assertIn('document.getElementById("find").value = "";', after)
+        self.assertIn('document.getElementById("find-results").textContent = "";', after)
+        self.assertIn('window.location.hash = "add-a-crop";', after)
+        self.assertIn("window.location.reload();", after)
+        self.assertIn("if (unsaved.length) {", after)
+        self.assertIn("Press Add all these bags above to keep the", after)
+
     def test_a_variety_with_no_bag_size_just_says_bags(self):
         self.assertEqual(webview.bag_size_words(None), "bags")
         self.assertEqual(webview.bag_size_words(10.0), "10g bags")
@@ -179,7 +221,7 @@ class ViewAllAndAddACropTest(unittest.TestCase):
         runs_with_more = sum(1 for run in plan_by_week.gaps_view(self.data_folder, include_growing=True)["runs"]
                              if len(run.candidates) > webview.GAP_CANDIDATES_SHOWN)
 
-        self.assertEqual(page.count("additional available* varieties harvest-able in this window</a>"), runs_with_more)
+        self.assertEqual(page.count("additional available<sup class='footnote-mark'><a href='#footnote-4'>4</a></sup> varieties harvest-able in this window</a>"), runs_with_more)
         self.assertIn("class='harvest_by_the_week--add_a_crop'", page)
         self.assertIn("Even adding a single bag to the plan will make a variety visible here.", page)
         self.assertIn("id='refresh-weeks'", page)
@@ -253,7 +295,8 @@ class AccordionAndRunningTotalTest(unittest.TestCase):
     def test_each_window_is_collapsed_with_a_link_to_open_and_one_to_close(self):
         self.assertEqual(self.page.count("<details class='gap-run'"), len(self.runs))
         self.assertNotIn("<details class='gap-run' open", self.page)
-        self.assertEqual(self.page.count("Show the crops harvest-able then"), len(self.runs))
+        self.assertNotIn("Show the crops harvest-able then", self.page)
+        self.assertEqual(self.page.count("<details class='gap-run' name='gap-runs'"), len(self.runs))
         self.assertEqual(self.page.count(">Collapse this window</a>"), len(self.runs))
 
     def test_the_link_counts_the_additional_available_plantings(self):
@@ -261,7 +304,7 @@ class AccordionAndRunningTotalTest(unittest.TestCase):
         additional = len(widest.candidates) - webview.GAP_CANDIDATES_SHOWN
 
         self.assertIn(webview.view_all_text(additional) + "</a>", self.page)
-        self.assertIn("View %d additional available* varieties harvest-able in this window" % additional, self.page)
+        self.assertIn("View %d additional available<sup class='footnote-mark'><a href='#footnote-4'>4</a></sup> varieties harvest-able in this window" % additional, self.page)
 
     def test_a_footnote_says_what_available_means_and_how_to_add_more(self):
         self.assertIn("<b>Available</b> means a planting in your plan whose harvest would fall in that window", self.page)
@@ -271,7 +314,7 @@ class AccordionAndRunningTotalTest(unittest.TestCase):
         import re
 
         lean = next(index for index, run in enumerate(self.runs) if run.kind == "lean")
-        window = re.search(r"<details class='gap-run' id='gap-run-%d' data-weeks='(\d+)' data-shortfall-lb='([\d.]+)'>"
+        window = re.search(r"<details class='gap-run' name='gap-runs' id='gap-run-%d' data-weeks='(\d+)' data-shortfall-lb='([\d.]+)'>"
                            % lean, self.page)
         self.assertEqual(int(window.group(1)), self.runs[lean].weeks)
         self.assertAlmostEqual(float(window.group(2)), self.runs[lean].pounds_short, places=1)

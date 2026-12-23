@@ -22,7 +22,10 @@ from . import (ad_feed, codes, db, doctor, feedback, gardens, glossary, history,
 STYLE = """
 body { font: 15px/1.45 system-ui, sans-serif; margin: 2rem auto; max-width: 64rem; padding: 0 1rem; color: #1d2a1d; }
 nav a { margin-right: 1rem; }
-header { display: flex; justify-content: space-between; align-items: flex-start; gap: 1rem; }
+header { display: flex; justify-content: space-between; align-items: flex-start; gap: 1rem;
+         position: sticky; top: 0; z-index: 20; background: #ffffff; padding: .4rem 0;
+         border-bottom: 1px solid #e3e8e1; }
+[id] { scroll-margin-top: 7rem; }
 .logo-slot { width: 140px; height: 56px; flex: none; border: 1px dashed #c5cec5; border-radius: 6px;
              display: grid; place-items: center; color: #8a958a; font-size: 12px; }
 footer { margin-top: 3rem; padding-top: .6rem; border-top: 1px solid #dde3dd; color: #5b665b; font-size: 13px; }

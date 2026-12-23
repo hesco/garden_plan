@@ -30,6 +30,11 @@ td.number, th.number { text-align: right; font-variant-numeric: tabular-nums; }
 form, .panel { background: #f4f7f4; border: 1px solid #dde3dd; padding: .6rem .8rem; margin: .5rem 0 1rem; }
 label { margin-right: .8rem; } input[type=number] { width: 4.5rem; } input[type=url] { width: 30rem; max-width: 100%; }
 button { margin-right: .4rem; } .result { white-space: pre-wrap; margin-top: .4rem; }
+button.working { cursor: progress; }
+button.working::before { content: ''; display: inline-block; width: .7em; height: .7em; margin-right: .4em;
+                         border: 2px solid #2e6b45; border-right-color: transparent; border-radius: 50%;
+                         vertical-align: -.05em; animation: garden-spin .8s linear infinite; }
+@keyframes garden-spin { to { transform: rotate(360deg); } }
 .found { display: flex; gap: .6rem; align-items: center; margin: .25rem 0; }
 .found input { width: 4.5rem; }
 .weeks { display: flex; align-items: flex-end; gap: 2px; height: 180px; margin: 1rem 0 .3rem;
@@ -184,6 +189,38 @@ function chooseVariety(variety) {
   choice.value = variety;
   loadWindows();
   choice.scrollIntoView({behavior: "smooth", block: "center"});
+}
+/* ---- a click is answered at once: the button says what it's doing, and for how long (@hesco, 2026-12-22 21:13) ---- */
+function working(button, label) {
+  const original = button.textContent;
+  const started = Date.now();
+  button.disabled = true;
+  button.classList.add("working");
+  const tick = function () { button.textContent = label + " " + Math.round((Date.now() - started) / 1000) + "s"; };
+  tick();
+  const timer = setInterval(tick, 1000);
+  return function done() {
+    clearInterval(timer);
+    button.disabled = false;
+    button.classList.remove("working");
+    button.textContent = original;
+  };
+}
+
+/* ---- Harvest by Week (#354): the hunger threshold, then the page again ---- */
+async function setHungerThreshold(button) {
+  if (button.disabled) return;
+  const pounds = Number(document.getElementById("hunger-threshold").value || 0);
+  const done = working(button, "Recalculating…");
+  show("hunger-result", "Saving " + (pounds ? pounds + " lb a week" : "no threshold (garden's own rule)") + "…");
+  try {
+    await call("PATCH", "/settings/hunger-threshold", {need_lb_per_week: pounds});
+    show("hunger-result", "Saved. Recalculating the chart and the hungry weeks…", "ok");
+    window.location.reload();
+  } catch (problem) {
+    done();
+    failed("hunger-result")(problem);
+  }
 }
 async function setBags(plantingId, bags, variety) {
   try {
@@ -593,7 +630,7 @@ def gardens_page(window):
     return "".join(parts)
 
 
-@page("/weeks", "By week")
+@page("/weeks", "Harvest by Week")
 def weeks_page(data_folder):
     """What the plan feeds and when (#354): a bar for each week's harvest, the weeks with nothing, and what would fill
     them. Every pound is an estimate (rule 8), and the page says so."""
@@ -619,6 +656,7 @@ def weeks_page(data_folder):
     parts.append("<p>About <span class='estimate'>%.0f lb</span> over %d weeks of harvest, from %d planting step(s).</p>"
                  % (total, harvest_weeks, len(plan["plantings"])))
 
+    parts.append(hunger_line(plan_by_week.hunger_threshold(gaps)))
     parts.append(gap_list(gaps))
     parts.append("<div id='find-result' class='result note'></div>")
     return "".join(parts)
@@ -641,6 +679,24 @@ def week_bars(weeks):
     axis = ("<div class='weeks-axis'><span>%s</span><span>%s</span></div>"
             % (escape(weeks[0]["week_start"]), escape(weeks[-1]["week_start"])))
     return "<div class='weeks' role='img' aria-label='harvest by week'>%s</div>%s" % ("".join(bars), axis)
+
+
+def hunger_line(threshold):
+    """Under the chart, before the Hungry weeks: the line a week is measured against, and a form to set it (#354;
+    @hesco, in chat, 2026-12-23 03:57)."""
+    if threshold["source"] == "setting":
+        said = ("Hunger threshold: <b>%g lb a week</b>, your household's weekly need. A week with nothing to harvest is "
+                "hungry; a week under %g lb is lean." % (threshold["need_lb_per_week"], threshold["need_lb_per_week"]))
+    else:
+        said = ("Hunger threshold: <b>not set</b>. Until it is, a week with nothing to harvest is hungry, and a week "
+                "under half the average harvest week is lean: half of <span class='estimate'>%.1f lb</span>, so "
+                "<span class='estimate'>%.1f lb</span> for this plan."
+                % (threshold["average_week_lb"], threshold["lean_line_lb"]))
+    value = "%g" % threshold["need_lb_per_week"] if threshold["need_lb_per_week"] else ""
+    return ("<p id='hunger-line'>%s <label>Pounds a week <input id='hunger-threshold' type='number' min='0' step='0.5' "
+            "value='%s' onkeydown='if (event.key === \"Enter\") setHungerThreshold(document.getElementById("
+            "\"set-hunger\"))'></label> <button id='set-hunger' onclick='setHungerThreshold(this)'>Set Hunger "
+            "Threshold</button></p><div id='hunger-result' class='result note'></div>" % (said, value))
 
 
 def gap_list(gaps):

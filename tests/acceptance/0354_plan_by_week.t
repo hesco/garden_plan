@@ -35,7 +35,7 @@ field() {
 }
 
 
-plan 6
+plan 10
 
 api POST /gardens/sample '{"kind": "four-season"}' >/dev/null
 
@@ -66,3 +66,24 @@ centered=$(grep -c "^\.weeks-chart svg { display: block;.*margin: 0 auto; }" "$c
 is "$centered" "1" \
    "The By week chart sits centered in its frame, however wide the window (@hesco, in chat, 2026-12-22 20:08)"
 # By hand: widen the window past the chart's 960 pixels; the chart stays in the middle.
+
+weeks_page=$(curl -s "http://127.0.0.1:$port/weeks")
+menu_and_head=$(echo "$weeks_page" | grep -c ">Harvest by Week<")
+is "$([ "$menu_and_head" -ge 1 ] && echo yes)" "yes" \
+   "The page is called Harvest by Week, in the menu and at its head (@hesco, in chat, 2026-12-23 03:57)"
+
+like "$weeks_page" "Projected Harvest and Bags in Use by Week" \
+     "Its chart is titled \"Projected Harvest and Bags in Use by Week\" (@hesco, in chat, 2026-12-23 03:57)"
+
+line_before_gaps=$(echo "$weeks_page" | python3 -c 'import sys; page = sys.stdin.read(); line = page.find("id=\x27hunger-line\x27"); chart = page.find("weeks-chart"); gaps = page.find("Hungry weeks</h2>") if "Hungry weeks</h2>" in page else page.find("No hungry weeks"); print(chart < line < gaps and "half the average harvest week" in page)')
+is "$line_before_gaps" "True" \
+   "Under the chart, before Hungry weeks, a line says the hunger threshold: the household's weekly need when it's set; otherwise garden's rule, half the average harvest week, with this plan's numbers (@hesco, in chat, 2026-12-23 03:57)"
+
+saved=$(api PATCH /settings/hunger-threshold '{"need_lb_per_week": 4}' | field 'd["source"], d["lean_line_lb"]')
+redrawn=$(curl -s "http://127.0.0.1:$port/weeks" | grep -c "4 lb a week</b>, your household's weekly need")
+cleared=$(api PATCH /settings/hunger-threshold '{"need_lb_per_week": 0}' | field 'd["source"]')
+counts=$(grep -c 'const done = working(button, "Recalculating…");' "$code/garden/webview.py")
+is "$saved | $redrawn | $cleared | $counts" "('setting', 4.0) | 1 | formula | 1" \
+   "On that line, a pounds-a-week box and Set Hunger Threshold: the button counts the seconds while it saves, says it's recalculating, and the page comes back with the chart and Hungry weeks redrawn against the new line; 0 clears it (@hesco, in chat, 2026-12-23 03:57)"
+# By eye: Garden → Harvest by Week; type 4 in Pounds a week and press Set Hunger Threshold: the button reads
+# "Recalculating… 1s", then the page returns with "4 lb a week" and the Hungry weeks measured against it.

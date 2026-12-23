@@ -167,18 +167,6 @@ class GapBagsTest(unittest.TestCase):
         self.assertIn("<b>Hunger window</b>: weeks in a row", page)
         self.assertIn("<b>Available</b> means", page)
 
-    def test_the_glossary_defines_hunger_window_and_hunger_threshold(self):
-        from garden import glossary
-
-        terms = [term for term, _ in glossary.TERMS]
-        page_path = os.path.join(os.path.dirname(__file__), "..", "..", "docs", "ag_science", "glossary.md")
-        with open(page_path) as page:
-            text = page.read()
-
-        self.assertIn("Hunger window", terms)
-        self.assertIn("Hunger threshold", terms)
-        self.assertIn("### Hunger window", text)
-
     def test_opening_one_window_closes_the_one_open_before(self):
         self.assertIn('document.querySelectorAll("details.gap-run[open]")', webview.SCRIPT)
         self.assertIn("if (other !== opened) other.open = false;", webview.SCRIPT)

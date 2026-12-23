@@ -270,7 +270,7 @@ is "$find_here" "OK" \
    "On Harvest by Week, setting a crop's bags with Find a crop clears the search and redraws the page, back at Find a crop; while bags typed into the windows are unsaved, it says to press Add all these bags first instead of losing them (@hesco, in chat, 2026-12-23 07:31)"
 # By eye: type okra in Find a crop, Add, 1, Set bags: the search clears and the page returns at Find a crop with okra offered in its windows.
 
-glossary=$(cd "$code" && python3 -m unittest tests.unit.test_gap_bags.GapBagsTest.test_the_glossary_defines_hunger_window_and_hunger_threshold 2>&1 | tail -1)
-is "$glossary" "OK" \
-   "The glossary defines hunger window (and hunger threshold); the page's footnotes are superscript numbers, in the order the page uses them: hunger threshold, nothing to harvest in @hesco's words, hunger window, available (@hesco, in chat, 2026-12-23 07:45)"
+numbered=$(cd "$code" && python3 -m unittest tests.unit.test_gap_bags.GapBagsTest.test_the_footnotes_are_numbered_superscripts_in_the_order_the_page_uses_them 2>&1 | tail -1)
+is "$numbered" "OK" \
+   "The page's footnotes are superscript numbers, in the order the page uses them: hunger threshold, nothing to harvest in @hesco's words, hunger window, available (@hesco, in chat, 2026-12-23 07:45); the glossary's terms are checked in 0480_journal_glossary_feedback.t"
 

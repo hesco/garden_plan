@@ -40,7 +40,7 @@ button { margin-right: .4rem; } .result { white-space: pre-wrap; margin-top: .4r
 .weeks-axis { display: flex; justify-content: space-between; color: #5b665b; font-size: 12px; }
 .legend span { margin-right: 1rem; } .legend i { display: inline-block; width: .8rem; height: .8rem; margin-right: .3rem;
          vertical-align: middle; }
-.weeks-chart svg { width: 100%; height: auto; max-width: 960px; }
+.weeks-chart svg { display: block; width: 100%; height: auto; max-width: 960px; margin: 0 auto; }
 .estimate { color: #b26a00; font-style: italic; }
 .card-space { display: flex; flex-direction: column; gap: .6rem; margin: 2rem 0 0; padding: .6rem .8rem;
               border: 1px solid #dde3dd; border-radius: 8px; background: #fbfcfa; }

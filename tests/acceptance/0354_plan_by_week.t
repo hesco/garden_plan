@@ -35,7 +35,7 @@ field() {
 }
 
 
-plan 5
+plan 6
 
 api POST /gardens/sample '{"kind": "four-season"}' >/dev/null
 
@@ -61,3 +61,8 @@ is "$page" "Every pound here is an estimate Hungry weeks harvest, lb per week no
    "The window's By week page draws a bar for each week's harvest, marks the weeks with nothing, says the pounds are estimates, and lists the hungry weeks with what would fill them"
 # By eye: the By week page, after the Plan page in the menu: the chart has its title, both axes and a legend; the
 # hungry weeks are shaded red (@hesco, in chat, 2026-12-21 14:35: "the real chart, with the scales and legends and titles").
+
+centered=$(grep -c "^\.weeks-chart svg { display: block;.*margin: 0 auto; }" "$code/garden/webview.py")
+is "$centered" "1" \
+   "The By week chart sits centered in its frame, however wide the window (@hesco, in chat, 2026-12-22 20:08)"
+# By hand: widen the window past the chart's 960 pixels; the chart stays in the middle.

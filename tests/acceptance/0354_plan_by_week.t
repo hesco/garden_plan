@@ -216,6 +216,11 @@ else
     skip "As a bags box changes, the window's line says what the boxes add against the hunger threshold: node isn't here to run the page's script"
 fi
 
-TODO="#354 Q1: the bag counts wait on your answer" \
-is "$(grep -c 'bags to lift the window to the line' "$code/garden/model/gaps.py")" "1" \
-   "The prefilled bag counts are sized as #354 Q1 decides"
+empty=$(cd "$code" && python3 -c '
+import sys
+from garden import webview
+page = webview.weeks_page(sys.argv[1])
+print("step=\x270.5\x27 value=\x27\x27 placeholder=\x27bags\x27" in page, "value=\x271\x27 data-planting-id" in page)' "$fixture")
+everywhere=$(cd "$code" && python3 -m unittest tests.unit.test_gap_bags.AccordionAndRunningTotalTest.test_add_all_reads_every_box_on_the_page_open_or_collapsed 2>&1 | tail -1)
+is "$empty $everywhere" "True False OK" \
+   "The bags boxes start empty, no count suggested, and Add all these bags takes every box filled in, in open and collapsed windows alike (@hesco, in chat, 2026-12-23 06:27)"

@@ -943,11 +943,33 @@ async function setBags(plantingId, bags, variety) {
     const said = done.added && done.bags ? " added to the plan with " + done.bags + " bag(s)" :
                  !done.rows.length ? " isn't in the plan; nothing to set" :
                  ": " + done.bags + " bag(s)" + (done.bags ? "" : " (disabled)");
-    const stays = document.getElementById("add-a-crop");
-    show("find-result", plantingId + said + (stays ? ". Add more, then Refresh." :
-                                            done.rows.length ? ". Updating the plan…" : "."), "ok");
-    if (done.rows.length && !stays) setTimeout(function () { window.location.reload(); }, 600);
+    const onHarvestByWeek = document.getElementById("add-a-crop");
+    if (onHarvestByWeek && done.rows.length) {
+      afterAddingOnHarvestByWeek((variety || plantingId) + said);
+      return;
+    }
+    show("find-result", plantingId + said + (done.rows.length ? ". Updating the plan…" : "."), "ok");
+    if (done.rows.length) setTimeout(function () { window.location.reload(); }, 600);
   } catch (problem) { failed("find-result")(problem); }
+}
+/* On Harvest by Week, a crop added with Find a crop clears the search and redraws the windows, coming back to Find a
+   crop (@hesco, in chat, 2026-12-23 07:31); it waits only while bags typed into the windows are still unsaved, which
+   a reload would lose. */
+function afterAddingOnHarvestByWeek(said) {
+  document.getElementById("find").value = "";
+  document.getElementById("find-results").textContent = "";
+  const unsaved = Array.from(document.querySelectorAll(".gap-bags")).map(gapBags)
+    .filter(function (box) { return box.bags !== null && box.bags !== box.in_plan; });
+  if (unsaved.length) {
+    show("find-result", said + ". Press Add all these bags above to keep the " + unsaved.length +
+         " number(s) you typed there, then Refresh to see this crop in the windows.", "ok");
+    return;
+  }
+  show("find-result", said + ". Updating the windows…", "ok");
+  setTimeout(function () {
+    window.location.hash = "add-a-crop";
+    window.location.reload();
+  }, 600);
 }
 
 /* ---- plan: add a variety ---- */

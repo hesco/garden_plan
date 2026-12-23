@@ -161,6 +161,17 @@ class GapBagsTest(unittest.TestCase):
         self.assertIn('document.querySelectorAll("details.gap-run[open]")', webview.SCRIPT)
         self.assertIn("if (other !== opened) other.open = false;", webview.SCRIPT)
 
+    def test_find_a_crop_here_clears_the_search_and_redraws_the_windows(self):
+        start = webview.SCRIPT.index("function afterAddingOnHarvestByWeek(said) {")
+        after = webview.SCRIPT[start:webview.SCRIPT.index("\n}\n", start)]
+
+        self.assertIn('document.getElementById("find").value = "";', after)
+        self.assertIn('document.getElementById("find-results").textContent = "";', after)
+        self.assertIn('window.location.hash = "add-a-crop";', after)
+        self.assertIn("window.location.reload();", after)
+        self.assertIn("if (unsaved.length) {", after)
+        self.assertIn("Press Add all these bags above to keep the", after)
+
     def test_a_variety_with_no_bag_size_just_says_bags(self):
         self.assertEqual(webview.bag_size_words(None), "bags")
         self.assertEqual(webview.bag_size_words(10.0), "10g bags")

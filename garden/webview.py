@@ -41,6 +41,7 @@ button { margin-right: .4rem; } .result { white-space: pre-wrap; margin-top: .4r
 .legend span { margin-right: 1rem; } .legend i { display: inline-block; width: .8rem; height: .8rem; margin-right: .3rem;
          vertical-align: middle; }
 .weeks-chart svg { display: block; width: 100%; height: auto; max-width: 960px; margin: 0 auto; }
+.found-plantings { margin: .1rem 0 .6rem 2.4rem; padding-left: .8rem; border-left: 2px solid #d9e3d6; }
 .estimate { color: #b26a00; font-style: italic; }
 .card-space { display: flex; flex-direction: column; gap: .6rem; margin: 2rem 0 0; padding: .6rem .8rem;
               border: 1px solid #dde3dd; border-radius: 8px; background: #fbfcfa; }
@@ -121,34 +122,61 @@ async function findCrops() {
   list.textContent = "";
   if (text.length < 2) return;
   try {
-    const found = await call("GET", "/find?limit=12&q=" + encodeURIComponent(text));
+    const found = await call("GET", "/find?kind=variety&limit=12&q=" + encodeURIComponent(text));
     if (!found.length) { list.textContent = "Nothing matches: try fewer letters, or another part of the name."; return; }
     for (const match of found) list.appendChild(foundRow(match));
   } catch (problem) { list.textContent = problem.message; }
 }
 function foundRow(match) {
+  const block = document.createElement("div");
+  block.className = "found-variety";
   const row = document.createElement("div");
   row.className = "found";
+  const add = document.createElement("button");
+  add.textContent = "Add";
+  add.onclick = function () { toggleVarietyPlantings(block, match.name, add); };
+  row.appendChild(add);
   const name = document.createElement("span");
   name.textContent = (match.code ? match.code + "  " : "") + match.name +
-    (match.kind === "planting" && match.variety ? "  (" + match.variety + ")" : "") +
     (match.in_plan ? "  · in the plan, " + match.bags + " bag(s)" : "");
   row.appendChild(name);
-  if (match.kind === "variety") {
-    const add = document.createElement("button");
-    add.textContent = "Add…";
-    add.onclick = function () { chooseVariety(match.name); };
-    row.appendChild(add);
-  } else {
-    const bags = document.createElement("input");
-    bags.type = "number"; bags.min = "0"; bags.step = "0.5"; bags.value = match.bags;
-    bags.setAttribute("aria-label", "bags for " + match.name);
-    const set = document.createElement("button");
-    set.textContent = "Set bags";
-    set.onclick = function () { setBags(match.name, bags.value, match.variety); };
-    row.appendChild(bags);
-    row.appendChild(set);
-  }
+  block.appendChild(row);
+  return block;
+}
+async function toggleVarietyPlantings(block, variety, button) {
+  const open = block.querySelector(".found-plantings");
+  if (open) { open.remove(); return; }
+  const list = document.createElement("div");
+  list.className = "found-plantings";
+  list.textContent = "The plantings recommended for " + variety + "…";
+  block.appendChild(list);
+  try {
+    const offered = await call("GET", "/find/plantings/" + encodeURIComponent(variety));
+    list.textContent = "";
+    if (!offered.plantings.length) { list.textContent = "No plantings recommended for " + variety + " yet."; return; }
+    for (const planting of offered.plantings) list.appendChild(plantingRow(planting, offered));
+    const first = list.querySelector("input");
+    if (first) first.focus();
+  } catch (problem) { list.textContent = problem.message; }
+}
+function plantingRow(planting, offered) {
+  const row = document.createElement("div");
+  row.className = "found found-planting";
+  const bags = document.createElement("input");
+  bags.type = "number"; bags.min = "0"; bags.step = "0.5"; bags.value = planting.bags || "";
+  bags.placeholder = "bags";
+  bags.setAttribute("aria-label", "bags for " + planting.words);
+  const set = document.createElement("button");
+  set.textContent = "Set bags";
+  set.onclick = function () { setBags(planting.planting_id, bags.value || 0, offered.variety); };
+  bags.onkeydown = function (event) { if (event.key === "Enter") set.click(); };
+  const words = document.createElement("span");
+  words.textContent = (planting.code ? planting.code + " " : "") + "for variety " +
+    (offered.variety_code || offered.variety) + "  " + planting.words +
+    (planting.in_plan ? "  · in the plan, " + planting.bags + " bag(s)" : "");
+  row.appendChild(bags);
+  row.appendChild(set);
+  row.appendChild(words);
   return row;
 }
 function chooseVariety(variety) {

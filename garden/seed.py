@@ -49,6 +49,29 @@ IMAGE_EXTENSIONS = {"image/jpeg": ".jpg", "image/png": ".png", "image/webp": ".w
 IMAGES_FOLDER = "images"
 
 
+def known_vendor_domains(connection):
+    """The web domains of the garden's seed vendors (seed_vendors), without "www.": the sites `seed fetch` may read."""
+    rows = connection.execute("SELECT domain FROM seed_vendors WHERE domain IS NOT NULL AND domain != ''")
+    # a port is part of a test server's address (127.0.0.1:8000), never part of the site
+    return {row[0].lower().removeprefix("www.").split(":")[0] for row in rows}
+
+
+def site_of(url):
+    """The address's host, lower case, without "www." ("https://www.rareseeds.com/x" -> "rareseeds.com")."""
+    return (urllib.parse.urlparse(url).hostname or "").lower().removeprefix("www.")
+
+
+def is_known_vendor(url, known_domains):
+    """True when the address is on a known vendor's site, or a subdomain of one (shop.seedsavers.org, seedsavers.org)."""
+    site = site_of(url)
+    return any(site == domain or site.endswith("." + domain) for domain in known_domains)
+
+
+def unknown_vendor_urls(urls, known_domains):
+    """The addresses that aren't on any known vendor's site (#442)."""
+    return [url for url in urls if not is_known_vendor(url, known_domains)]
+
+
 def fetch_records(urls, out_folder, pause_seconds=5.0, saved_page=None, saved_page_url=None, use_browser=False,
                   say=print, today=None, with_images=True):
     """Read product pages into record files (<out_folder>/<site-product>.json, the raw page beside it).

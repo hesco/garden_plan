@@ -6,7 +6,11 @@ kept in DATA/local/seed_ingest/images/ (--no-images: none); they are the vendor'
 
 garden identifies itself honestly, obeys robots.txt, waits --sleep seconds between pages and does not work around sites
 that refuse automated requests: save such a page from your browser and pass it with --html PAGE --url URL. A page saved
-with its images (PAGE_files/) gives its photos without a download."""
+with its images (PAGE_files/) gives its photos without a download.
+
+garden downloads only from the seed vendors your garden knows (`garden seed fetch` lists them when it meets another
+site); --new-vendor reads a site that isn't one yet, and applying its record adds it (#442). A page saved with --html
+is read whatever its address: nothing is downloaded."""
 import os
 
 from . import db, seed, seedpage
@@ -26,6 +30,39 @@ def add_arguments(parser):
     parser.add_argument("--no-images", action="store_true", help="do not keep the vendor's product photos")
     parser.add_argument("--render", action="store_true",
                         help="load pages in headless Chromium first (pages built by JavaScript; needs playwright)")
+    add_vendor_option(parser)
+
+
+def add_vendor_option(parser):
+    parser.add_argument("--new-vendor", action="store_true",
+                        help="read sites that aren't among your seed vendors yet; applying the record adds the vendor")
+
+
+def known_domains(data_dir=None):
+    """The garden's vendors' web domains (seed_vendors)."""
+    connection = db.connect(db.data_dir(data_dir), readonly=True)
+    try:
+        return seed.known_vendor_domains(connection)
+    finally:
+        connection.close()
+
+
+def refuse_unknown_vendors(urls, domains, new_vendor):
+    """Raise GardenError naming the addresses on sites that aren't known vendors, unless new_vendor (#442).
+
+    A server built on garden (`garden serve`, the hosted service) leaves new_vendor off, so a request can never make
+    it download an address of the requester's choosing."""
+    if new_vendor:
+        return
+    unknown = seed.unknown_vendor_urls(urls, domains)
+    if not unknown:
+        return
+    sites = sorted({seed.site_of(url) or url for url in unknown})
+    raise GardenError("%s %s not among your seed vendors, so nothing was downloaded. If %s a seed vendor, read it "
+                      "with --new-vendor (applying the record adds the vendor):\n    garden seed fetch --new-vendor %s"
+                      "\nKnown vendors: %s"
+                      % (", ".join(sites), "is" if len(sites) == 1 else "are", "it is" if len(sites) == 1 else
+                         "they are", " ".join(unknown), ", ".join(sorted(domains)) or "none yet"))
 
 
 def default_out_folder(data_dir=None):
@@ -74,16 +111,19 @@ def saved_page_address(html_path, url_option, urls, say):
 
 
 def fetch(urls, out_folder, pause_seconds=5.0, saved_page=None, saved_page_url=None, use_browser=False,
-          with_images=True, progress=None):
+          with_images=True, progress=None, vendor_domains=None, new_vendor=False):
     """Read product pages (or a page saved from a browser) into records; returns the paths of the records written,
     none when there was nothing to read. progress(line) hears what happens, page by page (default: nothing).
-    A saved page's address comes from saved_page_url, a URL given beside it, or the page itself (#290)."""
+    A saved page's address comes from saved_page_url, a URL given beside it, or the page itself (#290).
+    vendor_domains: the sites URLs may be downloaded from (seed.known_vendor_domains); new_vendor lifts that (#442)."""
     if not urls and not saved_page:
         return []
 
     say = progress or (lambda line: None)
     if saved_page:
         saved_page_url, urls = saved_page_address(saved_page, saved_page_url, urls, say)
+
+    refuse_unknown_vendors(urls, vendor_domains or set(), new_vendor)
 
     return seed.fetch_records(urls, out_folder, pause_seconds, saved_page=saved_page, saved_page_url=saved_page_url,
                               use_browser=use_browser, say=say, with_images=with_images)
@@ -96,7 +136,8 @@ def run(args, out):
         return OK
 
     paths = fetch(args.urls, out_folder, args.sleep, saved_page=args.html, saved_page_url=args.url,
-                  use_browser=args.render, with_images=not args.no_images, progress=out.info)
+                  use_browser=args.render, with_images=not args.no_images, progress=out.info,
+                  vendor_domains=known_domains(args.data_dir), new_vendor=args.new_vendor)
     if not paths:
         out.err("Nothing read: give one or more URLs, or --html PAGE --url URL.")
         return ERROR

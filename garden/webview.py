@@ -2053,15 +2053,17 @@ def footnotes():
 
 
 def add_a_crop():
-    """At the foot of Harvest by Week: why a favourite may be missing, and the Plan page's finder to add it with a bag,
-    then Refresh (@hesco, in chat, 2026-12-23 05:15, 05:24)."""
+    """At the foot of Harvest by Week: why a favourite may be missing, and the Plan page's finder to add it with a bag
+    (@hesco, in chat, 2026-12-23 05:15, 05:24; rewritten 15:18)."""
     return ("<section class='harvest_by_the_week--add_a_crop' id='add-a-crop'><p><strong>Not seeing the varieties you "
-            "hoped for?</strong> The suggestions above are drawn from the currently active plan. Because of space "
-            "limitations we are showing you only a handful of your options. Use the <em>View … additional available "
-            "varieties</em> links to see all of your options. Or if your favorite fruit or vegetable is still not "
-            "listed, use this form to add them to the plan. Even adding a single bag to the plan will make a variety "
-            "visible here. You can always disable it later if you'd like. When you are done, use the <b>Refresh</b> "
-            "button to update this page, and continue.</p>%s<p><button id='refresh-weeks' "
+            "hoped for?</strong> The suggestions above are drawn from your currently active plan. Because of space "
+            "limitations we have collapsed the view. Click on one of the hunger windows. They each expand to show you "
+            "what crops in your plan are ready, if planted early enough, to produce a harvest in your garden's "
+            "leanest weeks.</p><p>Still not seeing your favorite fruit or vegetable, use the <b>Find a crop</b> form "
+            "to add them to the plan. Even adding a single bag to the plan will make a variety visible here. You can "
+            "always disable it later if you'd like. When you are done, use the <b>Add all these bags</b> button to "
+            "update your plan, which reloads this page, permitting you to continue to plan what might feed your "
+            "family three, six or more months from now.</p>%s<p><button id='refresh-weeks' "
             "onclick='refreshWeeks(this)'>Refresh</button></p></section>" % find_form())
 
 

@@ -797,23 +797,6 @@ function chooseVariety(variety) {
   loadWindows();
   choice.scrollIntoView({behavior: "smooth", block: "center"});
 }
-/* ---- a click is answered at once: the button says what it's doing, and for how long (@hesco, 2026-12-22 21:13) ---- */
-function working(button, label) {
-  const original = button.textContent;
-  const started = Date.now();
-  button.disabled = true;
-  button.classList.add("working");
-  const tick = function () { button.textContent = label + " " + Math.round((Date.now() - started) / 1000) + "s"; };
-  tick();
-  const timer = setInterval(tick, 1000);
-  return function done() {
-    clearInterval(timer);
-    button.disabled = false;
-    button.classList.remove("working");
-    button.textContent = original;
-  };
-}
-
 /* ---- Harvest by Week (#354): the hunger threshold, then the page again ---- */
 async function setHungerThreshold(button) {
   if (button.disabled) return;

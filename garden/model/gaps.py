@@ -52,6 +52,7 @@ class Candidate:
     bags_for_target: int               # bags to reach the target pounds per week (None without a target)
     too_late: bool                     # its sowing date is before today: next year's plan (#14 rollover)
     days_to_act: int = None            # days from today to its sowing or planting date (negative: too late)
+    bags_in_plan: float = 0.0          # 0 for a switched-off planting; its bags when already in the plan
 
 
 LEAN_SHARE = 0.5                       # a week below half the average week's harvest is lean (the maintainer's
@@ -59,9 +60,11 @@ LEAN_SHARE = 0.5                       # a week below half the average week's ha
 ACT_SOON_DAYS = 8 * DAYS_PER_WEEK      # a sowing date within 8 weeks is "act soon"
 
 
-def hungry_gaps(inputs, results, today=None, target_lb_per_week=None, lean_share=LEAN_SHARE, need_lb_per_week=None):
+def hungry_gaps(inputs, results, today=None, target_lb_per_week=None, lean_share=LEAN_SHARE, need_lb_per_week=None,
+                include_growing=False):
     """[GapRun] for the Budget's gap weeks and the lean weeks, in date order, each with its candidates.
-    need_lb_per_week: the household's weekly need; when given it is the lean line (and the default target)."""
+    need_lb_per_week: the household's weekly need; when given it is the lean line (and the default target).
+    include_growing: offer the plantings already in the plan too, while their date is ahead (the window, #354)."""
     today = today or datetime.date.today()
     weeks = results.budget["weeks"]
     target_lb_per_week = target_lb_per_week or need_lb_per_week
@@ -70,7 +73,8 @@ def hungry_gaps(inputs, results, today=None, target_lb_per_week=None, lean_share
     runs.sort(key=lambda run: run.first_week)
 
     for run in runs:
-        run.candidates = candidates_for(run, inputs.plantings, results.plantings, today, target_lb_per_week)
+        run.candidates = candidates_for(run, inputs.plantings, results.plantings, today, target_lb_per_week,
+                                        include_growing)
         run.uncovered_weeks = weeks_no_candidate_covers(run)
     return runs
 
@@ -138,11 +142,14 @@ def gap_runs(gap_week_starts):
     return runs
 
 
-def candidates_for(run, plantings, calculated_rows, today, target_lb_per_week):
-    """The disabled food-crop plantings that would harvest during the run, most food in the gap first."""
+def candidates_for(run, plantings, calculated_rows, today, target_lb_per_week, include_growing=False):
+    """The disabled food-crop plantings that would harvest during the run, most food in the gap first; with
+    include_growing, the ones already in the plan too, while their date is still ahead (@hesco, in chat, 2026-12-23
+    06:43: "folks might prefer to grow and eat more of what they have already added to the plan")."""
     candidates = []
     for planting, calculated in zip(plantings, calculated_rows):
-        if not is_disabled_food_planting(planting, calculated):
+        growing = include_growing and is_growing_food_planting(planting, calculated, today)
+        if not growing and not is_disabled_food_planting(planting, calculated):
             continue
 
         pounds_in_gap = one_bag_pounds_between(calculated, run.first_week, run.last_day)
@@ -163,10 +170,21 @@ def candidates_for(run, plantings, calculated_rows, today, target_lb_per_week):
             pounds_per_bag_per_week=round(rate, 2),
             bags_for_target=bags_for(target_lb_per_week, rate),
             too_late=bool(calculated["action_date"]) and calculated["action_date"] < today,
+            bags_in_plan=number_or_zero(planting["bags_to_plant"]),
             days_to_act=(calculated["action_date"] - today).days if calculated["action_date"] else None))
 
     return sorted(candidates, key=lambda candidate: (candidate.too_late, -candidate.pounds_per_bag_in_gap,
                                                      candidate.variety))
+
+
+def is_growing_food_planting(planting, calculated, today):
+    """A food-crop planting already in the plan whose date is still ahead, so more of it can still be planted."""
+    return (number_or_zero(planting["bags_to_plant"]) > 0
+            and planting["row_type"] != START_INDOORS
+            and calculated["food_crop"] == "yes"
+            and calculated["first_harvest_date"] is not None
+            and calculated["harvest_window_end"] is not None
+            and bool(calculated["action_date"]) and calculated["action_date"] >= today)
 
 
 def is_disabled_food_planting(planting, calculated):

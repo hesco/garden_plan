@@ -41,7 +41,7 @@ def configured_need(data_folder):
 
 
 def gaps_for_garden(data_folder, today=None, target_lb_per_week=None, lean_share=gaps.LEAN_SHARE,
-                    need_lb_per_week=None):
+                    need_lb_per_week=None, include_growing=False):
     """([GapRun], average harvest week in lb, the need used or None) for the garden's plan: the importable endpoint
     for the API and GUI. The need defaults to the garden's growing.need_lb_per_week."""
     need_lb_per_week = need_lb_per_week or configured_need(data_folder)
@@ -51,7 +51,8 @@ def gaps_for_garden(data_folder, today=None, target_lb_per_week=None, lean_share
     finally:
         connection.close()
     results = model.calculate_from_inputs(inputs)
-    return (gaps.hungry_gaps(inputs, results, today, target_lb_per_week, lean_share, need_lb_per_week),
+    return (gaps.hungry_gaps(inputs, results, today, target_lb_per_week, lean_share, need_lb_per_week,
+                             include_growing),
             gaps.average_harvest_week(results.budget["weeks"]), need_lb_per_week)
 
 

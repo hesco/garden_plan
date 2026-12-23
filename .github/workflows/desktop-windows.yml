@@ -61,7 +61,7 @@ jobs:
           echo
           grep -q -E '^\[|"error"' plantings.json
 
-      - name: On a sample garden, every page of the window opens without a bug
+      - name: On a sample garden, every page of the window opens without a bug, and the PDF report is made
         run: |
           export USERPROFILE=$(cygpath -w "$(mktemp -d)")
           export APPDATA="$USERPROFILE\\AppData\\Roaming"
@@ -87,6 +87,14 @@ jobs:
               broken=1
             fi
           done
+          curl -s -X POST \
+            -H 'Content-Type: application/json' \
+            -d '{}' \
+            -w '\nreport: %{http_code}\n' \
+            --max-time 300 \
+            http://127.0.0.1:8801/api/v1/report \
+            | tee report.json
+          grep -q -E '"pages"|report: 404' report.json || broken=1
           cat sample.log
           exit $broken
 

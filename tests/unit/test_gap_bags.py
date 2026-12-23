@@ -134,3 +134,83 @@ class GapBagsTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class ViewAllAndAddACropTest(unittest.TestCase):
+    """Every planting for a hungry run past the first four; a crop added with a bag shows on the page (#354; @hesco,
+    in chat, 2026-12-23 05:15, 05:24)."""
+
+    def setUp(self):
+        home = tempfile.mkdtemp()
+        self.environment = mock.patch.dict(os.environ, {"HOME": home, "USERPROFILE": home})
+        self.environment.start()
+        self.data_folder = os.path.join(home, "garden", "data")
+        os.makedirs(self.data_folder)
+        command = [sys.executable, "-m", "garden", "--data-dir", self.data_folder, "data", "import-ods", ODS, "-y", "-q"]
+        subprocess.run(command, cwd=ROOT, check=True, capture_output=True, env=dict(os.environ))
+
+    def tearDown(self):
+        self.environment.stop()
+
+    def test_view_all_gives_every_planting_of_a_run_past_the_first_four(self):
+        runs = plan_by_week.gaps_view(self.data_folder)["runs"]
+        widest = max(range(len(runs)), key=lambda index: len(runs[index].candidates))
+
+        answer = api.get_run_candidates(self.data_folder, {"path": {"index": str(widest)}}, {})
+
+        self.assertGreater(len(answer["candidates"]), webview.GAP_CANDIDATES_SHOWN)
+        self.assertEqual(len(answer["candidates"]), len(runs[widest].candidates))
+
+    def test_each_run_has_its_centered_view_all_link_and_the_page_ends_with_add_a_crop(self):
+        page = webview.weeks_page(self.data_folder)
+        runs_with_plantings = sum(1 for run in plan_by_week.gaps_view(self.data_folder)["runs"] if run.candidates)
+
+        self.assertEqual(page.count(webview.VIEW_ALL_TEXT + "</a>"), runs_with_plantings)
+        self.assertIn("class='harvest_by_the_week--add_a_crop'", page)
+        self.assertIn("Even adding a single bag to the plan will make a variety visible here.", page)
+        self.assertIn("id='refresh-weeks'", page)
+        self.assertGreater(page.index("harvest_by_the_week--add_a_crop"), page.index("Hungry weeks</h2>"))
+
+    def test_adding_a_crop_with_a_bag_puts_it_on_the_page_and_keeps_the_database_whole(self):
+        from garden import plant_bags
+        variety = "Kale 'Dwarf Siberian'"
+        connection = db.connect(self.data_folder, readonly=True)
+        try:
+            offered = plant_bags.variety_plantings(connection, os.path.join(ROOT, "data", "crops",
+                                                                            "crop_reference.json"), variety)
+        finally:
+            connection.close()
+        planting_id = next(planting["planting_id"] for planting in offered["plantings"] if not planting["in_plan"])
+        rows_before = sqlite3.connect(db.db_path(self.data_folder)).execute("SELECT COUNT(*) FROM plantings").fetchone()[0]
+
+        done = api.set_planting_bags(self.data_folder, {"path": {"planting_id": planting_id}},
+                                     {"bags": 1, "variety": variety})
+
+        connection = sqlite3.connect(db.db_path(self.data_folder))
+        try:
+            added = connection.execute("SELECT bags_to_plant FROM plantings WHERE planting_id = ?",
+                                       (planting_id,)).fetchall()
+            rows_after = connection.execute("SELECT COUNT(*) FROM plantings").fetchone()[0]
+            integrity = connection.execute("PRAGMA integrity_check").fetchone()[0]
+            doubled = connection.execute("SELECT COUNT(*) FROM (SELECT 1 FROM plantings GROUP BY species_variety, "
+                                         "planting_id, row_type, planting_number HAVING COUNT(*) > 1)").fetchone()[0]
+        finally:
+            connection.close()
+        self.assertTrue(done["added"])
+        self.assertEqual({row[0] for row in added}, {1.0})
+        self.assertEqual(rows_after, rows_before + len(added))
+        self.assertEqual((integrity, doubled), ("ok", 0))
+        self.assertIn(variety, str(plan_by_week.plan_view(self.data_folder)["plantings"]))
+
+    def test_0_bags_on_a_planting_not_in_the_plan_still_adds_nothing(self):
+        done = api.set_planting_bags(self.data_folder, {"path": {"planting_id": "nothing|LSF27|0|direct"}},
+                                     {"bags": 0, "variety": "Kale 'Dwarf Siberian'"})
+
+        self.assertFalse(done["added"])
+        self.assertEqual(done["rows"], [])
+
+    def test_the_chart_draws_the_lean_line_with_its_legend_entry(self):
+        svg = plan_by_week.harvest_chart_svg(self.data_folder)
+
+        self.assertIn("lean line:", svg)
+        self.assertIn("#c0392b", svg)

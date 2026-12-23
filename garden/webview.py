@@ -98,7 +98,7 @@ async function makeReport() {
   try {
     made = await call("POST", "/report", {});
   } catch (problem) {
-    show("report-result", problem.message + ". Meanwhile, Read it here works without it.", "fail");
+    show("report-result", problem.message.replace(/\.+$/, "") + ". Meanwhile, Read it here works without the PDF.", "fail");
     const latest = document.getElementById("report-latest");
     if (latest) latest.classList.add("warn");
     return;

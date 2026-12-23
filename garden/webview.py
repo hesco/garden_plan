@@ -46,7 +46,7 @@ button { margin-right: .4rem; } .result { white-space: pre-wrap; margin-top: .4r
 .tour h2 { margin: .1rem 0 .4rem; font-size: 1.1rem; } .tour-progress { margin: 0; color: #5b665b; font-size: 12px; }
 .tour-buttons { display: flex; gap: .5rem; margin-top: .6rem; }
 .tour-target { outline: 3px solid #e0a100; outline-offset: 4px; border-radius: 4px; }
-.weeks-chart svg { width: 100%; height: auto; max-width: 960px; }
+.weeks-chart svg { display: block; width: 100%; height: auto; max-width: 960px; margin: 0 auto; }
 .estimate { color: #b26a00; font-style: italic; }
 .card-space { display: flex; flex-direction: column; gap: .6rem; margin: 2rem 0 0; padding: .6rem .8rem;
               border: 1px solid #dde3dd; border-radius: 8px; background: #fbfcfa; }

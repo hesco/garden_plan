@@ -8,7 +8,7 @@ Each entry: **what you see**, **why**, **recover**, **clean up**, **avoid it**.
 
 ## The client branches are never changed by hand or by a recipe
 
-`master`, `cli_client`, `desktop_client` and `phone_client` change only by a merged pull request on GitHub. In your
+`master`, `cli_client`, `desktop_client`, `phone_client` and `add_seed` change only by a merged pull request on GitHub. In your
 checkout they only ever move forward to match `origin`. Anything else, such as trying a merge or checking out a PR's
 work, happens on a throwaway branch of its own, deleted when you're done:
 

@@ -129,7 +129,12 @@ Remote `hesco/garden_plan`, default branch master; the user tags releases (`git 
   ticket branch cut from the head of `origin/phone_client`, its PR merging back into `phone_client`. Work a phone
   app needs from the command line or the API (`garden log import` of a phone's bundle, an endpoint) is built on
   `cli_client` or `desktop_client` as above, and the phone ticket names it.
-- As things settle, @hesco merges `cli_client`, `desktop_client` and `phone_client` into master, for builds and
+- New varieties and the seed parser that brings them (#512; @hesco, in chat, 2026-12-23 01:40: "a new queue, which is
+  only about adding new varieties, prioritizing seed parser enhancements, then adding the varieties after that"):
+  labeled `add_seed`, a ticket branch cut from the head of `origin/add_seed`, its PR merging back into `add_seed`.
+  `add_seed` was cut from `cli_client` (2026-12-23), where the parser's latest work was; it merges into master at once,
+  so a release can say how many varieties it adds (#513).
+- As things settle, @hesco merges `cli_client`, `desktop_client`, `phone_client` and `add_seed` into master, for builds and
   distribution.
 - **Tools that configure GitHub get a PR for master too** (@hesco, in chat, 2026-12-19 01:56: "wherever else we
   might merge these infrastructure tools that configure github, lets make sure they have a PR for master as well, so
@@ -213,7 +218,7 @@ discover along the way, are documented along the way, providing guidance for rec
 - When @hesco asks for help with a stumble (a command that failed, a branch in a bad state, a lost connection), the
   answer in chat gives the way back, and the same sitting adds it to `docs/dev/recovery.md` (what you see, why,
   recover, clean up, avoid it), in that ticket's PR or a small one of its own. A recipe that caused it is fixed too.
-- **A recipe never changes `master`, `cli_client`, `desktop_client` or `phone_client`** in @hesco's checkout (@hesco,
+- **A recipe never changes `master`, `cli_client`, `desktop_client`, `phone_client` or `add_seed`** in @hesco's checkout (@hesco,
   2026-12-20: "out of respect for our intention to maintain the integrity of these branches"). A step that merges,
   rebases, resets or pushes works on a throwaway branch (`git checkout -b NAME-throw-me-away`) and the recipe ends by
   deleting it. `garden dev recipe` warns when it sees one that doesn't.

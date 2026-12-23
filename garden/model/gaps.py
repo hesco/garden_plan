@@ -53,6 +53,7 @@ class Candidate:
     too_late: bool                     # its sowing date is before today: next year's plan (#14 rollover)
     days_to_act: int = None            # days from today to its sowing or planting date (negative: too late)
     bags_in_plan: float = 0.0          # 0 for a switched-off planting; its bags when already in the plan
+    bag_size_gal: float = None         # the variety's preferred bag size, in gallons
 
 
 LEAN_SHARE = 0.5                       # a week below half the average week's harvest is lean (the maintainer's
@@ -171,6 +172,7 @@ def candidates_for(run, plantings, calculated_rows, today, target_lb_per_week, i
             bags_for_target=bags_for(target_lb_per_week, rate),
             too_late=bool(calculated["action_date"]) and calculated["action_date"] < today,
             bags_in_plan=number_or_zero(planting["bags_to_plant"]),
+            bag_size_gal=calculated.get("bag_size_preferred_gal") or None,
             days_to_act=(calculated["action_date"] - today).days if calculated["action_date"] else None))
 
     return sorted(candidates, key=lambda candidate: (candidate.too_late, -candidate.pounds_per_bag_in_gap,

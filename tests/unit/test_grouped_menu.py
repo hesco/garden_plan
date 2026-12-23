@@ -43,7 +43,7 @@ class GroupedMenuTest(unittest.TestCase):
 
         self.assertEqual(list("gpjhwsu"), garden)
         self.assertEqual(list("rhws"), reports)
-        self.assertIn('<a id="nav-weeks" href="/weeks">By week</a><kbd>W</kbd>', self.group("r"))
+        self.assertIn('<a id="nav-weeks" href="/weeks">Harvest by Week</a><kbd>W</kbd>', self.group("r"))
         self.assertIn('onclick="startTour(); return false;">Take the tour</a><kbd>T</kbd>', self.group("d"))
 
     def test_items_not_built_yet_say_coming_soon(self):

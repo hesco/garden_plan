@@ -1932,8 +1932,7 @@ GAP_CANDIDATES_SHOWN = 4
 
 
 def view_all_text(additional):
-    return "View %d additional available%s varieties harvest-able in this window" % (additional,
-                                                                                         footnote_mark(AVAILABLE))
+    return "View %d additional available varieties harvest-able in this window" % additional
 
 
 def gap_list(gaps, threshold):
@@ -1957,10 +1956,13 @@ def gap_list(gaps, threshold):
         if shown:
             fill = "<ul id='run-%d'>%s</ul>" % (index, lines)
         else:
-            fill = ("<p class='note'>None of this garden's available" + footnote_mark(AVAILABLE) + " plantings harvests then: add one below, and it "
-                    "shows here.</p>")
+            fill = ("<p class='note'>None of this garden's available%s plantings harvests then: add one below, and it "
+                    "shows here.</p>" % footnote_mark(AVAILABLE))
+        # The footnote's mark goes after the link: a link inside a link splits it, leaving a stray number
+        # (@hesco, in chat, 2026-12-23 09:22).
         view_all = ("<p class='gap-view-all'><a href='#run-%d' onclick='viewAllCandidates(%d, this); return false'>"
-                    "%s</a></p>" % (index, index, view_all_text(additional)) if additional else "")
+                    "%s</a>%s</p>" % (index, index, view_all_text(additional), footnote_mark(AVAILABLE))
+                    if additional else "")
         collapse = ("<p class='gap-collapse'><a href='#gap-run-%d' onclick='this.closest(\"details\").open = false; "
                     "return true'>Collapse this window</a></p>" % index)
         items.append(

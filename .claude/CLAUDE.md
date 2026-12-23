@@ -218,7 +218,9 @@ Every PR's description has a **How to test this PR** section, between `<!-- how-
    right under it, not as comments in what gets copied (@hesco, 2026-12-12): "Expect:", then quoted lines of
    inline code (`> `line`<br>`), which have no copy button, since GitHub puts one on every code block. Prefer real names from the shipped data
    (so the output has no incidental warnings) and capture ids in a named variable rather than "use your own id".
-3. **Clean up**: `exit`, `garden dev try --clean`.
+3. **Clean up**: first stop what the checks started, by the same name and port (`pkill -f 'garden serve --port 8800'`;
+   @hesco, in chat, 2026-12-23 04:12: "maybe the .claude/ path needs a reminder to shut down services in clean up,
+   which were started in test setup"), then `exit`, `garden dev try --clean`.
 
 **Recovery, written as we go** (#447; @hesco, in chat, 2026-12-20 20:41: "the recipe for recovery from the stumbles I
 discover along the way, are documented along the way, providing guidance for recovery and cleanup"):

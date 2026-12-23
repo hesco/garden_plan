@@ -35,7 +35,7 @@ field() {
 }
 
 
-plan 14
+plan 17
 
 api POST /gardens/sample '{"kind": "four-season"}' >/dev/null
 
@@ -155,3 +155,36 @@ is "$whole" "OK" \
    "The database stays whole: only the plantings named change, no row is added or lost, no key is doubled, SQLite's integrity and foreign-key checks pass, and a bad value or an unknown planting writes nothing (@hesco, in chat, 2026-12-23 04:27)"
 # By eye: on the fixture's Harvest by Week page, each offered planting starts with its bags box and Add bags; change a
 # number, press Add all these bags: the button counts, then the page returns with those plantings in the plan.
+
+lean=$(cd "$code" && python3 -c '
+import sys
+from garden import plan_by_week, db
+from garden.report import content
+from garden.model import inputs as plan_inputs
+from garden import model
+svg = plan_by_week.harvest_chart_svg(sys.argv[1])
+connection = db.connect(sys.argv[1], readonly=True)
+inputs = plan_inputs.read_inputs(connection)
+chart = content.bags_and_harvest_chart(content.PlanView(inputs, model.calculate_from_inputs(inputs), connection))
+print("lean line:" in svg, bool(chart.lean_line_lb), chart.lean_line_label.startswith("lean line:"))' "$fixture")
+is "$lean" "True True True" \
+   "The chart draws the lean line across the harvest, with a legend entry saying what it is and where its number comes from; the window's chart and the report's alike (@hesco, in chat, 2026-12-23 05:15)"
+
+view_all=$(cd "$code" && python3 -c '
+import sys
+from garden import api, plan_by_week, webview
+page = webview.weeks_page(sys.argv[1])
+runs = plan_by_week.gaps_view(sys.argv[1])["runs"]
+widest = max(range(len(runs)), key=lambda index: len(runs[index].candidates))
+every = api.get_run_candidates(sys.argv[1], {"path": {"index": str(widest)}}, {})["candidates"]
+print(page.count(webview.VIEW_ALL_TEXT + "</a>") == sum(1 for run in runs if run.candidates), len(every) > 4)' "$fixture")
+centered=$(grep -c "^\.gap-view-all { text-align: center;" "$code/garden/webview.py")
+is "$view_all $centered" "True True 1" \
+   "Under each window of Hungry weeks, a last line, centered: View all available varieties harvest-able in this window; it brings every planting in the plan that harvests then, past the first four (@hesco, in chat, 2026-12-23 05:15)"
+
+add_a_crop=$(cd "$code" && python3 -m unittest tests.unit.test_gap_bags.ViewAllAndAddACropTest 2>&1 | tail -1)
+foot=$(curl -s "http://127.0.0.1:$port/weeks" | grep -c "class='harvest_by_the_week--add_a_crop'")
+is "$add_a_crop $foot" "OK 1" \
+   "At the foot of the page, in harvest_by_the_week--add_a_crop: Not seeing the varieties you hoped for?, the paragraph, the Find a crop form, and Refresh; a crop added there with a single bag shows on the page after Refresh, and can be disabled later; 0 bags on a planting not in the plan still adds nothing (@hesco, in chat, 2026-12-23 05:15, 05:24)"
+# By eye: on the fixture's Harvest by Week page, press a window's "View all…" link: its list grows past four. At the
+# foot, find a crop, press Add, type 1 and Enter: "added to the plan with 1 bag(s). Add more, then Refresh."

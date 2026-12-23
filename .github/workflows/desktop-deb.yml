@@ -3,7 +3,7 @@ name: desktop .deb (prototype)
 
 on:
   push:
-    branches: [spike-tauri]
+    branches: [desktop_client, spike-tauri]
     paths: ["desktop/**", "garden/**", ".github/workflows/desktop-deb.yml"]
   workflow_dispatch:
 

@@ -61,6 +61,35 @@ jobs:
           echo
           grep -q -E '^\[|"error"' plantings.json
 
+      - name: On a sample garden, every page of the window opens without a bug
+        run: |
+          export USERPROFILE=$(cygpath -w "$(mktemp -d)")
+          export APPDATA="$USERPROFILE\\AppData\\Roaming"
+          export LOCALAPPDATA="$USERPROFILE\\AppData\\Local"
+          server=desktop/src-tauri/python/garden-server/garden-server.exe
+          PATH=/usr/bin "$server" 8801 > sample.log 2>&1 &
+          for attempt in $(seq 1 90); do
+            curl -sf -o /dev/null http://127.0.0.1:8801/ && break
+            sleep 1
+          done
+          curl -sf -X POST \
+            -H 'Content-Type: application/json' \
+            -d '{"kind": "four-season"}' \
+            http://127.0.0.1:8801/api/v1/gardens/sample \
+            | head -c 200
+          echo
+          broken=0
+          for page in / /weeks /shop /journal /seeds /report /history /glossary /doctor /feedback /gardens; do
+            status=$(curl -s -o page.html -w '%{http_code}' --max-time 120 "http://127.0.0.1:8801$page")
+            echo "$page $status"
+            if [ "$status" != 200 ]; then
+              grep -o 'The error: [^<]*' page.html || true
+              broken=1
+            fi
+          done
+          cat sample.log
+          exit $broken
+
       - uses: actions/upload-artifact@v4
         if: always()
         with:

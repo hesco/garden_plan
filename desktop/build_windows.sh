@@ -49,6 +49,9 @@ freeze_python_half() {
         --add-data "$repository_for_python/docs;docs" \
         --add-data "$repository_for_python/README.md;." \
         --hidden-import markdown_it \
+        --hidden-import matplotlib.backends.backend_agg \
+        --hidden-import matplotlib.backends.backend_svg \
+        --hidden-import matplotlib.backends.backend_pdf \
         "$repository_for_python/desktop/launcher/garden_desktop.py"
 
     rm -rf -- "$staged/garden-server/_internal/data/local"

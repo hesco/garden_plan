@@ -81,7 +81,8 @@ class PlanByWeekTest(unittest.TestCase):
         self.assertIn("nothing to eat", page)
         self.assertIn("Every pound here is an estimate", page)
         self.assertIn("Hungry weeks", page)
-        self.assertLess(page.index(">Plan<"), page.index(">By week<"))
+        self.assertLess(page.index(">Plan<"), page.index(">Harvest by Week<"))
+        self.assertIn("Projected Harvest and Bags in Use by Week", page)
 
 
     def test_without_matplotlib_the_page_falls_back_to_plain_bars(self):

@@ -65,6 +65,9 @@ details.gap-run > summary { cursor: pointer; }
 .gap-standing { display: block; text-align: center; margin: .2rem 0; font-weight: normal; }
 /* Each half of the running total stays whole, so a line too wide for the window breaks at the comma. */
 .gap-standing-phrase { display: inline-block; }
+@keyframes just-changed { 0% { background: #ffe58a; transform: scale(1.04); } 100% { background: transparent; transform: scale(1); } }
+.gap-standing.just-changed { animation: just-changed 1.2s ease-out; border-radius: 4px; }
+@media (prefers-reduced-motion: reduce) { .gap-standing.just-changed { animation-name: none; outline: 2px solid #e0b400; } }
 .gap-bag-size { color: #5b665b; margin-right: .3rem; }
 .gap-growing { color: #5b665b; }
 .gap-footnote { margin-top: 1rem; }
@@ -410,6 +413,13 @@ document.addEventListener("toggle", function (event) {
   }
 }, true);
 const FOOTNOTE_AVAILABLE = "<sup class='footnote-mark'><a href='#footnote-4'>4</a></sup>";
+/* A brief glow on a line whose numbers just changed, so the grower sees what a bag count does to the plan (@hesco,
+   in chat, 2026-12-23 09:45); removing the class and reading the width restarts it on every change. */
+function drawAttentionTo(element) {
+  element.classList.remove("just-changed");
+  void element.offsetWidth;
+  element.classList.add("just-changed");
+}
 function standingPhrase(text) {
   const phrase = document.createElement("span");
   phrase.className = "gap-standing-phrase";
@@ -432,6 +442,7 @@ function gapRunStanding(run) {
     ? "still " + left.toFixed(1) + " lb shy of the hunger threshold set above."
     : "which clears the hunger threshold set above by " + (-left).toFixed(1) + " lb.";
   standing.replaceChildren(standingPhrase(addedWords), " ", standingPhrase(thresholdWords));
+  drawAttentionTo(standing);
   standing.classList.toggle("gap-met", left <= 0.05);
 }
 async function refreshWeeks(button) {
@@ -1133,8 +1144,9 @@ HUNGER_THRESHOLD_WORDS = ("<b>Hunger threshold</b> is a configuration value you 
                           "your household's needs from the garden. It defaults to half this plan's average weekly "
                           "harvest (considering only the weeks in which a harvest is projected). Best to set this value "
                           "in the configuration for the garden. It is represented in the chart above by the horizontal "
-                          "line. A week projecting a smaller harvest is called a lean week. One with no harvest "
-                          "projected is called a hungry week. Both are represented in the hunger windows outlined above.")
+                          "line. A week projecting a smaller harvest is called a lean week; one projecting no harvest "
+                          "at all has nothing to harvest. Both are hungry weeks, and both are represented in the hunger "
+                          "windows outlined above.")
 
 NOTHING_WORDS = ("<strong>Nothing to harvest</strong> means no planting in your plan, annual or perennial, is projected "
                  "to produce anything ready for harvest during the weeks of that <em>hunger window</em>%s. You're left "
@@ -1145,8 +1157,8 @@ NOTHING_WORDS = ("<strong>Nothing to harvest</strong> means no planting in your 
 HUNGER_WINDOW_WORDS = ("<b>Hunger window</b>: the weeks when the garden's projected harvest falls below the configured "
                        "or default hunger threshold%s, with nothing%s to harvest or at any rate, less to harvest than "
                        "the hunger threshold. The form above displays your options for increasing the size of "
-                       "plantings already in the plan, or to add new plantings to the harvest projected during those "
-                       "hungry weeks." % (footnote_mark(HUNGER_THRESHOLD), footnote_mark(NOTHING)))
+                       "plantings already in the plan, or for adding new plantings to the harvest projected during "
+                       "those hungry weeks." % (footnote_mark(HUNGER_THRESHOLD), footnote_mark(NOTHING)))
 
 AVAILABLE_WORDS = ("<b>Available</b> means a planting in your plan whose harvest would fall in that window: one "
                       "switched off, at 0 bags, with its box empty; or one you're already growing whose sowing or "

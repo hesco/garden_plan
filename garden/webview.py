@@ -65,6 +65,8 @@ dialog { border: 1px solid #b8c2b8; border-radius: 8px; }
 .window-profiles { list-style: none; padding-left: 0; } .window-profiles li { margin: .35rem 0; }
 button.quiet { font-size: 12px; }
 .hunger-form { text-align: center; }
+.gap-candidate .gap-bags { width: 4.5rem; }
+.gap-add-all { margin: .3rem 0 .6rem; }
 .hunger-form input { width: 5rem; }
 .found-plantings { margin: .1rem 0 .6rem 2.4rem; padding-left: .8rem; border-left: 2px solid #d9e3d6; }
 .estimate { color: #b26a00; font-style: italic; }
@@ -648,6 +650,34 @@ function chooseVariety(variety) {
   loadWindows();
   choice.scrollIntoView({behavior: "smooth", block: "center"});
 }
+/* ---- Harvest by Week (#354): a hungry week's plantings, one at a time or all at once ---- */
+function gapBags(input) {
+  return {planting_id: input.dataset.plantingId, bags: Number(input.value || 0)};
+}
+async function addGapBags(button) {
+  if (button.disabled) return;
+  const wanted = gapBags(button.parentElement.querySelector(".gap-bags"));
+  const done = working(button, "Adding…");
+  try {
+    await call("POST", "/plantings/bags", {plantings: [wanted]});
+    show("find-result", wanted.planting_id + ": " + wanted.bags + " bag(s). Recalculating the weeks…", "ok");
+    window.location.reload();
+  } catch (problem) { done(); failed("find-result")(problem); }
+}
+async function addAllGapBags(button) {
+  if (button.disabled) return;
+  const wanted = Array.from(document.querySelectorAll(".gap-bags")).map(gapBags).filter(function (item) {
+    return item.bags > 0;
+  });
+  if (!wanted.length) { show("find-result", "Every box is 0: nothing to add.", "warn"); return; }
+  const done = working(button, "Adding " + wanted.length + " planting(s)…");
+  try {
+    const answer = await call("POST", "/plantings/bags", {plantings: wanted});
+    show("find-result", "Set the bags of " + answer.set.length + " planting(s). Recalculating the weeks…", "ok");
+    window.location.reload();
+  } catch (problem) { done(); failed("find-result")(problem); }
+}
+
 /* ---- Harvest by Week (#354): the hunger threshold, then the page again ---- */
 async function setHungerThreshold(button) {
   if (button.disabled) return;
@@ -1333,11 +1363,14 @@ def hunger_line(threshold):
 
 
 def gap_list(gaps):
-    """The hungry and lean runs, each with the plantings that would fill it, and a button to add one."""
+    """The hungry and lean runs, each with the plantings that would fill it: a bags box and Add bags before each
+    (prefilled with the bags that reach the target, or 1), and Add all these bags for every box at once (#354;
+    @hesco, in chat, 2026-12-23 04:27)."""
     if not gaps["runs"]:
         return "<p>No hungry weeks: something is in harvest every week of the plan.</p>"
 
     items = []
+    offered = 0
     for run in gaps["runs"]:
         what = "nothing to harvest" if run.kind == "gap" else "less than usual (%.1f lb short)" % run.pounds_short
         lines = []
@@ -1348,14 +1381,20 @@ def gap_list(gaps):
                 lines.append("<li>%s: its sowing date has passed; %s next year</li>"
                              % (escape(candidate.variety), pounds))
                 continue
-            lines.append("<li>%s: sow or plant by %s; %s <button onclick='setBags(%s, %d)'>Add %d bag(s)</button></li>"
-                         % (escape(candidate.variety), escape(candidate.action_date), pounds,
-                            escape(json.dumps(candidate.planting_id)), bags, bags))
+            offered += 1
+            lines.append("<li class='gap-candidate'><input class='gap-bags' type='number' min='0' step='0.5' value='%g' "
+                         "data-planting-id='%s' aria-label='bags of %s'> <button onclick='addGapBags(this)'>Add bags"
+                         "</button> %s: sow or plant by %s; %s</li>"
+                         % (bags, escape(candidate.planting_id), escape(candidate.variety), escape(candidate.variety),
+                            escape(candidate.action_date), pounds))
         fill = ("<ul>%s</ul>" % "".join(lines) if lines else
                 "<p class='note'>None of this garden's plantings harvests then: find a crop for these weeks on the "
                 "Plan page.</p>")
         items.append("<li><b>%d week(s) from %s</b>: %s.%s</li>" % (run.weeks, run.first_week, what, fill))
-    return "<h2>Hungry weeks</h2><ul>%s</ul>" % "".join(items)
+
+    add_all = ("<p class='gap-add-all'><button id='add-all-gap-bags' onclick='addAllGapBags(this)'>Add all these bags"
+               "</button></p>" if offered else "")
+    return "<h2>Hungry weeks</h2>%s<ul>%s</ul>" % (add_all, "".join(items))
 
 
 # The menu's order: the plan, then what it feeds by week, then the rest (#354).

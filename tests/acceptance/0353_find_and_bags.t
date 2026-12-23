@@ -34,7 +34,7 @@ field() {
     python3 -c 'import json, sys; data = json.load(sys.stdin); print(eval(sys.argv[1], {"d": data}))' "$1"
 }
 
-plan 7
+plan 10
 
 api POST /gardens/sample '{"kind": "four-season"}' >/dev/null
 kale_code=$(api GET "/find?q=kale&kind=planting&in_plan=1&limit=1" | field 'd[0]["code"]')
@@ -72,7 +72,27 @@ unit=$(cd "$code" && python3 -m unittest tests.unit.test_find_and_bags_api 2>&1 
 is "$described $unit" "True OK" \
    "Each route is in /api/v1/openapi.json, with a test"
 
-page=$(curl -s "http://127.0.0.1:$port/" | grep -o "id='find'\|function setBags\|function chooseVariety" | sort -u | tr '\n' ' ')
-is "$page" "function chooseVariety function setBags id='find' " \
+page=$(curl -s "http://127.0.0.1:$port/" | grep -o "id='find'\|function setBags\|function toggleVarietyPlantings" | sort -u | tr '\n' ' ')
+is "$page" "function setBags function toggleVarietyPlantings id='find' " \
    "The Plan page finds a crop as you type: Add for a variety, a bags box and Set bags for a planting"
-# By eye: type a few letters in Find a crop; Add fills the Add to the plan form; Set bags changes the plan.
+
+finder=$(grep -c 'call("GET", "/find?kind=variety&limit=12&q="' "$code/garden/webview.py")
+kale_kinds=$(api GET "/find?kind=variety&q=ka" | field 'sorted({match["kind"] for match in d})')
+is "$finder $kale_kinds" "1 ['variety']" \
+   "Find a crop lists only varieties: Add, the variety's code, its name, and \"in the plan, N bags\" when it is (@hesco, in chat, 2026-12-23 01:31)"
+
+offered=$(api GET "/find/plantings/Kale%20(variety%20TBD)")
+words=$(echo "$offered" | field 'all(p["code"] and "|" not in p["words"] for p in d["plantings"]) and "plant out 3 weeks before the last spring frost (2027)" in [p["words"] for p in d["plantings"]] and bool(d["variety_code"])')
+indented=$(grep -c "^\.found-plantings { margin: .1rem 0 .6rem 2.4rem;" "$code/garden/webview.py")
+is "$words $indented" "True 1" \
+   "Add opens, indented under the variety, the plantings recommended for it: a bags box, Set bags, the planting's code, \"for variety\" and the variety's code, and when it's planted in words, never the planting's machine name (@hesco, in chat, 2026-12-23 01:31)"
+
+siberian=$(api GET "/find/plantings/Kale%20'Dwarf%20Siberian'" | field 'd["plantings"][0]["planting_id"]')
+encoded=$(python3 -c 'import sys, urllib.parse; print(urllib.parse.quote(sys.argv[1], safe=""))' "$siberian")
+added=$(api PATCH "/plantings/$encoded/bags" "{\"bags\": 2, \"variety\": \"Kale 'Dwarf Siberian'\"}" | field 'd["added"]')
+now_in=$(api GET "/find/plantings/Kale%20'Dwarf%20Siberian'" | field '[(p["in_plan"], bool(p["code"])) for p in d["plantings"]][0]')
+folds=$(grep -c 'if (open) { open.remove(); return; }' "$code/garden/webview.py")
+is "$added $now_in $folds" "True (True, True) 1" \
+   "Set bags on one puts that planting, and so its variety, into the plan; pressing Add again folds the list away (@hesco, in chat, 2026-12-23 01:31)"
+# By eye: type "ka" in Find a crop; press Add beside a kale; its plantings open indented, in words; type 2 in one
+# and press Enter: it joins the plan; press Add again and the list folds away.

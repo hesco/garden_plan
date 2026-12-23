@@ -220,6 +220,47 @@ def estimated_windows(con, variety, delta=0):
     return out
 
 
+ANCHOR_WORDS = {"LSF": "last spring frost", "FFF": "first fall frost"}
+START_WORDS = {"transplant": "plant out", "direct": "sow direct", "crown": "plant crowns", "cutting": "plant cuttings",
+               "tuber": "plant tubers", "division": "plant divisions"}
+
+
+def planting_words(planting_id):
+    """When a planting goes in, in words: 'kale|LSF27|-21|transplant' is 'plant out 3 weeks before last spring frost,
+    2027'. A planting_id that doesn't follow slug|anchor|offset|start_method comes back as it is (#353)."""
+    parts = planting_id.split("|")
+    if len(parts) != 4:
+        return planting_id
+
+    _, anchor, offset_text, start_method = parts
+    season, year_digits = anchor[:3], anchor[3:]
+    how = START_WORDS.get(start_method, start_method.replace("_", " ").replace("-", " "))
+    year = " (20%s)" % year_digits if year_digits.isdigit() else ""
+
+    if season not in ANCHOR_WORDS:
+        return "%s now, this winter%s" % (how, year)
+
+    try:
+        offset_days = int(float(offset_text))
+    except ValueError:
+        return "%s near the %s%s" % (how, ANCHOR_WORDS[season], year)
+
+    return "%s %s the %s%s" % (how, offset_in_words(offset_days), ANCHOR_WORDS[season], year)
+
+
+def offset_in_words(offset_days):
+    """'at', '3 weeks before', '10 days after': whole weeks said as weeks."""
+    if offset_days == 0:
+        return "at"
+
+    side = "before" if offset_days < 0 else "after"
+    days = abs(offset_days)
+    if days % 7 == 0:
+        weeks = days // 7
+        return "%d week%s %s" % (weeks, "" if weeks == 1 else "s", side)
+    return "%d day%s %s" % (days, "" if days == 1 else "s", side)
+
+
 def window_label(key, rows):
     a, sm = key
     n = len({r["planting_number"] for r in rows})

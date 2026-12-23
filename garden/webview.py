@@ -62,6 +62,7 @@ details.gap-run[open] .gap-open-hint { display: none; }
 .gap-open-hint { color: #2e6b45; text-decoration: underline; margin-left: .3rem; }
 .gap-collapse { text-align: center; margin: 0 0 .6rem; }
 .gap-met { color: #2e6b45; }
+.gap-growing { color: #5b665b; }
 .gap-footnote { margin-top: 1rem; }
 .harvest_by_the_week--add_a_crop { margin-top: 1.6rem; padding-top: .8rem; border-top: 1px solid #e3e8e1; }
 .hunger-form input { width: 5rem; }
@@ -294,15 +295,21 @@ function working(button, label) {
 
 /* ---- Harvest by Week (#354): a hungry week's plantings, one at a time or all at once ---- */
 function gapBags(input) {
-  return {planting_id: input.dataset.plantingId, bags: Number(input.value || 0)};
+  const inPlan = Number(input.dataset.bagsInPlan || 0);
+  const typed = input.value === "" ? null : Number(input.value);
+  return {planting_id: input.dataset.plantingId, bags: typed, in_plan: inPlan};
 }
 async function addGapBags(button) {
   if (button.disabled) return;
   const wanted = gapBags(button.parentElement.querySelector(".gap-bags"));
-  if (!(wanted.bags > 0)) { show("gap-result", "Type how many bags first.", "warn"); return; }
+  if (wanted.bags === null) { show("gap-result", "Type how many bags first.", "warn"); return; }
+  if (wanted.bags === wanted.in_plan) {
+    show("gap-result", "Already " + wanted.bags + " bag(s) in the plan.", "warn");
+    return;
+  }
   const done = working(button, "Adding…");
   try {
-    await call("POST", "/plantings/bags", {plantings: [wanted]});
+    await call("POST", "/plantings/bags", {plantings: [{planting_id: wanted.planting_id, bags: wanted.bags}]});
     show("gap-result", wanted.planting_id + ": " + wanted.bags + " bag(s). Recalculating the weeks…", "ok");
     window.location.reload();
   } catch (problem) { done(); failed("gap-result")(problem); }
@@ -331,6 +338,8 @@ function candidateItem(candidate, weeks) {
   item.className = "gap-candidate";
   const bags = document.createElement("input");
   bags.className = "gap-bags"; bags.type = "number"; bags.min = "0"; bags.step = "0.5"; bags.placeholder = "bags";
+  bags.dataset.bagsInPlan = String(candidate.bags_in_plan || 0);
+  if (candidate.bags_in_plan) bags.value = String(candidate.bags_in_plan);
   bags.dataset.plantingId = candidate.planting_id;
   bags.dataset.lbPerBagWeek = String(candidate.pounds_per_bag_in_gap / Math.max(weeks, 1));
   bags.setAttribute("aria-label", "bags of " + candidate.variety);
@@ -339,6 +348,12 @@ function candidateItem(candidate, weeks) {
   add.textContent = "Add bags";
   add.onclick = function () { addGapBags(add); };
   item.append(bags, " ", add, " " + candidate.variety + ": sow or plant by " + candidate.action_date + "; ", pounds);
+  if (candidate.bags_in_plan) {
+    const growing = document.createElement("span");
+    growing.className = "gap-growing";
+    growing.textContent = " (in your plan: " + candidate.bags_in_plan + " bag(s))";
+    item.append(growing);
+  }
   return item;
 }
 /* ---- the running total: what the boxes add to the window's weekly harvest, against the hunger threshold ---- */
@@ -351,7 +366,9 @@ function gapStanding(input) {
 function gapRunStanding(run) {
   let added = 0;
   for (const box of run.querySelectorAll(".gap-bags")) {
-    added += Number(box.value || 0) * Number(box.dataset.lbPerBagWeek || 0);
+    const inPlan = Number(box.dataset.bagsInPlan || 0);
+    const bags = box.value === "" ? inPlan : Number(box.value);
+    added += (bags - inPlan) * Number(box.dataset.lbPerBagWeek || 0);
   }
   const shortWeekly = Number(run.dataset.shortfallLb) / Math.max(Number(run.dataset.weeks), 1);
   const left = shortWeekly - added;
@@ -370,9 +387,9 @@ async function refreshWeeks(button) {
 async function addAllGapBags(button) {
   if (button.disabled) return;
   const wanted = Array.from(document.querySelectorAll(".gap-bags")).map(gapBags).filter(function (item) {
-    return item.bags > 0;
-  });
-  if (!wanted.length) { show("gap-result", "No box has a number of bags yet: nothing to add.", "warn"); return; }
+    return item.bags !== null && item.bags >= 0 && item.bags !== item.in_plan;
+  }).map(function (item) { return {planting_id: item.planting_id, bags: item.bags}; });
+  if (!wanted.length) { show("gap-result", "No box differs from the plan yet: nothing to add.", "warn"); return; }
   const done = working(button, "Adding " + wanted.length + " planting(s)…");
   try {
     const answer = await call("POST", "/plantings/bags", {plantings: wanted});
@@ -825,7 +842,7 @@ def weeks_page(data_folder):
     """What the plan feeds and when (#354): a bar for each week's harvest, the weeks with nothing, and what would fill
     them. Every pound is an estimate (rule 8), and the page says so."""
     plan = plan_by_week.plan_view(data_folder)
-    gaps = plan_by_week.gaps_view(data_folder)
+    gaps = plan_by_week.gaps_view(data_folder, include_growing=True)
     weeks = plan["weeks"]
     if not plan["plantings"]:
         return ("<p>Nothing in the plan yet: add a crop on the Plan page, or start from a sample garden on the Gardens "
@@ -906,7 +923,8 @@ def gap_list(gaps, threshold):
     offered = 0
     for index, run in enumerate(gaps["runs"]):
         shortfall_lb = run.pounds_short if run.kind == "lean" else threshold["lean_line_lb"] * run.weeks
-        what = ("nothing to harvest" if run.kind == "gap" else "less than usual (%.1f lb short)" % run.pounds_short)
+        what = ("nothing to harvest" if run.kind == "gap" else "less than usual (%.1f lb short, %.1f lb per week)"
+                % (run.pounds_short, run.pounds_short / max(run.weeks, 1)))
         shown = run.candidates[:GAP_CANDIDATES_SHOWN]
         offered += sum(1 for candidate in shown if not candidate.too_late)
         lines = "".join(candidate_line(candidate, run.weeks) for candidate in shown)
@@ -934,26 +952,32 @@ def gap_list(gaps, threshold):
 
 
 def candidate_line(candidate, run_weeks):
-    """One planting that would fill a hungry run: its bags box, empty (no count is suggested: #354 Q1), and Add bags
-    first, or a note when its date has passed. The box knows what one bag adds to the run's weekly harvest, for the
-    running total."""
+    """One planting that would fill a hungry run: its bags box and Add bags first, or a note when its date has passed.
+    A switched-off planting's box starts empty (no count is suggested: #354 Q1); one already growing shows the bags in
+    the plan, to change (@hesco, in chat, 2026-12-23 06:43). The box knows what one bag adds to the run's weekly
+    harvest, for the running total."""
     pounds = "<span class='estimate'>%.1f lb a bag in these weeks</span>" % candidate.pounds_per_bag_in_gap
     if candidate.too_late:
         return "<li>%s: its sowing date has passed; %s next year</li>" % (escape(candidate.variety), pounds)
+
     weekly_per_bag = candidate.pounds_per_bag_in_gap / max(run_weeks, 1)
-    return ("<li class='gap-candidate'><input class='gap-bags' type='number' min='0' step='0.5' value='' "
-            "placeholder='bags' data-planting-id='%s' data-lb-per-bag-week='%.4f' aria-label='bags of %s' "
-            "oninput='gapStanding(this)'> <button onclick='addGapBags(this)'>Add bags</button> %s: sow or plant by %s; "
-            "%s</li>"
-            % (escape(candidate.planting_id), weekly_per_bag,
-               escape(candidate.variety), escape(candidate.variety), escape(candidate.action_date), pounds))
+    in_plan = candidate.bags_in_plan
+    value = "%g" % in_plan if in_plan else ""
+    growing = " <span class='gap-growing'>(in your plan: %g bag(s))</span>" % in_plan if in_plan else ""
+    return ("<li class='gap-candidate'><input class='gap-bags' type='number' min='0' step='0.5' value='%s' "
+            "placeholder='bags' data-planting-id='%s' data-bags-in-plan='%g' data-lb-per-bag-week='%.4f' "
+            "aria-label='bags of %s' oninput='gapStanding(this)'> <button onclick='addGapBags(this)'>Add bags</button> "
+            "%s: sow or plant by %s; %s%s</li>"
+            % (value, escape(candidate.planting_id), in_plan, weekly_per_bag, escape(candidate.variety),
+               escape(candidate.variety), escape(candidate.action_date), pounds, growing))
 
 
-AVAILABLE_FOOTNOTE = ("* <b>Available</b> means a planting already in your plan but switched off, at 0 bags, whose "
-                      "harvest would fall in that window. A planting you're already growing counts in the harvest "
-                      "above, so it isn't offered again. To make another crop available here, add it with Find a crop "
-                      "above, a single bag will do; then, if you'd rather not grow it yet, set its bags back to 0 on "
-                      "the Plan page. It stays in the plan, switched off, and is offered here after Refresh.")
+AVAILABLE_FOOTNOTE = ("* <b>Available</b> means a planting in your plan whose harvest would fall in that window: one "
+                      "switched off, at 0 bags, with its box empty; or one you're already growing whose sowing or "
+                      "planting date is still ahead, with its box showing the bags already in the plan, so you can "
+                      "grow more of it (or less). To make another crop available here, add it with Find a crop "
+                      "above; a single bag will do, and you can always set it back to 0 on the Plan page. It is "
+                      "offered here after Refresh.")
 
 
 def add_a_crop():

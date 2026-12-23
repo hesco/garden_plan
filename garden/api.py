@@ -313,7 +313,7 @@ def get_variety_plantings(data_folder, query, body):
 @route("GET", "/gaps/runs/{index}/candidates", "Every planting in the plan that would harvest in one hungry or lean run "
                                               "of GET /gaps (its index, from 0), without the window's limit of four (#354).")
 def get_run_candidates(data_folder, query, body):
-    runs = plan_by_week.gaps_view(data_folder)["runs"]
+    runs = plan_by_week.gaps_view(data_folder, include_growing=True)["runs"]
     try:
         run = runs[int(query["path"]["index"])]
     except (ValueError, IndexError):

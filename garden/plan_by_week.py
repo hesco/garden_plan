@@ -73,10 +73,11 @@ def plan_view(data_folder):
                           "planting_field": "estimated"}}
 
 
-def gaps_view(data_folder, today=None, need_lb_per_week=None):
+def gaps_view(data_folder, today=None, need_lb_per_week=None, include_growing=False):
     """{runs, average_week_lb, need_lb_per_week, estimates}: the hungry and lean weeks, each with the plantings that
     would fill them, as `garden plant gaps`."""
-    runs, average_week, need = plant_gaps.gaps_for_garden(data_folder, today=today, need_lb_per_week=need_lb_per_week)
+    runs, average_week, need = plant_gaps.gaps_for_garden(data_folder, today=today, need_lb_per_week=need_lb_per_week,
+                                                          include_growing=include_growing)
     return {"runs": runs, "average_week_lb": average_week, "need_lb_per_week": need,
             "estimates": {"candidate_fields": ["pounds_per_bag_in_gap", "pounds_per_bag_per_week", "bags_for_target"],
                           "origin": estimate_origin(garden_zone(data_folder))}}
@@ -133,7 +134,7 @@ def candidate_view(candidate):
     return {"variety": candidate.variety, "planting_id": candidate.planting_id,
             "action_date": candidate.action_date.isoformat() if candidate.action_date else None,
             "pounds_per_bag_in_gap": candidate.pounds_per_bag_in_gap,
-            "bags": candidate.bags_for_target or 1, "too_late": candidate.too_late}
+            "bags_in_plan": candidate.bags_in_plan, "too_late": candidate.too_late}
 
 
 def set_hunger_threshold(data_folder, pounds_per_week):

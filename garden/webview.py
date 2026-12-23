@@ -733,7 +733,7 @@ document.addEventListener("toggle", function (event) {
     if (other !== opened) other.open = false;
   }
 }, true);
-const FOOTNOTE_AVAILABLE = "<sup class='footnote-mark'><a href='#footnote-4'>4</a></sup>";
+const FOOTNOTE_AVAILABLE = "<sup class='footnote-mark'><a href='#footnote-5'>5</a></sup>";
 /* A brief glow on a line whose numbers just changed, so the grower sees what a bag count does to the plan (@hesco,
    in chat, 2026-12-23 09:45); removing the class and reading the width restarts it on every change. */
 function drawAttentionTo(element) {
@@ -1480,20 +1480,44 @@ def week_bars(weeks):
 
 
 def hunger_line(threshold):
-    """Under the chart, before the Hungry weeks: the line a week is measured against, as the report says it, and a
-    form to set it (#354; @hesco, in chat, 2026-12-23 03:57)."""
-    from .model import gaps as gap_rules
-
-    estimate = " class='estimate'" if threshold["source"] == "formula" else ""
-    sentence = html.escape(gap_rules.hunger_threshold_sentence(threshold), quote=False)
-    sentence = sentence.replace("Hunger threshold:", "Hunger threshold%s:" % footnote_mark(HUNGER_THRESHOLD), 1)
-    said = "<span%s>%s</span>" % (estimate, sentence)
+    """Under the chart, before the Hungry weeks: the line a week is measured against and how it was chosen, what the
+    research says a person eats, and a form to set it, holding the configured value or blank when none is set (#354;
+    @hesco, in chat, 2026-12-23 03:57, 16:53)."""
     value = "%g" % threshold["need_lb_per_week"] if threshold["need_lb_per_week"] else ""
     return ("<p id='hunger-line'>%s</p><p id='hunger-form' class='hunger-form'><label>Pounds a week <input "
             "id='hunger-threshold' type='number' min='0' step='0.5' value='%s' onkeydown='if (event.key === \"Enter\") "
             "setHungerThreshold(document.getElementById(\"set-hunger\"))'></label> <button id='set-hunger' "
             "onclick='setHungerThreshold(this)'>Set Hunger Threshold</button></p>"
-            "<div id='hunger-result' class='result note hunger-form'></div>" % (said, value))
+            "<div id='hunger-result' class='result note hunger-form'></div>" % (hunger_threshold_words(threshold), value))
+
+
+def hunger_threshold_words(threshold):
+    """The threshold in the window's words: set in the configuration, or defaulted from this plan's harvest, its
+    number shown as an estimate (orange italic) in the second case."""
+    if threshold["source"] == "setting":
+        pounds = "%g lb" % threshold["need_lb_per_week"]
+        how_it_was_set = ("Your hunger threshold%s has been set in your garden's configuration at %s of produce each "
+                          "week. If you zero out that number, we will average your projected harvest over the weeks "
+                          "it brings one in, then set your threshold to half of that."
+                          % (footnote_mark(HUNGER_THRESHOLD), pounds))
+        what_to_do = ("If it takes more or less than %s each week to feed your family, use this form to set the "
+                      "threshold somewhere that makes sense in your world." % pounds)
+    else:
+        pounds = "<span class='estimate'>%.1f lb</span>" % threshold["lean_line_lb"]
+        how_it_was_set = ("Your hunger threshold%s is currently not set, so it has defaulted to %s a week. In the "
+                          "absence of guidance from you, we average your projected harvest over the weeks your "
+                          "current plan is expected to produce one, then set your threshold to half of that."
+                          % (footnote_mark(HUNGER_THRESHOLD), pounds))
+        what_to_do = ("If it takes more than %s each week to feed your family, use this form to set the threshold at a "
+                      "number which makes sense in your world. Then use the hunger windows below to plan for it."
+                      % pounds)
+
+    kinds_of_week = "A week with nothing to harvest is hungry, and a week shy of the threshold, we call that lean."
+    research = ("The Dietary Guidelines for Americans%s recommend about 2&frac12; cups of vegetables and 2 cups of fruit "
+                "a day for an adult eating 2,000 calories: by weight, roughly 4 to 6 pounds of vegetables per person "
+                "each week, and nearly as much again in fruit. Homesteaders who aim to grow all their own vegetables "
+                "plan on 5 to 6 pounds per person each week." % footnote_mark(RESEARCH))
+    return " ".join((how_it_was_set, kinds_of_week, research, what_to_do))
 
 
 GAP_CANDIDATES_SHOWN = 4
@@ -1576,9 +1600,10 @@ def bag_size_words(gallons):
 # Footnotes on Harvest by Week, numbered in the order the page first uses them, superscript integers (@hesco, in chat,
 # 2026-12-23 07:45).
 HUNGER_THRESHOLD = 1
-NOTHING = 2
-HUNGER_WINDOW = 3
-AVAILABLE = 4
+RESEARCH = 2
+NOTHING = 3
+HUNGER_WINDOW = 4
+AVAILABLE = 5
 
 
 def footnote_mark(number):
@@ -1614,8 +1639,20 @@ AVAILABLE_WORDS = ("<b>Available</b> means a planting in your plan whose harvest
                       "above; a single bag will do, and you can always set it back to 0 on the Plan page. It is "
                       "offered here after Refresh.")
 
-FOOTNOTES = ((HUNGER_THRESHOLD, HUNGER_THRESHOLD_WORDS), (NOTHING, NOTHING_WORDS), (HUNGER_WINDOW, HUNGER_WINDOW_WORDS),
-             (AVAILABLE, AVAILABLE_WORDS))
+RESEARCH_WORDS = ("<b>Research</b>: the <a href='https://www.dietaryguidelines.gov/sites/default/files/2020-12/"
+                  "Dietary_Guidelines_for_Americans_2020-2025.pdf'>Dietary Guidelines for Americans, 2020-2025</a> "
+                  "(its Healthy U.S.-Style pattern: 2&frac12; cup-equivalents of vegetables and 2 of fruit a day at "
+                  "2,000 calories, a cup-equivalent being 1 cup of raw or cooked vegetables or fruit, or 2 cups of "
+                  "leafy greens); the edition that followed it, the <a href='https://www.realfood.gov/documents/DGA.pdf'>"
+                  "Dietary Guidelines for Americans, 2025-2030</a> (3 servings of vegetables and 2 of fruit a day at "
+                  "2,000 calories); and Homestead Calc's <a href='https://homesteadcalc.com/blog/garden-yield-guide'>"
+                  "garden yield guide</a> (about 200 lb of vegetables per person a year, 250 to 300 lb to be "
+                  "self-sufficient). The pounds are our conversion: a cup of chopped vegetables weighs roughly a "
+                  "quarter to a third of a pound, and a harvest weighs more than what reaches the plate once it is "
+                  "trimmed.")
+
+FOOTNOTES = ((HUNGER_THRESHOLD, HUNGER_THRESHOLD_WORDS), (RESEARCH, RESEARCH_WORDS), (NOTHING, NOTHING_WORDS),
+             (HUNGER_WINDOW, HUNGER_WINDOW_WORDS), (AVAILABLE, AVAILABLE_WORDS))
 
 
 def footnotes():

@@ -35,7 +35,7 @@ field() {
 }
 
 
-plan 31
+plan 32
 
 api POST /gardens/sample '{"kind": "four-season"}' >/dev/null
 
@@ -283,4 +283,8 @@ glow=$(cd "$code" && python3 -m unittest tests.unit.test_gap_bags.GapBagsTest.te
 is "$glow" "OK" \
    "Entering a bag count animates the line it changes, drawing the eye to how the numbers entered affect the plan; a reduced-motion setting gets an outline instead (@hesco, in chat, 2026-12-23 09:45)"
 # By eye: type a number in a window's box: the line under its headline glows yellow and settles, again with every change.
+
+rewritten=$(cd "$code" && python3 -m unittest tests.unit.test_gap_bags.ViewAllAndAddACropTest 2>&1 | tail -1)
+is "$rewritten" "OK" \
+   "The foot of the page reads in two paragraphs, in @hesco's words: the windows are collapsed, click one to see the crops that could fill it; then Find a crop, and Add all these bags to update the plan, which reloads the page (@hesco, in chat, 2026-12-23 15:18)"
 

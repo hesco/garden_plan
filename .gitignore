@@ -255,3 +255,5 @@ ci-results/
 .ci-home/
 .venv-ci/
 .venv-ci-plain/
+desktop/build-windows/
+desktop/src-tauri/python/

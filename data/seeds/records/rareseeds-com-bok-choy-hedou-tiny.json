@@ -1,0 +1,79 @@
+{
+ "source_url": "https://www.rareseeds.com/products/bok-choy-hedou-tiny",
+ "retrieved": "2026-12-20",
+ "retrieved_via": "page read in @hesco's browser, parsed by garden/seedpage.py, for #426",
+ "vendor": {
+  "name": "Baker Creek Heirloom Seeds",
+  "domain": "rareseeds.com",
+  "website": "https://rareseeds.com"
+ },
+ "product": {
+  "name": "Bok Choy Seeds, Hedou Tiny",
+  "crop_guess": "Bok Choy",
+  "cultivar_guess": "Hedou Tiny"
+ },
+ "offers": [
+  {
+   "sku": "OR159",
+   "label": "Bok Choy Seeds, Hedou Tiny",
+   "price_usd": 3.5,
+   "seed_count": 200,
+   "weight_g": null,
+   "in_stock": true
+  }
+ ],
+ "facts": {
+  "days_to_maturity": {
+   "text": "Days to Maturity\n35–45",
+   "num": 40
+  },
+  "days_to_germination": {
+   "text": "Days to Germinate\n10–14",
+   "num": 12
+  },
+  "planting_depth_in": {
+   "text": "Planting Depth\n¼ in",
+   "num": 0.25
+  },
+  "annual_perennial": {
+   "text": "Life Cycle\nAnnual",
+   "value": "annual"
+  },
+  "frost_hardy": {
+   "text": "Frost Hardy\nYes",
+   "value": "yes"
+  },
+  "latin_name": {
+   "text": "Brassica rapa subsp. chinensis"
+  },
+  "spacing_in": {
+   "text": "Plant Spacing\n3 in.",
+   "num": 3.0
+  },
+  "sun": {
+   "text": "4–6 hr."
+  }
+ },
+ "found": [
+  "days_to_maturity",
+  "days_to_germination",
+  "planting_depth_in",
+  "annual_perennial",
+  "frost_hardy",
+  "latin_name",
+  "spacing_in",
+  "sun"
+ ],
+ "missing": [
+  "thin_to_in",
+  "row_spacing_in",
+  "sowing_season",
+  "height",
+  "seeds_per_lb"
+ ],
+ "images": [
+  "https://www.rareseeds.com/cdn/shop/files/cld_693c473c978c4_OR159-Bok_Choy_Seeds_-_Hedou_Tiny_zyp2sy.jpg?v=1782402698&width=800",
+  "https://www.rareseeds.com/cdn/shop/files/bok-choy-hedou-tiny-lss-dsc_1497.jpg?v=1782402703&width=800",
+  "https://www.rareseeds.com/cdn/shop/files/oriental-greens-extra-dwarf-pak-choy-lss-dsc_8936.jpg?v=1782402709&width=800"
+ ]
+}

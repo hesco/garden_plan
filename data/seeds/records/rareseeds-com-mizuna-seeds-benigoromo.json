@@ -1,0 +1,78 @@
+{
+ "source_url": "https://www.rareseeds.com/products/mizuna-seeds-benigoromo",
+ "retrieved": "2026-12-20",
+ "retrieved_via": "page read in @hesco's browser, parsed by garden/seedpage.py, for #426",
+ "vendor": {
+  "name": "Baker Creek Heirloom Seeds",
+  "domain": "rareseeds.com",
+  "website": "https://rareseeds.com"
+ },
+ "product": {
+  "name": "Mizuna Seeds, Benigoromo",
+  "crop_guess": "Mizuna",
+  "cultivar_guess": "Benigoromo"
+ },
+ "offers": [
+  {
+   "sku": "OR181",
+   "label": "Mizuna Seeds, Benigoromo",
+   "price_usd": 3.75,
+   "seed_count": 200,
+   "weight_g": null,
+   "in_stock": true
+  }
+ ],
+ "facts": {
+  "days_to_maturity": {
+   "text": "Days to Maturity\n30–45",
+   "num": 37.5
+  },
+  "days_to_germination": {
+   "text": "Days to Germinate\n3–7",
+   "num": 5
+  },
+  "planting_depth_in": {
+   "text": "Planting Depth\n¼ in",
+   "num": 0.25
+  },
+  "annual_perennial": {
+   "text": "Life Cycle\nAnnual",
+   "value": "annual"
+  },
+  "frost_hardy": {
+   "text": "Frost Hardy\nYes",
+   "value": "yes"
+  },
+  "latin_name": {
+   "text": "Brassica rapa subsp. nipposinica"
+  },
+  "spacing_in": {
+   "text": "Plant Spacing\n6–8 in.",
+   "num": 7.0
+  },
+  "sun": {
+   "text": "4–6 hr."
+  }
+ },
+ "found": [
+  "days_to_maturity",
+  "days_to_germination",
+  "planting_depth_in",
+  "annual_perennial",
+  "frost_hardy",
+  "latin_name",
+  "spacing_in",
+  "sun"
+ ],
+ "missing": [
+  "thin_to_in",
+  "row_spacing_in",
+  "sowing_season",
+  "height",
+  "seeds_per_lb"
+ ],
+ "images": [
+  "https://www.rareseeds.com/cdn/shop/files/mizuna_benigoromo.jpg?v=1782407139&width=800",
+  "https://www.rareseeds.com/cdn/shop/files/mizuna-red-with-miso-soup-nr--lss-dsc_1531.jpg?v=1782407145&width=800"
+ ]
+}

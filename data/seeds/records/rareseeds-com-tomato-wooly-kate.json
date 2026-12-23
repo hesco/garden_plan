@@ -1,0 +1,79 @@
+{
+ "source_url": "https://www.rareseeds.com/products/tomato-wooly-kate",
+ "retrieved": "2026-12-20",
+ "retrieved_via": "page read in @hesco's browser, parsed by garden/seedpage.py, for #426",
+ "vendor": {
+  "name": "Baker Creek Heirloom Seeds",
+  "domain": "rareseeds.com",
+  "website": "https://rareseeds.com"
+ },
+ "product": {
+  "name": "Tomato Seeds, Wooly Kate Yellow",
+  "crop_guess": "Tomato",
+  "cultivar_guess": "Wooly Kate Yellow"
+ },
+ "offers": [
+  {
+   "sku": "TS173",
+   "label": "Tomato Seeds, Wooly Kate Yellow",
+   "price_usd": 3.5,
+   "seed_count": 25,
+   "weight_g": null,
+   "in_stock": true
+  }
+ ],
+ "facts": {
+  "days_to_maturity": {
+   "text": "Days to Maturity\n75",
+   "num": 75
+  },
+  "days_to_germination": {
+   "text": "Days to Germinate\n7–14",
+   "num": 10.5
+  },
+  "planting_depth_in": {
+   "text": "Planting Depth\n⅛ in",
+   "num": 0.125
+  },
+  "annual_perennial": {
+   "text": "Life Cycle\nAnnual",
+   "value": "annual"
+  },
+  "frost_hardy": {
+   "text": "Frost Hardy\nNo",
+   "value": "no"
+  },
+  "latin_name": {
+   "text": "Solanum lycopersicum"
+  },
+  "spacing_in": {
+   "text": "Plant Spacing\n24 in.",
+   "num": 24.0
+  },
+  "sun": {
+   "text": "6–8 hr."
+  }
+ },
+ "found": [
+  "days_to_maturity",
+  "days_to_germination",
+  "planting_depth_in",
+  "annual_perennial",
+  "frost_hardy",
+  "latin_name",
+  "spacing_in",
+  "sun"
+ ],
+ "missing": [
+  "thin_to_in",
+  "row_spacing_in",
+  "sowing_season",
+  "height",
+  "seeds_per_lb"
+ ],
+ "images": [
+  "https://www.rareseeds.com/cdn/shop/files/tomato_wooly_kate_yellow.jpg?v=1782406267&width=800",
+  "https://www.rareseeds.com/cdn/shop/files/tomato2-woolly-kate-yellow-lss-dsc_6455.jpg?v=1782406273&width=800",
+  "https://www.rareseeds.com/cdn/shop/files/tomato-woolly-kate-yellow-lss-dsc_6492.jpg?v=1782406278&width=800"
+ ]
+}

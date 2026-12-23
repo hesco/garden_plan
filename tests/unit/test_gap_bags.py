@@ -176,6 +176,15 @@ class GapBagsTest(unittest.TestCase):
             closing = page.index("</a>", opening.end())
             self.assertNotIn("<a ", page[opening.end():closing])
 
+    def test_the_running_total_glows_each_time_a_bag_count_changes_it(self):
+        start = webview.SCRIPT.index("function gapRunStanding(run) {")
+        standing = webview.SCRIPT[start:webview.SCRIPT.index("\n}\n", start)]
+
+        self.assertIn("drawAttentionTo(standing);", standing)
+        self.assertIn('element.classList.add("just-changed");', webview.SCRIPT)
+        self.assertIn(".gap-standing.just-changed { animation: just-changed", webview.STYLE)
+        self.assertIn("@media (prefers-reduced-motion: reduce)", webview.STYLE)
+
     def test_opening_one_window_closes_the_one_open_before(self):
         self.assertIn('document.querySelectorAll("details.gap-run[open]")', webview.SCRIPT)
         self.assertIn("if (other !== opened) other.open = false;", webview.SCRIPT)

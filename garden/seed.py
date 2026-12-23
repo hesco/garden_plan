@@ -31,6 +31,10 @@ from . import schema, seedpage, webfetch
 from .db import GardenError
 
 MARKETPLACES = ("amazon.", "ebay.", "etsy.", "walmart.", "temu.", "aliexpress.")
+
+# What a planting needs from its variety to take its place in the plan: bags, soil, plants per bag (#454).
+PLANNING_COLUMNS = ("bag_size_min_gal", "bag_size_preferred_gal", "root_depth_in", "plants_per_bag")
+
 VARIETY_VALUE_COLUMNS = [column for column in schema.VARIETY_COLS if column not in ("variety", "date_confidence")]
 FACT_FOR_COLUMN = {                     # varieties column: the page fact it is taken from
     "days_to_harvest": "days_to_maturity",
@@ -354,6 +358,11 @@ def profile_search_texts(variety, crop_guess, urls, crop_override=None):
     return texts
 
 
+def missing_planning_values(row):
+    """The columns among PLANNING_COLUMNS that a varieties row (or a profile's values) leaves blank (#454)."""
+    return [column for column in PLANNING_COLUMNS if row.get(column) in (None, "")]
+
+
 def resolve_profile(search_texts, varieties, reference, exclude=None):
     """The crop's Profile, or None. For each text: an alias of a varieties row, then a varieties row whose first word
     matches (a '(variety TBD)' row first), then a crop of crop_reference.json."""
@@ -365,7 +374,8 @@ def resolve_profile(search_texts, varieties, reference, exclude=None):
         for alias in crop.get("aliases", []):
             reference_names[alias.lower()] = crop_name
 
-    candidates = [name for name in varieties if name != exclude]
+    candidates = [name for name in varieties
+                  if name != exclude and not missing_planning_values(varieties[name])]
     for text in search_texts:
         words = normalised(text).split()
         phrase = " ".join(words)
@@ -465,8 +475,28 @@ def apply_records(connection, records, reference_path, name=None, base=None, upd
 
         if report.is_new_variety or update:
             profile = choose_profile(records, variety, base, varieties, reference_path)
+            report.warnings += base_warnings(profile, variety, base)
             write_variety(connection, records, variety, profile, report, today)
     return report
+
+
+def base_warnings(profile, variety, base):
+    """Why a base row given with --base can't fill what the plan needs: blanks of its own, or values it took from
+    the very variety being applied, a circle (#454)."""
+    if base is None or profile is None:
+        return []
+
+    warnings = []
+    blanks = missing_planning_values(profile.values)
+    if blanks:
+        warnings.append("base %r has no %s itself, so %r gets none from it: give a base that has them, such as the "
+                        "crop's '(variety TBD)' row" % (base, ", ".join(blanks), variety))
+
+    confidence = str(profile.values.get("date_confidence") or "")
+    if "'%s'" % variety in confidence:
+        warnings.append("base %r was itself filled from %r (%s): the two fill each other in a circle"
+                        % (base, variety, confidence))
+    return warnings
 
 
 def read_varieties(connection):

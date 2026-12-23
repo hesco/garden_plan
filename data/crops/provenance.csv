@@ -882,13 +882,48 @@ varieties,Good King Henry (variety TBD),sun_hours_needed,estimated,generalized 8
 varieties,Good King Henry (variety TBD),thin_to_in,estimated,generalized 8b estimate
 varieties,Good King Henry (variety TBD),winter_slowdown_applies,estimated,generalized 8b estimate
 varieties,Green 'Joi Choi',annual_perennial,researched,https://www.johnnyseeds.com/vegetables/greens/pac-choi-bok-choy/joi-choi-f1-green-seed-507.11.html
+varieties,Green 'Joi Choi',bag_size_min_gal,estimated,"inherited from 'Bok choy (variety TBD)' (generic estimate, not on the page)"
+varieties,Green 'Joi Choi',bag_size_preferred_gal,estimated,"inherited from 'Bok choy (variety TBD)' (generic estimate, not on the page)"
+varieties,Green 'Joi Choi',bolt_risk_temp_F,estimated,"inherited from 'Bok choy (variety TBD)' (generic estimate, not on the page)"
+varieties,Green 'Joi Choi',cold_hardy_to_F,estimated,"inherited from 'Bok choy (variety TBD)' (generic estimate, not on the page)"
+varieties,Green 'Joi Choi',days_to_germinate,estimated,"inherited from 'Bok choy (variety TBD)' (generic estimate, not on the page)"
 varieties,Green 'Joi Choi',days_to_harvest,researched,https://www.johnnyseeds.com/vegetables/greens/pac-choi-bok-choy/joi-choi-f1-green-seed-507.11.html
+varieties,Green 'Joi Choi',est_yield_lb_per_plant,estimated,"inherited from 'Bok choy (variety TBD)' (generic estimate, not on the page)"
+varieties,Green 'Joi Choi',food_crop,estimated,"inherited from 'Bok choy (variety TBD)' (generic estimate, not on the page)"
+varieties,Green 'Joi Choi',harvest_type,estimated,"inherited from 'Bok choy (variety TBD)' (generic estimate, not on the page)"
+varieties,Green 'Joi Choi',harvest_window_days,estimated,"inherited from 'Bok choy (variety TBD)' (generic estimate, not on the page)"
+varieties,Green 'Joi Choi',heat_tolerance_F,estimated,"inherited from 'Bok choy (variety TBD)' (generic estimate, not on the page)"
+varieties,Green 'Joi Choi',indoor_lead_days,estimated,"inherited from 'Bok choy (variety TBD)' (generic estimate, not on the page)"
+varieties,Green 'Joi Choi',needs_push_into_sun,estimated,"inherited from 'Bok choy (variety TBD)' (generic estimate, not on the page)"
+varieties,Green 'Joi Choi',planting_depth_in,estimated,"inherited from 'Bok choy (variety TBD)' (generic estimate, not on the page)"
+varieties,Green 'Joi Choi',plants_per_bag,estimated,"inherited from 'Bok choy (variety TBD)' (generic estimate, not on the page)"
+varieties,Green 'Joi Choi',root_depth_in,estimated,"inherited from 'Bok choy (variety TBD)' (generic estimate, not on the page)"
 varieties,Green 'Joi Choi',spacing_in,researched,https://www.johnnyseeds.com/vegetables/greens/pac-choi-bok-choy/joi-choi-f1-green-seed-507.11.html
+varieties,Green 'Joi Choi',sun_fit_6hr,estimated,"inherited from 'Bok choy (variety TBD)' (generic estimate, not on the page)"
+varieties,Green 'Joi Choi',sun_hours_needed,estimated,"inherited from 'Bok choy (variety TBD)' (generic estimate, not on the page)"
 varieties,Green 'Joi Choi',thin_to_in,estimated,"inherited from 'Green 'Vit'' (generic estimate, not on the page)"
+varieties,Green 'Joi Choi',winter_slowdown_applies,estimated,"inherited from 'Bok choy (variety TBD)' (generic estimate, not on the page)"
 varieties,Green 'Vit',annual_perennial,researched,https://www.johnnyseeds.com/vegetables/greens/specialty-greens/vit-green-seed-419.11.html
+varieties,Green 'Vit',bag_size_min_gal,estimated,"inherited from 'Corn salad / mache (variety TBD)' (generic estimate, not on the page)"
+varieties,Green 'Vit',bag_size_preferred_gal,estimated,"inherited from 'Corn salad / mache (variety TBD)' (generic estimate, not on the page)"
+varieties,Green 'Vit',bolt_risk_temp_F,estimated,"inherited from 'Corn salad / mache (variety TBD)' (generic estimate, not on the page)"
+varieties,Green 'Vit',cold_hardy_to_F,estimated,"inherited from 'Corn salad / mache (variety TBD)' (generic estimate, not on the page)"
+varieties,Green 'Vit',days_to_germinate,estimated,"inherited from 'Corn salad / mache (variety TBD)' (generic estimate, not on the page)"
 varieties,Green 'Vit',days_to_harvest,researched,https://www.johnnyseeds.com/vegetables/greens/specialty-greens/vit-green-seed-419.11.html
+varieties,Green 'Vit',est_yield_lb_per_plant,estimated,"inherited from 'Corn salad / mache (variety TBD)' (generic estimate, not on the page)"
+varieties,Green 'Vit',food_crop,estimated,"inherited from 'Corn salad / mache (variety TBD)' (generic estimate, not on the page)"
+varieties,Green 'Vit',harvest_type,estimated,"inherited from 'Corn salad / mache (variety TBD)' (generic estimate, not on the page)"
+varieties,Green 'Vit',harvest_window_days,estimated,"inherited from 'Corn salad / mache (variety TBD)' (generic estimate, not on the page)"
+varieties,Green 'Vit',heat_tolerance_F,estimated,"inherited from 'Corn salad / mache (variety TBD)' (generic estimate, not on the page)"
+varieties,Green 'Vit',needs_push_into_sun,estimated,"inherited from 'Corn salad / mache (variety TBD)' (generic estimate, not on the page)"
+varieties,Green 'Vit',planting_depth_in,estimated,"inherited from 'Corn salad / mache (variety TBD)' (generic estimate, not on the page)"
+varieties,Green 'Vit',plants_per_bag,estimated,"inherited from 'Corn salad / mache (variety TBD)' (generic estimate, not on the page)"
+varieties,Green 'Vit',root_depth_in,estimated,"inherited from 'Corn salad / mache (variety TBD)' (generic estimate, not on the page)"
 varieties,Green 'Vit',spacing_in,estimated,"inherited from 'Green 'Joi Choi'' (generic estimate, not on the page)"
+varieties,Green 'Vit',sun_fit_6hr,estimated,"inherited from 'Corn salad / mache (variety TBD)' (generic estimate, not on the page)"
+varieties,Green 'Vit',sun_hours_needed,estimated,"inherited from 'Corn salad / mache (variety TBD)' (generic estimate, not on the page)"
 varieties,Green 'Vit',thin_to_in,researched,https://www.johnnyseeds.com/vegetables/greens/specialty-greens/vit-green-seed-419.11.html
+varieties,Green 'Vit',winter_slowdown_applies,estimated,"inherited from 'Corn salad / mache (variety TBD)' (generic estimate, not on the page)"
 varieties,Horseradish (root pieces),annual_perennial,estimated,generalized 8b estimate
 varieties,Horseradish (root pieces),bag_size_min_gal,estimated,generalized 8b estimate
 varieties,Horseradish (root pieces),bag_size_preferred_gal,estimated,generalized 8b estimate
@@ -1384,13 +1419,47 @@ varieties,Parsnips (variety TBD),sun_hours_needed,estimated,generalized 8b estim
 varieties,Parsnips (variety TBD),thin_to_in,researched,"K-State Research and Extension MF315, Vegetable Garden Planting Guide, fetched 2026-12-16: 2-4 in"
 varieties,Parsnips (variety TBD),winter_slowdown_applies,estimated,generalized 8b estimate (#286)
 varieties,Pea 'Oregon Giant',annual_perennial,researched,https://www.johnnyseeds.com/vegetables/peas/snow-peas/oregon-giant-pea-seed-525.32.html
+varieties,Pea 'Oregon Giant',bag_size_min_gal,estimated,"inherited from 'Peas, English (variety TBD)' (generic estimate, not on the page)"
+varieties,Pea 'Oregon Giant',bag_size_preferred_gal,estimated,"inherited from 'Peas, English (variety TBD)' (generic estimate, not on the page)"
+varieties,Pea 'Oregon Giant',bolt_risk_temp_F,estimated,"inherited from 'Peas, English (variety TBD)' (generic estimate, not on the page)"
+varieties,Pea 'Oregon Giant',cold_hardy_to_F,estimated,"inherited from 'Peas, English (variety TBD)' (generic estimate, not on the page)"
 varieties,Pea 'Oregon Giant',days_to_germinate,estimated,"inherited from 'Pea 'Sugar Daddy Snap'' (generic estimate, not on the page)"
 varieties,Pea 'Oregon Giant',days_to_harvest,researched,https://www.johnnyseeds.com/vegetables/peas/snow-peas/oregon-giant-pea-seed-525.32.html
+varieties,Pea 'Oregon Giant',est_yield_lb_per_plant,estimated,"inherited from 'Peas, English (variety TBD)' (generic estimate, not on the page)"
+varieties,Pea 'Oregon Giant',food_crop,estimated,"inherited from 'Peas, English (variety TBD)' (generic estimate, not on the page)"
+varieties,Pea 'Oregon Giant',harvest_type,estimated,"inherited from 'Peas, English (variety TBD)' (generic estimate, not on the page)"
+varieties,Pea 'Oregon Giant',harvest_window_days,estimated,"inherited from 'Peas, English (variety TBD)' (generic estimate, not on the page)"
+varieties,Pea 'Oregon Giant',heat_tolerance_F,estimated,"inherited from 'Peas, English (variety TBD)' (generic estimate, not on the page)"
+varieties,Pea 'Oregon Giant',needs_push_into_sun,estimated,"inherited from 'Peas, English (variety TBD)' (generic estimate, not on the page)"
 varieties,Pea 'Oregon Giant',planting_depth_in,estimated,"inherited from 'Pea 'Sugar Daddy Snap'' (generic estimate, not on the page)"
+varieties,Pea 'Oregon Giant',plants_per_bag,estimated,"inherited from 'Peas, English (variety TBD)' (generic estimate, not on the page)"
+varieties,Pea 'Oregon Giant',root_depth_in,estimated,"inherited from 'Peas, English (variety TBD)' (generic estimate, not on the page)"
+varieties,Pea 'Oregon Giant',spacing_in,estimated,"inherited from 'Peas, English (variety TBD)' (generic estimate, not on the page)"
+varieties,Pea 'Oregon Giant',sun_fit_6hr,estimated,"inherited from 'Peas, English (variety TBD)' (generic estimate, not on the page)"
+varieties,Pea 'Oregon Giant',sun_hours_needed,estimated,"inherited from 'Peas, English (variety TBD)' (generic estimate, not on the page)"
+varieties,Pea 'Oregon Giant',thin_to_in,estimated,"inherited from 'Peas, English (variety TBD)' (generic estimate, not on the page)"
+varieties,Pea 'Oregon Giant',winter_slowdown_applies,estimated,"inherited from 'Peas, English (variety TBD)' (generic estimate, not on the page)"
 varieties,Pea 'Sugar Daddy Snap',annual_perennial,researched,https://www.rareseeds.com/products/pea-sugar-daddy-snap
+varieties,Pea 'Sugar Daddy Snap',bag_size_min_gal,estimated,"inherited from 'Peas, English (variety TBD)' (generic estimate, not on the page)"
+varieties,Pea 'Sugar Daddy Snap',bag_size_preferred_gal,estimated,"inherited from 'Peas, English (variety TBD)' (generic estimate, not on the page)"
+varieties,Pea 'Sugar Daddy Snap',bolt_risk_temp_F,estimated,"inherited from 'Peas, English (variety TBD)' (generic estimate, not on the page)"
+varieties,Pea 'Sugar Daddy Snap',cold_hardy_to_F,estimated,"inherited from 'Peas, English (variety TBD)' (generic estimate, not on the page)"
 varieties,Pea 'Sugar Daddy Snap',days_to_germinate,researched,https://www.rareseeds.com/products/pea-sugar-daddy-snap
 varieties,Pea 'Sugar Daddy Snap',days_to_harvest,researched,https://www.rareseeds.com/products/pea-sugar-daddy-snap
+varieties,Pea 'Sugar Daddy Snap',est_yield_lb_per_plant,estimated,"inherited from 'Peas, English (variety TBD)' (generic estimate, not on the page)"
+varieties,Pea 'Sugar Daddy Snap',food_crop,estimated,"inherited from 'Peas, English (variety TBD)' (generic estimate, not on the page)"
+varieties,Pea 'Sugar Daddy Snap',harvest_type,estimated,"inherited from 'Peas, English (variety TBD)' (generic estimate, not on the page)"
+varieties,Pea 'Sugar Daddy Snap',harvest_window_days,estimated,"inherited from 'Peas, English (variety TBD)' (generic estimate, not on the page)"
+varieties,Pea 'Sugar Daddy Snap',heat_tolerance_F,estimated,"inherited from 'Peas, English (variety TBD)' (generic estimate, not on the page)"
+varieties,Pea 'Sugar Daddy Snap',needs_push_into_sun,estimated,"inherited from 'Peas, English (variety TBD)' (generic estimate, not on the page)"
 varieties,Pea 'Sugar Daddy Snap',planting_depth_in,researched,https://www.rareseeds.com/products/pea-sugar-daddy-snap
+varieties,Pea 'Sugar Daddy Snap',plants_per_bag,estimated,"inherited from 'Peas, English (variety TBD)' (generic estimate, not on the page)"
+varieties,Pea 'Sugar Daddy Snap',root_depth_in,estimated,"inherited from 'Peas, English (variety TBD)' (generic estimate, not on the page)"
+varieties,Pea 'Sugar Daddy Snap',spacing_in,estimated,"inherited from 'Peas, English (variety TBD)' (generic estimate, not on the page)"
+varieties,Pea 'Sugar Daddy Snap',sun_fit_6hr,estimated,"inherited from 'Peas, English (variety TBD)' (generic estimate, not on the page)"
+varieties,Pea 'Sugar Daddy Snap',sun_hours_needed,estimated,"inherited from 'Peas, English (variety TBD)' (generic estimate, not on the page)"
+varieties,Pea 'Sugar Daddy Snap',thin_to_in,estimated,"inherited from 'Peas, English (variety TBD)' (generic estimate, not on the page)"
+varieties,Pea 'Sugar Daddy Snap',winter_slowdown_applies,estimated,"inherited from 'Peas, English (variety TBD)' (generic estimate, not on the page)"
 varieties,"Peas, English (variety TBD)",annual_perennial,estimated,generalized 8b estimate (#286)
 varieties,"Peas, English (variety TBD)",bag_size_min_gal,estimated,generalized 8b estimate (#286)
 varieties,"Peas, English (variety TBD)",bag_size_preferred_gal,estimated,generalized 8b estimate (#286)

@@ -35,7 +35,7 @@ field() {
 }
 
 
-plan 28
+plan 29
 
 api POST /gardens/sample '{"kind": "four-season"}' >/dev/null
 
@@ -189,7 +189,7 @@ page = webview.weeks_page(sys.argv[1])
 runs = plan_by_week.gaps_view(sys.argv[1], include_growing=True)["runs"]
 widest = max(range(len(runs)), key=lambda index: len(runs[index].candidates))
 every = api.get_run_candidates(sys.argv[1], {"path": {"index": str(widest)}}, {})["candidates"]
-print(page.count("additional available** varieties harvest-able in this window</a>") == sum(1 for run in runs if len(run.candidates) > webview.GAP_CANDIDATES_SHOWN), len(every) > 4)' "$fixture")
+print(page.count("additional available<sup class=\x27footnote-mark\x27><a href=\x27#footnote-4\x27>4</a></sup> varieties harvest-able in this window</a>") == sum(1 for run in runs if len(run.candidates) > webview.GAP_CANDIDATES_SHOWN), len(every) > 4)' "$fixture")
 centered=$(grep -c "^\.gap-view-all { text-align: center;" "$code/garden/webview.py")
 is "$view_all $centered" "True True 1" \
    "Under each window of Hungry weeks, a last line, centered: View all available varieties harvest-able in this window; it brings every planting in the plan that harvests then, past the first four (@hesco, in chat, 2026-12-23 05:15)"
@@ -207,7 +207,7 @@ is "$accordion" "OK" \
 
 counted=$(cd "$code" && python3 -m unittest tests.unit.test_gap_bags.AccordionAndRunningTotalTest.test_the_link_counts_the_additional_available_plantings tests.unit.test_gap_bags.AccordionAndRunningTotalTest.test_a_footnote_says_what_available_means_and_how_to_add_more 2>&1 | tail -1)
 is "$counted" "OK" \
-   "Opened, the link reads View N additional available** varieties harvest-able in this window, N the plantings past the first four; a footnote at the foot of the page says what available means and how to make more crops available (@hesco, in chat, 2026-12-23 06:07)"
+   "Opened, the link reads View N additional available⁴ varieties harvest-able in this window, N the plantings past the first four; a footnote at the foot of the page says what available means and how to make more crops available (@hesco, in chat, 2026-12-23 06:07)"
 
 standing=$(cd "$code" && python3 -c '
 from garden import webview
@@ -256,7 +256,7 @@ is "$wraps" "OK" \
    "The running total breaks onto two centered lines at its comma, and only when one line would overflow the window anyway (@hesco, in chat, 2026-12-23 07:09)"
 # By eye: narrow the window until the running total no longer fits on one line: it breaks after "lb," and both halves stay centered.
 
-starred=$(cd "$code" && python3 -m unittest tests.unit.test_gap_bags.GapBagsTest.test_nothing_to_harvest_has_its_own_footnote_and_available_becomes_two_stars 2>&1 | tail -1)
+starred=$(cd "$code" && python3 -m unittest tests.unit.test_gap_bags.GapBagsTest.test_the_footnotes_are_numbered_superscripts_in_the_order_the_page_uses_them 2>&1 | tail -1)
 is "$starred" "OK" \
    "A hungry window reads nothing* to harvest, with no Show the crops harvest-able then link; a footnote * says what it means and urges planning early to close that window next year, and Available becomes footnote ** (@hesco, in chat, 2026-12-23 07:26)"
 
@@ -269,4 +269,8 @@ find_here=$(cd "$code" && python3 -m unittest tests.unit.test_gap_bags.GapBagsTe
 is "$find_here" "OK" \
    "On Harvest by Week, setting a crop's bags with Find a crop clears the search and redraws the page, back at Find a crop; while bags typed into the windows are unsaved, it says to press Add all these bags first instead of losing them (@hesco, in chat, 2026-12-23 07:31)"
 # By eye: type okra in Find a crop, Add, 1, Set bags: the search clears and the page returns at Find a crop with okra offered in its windows.
+
+glossary=$(cd "$code" && python3 -m unittest tests.unit.test_gap_bags.GapBagsTest.test_the_glossary_defines_hunger_window_and_hunger_threshold 2>&1 | tail -1)
+is "$glossary" "OK" \
+   "The glossary defines hunger window (and hunger threshold); the page's footnotes are superscript numbers, in the order the page uses them: hunger threshold, nothing to harvest in @hesco's words, hunger window, available (@hesco, in chat, 2026-12-23 07:45)"
 

@@ -118,6 +118,7 @@ details.gap-run > summary { cursor: pointer; }
 .gap-bag-size { color: #5b665b; margin-right: .3rem; }
 .gap-growing { color: #5b665b; }
 .gap-footnote { margin-top: 1rem; }
+.footnote-mark a { text-decoration: none; }
 .harvest_by_the_week--add_a_crop { margin-top: 1.6rem; padding-top: .8rem; border-top: 1px solid #e3e8e1; }
 .hunger-form input { width: 5rem; }
 .found-plantings { margin: .1rem 0 .6rem 2.4rem; padding-left: .8rem; border-left: 2px solid #d9e3d6; }
@@ -827,7 +828,8 @@ async function viewAllCandidates(index, link) {
     const all = await call("GET", "/gaps/runs/" + index + "/candidates");
     list.textContent = "";
     for (const candidate of all.candidates) list.appendChild(candidateItem(candidate, all.weeks));
-    link.parentElement.textContent = "All " + all.candidates.length + " available** planting(s) that harvest in these weeks.";
+    link.parentElement.innerHTML = "All " + all.candidates.length + " available" + FOOTNOTE_AVAILABLE +
+      " planting(s) that harvest in these weeks.";
     if (run.dataset.edited) gapRunStanding(run);
   } catch (problem) { link.textContent = problem.message; }
 }
@@ -879,6 +881,7 @@ document.addEventListener("toggle", function (event) {
     if (other !== opened) other.open = false;
   }
 }, true);
+const FOOTNOTE_AVAILABLE = "<sup class='footnote-mark'><a href='#footnote-4'>4</a></sup>";
 function standingPhrase(text) {
   const phrase = document.createElement("span");
   phrase.className = "gap-standing-phrase";
@@ -1942,8 +1945,7 @@ def weeks_page(data_folder):
     threshold = plan_by_week.hunger_threshold(gaps)
     parts.append(gap_list(gaps, threshold))
     parts.append(add_a_crop())
-    parts.append("<p class='note gap-footnote'>%s</p>" % NOTHING_FOOTNOTE)
-    parts.append("<p class='note gap-footnote'>%s</p>" % AVAILABLE_FOOTNOTE)
+    parts.append(footnotes())
     return "".join(parts)
 
 
@@ -1972,7 +1974,9 @@ def hunger_line(threshold):
     from .model import gaps as gap_rules
 
     estimate = " class='estimate'" if threshold["source"] == "formula" else ""
-    said = "<span%s>%s</span>" % (estimate, html.escape(gap_rules.hunger_threshold_sentence(threshold), quote=False))
+    sentence = html.escape(gap_rules.hunger_threshold_sentence(threshold), quote=False)
+    sentence = sentence.replace("Hunger threshold:", "Hunger threshold%s:" % footnote_mark(HUNGER_THRESHOLD), 1)
+    said = "<span%s>%s</span>" % (estimate, sentence)
     value = "%g" % threshold["need_lb_per_week"] if threshold["need_lb_per_week"] else ""
     return ("<p id='hunger-line'>%s</p><p id='hunger-form' class='hunger-form'><label>Pounds a week <input "
             "id='hunger-threshold' type='number' min='0' step='0.5' value='%s' onkeydown='if (event.key === \"Enter\") "
@@ -1985,7 +1989,8 @@ GAP_CANDIDATES_SHOWN = 4
 
 
 def view_all_text(additional):
-    return "View %d additional available** varieties harvest-able in this window" % additional
+    return "View %d additional available%s varieties harvest-able in this window" % (additional,
+                                                                                         footnote_mark(AVAILABLE))
 
 
 def gap_list(gaps, threshold):
@@ -1999,7 +2004,7 @@ def gap_list(gaps, threshold):
     offered = 0
     for index, run in enumerate(gaps["runs"]):
         shortfall_lb = run.pounds_short if run.kind == "lean" else threshold["lean_line_lb"] * run.weeks
-        what = ("nothing* to harvest" if run.kind == "gap" else "less than usual (%.1f lb short, %.1f lb per week)"
+        what = ("nothing%s to harvest" % footnote_mark(NOTHING) if run.kind == "gap" else "less than usual (%.1f lb short, %.1f lb per week)"
                 % (run.pounds_short, run.pounds_short / max(run.weeks, 1)))
         shown = run.candidates[:GAP_CANDIDATES_SHOWN]
         offered += sum(1 for candidate in shown if not candidate.too_late)
@@ -2009,7 +2014,7 @@ def gap_list(gaps, threshold):
         if shown:
             fill = "<ul id='run-%d'>%s</ul>" % (index, lines)
         else:
-            fill = ("<p class='note'>None of this garden's available** plantings harvests then: add one below, and it "
+            fill = ("<p class='note'>None of this garden's available" + footnote_mark(AVAILABLE) + " plantings harvests then: add one below, and it "
                     "shows here.</p>")
         view_all = ("<p class='gap-view-all'><a href='#run-%d' onclick='viewAllCandidates(%d, this); return false'>"
                     "%s</a></p>" % (index, index, view_all_text(additional)) if additional else "")
@@ -2055,17 +2060,48 @@ def bag_size_words(gallons):
         return "bags"
 
 
-NOTHING_FOOTNOTE = ("* <b>Nothing to harvest</b> means no planting in your plan, annual or perennial, is projected to "
-                    "bring anything in that week: what you eat from the garden then comes from what you stored. The "
-                    "crops that would fill such a window are sown weeks or months before it, so it is closed by "
-                    "planning early: mark these weeks now, and sow for them in time next year.")
+# Footnotes on Harvest by Week, numbered in the order the page first uses them, superscript integers (@hesco, in chat,
+# 2026-12-23 07:45).
+HUNGER_THRESHOLD = 1
+NOTHING = 2
+HUNGER_WINDOW = 3
+AVAILABLE = 4
 
-AVAILABLE_FOOTNOTE = ("** <b>Available</b> means a planting in your plan whose harvest would fall in that window: one "
+
+def footnote_mark(number):
+    """A superscript number that jumps to its footnote."""
+    return "<sup class='footnote-mark'><a href='#footnote-%d'>%d</a></sup>" % (number, number)
+
+
+HUNGER_THRESHOLD_WORDS = ("<b>Hunger threshold</b> is the harvest, in pounds a week, that your household needs from "
+                          "the garden; set it above. A week that brings in less is lean. Until you set it, garden uses "
+                          "half this plan's average harvest week.")
+
+NOTHING_WORDS = ("<strong>Nothing to harvest</strong> means no planting in your plan, annual or perennial, is projected "
+                 "to produce anything ready for harvest during the weeks of that <em>hunger window</em>%s. You're left "
+                 "to rely on your pantry or the grocery store. The crops that might have filled such a window would "
+                 "have had to already be in the ground. But you are none too early to plan now, so your garden feeds "
+                 "your family during this window next year." % footnote_mark(HUNGER_WINDOW))
+
+HUNGER_WINDOW_WORDS = ("<b>Hunger window</b>: weeks in a row when the garden's projected harvest falls below the hunger "
+                       "threshold%s, with nothing%s to harvest or less than usual. Each is listed under Hungry weeks, "
+                       "with the crops that could fill it." % (footnote_mark(HUNGER_THRESHOLD), footnote_mark(NOTHING)))
+
+AVAILABLE_WORDS = ("<b>Available</b> means a planting in your plan whose harvest would fall in that window: one "
                       "switched off, at 0 bags, with its box empty; or one you're already growing whose sowing or "
                       "planting date is still ahead, with its box showing the bags already in the plan, so you can "
                       "grow more of it (or less). To make another crop available here, add it with Find a crop "
                       "above; a single bag will do, and you can always set it back to 0 on the Plan page. It is "
                       "offered here after Refresh.")
+
+FOOTNOTES = ((HUNGER_THRESHOLD, HUNGER_THRESHOLD_WORDS), (NOTHING, NOTHING_WORDS), (HUNGER_WINDOW, HUNGER_WINDOW_WORDS),
+             (AVAILABLE, AVAILABLE_WORDS))
+
+
+def footnotes():
+    """The page's footnotes, in number order, each a target for its marks."""
+    return "".join("<p class='note gap-footnote' id='footnote-%d'><sup>%d</sup> %s</p>" % (number, number, words)
+                   for number, words in FOOTNOTES)
 
 
 def add_a_crop():

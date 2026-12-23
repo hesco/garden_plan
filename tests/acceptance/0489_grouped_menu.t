@@ -48,7 +48,7 @@ is "$listens" "1" \
    "Alt and a group's letter (G, R, D, S) opens it; the item's letter then goes there (Alt-G G: Gardens; Alt-R W: By week); Escape closes it"
 # By hand: Alt-G then G opens Gardens; Alt-R then W, By week; Escape closes an open group.
 
-keys=$(echo "$page" | grep -o '<a id="nav-weeks" href="/weeks">By week</a><kbd>W</kbd>' | wc -l)
+keys=$(echo "$page" | grep -o '<a id="nav-weeks" href="/weeks">Harvest by Week</a><kbd>W</kbd>' | wc -l)
 is "$keys" "1" \
    "Each item shows its key, and each group its Alt key"
 

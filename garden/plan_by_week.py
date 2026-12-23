@@ -134,7 +134,8 @@ def candidate_view(candidate):
     return {"variety": candidate.variety, "planting_id": candidate.planting_id,
             "action_date": candidate.action_date.isoformat() if candidate.action_date else None,
             "pounds_per_bag_in_gap": candidate.pounds_per_bag_in_gap,
-            "bags_in_plan": candidate.bags_in_plan, "too_late": candidate.too_late}
+            "bags_in_plan": candidate.bags_in_plan, "bag_size_gal": candidate.bag_size_gal,
+            "too_late": candidate.too_late}
 
 
 def set_hunger_threshold(data_folder, pounds_per_week):

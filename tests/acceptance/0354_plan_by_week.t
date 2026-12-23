@@ -83,8 +83,10 @@ saved=$(api PATCH /settings/hunger-threshold '{"need_lb_per_week": 4}' | field '
 redrawn=$(curl -s "http://127.0.0.1:$port/weeks" | grep -c "4 lb a week, your household's weekly need")
 cleared=$(api PATCH /settings/hunger-threshold '{"need_lb_per_week": 0}' | field 'd["source"]')
 counts=$(grep -c 'const done = working(button, "Recalculating…");' "$code/garden/webview.py")
-is "$saved | $redrawn | $cleared | $counts" "('setting', 4.0) | 1 | formula | 1" \
-   "On that line, a pounds-a-week box and Set Hunger Threshold: the button counts the seconds while it saves, says it's recalculating, and the page comes back with the chart and Hungry weeks redrawn against the new line; 0 clears it (@hesco, in chat, 2026-12-23 03:57)"
+own_line=$(grep -c "^\.hunger-form { text-align: center; }" "$code/garden/webview.py")
+form_apart=$(curl -s "http://127.0.0.1:$port/weeks" | grep -c "</p><p id='hunger-form' class='hunger-form'>")
+is "$saved | $redrawn | $cleared | $counts | $own_line $form_apart" "('setting', 4.0) | 1 | formula | 1 | 1 1" \
+   "Under that line, on a line of its own, centered, a pounds-a-week box and Set Hunger Threshold: the button counts the seconds while it saves, says it's recalculating, and the page comes back with the chart and Hungry weeks redrawn against the new line; 0 clears it (@hesco, in chat, 2026-12-23 03:57, 04:19)"
 # By eye: Garden → Harvest by Week; type 4 in Pounds a week and press Set Hunger Threshold: the button reads
 # "Recalculating… 1s", then the page returns with "4 lb a week" and the Hungry weeks measured against it.
 

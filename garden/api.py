@@ -299,6 +299,27 @@ def get_variety_plantings(data_folder, query, body):
         connection.close()
 
 
+@route("POST", "/plantings/bags", "Set the bags of several plantings already in the plan at once, one after another "
+                                  "on one connection, after one backup (#354: Add all these bags). Body: plantings "
+                                  "([{planting_id, bags}]).")
+def set_many_planting_bags(data_folder, query, body):
+    changes = [(item["planting_id"], item["bags"]) for item in (body or {}).get("plantings") or []]
+    if not changes:
+        raise GardenError("no plantings given: send plantings, a list of {planting_id, bags}")
+
+    connection = db.connect(data_folder)
+    try:
+        db.backup(db.db_path(data_folder), data_folder, "before-bags")
+        changes = [(codes.resolve(connection, "planting", planting_id), bags) for planting_id, bags in changes]
+        changed = plant_bags.set_many(connection, changes)
+        model.refresh(connection)
+    finally:
+        connection.close()
+
+    return {"set": [{"planting_id": planting_id, "bags": bags} for planting_id, bags in dict(changes).items()],
+            "rows_changed": sum(len(before) for _, before in changed)}
+
+
 @route("PATCH", "/plantings/{planting_id}/bags", "Set a planting's bags (garden plant bags); 0 disables it. Body: "
                                                  "bags; optional planting_number; variety, to add a window's planting "
                                                  "not yet in the plan. planting_id may be its short code.")

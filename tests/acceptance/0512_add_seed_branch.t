@@ -7,7 +7,7 @@ here=$(cd "$(dirname "$0")" && pwd)
 code=$(cd "$here/../.." && pwd)
 guide="$code/.claude/CLAUDE.md"
 
-plan 7
+plan 8
 
 if git -C "$code" rev-parse --verify --quiet origin/add_seed >/dev/null; then
     cut_from_cli=$(git -C "$code" merge-base --is-ancestor origin/add_seed origin/cli_client 2>/dev/null \
@@ -33,6 +33,31 @@ is "$roadmap_knows" "2" \
 recipe_knows=$(grep -c 'CLIENT_BRANCHES = ("master", "cli_client", "desktop_client", "phone_client", "add_seed")' "$code/garden/dev_recipe.py")
 is "$recipe_knows" "1" \
    "garden dev recipe warns about a recipe that changes add_seed, as it does for the client branches"
+
+# A repository like garden's: cli_client carries #10 (in #11); add_seed, cut from it, then carries #20 (in #21).
+scratch=$(mktemp -d)
+trap 'rm -rf "${scratch:?}"' EXIT
+upstream="$scratch/origin"
+git init -q -b master "$upstream"
+git -C "$upstream" -c user.name=t -c user.email=t@t commit -q --allow-empty -m "start"
+git -C "$upstream" branch -q desktop_client master
+git -C "$upstream" branch -q phone_client master
+git -C "$upstream" branch -q cli_client master
+merge_a_ticket() {
+    git -C "$upstream" checkout -q -b "issue-$2-work" "$1"
+    git -C "$upstream" -c user.name=t -c user.email=t@t commit -q --allow-empty -m "work on #$2"
+    git -C "$upstream" checkout -q "$1"
+    git -C "$upstream" -c user.name=t -c user.email=t@t merge -q --no-ff "issue-$2-work" \
+        -m "Merge pull request #$3 from hesco/issue-$2-work"
+}
+merge_a_ticket cli_client 10 11
+git -C "$upstream" branch -q add_seed cli_client
+merge_a_ticket add_seed 20 21
+git clone -q "$upstream" "$scratch/clone"
+
+carried=$(cd "$code" && python3 -m garden dev roadmap carried --repo "$scratch/clone" | tr '\n' ' ')
+like "$carried" "next merge of .cli_client.  - #10 \(in #11\)  ### Carried into master by the next merge of .add_seed.  - #20 \(in #21\) *$" \
+     "Under Where work merges, add_seed's list holds only what came into add_seed after it left cli_client; cli_client's work is listed once, under cli_client"
 
 skip "On #81, Your next actions and Claude: working on now run Infrastructure, desktop_client, phone_client, cli_client, add_seed; add_seed lists the seed-parser tickets first, then the new varieties: the roadmap is a ticket, read by eye"
 

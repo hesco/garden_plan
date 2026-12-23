@@ -44,6 +44,7 @@ PRUNED_SECTIONS = ("merges", "next", "tickets", "prs", "claude")
 
 # Where work lands before master (@hesco, 2026-12-18), and the roadmap's list of what each carries into master (#415).
 CLIENT_BRANCHES = ("desktop_client", "phone_client", "cli_client", "add_seed")
+CUT_FROM = {"add_seed": "cli_client"}
 MERGES_ANCHOR = '<a id="merges"></a>'
 CARRIED_HEADING = "### Carried into master by the next merge of `%s`"
 MERGE_SUBJECT = re.compile(r"^Merge pull request #(\d+) from [^/\s]+/(\S+)")
@@ -656,6 +657,15 @@ def branch_exists(repo, remote, branch):
     return result.returncode == 0
 
 
+def not_carried_by_its_source(repo, remote, branch):
+    """git log's exclusion for a branch cut from another client branch (add_seed from cli_client, #512): what the
+    source branch carries is listed under it, not twice."""
+    source = CUT_FROM.get(branch)
+    if not source or not branch_exists(repo, remote, source):
+        return []
+    return ["^%s/%s" % (remote, source)]
+
+
 def carried_into_master(repo, remote="origin"):
     """{branch: [(pull request, ticket)]}: the pull requests merged into each client branch and not yet into master.
     Raises GardenError when git or the branches can't be read; the caller goes on without them (rule 9)."""
@@ -663,16 +673,20 @@ def carried_into_master(repo, remote="origin"):
     for branch in CLIENT_BRANCHES:
         if not branch_exists(repo, remote, branch):
             continue
-        result = subprocess.run(["git", "-C", repo, "log", "--merges", "--format=%s",
-                                 "%s/master..%s/%s" % (remote, remote, branch)], capture_output=True, text=True)
+        log_range = ["%s/master..%s/%s" % (remote, remote, branch)] + not_carried_by_its_source(repo, remote, branch)
+        result = subprocess.run(["git", "-C", repo, "log", "--merges", "--format=%s"] + log_range,
+                                capture_output=True, text=True)
         if result.returncode != 0:
             raise GardenError("can't read %s/%s with git: %s" % (remote, branch, result.stderr.strip()))
         merges = parse_merges(result.stdout)
 
         # As in @hesco's pipe: the issue-N branches merged into the client branch and not into master, for work that
         # arrived without a pull request's merge commit (a stacked chain merged branch into branch).
+        exclusions = not_carried_by_its_source(repo, remote, branch)
+        not_from_source = [["--no-merged", exclusion[1:]] for exclusion in exclusions]
         listed = subprocess.run(["git", "-C", repo, "branch", "-r", "--merged", "%s/%s" % (remote, branch),
-                                 "--no-merged", "%s/master" % remote, "--list", "%s/issue-*" % remote],
+                                 "--no-merged", "%s/master" % remote] + sum(not_from_source, [])
+                                + ["--list", "%s/issue-*" % remote],
                                 capture_output=True, text=True)
         known = {ticket for pull_request, ticket in merges}
         for line in listed.stdout.splitlines():

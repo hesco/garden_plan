@@ -152,16 +152,16 @@ class GapBagsTest(unittest.TestCase):
     def test_the_footnotes_are_numbered_superscripts_in_the_order_the_page_uses_them(self):
         page = webview.weeks_page(self.data_folder)
 
-        self.assertIn("Hunger threshold<sup class='footnote-mark'><a href='#footnote-1'>1</a></sup>:", page)
-        self.assertIn(": nothing<sup class='footnote-mark'><a href='#footnote-2'>2</a></sup> to harvest.", page)
+        self.assertIn("Your hunger threshold<sup class='footnote-mark'><a href='#footnote-1'>1</a></sup> is currently not set, so it has defaulted to", page)
+        self.assertIn(": nothing<sup class='footnote-mark'><a href='#footnote-3'>3</a></sup> to harvest.", page)
         self.assertNotIn("nothing* to harvest", page)
         self.assertNotIn("available**", page)
-        notes = [page.index("id='footnote-%d'><sup>%d</sup> " % (number, number)) for number in (1, 2, 3, 4)]
+        notes = [page.index("id='footnote-%d'><sup>%d</sup> " % (number, number)) for number in (1, 2, 3, 4, 5)]
         self.assertEqual(notes, sorted(notes))
         self.assertIn("<b>Hunger threshold</b> is a configuration value you may set using the form above.", page)
         self.assertIn("<strong>Nothing to harvest</strong> means no planting in your plan, annual or perennial, is "
                       "projected to produce anything ready for harvest during the weeks of that <em>hunger window</em>"
-                      "<sup class='footnote-mark'><a href='#footnote-3'>3</a></sup>. You're left to rely on your pantry "
+                      "<sup class='footnote-mark'><a href='#footnote-4'>4</a></sup>. You're left to rely on your pantry "
                       "or the grocery store.", page)
         self.assertIn("But you are none too early to plan now, so your garden feeds your family during this window "
                       "next year.", page)
@@ -184,6 +184,40 @@ class GapBagsTest(unittest.TestCase):
         self.assertIn('element.classList.add("just-changed");', webview.SCRIPT)
         self.assertIn(".gap-standing.just-changed { animation: just-changed", webview.STYLE)
         self.assertIn("@media (prefers-reduced-motion: reduce)", webview.STYLE)
+
+    def test_the_threshold_paragraph_says_how_it_was_set_and_what_people_eat(self):
+        defaulted = webview.hunger_threshold_words(
+            {"source": "formula", "need_lb_per_week": None, "lean_line_lb": 1.85, "average_week_lb": 3.7})
+        configured = webview.hunger_threshold_words(
+            {"source": "setting", "need_lb_per_week": 6.0, "lean_line_lb": 6.0, "average_week_lb": 3.7})
+
+        self.assertIn("is currently not set, so it has defaulted to <span class='estimate'>1.9 lb</span> a week.", defaulted)
+        self.assertIn("If it takes more than <span class='estimate'>1.9 lb</span> each week", defaulted)
+        self.assertIn("has been set in your garden's configuration at 6 lb of produce each week.", configured)
+        self.assertIn("If it takes more or less than 6 lb each week", configured)
+        for words in (defaulted, configured):
+            self.assertIn("The Dietary Guidelines for Americans%s recommend" % webview.footnote_mark(webview.RESEARCH), words)
+            self.assertIn("roughly 4 to 6 pounds of vegetables per person each week", words)
+
+    def test_the_form_holds_the_configured_value_or_nothing(self):
+        defaulted = webview.hunger_line({"source": "formula", "need_lb_per_week": None, "lean_line_lb": 1.85,
+                                         "average_week_lb": 3.7})
+        configured = webview.hunger_line({"source": "setting", "need_lb_per_week": 6.0, "lean_line_lb": 6.0,
+                                          "average_week_lb": 3.7})
+
+        self.assertIn("id='hunger-threshold' type='number' min='0' step='0.5' value=''", defaulted)
+        self.assertIn("id='hunger-threshold' type='number' min='0' step='0.5' value='6'", configured)
+
+    def test_the_script_marks_available_with_its_own_footnote_number(self):
+        self.assertIn(webview.footnote_mark(webview.AVAILABLE), webview.SCRIPT)
+
+    def test_footnote_two_cites_the_guidelines_and_the_yield_guide(self):
+        page = webview.weeks_page(self.data_folder)
+
+        for link in ("https://www.dietaryguidelines.gov/sites/default/files/2020-12/Dietary_Guidelines_for_Americans_2020-2025.pdf",
+                     "https://www.realfood.gov/documents/DGA.pdf",
+                     "https://homesteadcalc.com/blog/garden-yield-guide"):
+            self.assertIn("href='%s'" % link, page)
 
     def test_opening_one_window_closes_the_one_open_before(self):
         self.assertIn('document.querySelectorAll("details.gap-run[open]")', webview.SCRIPT)
@@ -239,7 +273,7 @@ class ViewAllAndAddACropTest(unittest.TestCase):
         runs_with_more = sum(1 for run in plan_by_week.gaps_view(self.data_folder, include_growing=True)["runs"]
                              if len(run.candidates) > webview.GAP_CANDIDATES_SHOWN)
 
-        self.assertEqual(page.count("additional available varieties harvest-able in this window</a><sup class='footnote-mark'><a href='#footnote-4'>4</a></sup>"), runs_with_more)
+        self.assertEqual(page.count("additional available varieties harvest-able in this window</a><sup class='footnote-mark'><a href='#footnote-5'>5</a></sup>"), runs_with_more)
         self.assertIn("class='harvest_by_the_week--add_a_crop'", page)
         self.assertIn("Even adding a single bag to the plan will make a variety visible here.", page)
         self.assertIn("Because of space limitations we have collapsed the view. Click on one of the hunger windows.", page)

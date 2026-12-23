@@ -128,6 +128,14 @@ def hunger_threshold(gaps):
     return gap_rules.hunger_threshold(gaps["average_week_lb"], gaps["need_lb_per_week"])
 
 
+def candidate_view(candidate):
+    """A planting that would fill a hungry run, as the window shows it: dates as text, its bags recommendation."""
+    return {"variety": candidate.variety, "planting_id": candidate.planting_id,
+            "action_date": candidate.action_date.isoformat() if candidate.action_date else None,
+            "pounds_per_bag_in_gap": candidate.pounds_per_bag_in_gap,
+            "bags": candidate.bags_for_target or 1, "too_late": candidate.too_late}
+
+
 def set_hunger_threshold(data_folder, pounds_per_week):
     """Set growing.need_lb_per_week in the garden's garden.toml (0 clears it, back to garden's rule); returns the
     value saved. The importable endpoint behind the window's Set Hunger Threshold (#354)."""

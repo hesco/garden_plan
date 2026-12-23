@@ -67,13 +67,13 @@ else
     # By hand: shown to @hesco before it's kept (#274 Q4).
 
     like "$(cd "$code" && "$python" -m unittest tests.unit.test_harvest_chart 2>&1 | tail -1)" "^OK" \
-         "One chart: \"Bags in use and projected harvest by week\", with the same weeks and values as garden/model/budget.py"
+         "One chart: \"Projected Harvest and Bags in Use by Week\", with the same weeks and values as garden/model/budget.py"
 
     like "$(printf '%s' "$report" | grep -o 'Bags in use by week\|Projected harvest by week\|Food crops in harvest by week' | sort -u | tr '\n' ';')" \
          "^Food crops in harvest by week;$" \
          "The two old charts are gone from the report. Food crops in harvest by week stays"
 
-    like "$cover" "AT A GLANCE.*Bags in use and projected harvest by week" \
+    like "$cover" "AT A GLANCE.*Projected Harvest and Bags in Use by Week" \
          "It's on the cover (page 1)"
     # #273's "Start here" steps join it there once #273's Q3 is answered.
 

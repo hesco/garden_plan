@@ -9,14 +9,15 @@ ENV DEBIAN_FRONTEND=noninteractive \
     PLAYWRIGHT_BROWSERS_PATH=/opt/ms-playwright \
     LANG=C.UTF-8
 
-# The same packages the README's "Try it" installs, plus perl (prove), fonts for the report, and coverage.py (#253)
+# The same packages the README's "Try it" installs, plus perl (prove), fonts for the report, coverage.py (#253),
+# and python3-icalendar, a second parser that reads garden's calendar (0475; @hesco, in chat, 2026-12-24 10:55)
 RUN apt-get update \
  && apt-get install -y --no-install-recommends \
       git ca-certificates \
       python3 python3-venv python3-pip \
       libreoffice-calc-nogui python3-uno \
       python3-pypdf python3-matplotlib python3-dulwich \
-      python3-coverage \
+      python3-coverage python3-icalendar \
       perl fonts-dejavu-core fonts-liberation \
  && rm -rf /var/lib/apt/lists/*
 

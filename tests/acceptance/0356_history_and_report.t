@@ -34,7 +34,7 @@ field() {
     python3 -c 'import json, sys; data = json.load(sys.stdin); print(eval(sys.argv[1], {"d": data}))' "$1"
 }
 
-plan 9
+plan 11
 
 api POST /gardens/sample '{"kind": "spring"}' >/dev/null
 
@@ -42,8 +42,8 @@ first=$(api POST /history '{"note": "before more bags"}' | field 'd["id"][:8]')
 planting=$(api GET /plantings | field 'd[0]["planting_id"]')
 api PATCH "/plantings/$planting/bags" '{"bags": 4}' >/dev/null
 api POST /history '{"note": "four bags"}' >/dev/null
-listed=$(api GET /history | field '[e["subject"] for e in d[:2]]')
-is "$listed" "['four bags', 'before more bags']" \
+listed=$(api GET /history | field '[e["subject"].split(":")[-1].strip() for e in d[:3]]')
+is "$listed" "['four bags', 'bags_to_plant 1 → 4.0', 'before more bags']" \
    "GET /api/v1/history lists the plan's snapshots (#295), newest first"
 
 refused=$(api POST "/history/$first/restore" '{}' | field '"confirm" in d["error"]')
@@ -81,3 +81,12 @@ is "$asks_on_page" "OK" \
    "Restore asks on the page, not in a browser dialog the desktop window may not show, and both History buttons say they're working until done (@hesco, in chat, 2026-12-24 06:31)"
 # By eye: History, Restore on a row: the row asks "Restore the plan to …? … Yes, restore / Cancel"; Yes reads "Restoring… Ns" until the page reloads.
 
+
+changed_in_window=$(cd "$code" && python3 -m unittest tests.unit.test_report_window.ReportInTheWindowTest.test_a_change_made_in_the_window_is_a_snapshot_history_lists_and_restore_undoes 2>&1 | tail -1)
+is "$changed_in_window" "OK" \
+   "A change made in the window (Find a crop, Set bags) is kept in the history as a command's is, so History lists it and Restore undoes it: \"returning to the history page, I saw no new revision\" (@hesco, in chat, 2026-12-24 06:50)"
+
+noted=$(cd "$code" && python3 -m unittest tests.unit.test_report_window.ReportInTheWindowTest.test_a_note_keeps_a_snapshot_even_when_nothing_changed tests.unit.test_report_window.ReportInTheWindowTest.test_restoring_the_plan_as_it_is_says_so_where_it_can_be_seen 2>&1 | tail -1)
+is "$noted" "OK" \
+   "Keep a snapshot now with a note always keeps one, and Restore says what came of it where it can be seen: \"saw no reload. saw no message.\" (@hesco, in chat, 2026-12-24 06:50)"
+# By eye: Find a crop, set bags on a crop; History shows a new top row naming the change; Restore on the row below it brings the bags back.

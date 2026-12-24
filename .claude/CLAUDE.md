@@ -199,7 +199,10 @@ Every PR's description has a **How to test this PR** section, between `<!-- how-
 2. **Check**: the issue's acceptance tests turned into commands, one per line, each followed by the output to
    expect as `#   …` comments, copied from a real run in a try shell (not written from memory). Say which acceptance
    test each check covers, how to see the change by eye (a page of the report, a file to import), and the unit tests
-   to run from `../code`. A step that could not run where the PR was written (no network, no LibreOffice, Docker)
+   to run from `../code`. Acceptance tests run verbosely, `prove -v tests/acceptance/NNNN_<topic>.t`, so each check's
+   line shows (@hesco, in chat, 2026-12-24 06:15: "I am hand editing your instructions ... to run verbosely"); where a
+   PR adds only a few checks to a long file, a `grep` on their numbers keeps the eye on the new ones (`prove -v
+   tests/acceptance/0354_plan_by_week.t | grep -E "^(not )?ok (35|36) |^Result"`). A step that could not run where the PR was written (no network, no LibreOffice, Docker)
    says so and why. The same checks go into `tests/acceptance/NNNN_<topic>.t` (above). A stacked PR says "merge #M first". Anything odd found while running it goes in a short
    "Notes from running this" list, or gets fixed on the branch before the recipe is posted.
    **Laid out for reading** (@hesco, 2026-12-12: "This is code I have to evaluate before I apply it"): one

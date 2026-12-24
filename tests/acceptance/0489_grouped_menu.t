@@ -34,12 +34,12 @@ field() {
     python3 -c 'import json, sys; data = json.load(sys.stdin); print(eval(sys.argv[1], {"d": data}))' "$1"
 }
 
-plan 9
+plan 10
 
 api POST /gardens/sample '{"kind": "spring"}' >/dev/null
 page=$(curl -s "http://127.0.0.1:$port/shop")
 
-groups=$(echo "$page" | grep -o "class='menu-title'[^>]*>[A-Za-z]* <kbd>Alt-[A-Z]</kbd>" | sed "s/.*>\([A-Za-z]*\) <kbd>\(Alt-.\).*/\1 \2/" | tr '\n' ',')
+groups=$(echo "$page" | grep -o "aria-keyshortcuts='Alt+[A-Z]'><u>[A-Z]</u>[a-z]*" | sed "s/.*'Alt+\(.\)'><u>\(.\)<\/u>\([a-z]*\)/\2\3 Alt-\1/" | tr '\n' ',')
 is "$groups" "Garden Alt-G,Reports Alt-R,Docs Alt-D,Support Alt-S," \
    "The menu has four groups, Garden, Reports, Docs and Support, each opening a list of its pages in the order above"
 
@@ -48,7 +48,7 @@ is "$listens" "1" \
    "Alt and a group's letter (G, R, D, S) opens it; the item's letter then goes there (Alt-G G: Gardens; Alt-R W: By week); Escape closes it"
 # By hand: Alt-G then G opens Gardens; Alt-R then W, By week; Escape closes an open group.
 
-keys=$(echo "$page" | grep -o '<a id="nav-weeks" href="/weeks">Harvest by Week</a><kbd>W</kbd>' | wc -l)
+keys=$(echo "$page" | grep -o '<a id="nav-weeks" href="/weeks">Harvest by Week</a><kbd>Alt-R W</kbd>' | wc -l)
 is "$keys" "1" \
    "Each item shows its key, and each group its Alt key"
 
@@ -79,3 +79,11 @@ sticky=$(grep -c -E "position: sticky; top: 0; z-index: 20|scroll-margin-top: 7r
 is "$sticky" "2" \
    "The menu bar stays at the top of the window while the page scrolls, and nothing a page jumps to hides under it (@hesco, in chat, 2026-12-22 21:07)"
 # By hand: scroll down the Plan page; Garden, Reports, Docs and Support stay in view, above the tour's box.
+
+titles=$(echo "$page" | grep -o "class='menu-title'[^>]*>[^/]*</button>" | grep -c "<kbd>")
+journal=$(echo "$page" | grep -c '<a id="nav-journal" href="/journal">Journal</a><kbd>Alt-G J</kbd>')
+is "$titles $journal" "0 1" \
+   "A closed menu shows each group's first letter underlined, without the Alt helpers; an open group shows each item's whole shortcut, Alt-G J for the Journal (@hesco, in chat, 2026-12-23 20:39)"
+# By eye: scroll to the bottom of a long page: the menu stays at the top; Garden, Reports, Docs, Support, each first
+# letter underlined; open Garden: Journal reads Alt-G J.
+

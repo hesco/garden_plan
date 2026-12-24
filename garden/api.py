@@ -16,7 +16,7 @@ import re
 import os
 import tempfile
 
-from . import codes, db, doctor, model, paths, plant, plant_bags, plant_list, seed, shop, window_gardens
+from . import codes, db, doctor, model, paths, plan_by_week, plant, plant_bags, plant_list, seed, shop, window_gardens
 from .db import GardenError
 
 API_PREFIX = "/api/v1"
@@ -149,6 +149,27 @@ def get_plantings(data_folder, query, body):
         connection.close()
 
 
+@route("GET", "/plan", "What the plan feeds and when: the enabled plantings with their dates, the harvest by week "
+                      "(perennials and annuals apart, bags in use) and the budget; estimates marked (#354).")
+def get_plan(data_folder, query, body):
+    return plan_by_week.plan_view(data_folder)
+
+
+@route("GET", "/gaps", "The hungry and lean weeks, each with the plantings that would fill them (garden plant gaps). "
+                      "Optional query: need_lb_per_week.")
+def get_gaps(data_folder, query, body):
+    need = query.get("need_lb_per_week")
+    return plan_by_week.gaps_view(data_folder, need_lb_per_week=float(need) if need else None)
+
+
+@route("PATCH", "/settings/hunger-threshold", "Set the household's weekly need in pounds (growing.need_lb_per_week), the "
+                                           "line under which a week is lean; 0 clears it, back to half the average "
+                                           "harvest week. Body: need_lb_per_week.")
+def patch_hunger_threshold(data_folder, query, body):
+    saved = plan_by_week.set_hunger_threshold(data_folder, required(body, "need_lb_per_week"))
+    return plan_by_week.hunger_threshold(plan_by_week.gaps_view(data_folder)) | {"saved": saved}
+
+
 @route("GET", "/shop", "What to buy for the plan: bags by best size, soil, seed, plants, totals (garden shop).")
 def get_shop(data_folder, query, body):
     return shop.shopping_for_garden(data_folder)
@@ -276,6 +297,40 @@ def get_variety_plantings(data_folder, query, body):
         return plant_bags.variety_plantings(connection, paths.crop_reference(data_folder), variety)
     finally:
         connection.close()
+
+
+@route("GET", "/gaps/runs/{index}/candidates", "Every planting in the plan that would harvest in one hungry or lean run "
+                                              "of GET /gaps (its index, from 0), without the window's limit of four (#354).")
+def get_run_candidates(data_folder, query, body):
+    runs = plan_by_week.gaps_view(data_folder, include_growing=True)["runs"]
+    try:
+        run = runs[int(query["path"]["index"])]
+    except (ValueError, IndexError):
+        raise GardenError("no hungry or lean run %s: there are %d" % (query["path"]["index"], len(runs)))
+
+    return {"first_week": run.first_week.isoformat(), "weeks": run.weeks, "kind": run.kind,
+            "candidates": [plan_by_week.candidate_view(candidate) for candidate in run.candidates]}
+
+
+@route("POST", "/plantings/bags", "Set the bags of several plantings already in the plan at once, one after another "
+                                  "on one connection, after one backup (#354: Add all these bags). Body: plantings "
+                                  "([{planting_id, bags}]).")
+def set_many_planting_bags(data_folder, query, body):
+    changes = [(item["planting_id"], item["bags"]) for item in (body or {}).get("plantings") or []]
+    if not changes:
+        raise GardenError("no plantings given: send plantings, a list of {planting_id, bags}")
+
+    connection = db.connect(data_folder)
+    try:
+        db.backup(db.db_path(data_folder), data_folder, "before-bags")
+        changes = [(codes.resolve(connection, "planting", planting_id), bags) for planting_id, bags in changes]
+        changed = plant_bags.set_many(connection, changes)
+        model.refresh(connection)
+    finally:
+        connection.close()
+
+    return {"set": [{"planting_id": planting_id, "bags": bags} for planting_id, bags in dict(changes).items()],
+            "rows_changed": sum(len(before) for _, before in changed)}
 
 
 @route("PATCH", "/plantings/{planting_id}/bags", "Set a planting's bags (garden plant bags); 0 disables it. Body: "

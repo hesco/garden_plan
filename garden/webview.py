@@ -13,7 +13,7 @@ import json
 
 import os
 
-from . import ad_feed, db, doctor, gardens, paths, plant_list, schema, shop, version, window_gardens
+from . import ad_feed, db, doctor, gardens, paths, plan_by_week, plant_list, schema, shop, version, window_gardens
 
 STYLE = """
 body { font: 15px/1.45 system-ui, sans-serif; margin: 2rem auto; max-width: 64rem; padding: 0 1rem; color: #1d2a1d; }
@@ -30,8 +30,42 @@ td.number, th.number { text-align: right; font-variant-numeric: tabular-nums; }
 form, .panel { background: #f4f7f4; border: 1px solid #dde3dd; padding: .6rem .8rem; margin: .5rem 0 1rem; }
 label { margin-right: .8rem; } input[type=number] { width: 4.5rem; } input[type=url] { width: 30rem; max-width: 100%; }
 button { margin-right: .4rem; } .result { white-space: pre-wrap; margin-top: .4rem; }
+button.working { cursor: progress; }
+button.working::before { content: ''; display: inline-block; width: .7em; height: .7em; margin-right: .4em;
+                         border: 2px solid #2e6b45; border-right-color: transparent; border-radius: 50%;
+                         vertical-align: -.05em; animation: garden-spin .8s linear infinite; }
+@keyframes garden-spin { to { transform: rotate(360deg); } }
 .found { display: flex; gap: .6rem; align-items: center; margin: .25rem 0; }
 .found input { width: 4.5rem; }
+.weeks { display: flex; align-items: flex-end; gap: 2px; height: 180px; margin: 1rem 0 .3rem;
+         border-bottom: 1px solid #b8c2b8; }
+.weeks .week { flex: 1; min-width: 3px; background: #6a9f6a; position: relative; }
+.weeks .week .perennial { position: absolute; bottom: 0; left: 0; right: 0; background: #2e6b45; }
+.weeks .week.gap { background: transparent; border-bottom: 3px solid #c0392b; }
+.weeks-axis { display: flex; justify-content: space-between; color: #5b665b; font-size: 12px; }
+.legend span { margin-right: 1rem; } .legend i { display: inline-block; width: .8rem; height: .8rem; margin-right: .3rem;
+         vertical-align: middle; }
+.weeks-chart svg { display: block; width: 100%; height: auto; max-width: 960px; margin: 0 auto; }
+.hunger-form { text-align: center; }
+.gap-candidate .gap-bags { width: 2.5rem; }
+.gap-add-all { margin: .3rem 0 .6rem; }
+.gap-view-all { text-align: center; margin: .2rem 0 .8rem; }
+.gap-runs > li { margin: .3rem 0; }
+details.gap-run > summary { cursor: pointer; }
+.gap-collapse { text-align: center; margin: 0 0 .6rem; }
+.gap-met { color: #2e6b45; }
+.gap-standing { display: block; text-align: center; margin: .2rem 0; font-weight: normal; }
+/* Each half of the running total stays whole, so a line too wide for the window breaks at the comma. */
+.gap-standing-phrase { display: inline-block; }
+@keyframes just-changed { 0% { background: #ffe58a; transform: scale(1.04); } 100% { background: transparent; transform: scale(1); } }
+.gap-standing.just-changed { animation: just-changed 1.2s ease-out; border-radius: 4px; }
+@media (prefers-reduced-motion: reduce) { .gap-standing.just-changed { animation-name: none; outline: 2px solid #e0b400; } }
+.gap-bag-size { color: #5b665b; margin-right: .3rem; }
+.gap-growing { color: #5b665b; }
+.gap-footnote { margin-top: 1rem; }
+.footnote-mark a { text-decoration: none; }
+.harvest_by_the_week--add_a_crop { margin-top: 1.6rem; padding-top: .8rem; border-top: 1px solid #e3e8e1; }
+.hunger-form input { width: 5rem; }
 .found-plantings { margin: .1rem 0 .6rem 2.4rem; padding-left: .8rem; border-left: 2px solid #d9e3d6; }
 .estimate { color: #b26a00; font-style: italic; }
 .card-space { display: flex; flex-direction: column; gap: .6rem; margin: 2rem 0 0; padding: .6rem .8rem;
@@ -176,6 +210,156 @@ function chooseVariety(variety) {
   loadWindows();
   choice.scrollIntoView({behavior: "smooth", block: "center"});
 }
+/* ---- a click is answered at once: the button says what it's doing, and for how long (@hesco, 2026-12-22 21:13) ---- */
+function working(button, label) {
+  const original = button.textContent;
+  const started = Date.now();
+  button.disabled = true;
+  button.classList.add("working");
+  const tick = function () { button.textContent = label + " " + Math.round((Date.now() - started) / 1000) + "s"; };
+  tick();
+  const timer = setInterval(tick, 1000);
+  return function done() {
+    clearInterval(timer);
+    button.disabled = false;
+    button.classList.remove("working");
+    button.textContent = original;
+  };
+}
+
+/* ---- Harvest by Week (#354): a hungry week's plantings, one at a time or all at once ---- */
+function gapBags(input) {
+  const inPlan = Number(input.dataset.bagsInPlan || 0);
+  const typed = input.value === "" ? null : Number(input.value);
+  return {planting_id: input.dataset.plantingId, bags: typed, in_plan: inPlan};
+}
+async function viewAllCandidates(index, link) {
+  const list = document.getElementById("run-" + index);
+  const run = list.closest("details.gap-run");
+  link.textContent = "Finding every available planting for these weeks…";
+  try {
+    const all = await call("GET", "/gaps/runs/" + index + "/candidates");
+    list.textContent = "";
+    for (const candidate of all.candidates) list.appendChild(candidateItem(candidate, all.weeks));
+    link.parentElement.innerHTML = "All " + all.candidates.length + " available" + FOOTNOTE_AVAILABLE +
+      " planting(s) that harvest in these weeks.";
+    if (run.dataset.edited) gapRunStanding(run);
+  } catch (problem) { link.textContent = problem.message; }
+}
+function candidateItem(candidate, weeks) {
+  const item = document.createElement("li");
+  const pounds = document.createElement("span");
+  pounds.className = "estimate";
+  pounds.textContent = candidate.pounds_per_bag_in_gap.toFixed(1) + " lb a bag in these weeks";
+  if (candidate.too_late) {
+    item.append(candidate.variety + ": its sowing date has passed; ", pounds, " next year");
+    return item;
+  }
+  item.className = "gap-candidate";
+  const bags = document.createElement("input");
+  bags.className = "gap-bags"; bags.type = "number"; bags.min = "0"; bags.step = "0.5";
+  bags.dataset.bagsInPlan = String(candidate.bags_in_plan || 0);
+  if (candidate.bags_in_plan) bags.value = String(candidate.bags_in_plan);
+  bags.dataset.plantingId = candidate.planting_id;
+  bags.dataset.lbPerBagWeek = String(candidate.pounds_per_bag_in_gap / Math.max(weeks, 1));
+  bags.setAttribute("aria-label", "bags of " + candidate.variety);
+  bags.oninput = function () { gapStanding(bags); };
+  const size = document.createElement("span");
+  size.className = "gap-bag-size";
+  size.textContent = candidate.bag_size_gal ? candidate.bag_size_gal + "g bags" : "bags";
+  const label = document.createElement("label");
+  label.append(bags, " ", size);
+  item.append(label, " " + candidate.variety + ": sow or plant by " + candidate.action_date + "; ", pounds);
+  if (candidate.bags_in_plan) {
+    const growing = document.createElement("span");
+    growing.className = "gap-growing";
+    growing.textContent = " (in your plan: " + candidate.bags_in_plan + " bag(s))";
+    item.append(growing);
+  }
+  return item;
+}
+/* ---- the running total: what the boxes add to the window's weekly harvest, against the hunger threshold ---- */
+function gapStanding(input) {
+  const run = input.closest("details.gap-run");
+  if (!run) return;
+  run.dataset.edited = "yes";
+  gapRunStanding(run);
+}
+/* Opening one hungry window closes the one open before (@hesco, in chat, 2026-12-23 07:26); details name= does
+   this where the webview knows it, and this listener where it doesn't. */
+document.addEventListener("toggle", function (event) {
+  const opened = event.target;
+  if (!(opened instanceof HTMLDetailsElement) || !opened.matches("details.gap-run") || !opened.open) return;
+  for (const other of document.querySelectorAll("details.gap-run[open]")) {
+    if (other !== opened) other.open = false;
+  }
+}, true);
+const FOOTNOTE_AVAILABLE = "<sup class='footnote-mark'><a href='#footnote-5'>5</a></sup>";
+/* A brief glow on a line whose numbers just changed, so the grower sees what a bag count does to the plan (@hesco,
+   in chat, 2026-12-23 09:45); removing the class and reading the width restarts it on every change. */
+function drawAttentionTo(element) {
+  element.classList.remove("just-changed");
+  void element.offsetWidth;
+  element.classList.add("just-changed");
+}
+function standingPhrase(text) {
+  const phrase = document.createElement("span");
+  phrase.className = "gap-standing-phrase";
+  phrase.textContent = text;
+  return phrase;
+}
+function gapRunStanding(run) {
+  let added = 0;
+  for (const box of run.querySelectorAll(".gap-bags")) {
+    const inPlan = Number(box.dataset.bagsInPlan || 0);
+    const bags = box.value === "" ? inPlan : Number(box.value);
+    added += (bags - inPlan) * Number(box.dataset.lbPerBagWeek || 0);
+  }
+  const shortWeekly = Number(run.dataset.shortfallLb) / Math.max(Number(run.dataset.weeks), 1);
+  const left = shortWeekly - added;
+  const standing = run.querySelector(".gap-standing");
+  standing.hidden = false;
+  const addedWords = "You've added to your weekly projected harvest in this window " + added.toFixed(1) + " lb,";
+  const thresholdWords = left > 0.05
+    ? "still " + left.toFixed(1) + " lb shy of the hunger threshold set above."
+    : "which clears the hunger threshold set above by " + (-left).toFixed(1) + " lb.";
+  standing.replaceChildren(standingPhrase(addedWords), " ", standingPhrase(thresholdWords));
+  drawAttentionTo(standing);
+  standing.classList.toggle("gap-met", left <= 0.05);
+}
+async function refreshWeeks(button) {
+  working(button, "Refreshing…");
+  window.location.reload();
+}
+async function addAllGapBags(button) {
+  if (button.disabled) return;
+  const wanted = Array.from(document.querySelectorAll(".gap-bags")).map(gapBags).filter(function (item) {
+    return item.bags !== null && item.bags >= 0 && item.bags !== item.in_plan;
+  }).map(function (item) { return {planting_id: item.planting_id, bags: item.bags}; });
+  if (!wanted.length) { show("gap-result", "No box differs from the plan yet: nothing to add.", "warn"); return; }
+  const done = working(button, "Adding " + wanted.length + " planting(s)…");
+  try {
+    const answer = await call("POST", "/plantings/bags", {plantings: wanted});
+    show("gap-result", "Set the bags of " + answer.set.length + " planting(s). Recalculating the weeks…", "ok");
+    window.location.reload();
+  } catch (problem) { done(); failed("find-result")(problem); }
+}
+
+/* ---- Harvest by Week (#354): the hunger threshold, then the page again ---- */
+async function setHungerThreshold(button) {
+  if (button.disabled) return;
+  const pounds = Number(document.getElementById("hunger-threshold").value || 0);
+  const done = working(button, "Recalculating…");
+  show("hunger-result", "Saving " + (pounds ? pounds + " lb a week" : "no threshold (garden's own rule)") + "…");
+  try {
+    await call("PATCH", "/settings/hunger-threshold", {need_lb_per_week: pounds});
+    show("hunger-result", "Saved. Recalculating the chart and the hungry weeks…", "ok");
+    window.location.reload();
+  } catch (problem) {
+    done();
+    failed("hunger-result")(problem);
+  }
+}
 async function setBags(plantingId, bags, variety) {
   try {
     const done = await call("PATCH", "/plantings/" + encodeURIComponent(plantingId) + "/bags",
@@ -183,9 +367,33 @@ async function setBags(plantingId, bags, variety) {
     const said = done.added && done.bags ? " added to the plan with " + done.bags + " bag(s)" :
                  !done.rows.length ? " isn't in the plan; nothing to set" :
                  ": " + done.bags + " bag(s)" + (done.bags ? "" : " (disabled)");
+    const onHarvestByWeek = document.getElementById("add-a-crop");
+    if (onHarvestByWeek && done.rows.length) {
+      afterAddingOnHarvestByWeek((variety || plantingId) + said);
+      return;
+    }
     show("find-result", plantingId + said + (done.rows.length ? ". Updating the plan…" : "."), "ok");
     if (done.rows.length) setTimeout(function () { window.location.reload(); }, 600);
   } catch (problem) { failed("find-result")(problem); }
+}
+/* On Harvest by Week, a crop added with Find a crop clears the search and redraws the windows, coming back to Find a
+   crop (@hesco, in chat, 2026-12-23 07:31); it waits only while bags typed into the windows are still unsaved, which
+   a reload would lose. */
+function afterAddingOnHarvestByWeek(said) {
+  document.getElementById("find").value = "";
+  document.getElementById("find-results").textContent = "";
+  const unsaved = Array.from(document.querySelectorAll(".gap-bags")).map(gapBags)
+    .filter(function (box) { return box.bags !== null && box.bags !== box.in_plan; });
+  if (unsaved.length) {
+    show("find-result", said + ". Press Add these Plantings to the Plan above to keep the " + unsaved.length +
+         " number(s) you typed there, then Refresh to see this crop in the windows.", "ok");
+    return;
+  }
+  show("find-result", said + ". Updating the windows…", "ok");
+  setTimeout(function () {
+    window.location.hash = "add-a-crop";
+    window.location.reload();
+  }, 600);
 }
 
 /* ---- plan: add a variety ---- */
@@ -584,6 +792,265 @@ def gardens_page(window):
     return "".join(parts)
 
 
+@page("/weeks", "Harvest by Week")
+def weeks_page(data_folder):
+    """What the plan feeds and when (#354): a bar for each week's harvest, the weeks with nothing, and what would fill
+    them. Every pound is an estimate (rule 8), and the page says so."""
+    plan = plan_by_week.plan_view(data_folder)
+    gaps = plan_by_week.gaps_view(data_folder, include_growing=True)
+    weeks = plan["weeks"]
+    if not plan["plantings"]:
+        return ("<p>Nothing in the plan yet: add a crop on the Plan page, or start from a sample garden on the Gardens "
+                "page, and the weeks fill in here.</p>")
+
+    parts = ["<p class='estimate'>Every pound here is an estimate: %s.</p>" % escape(plan["estimates"]["origin"])]
+    chart = plan_by_week.harvest_chart_svg(data_folder)
+    if chart:
+        parts.append("<div id='weeks-chart' class='weeks-chart'>%s</div>" % chart)
+    else:
+        parts.append(week_bars(weeks))
+        parts.append("<div class='legend'><span><i style='background:#6a9f6a'></i>annuals</span>"
+                     "<span><i style='background:#2e6b45'></i>perennials</span>"
+                     "<span><i style='border-bottom:3px solid #c0392b'></i>nothing to harvest</span></div>")
+
+    total = sum(week["harvest_lb"] for week in weeks)
+    harvest_weeks = sum(1 for week in weeks if week["harvest_lb"] > 0)
+    parts.append("<p>About <span class='estimate'>%.0f lb</span> over %d weeks of harvest, from %d planting step(s).</p>"
+                 % (total, harvest_weeks, len(plan["plantings"])))
+
+    parts.append(hunger_line(plan_by_week.hunger_threshold(gaps)))
+    threshold = plan_by_week.hunger_threshold(gaps)
+    parts.append(gap_list(gaps, threshold))
+    parts.append(add_a_crop())
+    parts.append(footnotes())
+    return "".join(parts)
+
+
+def week_bars(weeks):
+    """One bar per week, its height the week's pounds, its darker foot the perennials'; a week with nothing to
+    harvest is a red line on the axis."""
+    tallest = max([week["harvest_lb"] for week in weeks] + [0.1])
+    bars = []
+    for week in weeks:
+        title = "week of %s: %.1f lb (%.1f lb perennials), %d bag(s) in use" % (
+            week["week_start"], week["harvest_lb"], week["perennial_lb"], week["bags_in_use"])
+        if week["gap"] or week["harvest_lb"] <= 0:
+            bars.append("<div class='week gap' title='%s'></div>" % escape(title))
+            continue
+        perennial_share = 100.0 * week["perennial_lb"] / week["harvest_lb"]
+        bars.append("<div class='week' style='height:%.1f%%' title='%s'><div class='perennial' style='height:%.1f%%'>"
+                    "</div></div>" % (100.0 * week["harvest_lb"] / tallest, escape(title), perennial_share))
+    axis = ("<div class='weeks-axis'><span>%s</span><span>%s</span></div>"
+            % (escape(weeks[0]["week_start"]), escape(weeks[-1]["week_start"])))
+    return "<div class='weeks' role='img' aria-label='harvest by week'>%s</div>%s" % ("".join(bars), axis)
+
+
+def hunger_line(threshold):
+    """Under the chart, before the Hungry weeks: the line a week is measured against and how it was chosen, what the
+    research says a person eats, and a form to set it, holding the configured value or blank when none is set (#354;
+    @hesco, in chat, 2026-12-23 03:57, 16:53)."""
+    value = "%g" % threshold["need_lb_per_week"] if threshold["need_lb_per_week"] else ""
+    return ("<p id='hunger-line'>%s</p><p id='hunger-form' class='hunger-form'><label>Pounds a week <input "
+            "id='hunger-threshold' type='number' min='0' step='0.5' value='%s' onkeydown='if (event.key === \"Enter\") "
+            "setHungerThreshold(document.getElementById(\"set-hunger\"))'></label> <button id='set-hunger' "
+            "onclick='setHungerThreshold(this)'>Set Hunger Threshold</button></p>"
+            "<div id='hunger-result' class='result note hunger-form'></div>" % (hunger_threshold_words(threshold), value))
+
+
+def hunger_threshold_words(threshold):
+    """The threshold in the window's words: set in the configuration, or defaulted from this plan's harvest, its
+    number shown as an estimate (orange italic) in the second case."""
+    if threshold["source"] == "setting":
+        pounds = "%g lb" % threshold["need_lb_per_week"]
+        how_it_was_set = ("Your hunger threshold%s has been set in your garden's configuration at %s of produce each "
+                          "week. If you zero out that number, we will average your projected harvest over the weeks "
+                          "it brings one in, then set your threshold to half of that."
+                          % (footnote_mark(HUNGER_THRESHOLD), pounds))
+        what_to_do = ("If it takes more or less than %s each week to feed your family, use this form to set the "
+                      "threshold somewhere that makes sense in your world." % pounds)
+    else:
+        pounds = "<span class='estimate'>%.1f lb</span>" % threshold["lean_line_lb"]
+        how_it_was_set = ("Your hunger threshold%s is currently not set, so it has defaulted to %s a week. In the "
+                          "absence of guidance from you, we average your projected harvest over the weeks your "
+                          "current plan is expected to produce one, then set your threshold to half of that."
+                          % (footnote_mark(HUNGER_THRESHOLD), pounds))
+        what_to_do = ("If it takes more than %s each week to feed your family, use this form to set the threshold at a "
+                      "number which makes sense in your world. Then use the hunger windows below to plan for it."
+                      % pounds)
+
+    kinds_of_week = "A week with nothing to harvest is hungry, and a week shy of the threshold, we call that lean."
+    research = ("The Dietary Guidelines for Americans%s recommend about 2&frac12; cups of vegetables and 2 cups of fruit "
+                "a day for an adult eating 2,000 calories: by weight, roughly 4 to 6 pounds of vegetables per person "
+                "each week, and nearly as much again in fruit. Homesteaders who aim to grow all their own vegetables "
+                "plan on 5 to 6 pounds per person each week." % footnote_mark(RESEARCH))
+    return " ".join((how_it_was_set, kinds_of_week, research, what_to_do))
+
+
+GAP_CANDIDATES_SHOWN = 4
+
+
+def view_all_text(additional):
+    """The link's words, footnote 5 marked on "available" as a plain superscript: a link can't hold the mark's own link
+    (@hesco, in chat, 2026-12-23 09:22, 19:43)."""
+    return ("View %d additional available%s varieties harvest-able in this window"
+            % (additional, footnote_number(AVAILABLE)))
+
+
+def gap_list(gaps, threshold):
+    """The hungry and lean runs, each collapsed like an accordion, opening to the plantings that would fill it: a bags
+    box and the best bag size before each ("[  ] 10g bags"), a running total of what the boxes add against the hunger threshold, and a link to
+    the rest past the first four (#354; @hesco, in chat, 2026-12-23 04:27, 05:15, 06:07)."""
+    if not gaps["runs"]:
+        return "<p>No hungry weeks: something is in harvest every week of the plan.</p>"
+
+    items = []
+    offered = 0
+    for index, run in enumerate(gaps["runs"]):
+        shortfall_lb = run.pounds_short if run.kind == "lean" else threshold["lean_line_lb"] * run.weeks
+        what = ("nothing%s to harvest" % footnote_mark(NOTHING) if run.kind == "gap" else "less than usual (%.1f lb short, %.1f lb per week)"
+                % (run.pounds_short, run.pounds_short / max(run.weeks, 1)))
+        shown = run.candidates[:GAP_CANDIDATES_SHOWN]
+        offered += sum(1 for candidate in shown if not candidate.too_late)
+        lines = "".join(candidate_line(candidate, run.weeks) for candidate in shown)
+        additional = len(run.candidates) - len(shown)
+
+        if shown:
+            fill = "<ul id='run-%d'>%s</ul>" % (index, lines)
+        else:
+            fill = ("<p class='note'>None of this garden's available%s plantings harvests then: add one below, and it "
+                    "shows here.</p>" % footnote_mark(AVAILABLE))
+        view_all = ("<p class='gap-view-all'><a href='#run-%d' onclick='viewAllCandidates(%d, this); return false'>"
+                    "%s</a></p>" % (index, index, view_all_text(additional)) if additional else "")
+        collapse = ("<p class='gap-collapse'><a href='#gap-run-%d' onclick='this.closest(\"details\").open = false; "
+                    "return true'>Collapse this window</a></p>" % index)
+        items.append(
+            "<li><details class='gap-run' name='gap-runs' id='gap-run-%d' data-weeks='%d' data-shortfall-lb='%.2f'>"
+            "<summary><b>%d week(s) from %s</b>: %s."
+            "<span class='gap-standing' hidden></span></summary>%s%s%s</details></li>"
+            % (index, run.weeks, shortfall_lb, run.weeks, run.first_week, what, fill, view_all, collapse))
+
+    add_all = ("<p class='gap-add-all'><button id='add-all-gap-bags' onclick='addAllGapBags(this)'>"
+               "Add these Plantings to the Plan</button></p>" if offered else "")
+    return ("<h2>Hungry weeks &mdash; filling the gap</h2>%s<div id='gap-result' class='result note'></div>"
+            "<ul class='gap-runs'>%s</ul>"
+            % (add_all, "".join(items)))
+
+
+def candidate_line(candidate, run_weeks):
+    """One planting that would fill a hungry run: "[  ] 10g bags" first, the box empty for a switched-off planting
+    (#354 Q1) or holding the bags already in the plan, then the variety; or a note when its date has passed (@hesco,
+    in chat, 2026-12-23 06:55). The box knows what one bag adds to the run's weekly harvest, for the running total."""
+    pounds = "<span class='estimate'>%.1f lb a bag in these weeks</span>" % candidate.pounds_per_bag_in_gap
+    if candidate.too_late:
+        return "<li>%s: its sowing date has passed; %s next year</li>" % (escape(candidate.variety), pounds)
+
+    weekly_per_bag = candidate.pounds_per_bag_in_gap / max(run_weeks, 1)
+    in_plan = candidate.bags_in_plan
+    value = "%g" % in_plan if in_plan else ""
+    growing = " <span class='gap-growing'>(in your plan: %g bag(s))</span>" % in_plan if in_plan else ""
+    return ("<li class='gap-candidate'><label><input class='gap-bags' type='number' min='0' step='0.5' value='%s' "
+            "data-planting-id='%s' data-bags-in-plan='%g' data-lb-per-bag-week='%.4f' aria-label='bags of %s' "
+            "oninput='gapStanding(this)'> <span class='gap-bag-size'>%s</span></label> %s: sow or plant by %s; %s%s</li>"
+            % (value, escape(candidate.planting_id), in_plan, weekly_per_bag, escape(candidate.variety),
+               bag_size_words(candidate.bag_size_gal), escape(candidate.variety), escape(candidate.action_date),
+               pounds, growing))
+
+
+def bag_size_words(gallons):
+    """'10g bags', the variety's best bag size; plain 'bags' when it has none."""
+    try:
+        return "%gg bags" % float(gallons)
+    except (TypeError, ValueError):
+        return "bags"
+
+
+# Footnotes on Harvest by Week, numbered in the order the page first uses them, superscript integers (@hesco, in chat,
+# 2026-12-23 07:45).
+HUNGER_THRESHOLD = 1
+RESEARCH = 2
+NOTHING = 3
+HUNGER_WINDOW = 4
+AVAILABLE = 5
+
+
+def footnote_number(number):
+    """A footnote's superscript number alone, for text inside a link."""
+    return "<sup class='footnote-mark'>%d</sup>" % number
+
+
+def footnote_mark(number):
+    """A superscript number that jumps to its footnote."""
+    return "<sup class='footnote-mark'><a href='#footnote-%d'>%d</a></sup>" % (number, number)
+
+
+HUNGER_THRESHOLD_WORDS = ("<b>Hunger threshold</b> is a configuration value you may set using the form above. It is "
+                          "meant to express your expectations for the harvest, in pounds each week, required to feed "
+                          "your household's needs from the garden. It defaults to half this plan's average weekly "
+                          "harvest (considering only the weeks in which a harvest is projected). Best to set this value "
+                          "in the configuration for the garden. It is represented in the chart above by the horizontal "
+                          "line. A week projecting a smaller harvest is called a lean week; one projecting no harvest "
+                          "at all has nothing to harvest. Both are hungry weeks, and both are represented in the hunger "
+                          "windows outlined above.")
+
+NOTHING_WORDS = ("<strong>Nothing to harvest</strong> means no planting in your plan, annual or perennial, is projected "
+                 "to produce anything ready for harvest during the weeks of that <em>hunger window</em>%s. You're left "
+                 "to rely on your pantry or the grocery store. The crops that might have filled such a window would "
+                 "have had to already be in the ground. But you are none too early to plan now, so your garden feeds "
+                 "your family during this window next year." % footnote_mark(HUNGER_WINDOW))
+
+HUNGER_WINDOW_WORDS = ("<b>Hunger window</b>: the weeks when the garden's projected harvest falls below the configured "
+                       "or default hunger threshold%s, with nothing%s to harvest or at any rate, less to harvest than "
+                       "the hunger threshold. The form above displays your options for increasing the size of "
+                       "plantings already in the plan, or for adding new plantings to the harvest projected during "
+                       "those hungry weeks." % (footnote_mark(HUNGER_THRESHOLD), footnote_mark(NOTHING)))
+
+AVAILABLE_WORDS = ("<b>Available</b> means a planting in your plan whose harvest would fall in that window: one "
+                      "switched off, at 0 bags, with its box empty; or one you're already growing whose sowing or "
+                      "planting date is still ahead, with its box showing the bags already in the plan, so you can "
+                      "grow more of it (or less). To make another crop available here, add it with Find a crop "
+                      "above; a single bag will do, and you can always set it back to 0 on the Plan page. It is "
+                      "offered here after Refresh.")
+
+RESEARCH_WORDS = ("<b>Research</b>: the <a href='https://www.dietaryguidelines.gov/sites/default/files/2020-12/"
+                  "Dietary_Guidelines_for_Americans_2020-2025.pdf'>Dietary Guidelines for Americans, 2020-2025</a> "
+                  "(its Healthy U.S.-Style pattern: 2&frac12; cup-equivalents of vegetables and 2 of fruit a day at "
+                  "2,000 calories, a cup-equivalent being 1 cup of raw or cooked vegetables or fruit, or 2 cups of "
+                  "leafy greens); the edition that followed it, the <a href='https://www.realfood.gov/documents/DGA.pdf'>"
+                  "Dietary Guidelines for Americans, 2025-2030</a> (3 servings of vegetables and 2 of fruit a day at "
+                  "2,000 calories); and Homestead Calc's <a href='https://homesteadcalc.com/blog/garden-yield-guide'>"
+                  "garden yield guide</a> (about 200 lb of vegetables per person a year, 250 to 300 lb to be "
+                  "self-sufficient). The pounds are our conversion: a cup of chopped vegetables weighs roughly a "
+                  "quarter to a third of a pound, and a harvest weighs more than what reaches the plate once it is "
+                  "trimmed.")
+
+FOOTNOTES = ((HUNGER_THRESHOLD, HUNGER_THRESHOLD_WORDS), (RESEARCH, RESEARCH_WORDS), (NOTHING, NOTHING_WORDS),
+             (HUNGER_WINDOW, HUNGER_WINDOW_WORDS), (AVAILABLE, AVAILABLE_WORDS))
+
+
+def footnotes():
+    """The page's footnotes, in number order, each a target for its marks."""
+    return "".join("<p class='note gap-footnote' id='footnote-%d'><sup>%d</sup> %s</p>" % (number, number, words)
+                   for number, words in FOOTNOTES)
+
+
+def add_a_crop():
+    """At the foot of Harvest by Week: why a favourite may be missing, and the Plan page's finder to add it with a bag
+    (@hesco, in chat, 2026-12-23 05:15, 05:24; rewritten 15:18)."""
+    return ("<section class='harvest_by_the_week--add_a_crop' id='add-a-crop'><p><strong>Not seeing the varieties you "
+            "hoped for?</strong> The suggestions above are drawn from your currently active plan. Because of space "
+            "limitations we have collapsed the view. Click on one of the hunger windows. They each expand to show you "
+            "what crops in your plan are ready, if planted early enough, to produce a harvest in your garden's "
+            "leanest weeks.</p><p>Still not seeing your favorite fruit or vegetable, use the <b>Find a crop</b> form "
+            "to add them to the plan. Even adding a single bag to the plan will make a variety visible here. You can "
+            "always disable it later if you'd like. When you are done, use the <b>Add these Plantings to the Plan</b> "
+            "button to update your plan, which reloads this page, permitting you to continue to plan what might feed "
+            "your family three, six or more months from now.</p>%s<p><button id='refresh-weeks' "
+            "onclick='refreshWeeks(this)'>Refresh</button></p></section>" % find_form())
+
+
+# The menu's order: the plan, then what it feeds by week, then the rest (#354).
+MENU_ORDER = ["/", "/weeks", "/shop", "/seeds", "/doctor", GARDENS_PATH]
+PAGES = {path: PAGES[path] for path in MENU_ORDER + [path for path in PAGES if path not in MENU_ORDER]}
 def sample_selector():
     """The samples in one selector, each saying what it harvests, and one Start button (@hesco, in chat,
     2026-12-21 20:52: "chosen from a selector if we can, rather than a collection of buttons")."""

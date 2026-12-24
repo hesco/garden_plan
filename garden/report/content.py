@@ -72,6 +72,8 @@ class HarvestChart:
     hungry_runs: list           # [(first day, last day, "gap" or "lean")]: shaded behind the bars (#119)
     lag_note: str               # "harvest follows bags in use by about N weeks", an estimate (#274 Q4)
     counted_note: str = ""      # the tender perennials counted as annuals by default (#279 Q3)
+    lean_line_lb: float = None  # the hunger threshold, drawn across the harvest (#354)
+    lean_line_label: str = ""   # its legend entry
 
 
 @dataclasses.dataclass
@@ -120,6 +122,7 @@ class BudgetSection:
     week_table: Table
     charts: list                # [Chart]
     hungry_gaps: list = dataclasses.field(default_factory=list)   # [gaps.GapRun] (#119)
+    hunger_threshold: dict = None                                # gaps.hunger_threshold (#354)
 
 
 @dataclasses.dataclass
@@ -363,11 +366,12 @@ def perennial_facts(summary):
 
 
 def bags_and_harvest_chart(plan):
-    """Bags in use and projected harvest by week, on one chart (#274), for the cover."""
+    """Projected harvest and bags in use by week, on one chart (#274; its title as the window's, #354), for the cover."""
     budget = plan.results.budget
     weeks = budget["weeks"]
     summary = budget["summary"]
     runs = gaps.hungry_gaps(plan.inputs, plan.results, need_lb_per_week=garden_need(plan))
+    threshold = gaps.hunger_threshold(gaps.average_harvest_week(weeks), garden_need(plan))
 
     lag = summary.get("harvest_lag_weeks")
     lag_note = ""
@@ -383,7 +387,7 @@ def bags_and_harvest_chart(plan):
                         "winter)\"." % ", ".join(counted))
 
     return HarvestChart(
-        title="Bags in use and projected harvest by week",
+        title="Projected Harvest and Bags in Use by Week",
         weeks=[week["week_start"] for week in weeks],
         perennial_lb=[week["projected_harvest_perennial_lb"] for week in weeks],
         annual_lb=[week["projected_harvest_annual_lb"] for week in weeks],
@@ -391,7 +395,16 @@ def bags_and_harvest_chart(plan):
         hungry_runs=[(run.first_week, run.last_day, run.kind) for run in runs],
         lag_note=lag_note,
         counted_note=counted_note,
+        lean_line_lb=threshold["lean_line_lb"] or None,
+        lean_line_label=lean_line_label(threshold),
     )
+
+
+def lean_line_label(threshold):
+    """The lean line's legend entry: what the line is, and where its number comes from (#354)."""
+    if threshold["source"] == "setting":
+        return "lean line: %g lb a week (your weekly need)" % threshold["lean_line_lb"]
+    return "lean line: %.1f lb a week (half the average harvest week)" % threshold["lean_line_lb"]
 
 
 def anchor_facts(anchors):
@@ -544,6 +557,7 @@ def budget_section(plan):
         week_table=budget_week_table(plan, budget["weeks"]),
         charts=budget_charts(plan, budget["weeks"]),
         hungry_gaps=gaps.hungry_gaps(plan.inputs, plan.results, need_lb_per_week=garden_need(plan)),
+        hunger_threshold=gaps.hunger_threshold(gaps.average_harvest_week(budget["weeks"]), garden_need(plan)),
     )
 
 

@@ -8,9 +8,10 @@ never gives. Stop it with Ctrl-C.
 """
 import http.server
 import json
+import os
 from urllib.parse import parse_qsl, urlsplit
 
-from . import api, db, webview, window_gardens
+from . import api, db, paths, webview, window_gardens
 from .cli import OK
 
 TARGET, NAME, HELP = "serve", None, "your garden in the browser, and the JSON API for other clients (#25, #101)"
@@ -101,8 +102,23 @@ def make_server(data_folder, port):
     return server
 
 
+def garden_to_serve(data_dir_argument):
+    """(data folder or None, what to tell the gardener): the garden garden would use here, or None when there is no
+    plan where it looked, so the server opens on the Gardens page of a first run rather than failing on every page
+    (#527; @hesco, in chat, 2026-12-23 20:01)."""
+    data_folder, workspace, how_chosen = paths.resolve(data_dir_argument)
+    if os.path.exists(db.db_path(data_folder)):
+        return data_folder, "Serving the garden in %s (%s)." % (workspace or data_folder, how_chosen)
+
+    return None, ("No plan at %s (%s). Opening the Gardens page: start from a sample or make your own there; or "
+                  "stop this, cd into your garden or run `garden gardens open NAME`, and start it again; or pass "
+                  "--data-dir." % (db.db_path(data_folder), how_chosen))
+
+
 def run(a, out):
-    data_folder = db.data_dir(a.data_dir)
+    data_folder, which_garden = garden_to_serve(a.data_dir)
+    out.info(which_garden if data_folder else "WARN " + which_garden)
+
     server = make_server(data_folder, a.port)
     address = "http://%s:%d" % (LOCAL_ONLY, server.server_address[1])
     out.info("Your garden at %s/  (API: %s%s/openapi.json; Ctrl-C stops it)" % (address, address, api.API_PREFIX))

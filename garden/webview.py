@@ -15,13 +15,17 @@ import time
 
 import os
 
-from . import (ad_feed, db, doctor, feedback, gardens, glossary, history, journal_window, paths, plan_by_week, plant_list, report_window, schema, shop, tour,
-               version, window_gardens)
+from .db import GardenError
+from . import (ad_feed, db, doctor, feedback, gardens, glossary, history, journal_window, library_view, paths,
+               plan_by_week, plant_list, report_window, schema, shop, tour, version, window_gardens)
 
 STYLE = """
 body { font: 15px/1.45 system-ui, sans-serif; margin: 2rem auto; max-width: 64rem; padding: 0 1rem; color: #1d2a1d; }
 nav a { margin-right: 1rem; }
-header { display: flex; justify-content: space-between; align-items: flex-start; gap: 1rem; }
+header { display: flex; justify-content: space-between; align-items: flex-start; gap: 1rem;
+         position: sticky; top: 0; z-index: 20; background: #ffffff; padding: .4rem 0;
+         border-bottom: 1px solid #e3e8e1; }
+[id] { scroll-margin-top: 7rem; }
 .logo-slot { width: 140px; height: 56px; flex: none; border: 1px dashed #c5cec5; border-radius: 6px;
              display: grid; place-items: center; color: #8a958a; font-size: 12px; }
 footer { margin-top: 3rem; padding-top: .6rem; border-top: 1px solid #dde3dd; color: #5b665b; font-size: 13px; }
@@ -64,6 +68,24 @@ button.working::before { content: ''; display: inline-block; width: .7em; height
 dialog { border: 1px solid #b8c2b8; border-radius: 8px; }
 .window-profiles { list-style: none; padding-left: 0; } .window-profiles li { margin: .35rem 0; }
 button.quiet { font-size: 12px; }
+.menu { position: relative; display: inline-block; margin-right: .3rem; }
+.menu-title { background: none; border: 1px solid transparent; border-radius: 4px; padding: .25rem .5rem; font: inherit;
+              cursor: pointer; }
+.menu-title[aria-expanded='true'], .menu-title:hover { border-color: #b8c2b8; background: #f3f6f1; }
+.menu-items { position: absolute; left: 0; top: 100%; z-index: 15; list-style: none; margin: .2rem 0 0; padding: .3rem 0;
+              min-width: 15rem; background: #ffffff; border: 1px solid #b8c2b8; border-radius: 6px;
+              box-shadow: 0 3px 12px rgba(0,0,0,.12); }
+.menu-items li { display: flex; justify-content: space-between; align-items: center; gap: 1rem; padding: .25rem .8rem;
+                 white-space: nowrap; }
+.menu-items li:hover { background: #f3f6f1; }
+.menu-items li.menu-active { background: #2e6b45; color: #fff; } .menu-items li.menu-active a { color: #fff; }
+.menu-items li.menu-active .soon { color: #e6efe8; }
+.menu-items .soon { color: #8a938a; font-style: italic; }
+kbd { font: 11px monospace; color: #5b665b; border: 1px solid #c9d1c9; border-radius: 3px; padding: 0 .25rem;
+      margin-left: .8rem; }
+.library-bar { font-size: 13px; color: #5b665b; }
+.library { max-width: 52rem; line-height: 1.5; } .library pre { background: #f3f6f1; padding: .6rem; overflow-x: auto; }
+.library table { border-collapse: collapse; } .library td, .library th { border: 1px solid #d5dcd5; padding: .25rem .5rem; }
 .hunger-form { text-align: center; }
 .gap-candidate .gap-bags { width: 2.5rem; }
 .gap-add-all { margin: .3rem 0 .6rem; }
@@ -230,6 +252,94 @@ async function bulkApply() {
     setTimeout(function () { window.location.reload(); }, 600);
   } catch (problem) { failed("bulk-result")(problem); }
 }
+
+/* ---- the menu's groups (#489): click, or Alt and a group's letter, then the item's letter ---- */
+let openGroup = null;
+function toggleMenu(group) {
+  if (openGroup === group) { closeMenu(); return; }
+  closeMenu();
+  openGroup = group;
+  group.querySelector(".menu-items").hidden = false;
+  group.querySelector(".menu-title").setAttribute("aria-expanded", "true");
+}
+function closeMenu() {
+  if (!openGroup) return;
+  const active = openGroup.querySelector("li.menu-active");
+  if (active) active.classList.remove("menu-active");
+  openGroup.querySelector(".menu-items").hidden = true;
+  openGroup.querySelector(".menu-title").setAttribute("aria-expanded", "false");
+  openGroup = null;
+}
+function chooseMenuItem(item) {
+  closeMenu();
+  if (item.dataset.soon) { toast(item.dataset.soon + " is coming soon."); return; }
+  const link = item.querySelector("a");
+  if (link) link.click();
+}
+function openElsewhere(option) {
+  closeMenu();
+  call("POST", "/feedback/open", {option: option}).then(function (opened) {
+    toast("Opened in your browser: " + opened.opened, "ok");
+  }).catch(function (problem) { toast(problem.message, "fail"); });
+}
+/* While a menu is open, the arrow keys move through it: up and down among its items, left and right to the next
+   menu; Enter chooses. With no menu open they scroll the page, as always (@hesco, in chat, 2026-12-21 21:14). */
+function moveInMenu(step) {
+  const items = Array.from(openGroup.querySelectorAll(".menu-items li"));
+  const active = openGroup.querySelector("li.menu-active");
+  const from = items.indexOf(active);
+  const next = from < 0 ? (step > 0 ? 0 : items.length - 1) : (from + step + items.length) % items.length;
+  if (active) active.classList.remove("menu-active");
+  items[next].classList.add("menu-active");
+}
+function moveToMenu(step) {
+  const groups = Array.from(document.querySelectorAll(".menu"));
+  const next = groups[(groups.indexOf(openGroup) + step + groups.length) % groups.length];
+  toggleMenu(next);
+  moveInMenu(1);
+}
+/* In the library, Alt-Left goes back to the page you came from, as the bar's Back does; Alt-Right forward again
+   (@hesco, in chat, 2026-12-21 22:30). */
+const LIBRARY_HISTORY = {arrowleft: function () { history.back(); }, arrowright: function () { history.forward(); }};
+const MENU_ARROWS = {arrowdown: function () { moveInMenu(1); }, arrowup: function () { moveInMenu(-1); },
+                     arrowright: function () { moveToMenu(1); }, arrowleft: function () { moveToMenu(-1); }};
+document.addEventListener("keydown", function (event) {
+  if (event.ctrlKey || event.metaKey) return;
+  const key = event.key.toLowerCase();
+  if (key === "escape") { closeMenu(); return; }
+  if (event.altKey && document.getElementById("library-page") && LIBRARY_HISTORY[key]) {
+    event.preventDefault();
+    LIBRARY_HISTORY[key]();
+    return;
+  }
+  if (openGroup && MENU_ARROWS[key]) { event.preventDefault(); MENU_ARROWS[key](); return; }
+  if (openGroup && key === "enter") {
+    const active = openGroup.querySelector("li.menu-active");
+    if (active) { event.preventDefault(); chooseMenuItem(active); return; }
+  }
+  if (openGroup && key.length === 1) {
+    const item = openGroup.querySelector(".menu-items li[data-key='" + key + "']");
+    if (item) { event.preventDefault(); chooseMenuItem(item); return; }
+  }
+  if (event.altKey && key.length === 1) {
+    const group = document.querySelector(".menu[data-key='" + key + "']");
+    if (group) { event.preventDefault(); if (openGroup !== group) toggleMenu(group); }
+  }
+});
+document.addEventListener("click", function (event) {
+  if (openGroup && !openGroup.contains(event.target)) closeMenu();
+});
+
+/* ---- the library in the window (#489): a website link opens in the browser ---- */
+document.addEventListener("click", function (event) {
+  const link = event.target.closest("#library-page a[data-outside]");
+  if (!link) return;
+  event.preventDefault();
+  const page = document.getElementById("library-page").dataset.page;
+  call("POST", "/library/open", {page: page, url: link.getAttribute("href")}).then(function (opened) {
+    toast("Opened in your browser: " + opened.opened, "ok");
+  }).catch(function (problem) { toast(problem.message, "fail"); });
+});
 
 /* ---- the window's keys (#482): Ctrl-Q quit, Ctrl-S save, Ctrl-Shift-S a new garden, Ctrl-P print the report ---- */
 function toast(text, kind, link) {
@@ -978,12 +1088,17 @@ def render_page(path, window):
     data_folder = window.data_folder
     footer = footer_line(data_folder) if data_folder else ""
 
+    # the documentation needs no garden: it can be read before the first one is made (rule 9)
+    if path.startswith(library_view.ADDRESS_PREFIX):
+        return library_page(path[len(library_view.ADDRESS_PREFIX):], footer)
+
     if path == GARDENS_PATH or not data_folder:
         title = "Welcome to garden-plan" if not data_folder else PAGES[GARDENS_PATH][0]
         return 200, document(title, gardens_page(window), footer)
 
     if path == REPORT_READ_PATH:
         return 200, report_window.read_here_html(data_folder)
+
 
     if path == RESTORE_PATH:
         # the desktop window applies the size and place without loading this (#483); a browser has nothing to do
@@ -1070,9 +1185,8 @@ def shop_link(feed):
 def document(title, body, footer="", cards="", shop="", heading=None, under_heading=""):
     """A whole page. heading: the page's own heading when it says more than its title (the Plan page names its garden,
     #482); under_heading: a line of HTML just under it."""
-    links = "".join('<a id="nav-%s" href="%s">%s</a>' % (nav_id(path), path, escape(page_title))
-                    for path, (page_title, _) in PAGES.items())
-    tour_link = '<a id="nav-tour" href="/?tour=0" onclick="startTour(); return false;">Take the tour</a>'
+    links = menu_html()
+    tour_link = ""
     tour_data = "<script>const TOUR = %s;</script>" % json.dumps({"steps": tour.STEPS, "labels": tour.LABELS})
     return ("<!DOCTYPE html><html><head><meta charset='utf-8'><title>%s · garden</title><style>%s</style></head>"
             "<body><header><nav>%s%s%s</nav><div class='logo-slot' aria-hidden='true'>logo</div></header>"
@@ -1082,7 +1196,7 @@ def document(title, body, footer="", cards="", shop="", heading=None, under_head
 
 
 # The window's keys (#482), listed under every page; Cmd in place of Ctrl on a Mac.
-SHORTCUTS_LINE = ("<p class='keys note'>Keys: Ctrl-S save · Ctrl-Shift-S save as · Ctrl-P print the report · "
+SHORTCUTS_LINE = ("<p class='keys note'>Menus: Alt-G Garden · Alt-R Reports · Alt-D Docs · Alt-S Support. Keys: Ctrl-S save · Ctrl-Shift-S save as · Ctrl-P print the report · "
                   "Ctrl-Q quit</p><div id='toast' class='toast' role='status' hidden></div>")
 
 # #483: the offer to put the window back where it was; only the desktop window asks (body data-desktop).
@@ -1112,6 +1226,80 @@ def plan_heading(data_folder):
     name = garden_name(data_folder)
     heading = "Plan — %s" % name if name else "Plan"
     return heading, "<p id='choose-garden'><a href='%s'>Choose another garden</a></p>" % GARDENS_PATH
+
+
+# The menu in four groups, with Alt-key shortcuts (@hesco, in chat, 2026-12-21 20:06; #489): Alt and a group's letter
+# opens it, the item's letter goes there. An item is a page's path, TOUR, ("library", page, label) for a page of the
+# documentation, shown in the window, ("elsewhere", key) for a page on GitHub, or ("soon", label) for one not built yet.
+TOUR = "tour"
+MENUS = [
+    ("Garden", "g", [("/gardens", "g"), ("/", "p"), ("/journal", "j"), ("/history", "h"),
+                     (("soon", "Wish-list"), "w"), ("/seeds", "s"), (("soon", "Upgrade"), "u")]),
+    ("Reports", "r", [("/report", "r"), ("/doctor", "h"), ("/weeks", "w"), ("/shop", "s")]),
+    ("Docs", "d", [(TOUR, "t"), ("/glossary", "g"), (("library", "docs/INDEX.md", "Index"), "i")]),
+    ("Support", "s", [("/feedback", "f"), (("library", "docs/CONTRIBUTING.md", "Contribute"), "c"),
+                      (("soon", "Subscribe"), "s")]),
+]
+
+
+def library_page(relative, footer):
+    """A page of the documentation library, in the window (#489): Back, the library's index, then the page."""
+    try:
+        title, body = library_view.read_page(relative)
+    except GardenError as problem:
+        return 404, document("Not in the library", "<p>%s.</p>" % escape(str(problem)), footer)
+
+    bar = ("<p class='library-bar'><a href='#' onclick='history.back(); return false;'>Back</a> <kbd>Alt-←</kbd> · "
+           "<a href='%sdocs/INDEX.md'>The library's index</a> · <code>%s</code></p>"
+           % (library_view.ADDRESS_PREFIX, escape(relative)))
+    return 200, document(title, bar + "<article id='library-page' class='library' data-page='%s'>%s</article>"
+                         % (escape(relative), body), footer)
+
+
+def menu_html():
+    """The menu's four groups, each a button that opens its list: the group's letter underlined in its title, and
+    each item's whole shortcut beside it, "Alt-G J", once the group is open (@hesco, in chat, 2026-12-23 20:39)."""
+    in_menus = {item for _, _, items in MENUS for item, _ in items if isinstance(item, str)}
+    groups = []
+    for group_label, group_key, items in MENUS:
+        if group_label == "Garden":
+            # a page not placed in a group yet still has a way in
+            items = items + [(path, "") for path in PAGES if path not in in_menus]
+        entries = "".join(menu_item(item, key, group_key) for item, key in items)
+        groups.append("<div class='menu' data-key='%s'><button type='button' class='menu-title' "
+                      "onclick='toggleMenu(this.parentNode)' aria-expanded='false' aria-keyshortcuts='Alt+%s'>%s"
+                      "</button><ul class='menu-items' hidden>%s</ul></div>"
+                      % (group_key, group_key.upper(), key_underlined(group_label, group_key), entries))
+    return "".join(groups)
+
+
+def key_underlined(label, key):
+    """The label with its key's letter underlined: the first letter that matches, whatever its case."""
+    place = label.lower().find(key.lower())
+    if place < 0:
+        return escape(label)
+    return "%s<u>%s</u>%s" % (escape(label[:place]), escape(label[place]), escape(label[place + 1:]))
+
+
+def menu_item(item, key, group_key=""):
+    """One item of a group: a link, the tour, a page on GitHub, or one coming soon, with its whole shortcut."""
+    shortcut = "<kbd>Alt-%s %s</kbd>" % (group_key.upper(), key.upper()) if key else ""
+    if item == TOUR:
+        link = '<a id="nav-tour" href="/?tour=0" onclick="startTour(); return false;">Take the tour</a>'
+    elif isinstance(item, tuple) and item[0] == "library":
+        link = '<a id="nav-%s" href="%s%s">%s</a>' % (item[2].lower(), library_view.ADDRESS_PREFIX, item[1],
+                                                       escape(item[2]))
+    elif isinstance(item, tuple) and item[0] == "elsewhere":
+        link = ("<a href='%s' onclick='openElsewhere(%s); return false;'>%s</a>"
+                % (escape(feedback.ADDRESSES[item[1]]), escape(json.dumps(item[1])), escape(item[1].capitalize())))
+    elif isinstance(item, tuple) and item[0] == "soon":
+        return ("<li data-key='%s' data-soon='%s'><span class='soon'>%s (coming soon)</span>%s</li>"
+                % (key, escape(item[1]), escape(item[1]), shortcut))
+    elif item in PAGES:
+        link = '<a id="nav-%s" href="%s">%s</a>' % (nav_id(item), item, escape(PAGES[item][0]))
+    else:
+        return ""
+    return "<li data-key='%s'>%s%s</li>" % (key, link, shortcut)
 
 
 def nav_id(path):

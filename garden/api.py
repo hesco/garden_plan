@@ -16,7 +16,7 @@ import re
 import os
 import tempfile
 
-from . import (cal, codes, db, doctor, feedback, history, journal_window, plant_bulk, window_geometry, model, paths, plan_by_week, plant, plant_bags, plant_list, report_window, seed,
+from . import (cal, codes, db, doctor, feedback, history, journal_window, library_view, plant_bulk, window_geometry, model, paths, plan_by_week, plant, plant_bags, plant_list, report_window, seed,
                shop, window_gardens)
 from .db import GardenError
 
@@ -645,6 +645,14 @@ def post_journal(data_folder, query, body):
     body = body or {}
     return journal_window.record_entry(data_folder, required(body, "entry_type"), body.get("values") or {},
                                        happened_on=body.get("happened_on"))
+
+
+# ================================================================================================ the library
+@route("POST", "/library/open", "Open a website a library page links to, in the computer's browser (#489). Body: page "
+                                "(such as docs/INDEX.md), url (one the page holds).", window=True)
+def open_library_link(window, query, body):
+    body = body or {}
+    return {"opened": library_view.open_link(required(body, "page"), required(body, "url"))}
 
 
 # ================================================================================================ feedback

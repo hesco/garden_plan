@@ -92,9 +92,14 @@ afterwards: it never touches your own garden, your settings or the network.
 ```
 sudo apt install perl          # provides `prove`, the TAP runner; usually already installed on Debian/Ubuntu
 garden site build              # optional: the postal-code tables (about 60 MB to download, once; kept in ~/.cache/garden)
+sudo apt install python3-icalendar
 ```
 
-Without the postal-code tables, the tests that need them are skipped, not failed. LibreOffice is not needed for these
+`python3-icalendar` is a second program that reads garden's calendar files, so a test of the calendar doesn't rest on
+garden's own code alone (0475; @hesco, in chat, 2026-12-24 10:55). It also gives you the `icalendar` command, which
+prints the events of an `.ics` file.
+
+Without the postal-code tables or python3-icalendar, the tests that need them are skipped, not failed. LibreOffice is not needed for these
 tests.
 
 **Every time**, from the repository's top folder:

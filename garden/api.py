@@ -16,7 +16,7 @@ import re
 import os
 import tempfile
 
-from . import (codes, db, doctor, history, model, paths, plan_by_week, plant, plant_bags, plant_list, report_window, seed,
+from . import (cal, codes, db, doctor, history, model, paths, plan_by_week, plant, plant_bags, plant_list, report_window, seed,
                shop, window_gardens)
 from .db import GardenError
 
@@ -582,6 +582,32 @@ def get_report(data_folder, query, body):
 @route("POST", "/report/open", "Open the newest report PDF in the computer's own PDF viewer.")
 def open_report(data_folder, query, body):
     return {"opened": report_window.open_in_viewer(report_window.latest_pdf(data_folder))}
+
+
+# ================================================================================================ the calendar
+@route("POST", "/calendar", "Write the plan's calendar file (garden cal), for a calendar app to import. Body: harvest "
+                            "(no, with or only; default no), each (true: one event per task; default garden.toml's).")
+def post_calendar(data_folder, query, body):
+    body = body or {}
+    harvest = body.get("harvest", "no")
+    if harvest not in ("no", "with", "only"):
+        raise GardenError("harvest is no, with or only")
+    return cal.write_calendar(data_folder, harvest=harvest, each=body.get("each"))
+
+
+@route("POST", "/calendar/open", "Open the calendar file in the computer's calendar app, to import it.")
+def open_calendar(data_folder, query, body):
+    path = cal.write_calendar(data_folder, dry_run=True)["path"]
+    return {"opened": report_window.open_in_viewer(path, "calendar")}
+
+
+@route("POST", "/calendar/folder", "Show the folder the calendar file is in, in the computer's file manager, to "
+                                   "import it from the calendar app's own menu.")
+def show_calendar_folder(data_folder, query, body):
+    path = cal.write_calendar(data_folder, dry_run=True)["path"]
+    if not os.path.isfile(path):
+        raise GardenError("there is no calendar to show yet: make it first")
+    return {"opened": report_window.open_in_viewer(os.path.dirname(path), "calendar")}
 
 
 # ================================================================================================ describing the API

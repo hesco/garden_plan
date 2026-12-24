@@ -43,10 +43,37 @@ def run(a, out):
         except ValueError:
             raise GardenError("--from must be YYYY-MM-DD")
 
+    harvest = "with" if a.with_harvest else ("only" if a.harvest_only else "no")
+    written = write_calendar(root, output=a.output, harvest=harvest, each=a.each or None, since=since,
+                             soil_temperature=False if a.no_soil_temperature else None, dry_run=a.dry_run)
+
+    if not written["events"]:
+        out.info("No events: no planting is enabled (bags_to_plant above 0)%s." % (" after %s" % since if since else ""))
+        return NOTHING
+
+    if a.dry_run:
+        out.info("Would write %d event(s) to %s." % (written["events"], written["path"]))
+        return OK
+
+    grouped = (" (%d task(s), one event per week with any)" % written["tasks"]
+               if written["events"] != written["tasks"] else "")
+    out.info("Wrote %d event(s)%s, %s to %s, to %s" % (written["events"], grouped, written["first_day"],
+                                                       written["last_day"], written["path"]))
+    if written["soil_temperature_reminders"]:
+        out.info("Includes %d weekly soil-temperature reminder(s) through the cold months (docs/ag_science/soil_temp.md); "
+                 "--no-soil-temperature leaves them out." % written["soil_temperature_reminders"])
+    out.info("Import it into your calendar app; importing a newer file updates the events.")
+    return OK
+
+
+def write_calendar(root, output=None, harvest="no", each=None, since=None, soil_temperature=None, dry_run=False):
+    """Write the plan's calendar (.ics), for `garden cal` and the window (#474). harvest: no, with or only; each and
+    soil_temperature: None follows garden.toml. Returns {"path", "events", "tasks", "first_day", "last_day",
+    "soil_temperature_reminders"}; events is 0 (and nothing is written) when no planting is enabled."""
     connection = db.connect(root, readonly=True)
     try:
-        harvest = "with" if a.with_harvest else ("only" if a.harvest_only else "no")
-        soil_temperature = not a.no_soil_temperature and garden_setting(root, "calendar.soil_temperature")
+        if soil_temperature is None:
+            soil_temperature = garden_setting(root, "calendar.soil_temperature")
         winter = garden_setting(root, "growing.winter")
         margin_weeks = garden_setting(root, "calendar.soil_temperature_margin_weeks")
         events = calendar_ics.calendar_events(connection, harvest=harvest, since=since, winter=winter,
@@ -54,29 +81,30 @@ def run(a, out):
         workbook = sheet.default_out(root, connection)
     finally:
         connection.close()
-    if not events:
-        out.info("No events: no planting is enabled (bags_to_plant above 0)%s." % (" after %s" % since if since else ""))
-        return NOTHING
 
-    path = os.path.abspath(a.output or os.path.splitext(workbook)[0] + ".ics")
+    path = os.path.abspath(output or os.path.splitext(workbook)[0] + ".ics")
+    written = {"path": path, "events": 0, "tasks": len(events), "first_day": None, "last_day": None,
+               "soil_temperature_reminders": 0}
+    if not events:
+        return written
+
     name = os.path.splitext(os.path.basename(path))[0].replace("_", " ")
-    tasks = len(events)
-    reminders = sum(1 for event in events if event.action == calendar_ics.SOIL_TEMPERATURE)
-    if not (a.each or events_setting(root) == calendar_ics.EACH):
+    written["soil_temperature_reminders"] = sum(1 for event in events
+                                                if event.action == calendar_ics.SOIL_TEMPERATURE)
+
+    if each is None:
+        each = events_setting(root) == calendar_ics.EACH
+    if not each:
         events = calendar_ics.weekly_events(events, name)
-    if a.dry_run:
-        out.info("Would write %d event(s) to %s." % (len(events), path))
-        return OK
+
+    written.update(events=len(events), first_day=events[0].day.isoformat(), last_day=events[-1].day.isoformat())
+    if dry_run:
+        return written
+
     os.makedirs(os.path.dirname(path), exist_ok=True)
     with open(path, "w", encoding="utf-8", newline="") as calendar_file:
         calendar_file.write(calendar_ics.ics_text(events, name))
-    grouped = " (%d task(s), one event per week with any)" % tasks if len(events) != tasks else ""
-    out.info("Wrote %d event(s)%s, %s to %s, to %s" % (len(events), grouped, events[0].day, events[-1].day, path))
-    if reminders:
-        out.info("Includes %d weekly soil-temperature reminder(s) through the cold months (docs/ag_science/soil_temp.md); "
-                 "--no-soil-temperature leaves them out." % reminders)
-    out.info("Import it into your calendar app; importing a newer file updates the events.")
-    return OK
+    return written
 
 
 def garden_setting(data_folder, key):

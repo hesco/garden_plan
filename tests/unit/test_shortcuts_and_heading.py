@@ -51,6 +51,15 @@ class ShortcutsAndHeadingTest(unittest.TestCase):
         self.assertEqual("saved from the window", saved["subject"])
         self.assertIsNone(again["id"])
 
+    def test_ctrl_s_with_nothing_changed_keeps_no_snapshot_though_a_typed_note_always_does(self):
+        self.call("POST", "/history/save", {})
+
+        unchanged = self.call("POST", "/history/save", {})[1]
+        noted = self.call("POST", "/history/save", {"note": "before the frost"})[1]
+
+        self.assertEqual((None, "Nothing to save"), (unchanged["id"], unchanged["subject"][:15]))
+        self.assertEqual("before the frost", noted["subject"])
+
     def test_ctrl_shift_s_saves_the_garden_and_its_plan_under_a_free_name(self):
         planting = next(row for row in self.call("GET", "/plantings", query={"enabled": "1"})[1]
                         if row["start_method"] == "direct")
@@ -59,13 +68,14 @@ class ShortcutsAndHeadingTest(unittest.TestCase):
         status, taken = self.call("GET", "/gardens/name", query={"name": "Sample: spring"})
         status_saved, saved = self.call("POST", "/gardens/save-as", {"name": "backyard"})
         copy = [row for row in self.call("GET", "/plantings")[1] if row["planting_id"] == planting["planting_id"]]
+        copied_without_history = not os.path.exists(os.path.join(saved["data"], "local", "history.git"))
         status_again, refused = self.call("POST", "/gardens/save-as", {"name": "backyard"})
 
         self.assertEqual((False, "Sample: spring 2"), (taken["free"], taken["suggestion"]))
         self.assertEqual((200, "backyard", "Sample: spring"), (status_saved, saved["name"], saved["copied_from"]))
         self.assertEqual(self.window.data_folder, saved["data"])
         self.assertEqual({7.0}, {float(row["bags_to_plant"]) for row in copy})
-        self.assertFalse(os.path.exists(os.path.join(saved["data"], "local", "history.git")))
+        self.assertTrue(copied_without_history)
         self.assertEqual(400, status_again)
         self.assertIn("backyard 2", refused["error"])
 

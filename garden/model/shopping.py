@@ -146,7 +146,9 @@ def soil_lines(bags, new_cubic_feet, topup_cubic_feet, price_per_cu_ft):
 
 # ----------------------------------------------------------------------------------------------- bags
 def bag_lines(rows, week_starts, owned, settings):
-    """One line per bag size the plantings grow best in: the peak in use in any week of the plan."""
+    """One line per bag size the plantings grow best in: the peak in use in any week of the plan. Listed by size,
+    smallest first, to read against a store's shelf (#551; @hesco, in chat, 2026-12-24 14:42); a size no planting
+    uses (Needed 0) is never listed, whatever is owned."""
     prices = {float(size.gallons): size.price_per_bag for size in settings.bag_sizes}
     in_bags = [(planting, calculated) for planting, calculated in rows
                if calculated["counts_in_budget"] == 1 and calculated["in_bag_date"] and calculated["harvest_window_end"]]
@@ -165,7 +167,7 @@ def bag_lines(rows, week_starts, owned, settings):
             gallons=gallons, needed=needed, owned=owned.get(gallons, 0), to_buy=to_buy, price_each=price,
             cost=to_buy * price if price is not None else None,
             first_needed=min(calculated["in_bag_date"] for _, calculated in using)))
-    return chronological(lines, lambda line: line.first_needed, lambda line: line.gallons)
+    return sorted(lines, key=lambda line: line.gallons)
 
 
 def peak_in_use(rows, week_starts):

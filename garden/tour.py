@@ -51,4 +51,5 @@ STEPS = [
 ]
 
 # The tour's buttons and its line of progress.
-LABELS = {"next": "Next", "back": "Back", "skip": "Skip the tour", "done": "Done", "step": "Step {n} of {total}"}
+LABELS = {"next": "Next", "back": "Back", "skip": "Skip the tour", "done": "Done", "step": "Step {n} of {total}",
+          "opening": "Opening the page…", "closing": "Closing the tour…"}

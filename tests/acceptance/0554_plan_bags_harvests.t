@@ -32,7 +32,7 @@ api() {
 
 api POST /gardens/sample '{"kind": "spring"}' >/dev/null
 
-plan 4
+plan 5
 
 radishes=$(api GET /plan | python3 -c '
 import json, sys
@@ -67,3 +67,9 @@ fields=$(cd "$code" && python3 -m unittest tests.unit.test_plan_bags_harvests.Pl
 is "$half | $fields" "bags are whole: 1 or 2, not 1.5 | OK" \
    "Every bags field takes whole numbers only (Find a crop, Add to the plan, Harvest by Week), all made from one definition; half a bag sent by the API or garden plant bags is turned away plainly (@hesco, in chat, 2026-12-24 15:44)"
 # By eye: Find a crop, type 1.5 in a bags field: the browser marks it, and Set bags says bags are whole.
+
+layout=$(curl -s "http://127.0.0.1:$port/" | grep -c "</select><br><span class='progress-when'><input type='date'")
+one_line=$(cd "$code" && python3 -m unittest tests.unit.test_plan_bags_harvests.PlanBagsAndHarvestsTest.test_progress_is_the_state_over_the_date_and_save_and_dates_stay_on_one_line 2>&1 | tail -1)
+is "$([ "$layout" -ge 1 ] && echo stacked) $one_line" "stacked OK" \
+   "The Progress column shows the progress state, with the date and Save under it; the Action and In bag dates stay on one line (@hesco, in chat, 2026-12-24 15:53)"
+# By eye: the Plan page, each row's progress picker over its date and Save; no date broken over two lines.

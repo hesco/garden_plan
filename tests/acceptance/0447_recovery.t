@@ -13,7 +13,7 @@ recovery="$code/docs/dev/recovery.md"
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
 
-plan 6
+plan 7
 
 headings=$(grep -c "^\*\*What you see:\*\*\|^\*\*Why:\*\*\|^\*\*Recover\|^\*\*Avoid it:\*\*" "$recovery")
 linked=$(grep -c "(recovery.md)" "$code/docs/dev/README.md")
@@ -47,3 +47,9 @@ from garden import dev_recipe
 print(sum(1 for _, command in dev_recipe.commands_in(sys.stdin.read()) if command.startswith("#")))' <<< "$recipe")
 like "$comments $(echo "$recipe" | tr '\n' ' ')" '^0 .*Set up, then open the try shell: +``` garden dev try 7 ```' \
      "No comment inside a recipe's code blocks, and one command per block: what a command does is a line of text above its block"
+
+serve_entry=$(grep -c '^## garden serve in a try shell: "No database at …/code/data/local/garden.sqlite"$' "$code/docs/dev/recovery.md")
+like "$serve_entry $(sed -n '/^## garden serve in a try shell/,/^## The phone/p' "$code/docs/dev/recovery.md" | tr '\n' ' ')" \
+     '^1 .*\*\*Why:\*\* garden finds your garden from the folder you.re in.*cd "\$GARDEN_TRY_FOLDER/garden".*garden dev try --clean.*#525.*#528' \
+     "recovery.md says why garden serve in a try shell answers with a traceback (started outside the try garden), the way back, and the fixes on their way (@hesco, in chat, 2026-12-23 20:18: \"are those tracebacks, the need to invoke the local server from correct context and how to recover documented in the docs/ ???\")"
+

@@ -116,4 +116,8 @@ WINDOW_BAR = ("<style>.window-bar { position: sticky; top: 0; background: #f3f6f
               ".read-here { max-width: 8.5in; margin: 1.2rem auto; padding: 0.6in 0.7in; background: #ffffff; "
               "box-shadow: 0 1px 8px rgba(0,0,0,.12); box-sizing: border-box; } }</style>"
               "<div class='window-bar'><a href='/report'>Back to the garden</a>"
-              "<button onclick='window.print()'>Print</button></div>")
+              "<button onclick='window.print()'>Print</button></div>"
+              # Ctrl-P (#482) comes here with ?print=1: the system's print dialog, to a printer or a PDF anywhere
+              "<script>if (new URLSearchParams(location.search).get('print') === '1') "
+              "window.addEventListener('load', function () { setTimeout(function () { window.print(); }, 300); });"
+              "</script>")

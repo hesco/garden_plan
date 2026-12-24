@@ -8,11 +8,13 @@ use std::sync::Mutex;
 use std::thread;
 use std::time::{Duration, Instant};
 
-use tauri::{Manager, RunEvent, Url, WebviewWindow};
+use tauri::plugin::TauriPlugin;
+use tauri::{Manager, RunEvent, Runtime, Url, WebviewWindow};
 
 const LOCAL_ONLY: &str = "127.0.0.1";
 const STARTUP_LIMIT: Duration = Duration::from_secs(60);
 const POLL_INTERVAL: Duration = Duration::from_millis(200);
+const QUIT_PATH: &str = "/window/quit";
 const SERVER_LOG: &str = "garden-server.log";
 const PREVIOUS_SERVER_LOG: &str = "garden-server.previous.log";
 
@@ -151,8 +153,21 @@ fn stop_garden_server(app: &tauri::AppHandle) {
     }
 }
 
+fn quit_when_asked<R: Runtime>() -> TauriPlugin<R> {
+    tauri::plugin::Builder::new("garden-window")
+        .on_navigation(|webview, url| {
+            if url.path() == QUIT_PATH {
+                webview.app_handle().exit(0);
+                return false;
+            }
+            true
+        })
+        .build()
+}
+
 fn main() {
     tauri::Builder::default()
+        .plugin(quit_when_asked())
         .setup(|app| {
             let python_folder = app.path().resource_dir()?.join("python");
             let home = app.path().home_dir()?;
@@ -197,3 +212,5 @@ fn main() {
 //                       shows "Opening your garden…" (ui/index.html) until then, then the pages of `garden serve`;
 //                       if it never answers, says so in the window rather than closing (rule 9: warn, never refuse).
 // stop_garden_server    stops the Python half when the window closes.
+// quit_when_asked       Ctrl-Q (#482): the page goes to /window/quit, and the window exits instead of loading it (the
+//                       exit stops the Python half too); a page needs no permission to ask this.

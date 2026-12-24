@@ -49,6 +49,7 @@ freeze_python_half() {
         --add-data "$repository_for_python/docs;docs" \
         --add-data "$repository_for_python/README.md;." \
         --hidden-import markdown_it \
+        --collect-all dulwich \
         --hidden-import matplotlib.backends.backend_agg \
         --hidden-import matplotlib.backends.backend_svg \
         --hidden-import matplotlib.backends.backend_pdf \

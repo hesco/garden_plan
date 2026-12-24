@@ -1135,14 +1135,14 @@ options:
 ```text
 $ garden log purchase --help
 usage: garden log purchase [-h] [--data-dir DIR] [--dry-run] [-y] [-v] [-q] [--no-color]
-                           [--item ITEM] [--category CATEGORY] [--vendor VENDOR] [--cost N]
-                           [--quantity N] [--unit UNIT] [--variety VARIETY] [--note NOTE]
+                           [--item ITEM] [--category CATEGORY] [--vendor VENDOR] [--quantity N]
+                           [--unit UNIT] [--cost N] [--variety VARIETY] [--note NOTE]
                            [--date YYYY-MM-DD] [--supersedes ID] [--by NAME] [--json]
                            [ITEM QUANTITY UNIT ...]
 
 `garden log purchase`: anything bought for the garden: seed, plants, soil,
 amendments, bags, tools, supplies. Needs: item. Also takes: category, vendor,
-cost, quantity, unit, variety. Stored in: journal, journal_purchases,
+quantity, unit, cost, variety. Stored in: journal, journal_purchases,
 journal_seed_lots.
 
 positional arguments:
@@ -1161,9 +1161,9 @@ options:
   --category CATEGORY  what kind of thing (seed, plants, soil, amendments, containers, tools,
                        supplies, water, other)
   --vendor VENDOR      from whom
-  --cost N             what it cost, in dollars
-  --quantity N         how much
+  --quantity N         how much you bought (a count, or a weight)
   --unit UNIT          in what unit (lb, oz, g, kg, or a count: each, heads, ...)
+  --cost N             what you paid for it all, in dollars
   --variety VARIETY    for seed: which variety (it becomes a seed lot)
   --note NOTE          anything else worth remembering
   --date YYYY-MM-DD    when it happened (default: today)

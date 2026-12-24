@@ -35,7 +35,7 @@ field() {
 }
 
 
-plan 34
+plan 36
 
 api POST /gardens/sample '{"kind": "four-season"}' >/dev/null
 
@@ -75,7 +75,7 @@ is "$([ "$menu_and_head" -ge 1 ] && echo yes)" "yes" \
 like "$weeks_page" "Projected Harvest and Bags in Use by Week" \
      "Its chart is titled \"Projected Harvest and Bags in Use by Week\" (@hesco, in chat, 2026-12-23 03:57)"
 
-line_before_gaps=$(echo "$weeks_page" | python3 -c 'import sys; page = sys.stdin.read(); line = page.find("id=\x27hunger-line\x27"); chart = page.find("weeks-chart"); gaps = page.find("Hungry weeks</h2>") if "Hungry weeks</h2>" in page else page.find("No hungry weeks"); print(chart < line < gaps and "half the average harvest week" in page)')
+line_before_gaps=$(echo "$weeks_page" | python3 -c 'import sys; page = sys.stdin.read(); line = page.find("id=\x27hunger-line\x27"); chart = page.find("weeks-chart"); gaps = page.find("<h2>Hungry weeks") if "<h2>Hungry weeks" in page else page.find("No hungry weeks"); print(chart < line < gaps and "half the average harvest week" in page)')
 is "$line_before_gaps" "True" \
    "Under the chart, before Hungry weeks, a line says the hunger threshold: the household's weekly need when it's set; otherwise garden's rule, half the average harvest week, with this plan's numbers (@hesco, in chat, 2026-12-23 03:57)"
 
@@ -189,7 +189,7 @@ page = webview.weeks_page(sys.argv[1])
 runs = plan_by_week.gaps_view(sys.argv[1], include_growing=True)["runs"]
 widest = max(range(len(runs)), key=lambda index: len(runs[index].candidates))
 every = api.get_run_candidates(sys.argv[1], {"path": {"index": str(widest)}}, {})["candidates"]
-print(page.count("additional available varieties harvest-able in this window</a><sup class=\x27footnote-mark\x27><a href=\x27#footnote-5\x27>5</a></sup>") == sum(1 for run in runs if len(run.candidates) > webview.GAP_CANDIDATES_SHOWN), len(every) > 4)' "$fixture")
+print(page.count("additional available<sup class=\x27footnote-mark\x27>5</sup> varieties harvest-able in this window</a>") == sum(1 for run in runs if len(run.candidates) > webview.GAP_CANDIDATES_SHOWN), len(every) > 4)' "$fixture")
 centered=$(grep -c "^\.gap-view-all { text-align: center;" "$code/garden/webview.py")
 is "$view_all $centered" "True True 1" \
    "Under each window of Hungry weeks, a last line, centered: View all available varieties harvest-able in this window; it brings every planting in the plan that harvests then, past the first four (@hesco, in chat, 2026-12-23 05:15)"
@@ -207,7 +207,7 @@ is "$accordion" "OK" \
 
 counted=$(cd "$code" && python3 -m unittest tests.unit.test_gap_bags.AccordionAndRunningTotalTest.test_the_link_counts_the_additional_available_plantings tests.unit.test_gap_bags.AccordionAndRunningTotalTest.test_a_footnote_says_what_available_means_and_how_to_add_more 2>&1 | tail -1)
 is "$counted" "OK" \
-   "Opened, the link reads View N additional available varieties harvest-able in this window, with footnote 5's mark after it, N the plantings past the first four; a footnote at the foot of the page says what available means and how to make more crops available (@hesco, in chat, 2026-12-23 06:07)"
+   "Opened, the link reads View N additional available⁵ varieties harvest-able in this window, footnote 5's mark on available (@hesco, in chat, 2026-12-23 19:43), N the plantings past the first four; a footnote at the foot of the page says what available means and how to make more crops available (@hesco, in chat, 2026-12-23 06:07)"
 
 standing=$(cd "$code" && python3 -c '
 from garden import webview
@@ -297,4 +297,13 @@ is "$threshold_words" "OK" \
 prefilled=$(cd "$code" && python3 -m unittest tests.unit.test_gap_bags.GapBagsTest.test_the_form_holds_the_configured_value_or_nothing 2>&1 | tail -1)
 is "$prefilled" "OK" \
    "The threshold form holds the configured value, or is blank when the key has not been set (@hesco, in chat, 2026-12-23 16:53)"
+
+heading=$(curl -s "http://127.0.0.1:$port/weeks" 2>/dev/null | grep -c "<h2>Hungry weeks &mdash; filling the gap</h2>")
+[ -n "$port" ] || heading=$(cd "$code" && python3 -c 'import sys; from garden import webview; print(webview.weeks_page(sys.argv[1]).count("<h2>Hungry weeks &mdash; filling the gap</h2>"))' "$fixture")
+is "$heading" "1" \
+   "The section's heading reads Hungry weeks — filling the gap (@hesco, in chat, 2026-12-23 19:39: \"lets rename \\\"Hungry weeks\\\" as \\\"Hungry weeks -- filling the gap\\\"\")"
+
+renamed=$(cd "$code" && python3 -c 'import sys; from garden import webview; page = webview.weeks_page(sys.argv[1]); print(">Add these Plantings to the Plan</button>" in page, "Add all these bags" in page)' "$fixture")
+is "$renamed" "True False" \
+   "The button that saves the boxes reads Add these Plantings to the Plan, and the page names it so (@hesco, in chat, 2026-12-23 19:40: \"rename [Add all these bags] -> [Add these Plantings to the Plan].\")"
 

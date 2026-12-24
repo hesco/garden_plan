@@ -42,7 +42,7 @@ page() {
     curl -s "http://127.0.0.1:$port/"
 }
 
-line=$(page | grep -c "<tr id='today-line' class='today-line'><td colspan='9'>Today, ")
+line=$(page | grep -c "<tr id='today-line' class='today-line'><td colspan='8'>Today, ")
 is "$line" "1" \
    "A \"Today\" line runs across the table where today falls among the Action dates (the page runs in Action-date order, #353)"
 

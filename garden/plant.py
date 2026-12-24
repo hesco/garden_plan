@@ -297,7 +297,8 @@ def plan_rows(variety, crop, key, rows, successions, interval, bags):
             note = t["notes"]
             if note:
                 note = re.sub(r"Planting \d+ of \d+\.", "Planting %d of %d." % (i, successions), note)
-            out.append({"species_variety": variety + (" — " + suffix if suffix else ""), "bags_to_plant": bags,
+            out.append({"species_variety": variety + (" — " + suffix if suffix else ""),
+                        "bags_to_plant": textio.whole_if_whole(float(bags)) if bags is not None else bags,
                         "row_type": t["row_type"], "planting_number": i, "planting_id": pid,
                         "succession_interval_days": interval if successions > 1 else t["succession_interval_days"],
                         "start_method": sm, "anchor": anchor, "offset_days": off, "notes": note,

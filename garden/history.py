@@ -295,18 +295,20 @@ def only_new_codes(old_texts, new_texts):
     return bool(changed & code_paths) and changed <= code_paths | {textio.MANIFEST}
 
 
-def snapshot(root, command_line="", subject=None):
+def snapshot(root, command_line="", subject=None, keep_unchanged=False):
     """Record the plan as it is now, if it differs from the last snapshot.
 
     The garden's own store always gets the snapshot: it is the history `garden history` reads, and it is there even
     when the gardener's own repository has work of theirs staged. A plan that is its own git repository (#24) also
     gets the plan's files committed there, as `garden save` would, unless the gardener has other changes staged.
+    keep_unchanged: a snapshot the gardener asked for with a note marks that moment even when the plan is as the
+    last one left it (#356; @hesco, in chat, 2026-12-24 06:50).
     Returns {"id", "message", "where", "plan_commit"} or None when nothing changed."""
     texts = current_texts(root)
     repository = open_store(root)
     parent = head_commit(repository)
     old_texts = tree_texts(repository, parent.tree) if parent else {}
-    if old_texts == texts:
+    if old_texts == texts and not keep_unchanged:
         return None
     if parent and subject is None and only_new_codes(old_texts, texts):
         return None
@@ -368,9 +370,10 @@ def differs_from_last_snapshot(root):
 
 def save_now(root, subject=None):
     """A snapshot now, of every change waiting for one: the commit button, `garden history save`, and the window
-    closing cleanly all come here. Returns the snapshot, or None when nothing changed since the last one."""
+    closing cleanly all come here. With a note (subject), one is always kept, so the note marks this moment in the
+    history; without one, None when nothing changed since the last snapshot."""
     pending = read_pending(root)
-    result = snapshot(root, "\n".join(pending["commands"]), subject)
+    result = snapshot(root, "\n".join(pending["commands"]), subject, keep_unchanged=bool(subject))
     clear_pending(root)
     return result
 

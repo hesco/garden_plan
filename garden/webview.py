@@ -824,7 +824,7 @@ function afterAddingOnHarvestByWeek(said) {
   const unsaved = Array.from(document.querySelectorAll(".gap-bags")).map(gapBags)
     .filter(function (box) { return box.bags !== null && box.bags !== box.in_plan; });
   if (unsaved.length) {
-    show("find-result", said + ". Press Add all these bags above to keep the " + unsaved.length +
+    show("find-result", said + ". Press Add these Plantings to the Plan above to keep the " + unsaved.length +
          " number(s) you typed there, then Refresh to see this crop in the windows.", "ok");
     return;
   }
@@ -1524,7 +1524,10 @@ GAP_CANDIDATES_SHOWN = 4
 
 
 def view_all_text(additional):
-    return "View %d additional available varieties harvest-able in this window" % additional
+    """The link's words, footnote 5 marked on "available" as a plain superscript: a link can't hold the mark's own link
+    (@hesco, in chat, 2026-12-23 09:22, 19:43)."""
+    return ("View %d additional available%s varieties harvest-able in this window"
+            % (additional, footnote_number(AVAILABLE)))
 
 
 def gap_list(gaps, threshold):
@@ -1550,11 +1553,8 @@ def gap_list(gaps, threshold):
         else:
             fill = ("<p class='note'>None of this garden's available%s plantings harvests then: add one below, and it "
                     "shows here.</p>" % footnote_mark(AVAILABLE))
-        # The footnote's mark goes after the link: a link inside a link splits it, leaving a stray number
-        # (@hesco, in chat, 2026-12-23 09:22).
         view_all = ("<p class='gap-view-all'><a href='#run-%d' onclick='viewAllCandidates(%d, this); return false'>"
-                    "%s</a>%s</p>" % (index, index, view_all_text(additional), footnote_mark(AVAILABLE))
-                    if additional else "")
+                    "%s</a></p>" % (index, index, view_all_text(additional)) if additional else "")
         collapse = ("<p class='gap-collapse'><a href='#gap-run-%d' onclick='this.closest(\"details\").open = false; "
                     "return true'>Collapse this window</a></p>" % index)
         items.append(
@@ -1563,9 +1563,10 @@ def gap_list(gaps, threshold):
             "<span class='gap-standing' hidden></span></summary>%s%s%s</details></li>"
             % (index, run.weeks, shortfall_lb, run.weeks, run.first_week, what, fill, view_all, collapse))
 
-    add_all = ("<p class='gap-add-all'><button id='add-all-gap-bags' onclick='addAllGapBags(this)'>Add all these bags"
-               "</button></p>" if offered else "")
-    return ("<h2>Hungry weeks</h2>%s<div id='gap-result' class='result note'></div><ul class='gap-runs'>%s</ul>"
+    add_all = ("<p class='gap-add-all'><button id='add-all-gap-bags' onclick='addAllGapBags(this)'>"
+               "Add these Plantings to the Plan</button></p>" if offered else "")
+    return ("<h2>Hungry weeks &mdash; filling the gap</h2>%s<div id='gap-result' class='result note'></div>"
+            "<ul class='gap-runs'>%s</ul>"
             % (add_all, "".join(items)))
 
 
@@ -1604,6 +1605,11 @@ RESEARCH = 2
 NOTHING = 3
 HUNGER_WINDOW = 4
 AVAILABLE = 5
+
+
+def footnote_number(number):
+    """A footnote's superscript number alone, for text inside a link."""
+    return "<sup class='footnote-mark'>%d</sup>" % number
 
 
 def footnote_mark(number):
@@ -1670,9 +1676,9 @@ def add_a_crop():
             "what crops in your plan are ready, if planted early enough, to produce a harvest in your garden's "
             "leanest weeks.</p><p>Still not seeing your favorite fruit or vegetable, use the <b>Find a crop</b> form "
             "to add them to the plan. Even adding a single bag to the plan will make a variety visible here. You can "
-            "always disable it later if you'd like. When you are done, use the <b>Add all these bags</b> button to "
-            "update your plan, which reloads this page, permitting you to continue to plan what might feed your "
-            "family three, six or more months from now.</p>%s<p><button id='refresh-weeks' "
+            "always disable it later if you'd like. When you are done, use the <b>Add these Plantings to the Plan</b> "
+            "button to update your plan, which reloads this page, permitting you to continue to plan what might feed "
+            "your family three, six or more months from now.</p>%s<p><button id='refresh-weeks' "
             "onclick='refreshWeeks(this)'>Refresh</button></p></section>" % find_form())
 
 

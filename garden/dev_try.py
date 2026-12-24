@@ -236,6 +236,10 @@ export VIRTUAL_ENV="{folder}/venv"
 export PATH="{folder}/venv/bin:$PATH"
 unset GARDEN_HOME
 eval "$(garden gardens shell-init 2>/dev/null)"           # garden gardens open works here, if this PR has it (#211)
+# The try garden is this shell's garden from any folder, ../code included, as `garden gardens open` would make it;
+# a garden.toml in or above the current folder still wins (#524).
+export GARDEN_OPEN="{folder}/garden"
+export GARDEN_OPEN_NAME="try #{pr}"
 export GARDEN_TRY_PR="{pr}"                                  # this is a try shell (garden dev try warns before nesting)
 export GARDEN_TRY_FOLDER="{folder}"                          # --clean never removes the try you are in (#156)
 export GARDEN_TRY_YOUR_VENV="{yours}"                        # the venv it was made from, for a try made inside it

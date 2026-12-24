@@ -215,6 +215,38 @@ git, and the tests, run from `../code`, the pull request's checkout. (#417, 2026
 **Avoid it:** a recipe says "From `../code`" above each check that needs it, and starts that check's block with the
 `cd`.
 
+## garden serve in a try shell: "No database at …/code/data/local/garden.sqlite"
+
+**What you see**, in a try shell, after `cd ../code` for a check: `garden serve` starts, then every page prints a
+traceback ending
+
+```
+garden.db.GardenError: No database at /tmp/garden-try-471-…/code/data/local/garden.sqlite.
+```
+
+**Why:** the try shell knew its garden only by starting you inside it. From `../code`, the pull request's checkout,
+there was no garden.toml above you, no garden open in the shell and no default garden in the try's HOME, so garden
+fell back to the checkout's own `data/`, which has no plan. (#524, @hesco, in chat, 2026-12-23 19:12.)
+
+**Recover:** stop the server, go back to the try garden, and start it again:
+
+```
+pkill -f 'garden serve --port 8800'
+```
+
+```
+cd "$GARDEN_TRY_FOLDER/garden"
+```
+
+```
+(garden serve --port 8800 &)
+```
+
+**Clean up:** nothing else: the server ran on the try's checkout and wrote nothing.
+
+**Avoid it:** a try made with garden after #524 opens the try garden for the whole shell, so `garden` finds it from any
+folder. Until then, start the server from the try garden, where the try shell starts.
+
 ## The phone's adb connection drops when you touch the phone
 
 **What you see:** `adb devices` lists nothing, or the emulator acceptance script stops after a few tests, each time

@@ -6,7 +6,7 @@ body:
   - type: markdown
     attributes:
       value: |
-        Thank you for sharing. Everything written here is public, as all of GitHub is. When garden-plan quotes you, it shows your first name and your hardiness zone with your words, never your postal code.
+        Thank you for sharing. Everything written here is public, as all of GitHub is. When garden-plan quotes you, it shows your first name and your hardiness zone with your words.
   - type: input
     id: first_name
     attributes:
@@ -15,13 +15,13 @@ body:
     validations:
       required: true
   - type: input
-    id: postal_code
+    id: hardiness_zone
     attributes:
-      label: Postal code
-      description: We turn it into your hardiness zone, which is shown with your words. Or give your zone (7b) if you'd rather.
-      placeholder: "66044"
+      label: Hardiness zone
+      description: "Your USDA plant hardiness zone, not your postal code: this form is public. Don't know it? Enter your ZIP code in the [USDA Plant Hardiness Zone Map](https://planthardiness.ars.usda.gov/), which tells you your zone without it appearing here."
+      placeholder: 7b
     validations:
-      required: false
+      required: true
   - type: textarea
     id: testimonial
     attributes:

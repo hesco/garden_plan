@@ -75,7 +75,8 @@ button.quiet { font-size: 12px; }
 .menu-items { position: absolute; left: 0; top: 100%; z-index: 15; list-style: none; margin: .2rem 0 0; padding: .3rem 0;
               min-width: 15rem; background: #ffffff; border: 1px solid #b8c2b8; border-radius: 6px;
               box-shadow: 0 3px 12px rgba(0,0,0,.12); }
-.menu-items li { display: flex; justify-content: space-between; align-items: center; padding: .25rem .8rem; }
+.menu-items li { display: flex; justify-content: space-between; align-items: center; gap: 1rem; padding: .25rem .8rem;
+                 white-space: nowrap; }
 .menu-items li:hover { background: #f3f6f1; }
 .menu-items li.menu-active { background: #2e6b45; color: #fff; } .menu-items li.menu-active a { color: #fff; }
 .menu-items li.menu-active .soon { color: #e6efe8; }
@@ -1256,24 +1257,33 @@ def library_page(relative, footer):
 
 
 def menu_html():
-    """The menu's four groups, each a button that opens its list; every item shows its key."""
+    """The menu's four groups, each a button that opens its list: the group's letter underlined in its title, and
+    each item's whole shortcut beside it, "Alt-G J", once the group is open (@hesco, in chat, 2026-12-23 20:39)."""
     in_menus = {item for _, _, items in MENUS for item, _ in items if isinstance(item, str)}
     groups = []
     for group_label, group_key, items in MENUS:
         if group_label == "Garden":
             # a page not placed in a group yet still has a way in
             items = items + [(path, "") for path in PAGES if path not in in_menus]
-        entries = "".join(menu_item(item, key) for item, key in items)
+        entries = "".join(menu_item(item, key, group_key) for item, key in items)
         groups.append("<div class='menu' data-key='%s'><button type='button' class='menu-title' "
-                      "onclick='toggleMenu(this.parentNode)' aria-expanded='false'>%s <kbd>Alt-%s</kbd></button>"
-                      "<ul class='menu-items' hidden>%s</ul></div>"
-                      % (group_key, escape(group_label), group_key.upper(), entries))
+                      "onclick='toggleMenu(this.parentNode)' aria-expanded='false' aria-keyshortcuts='Alt+%s'>%s"
+                      "</button><ul class='menu-items' hidden>%s</ul></div>"
+                      % (group_key, group_key.upper(), key_underlined(group_label, group_key), entries))
     return "".join(groups)
 
 
-def menu_item(item, key):
-    """One item of a group: a link, the tour, a page on GitHub, or one coming soon."""
-    shortcut = "<kbd>%s</kbd>" % key.upper() if key else ""
+def key_underlined(label, key):
+    """The label with its key's letter underlined: the first letter that matches, whatever its case."""
+    place = label.lower().find(key.lower())
+    if place < 0:
+        return escape(label)
+    return "%s<u>%s</u>%s" % (escape(label[:place]), escape(label[place]), escape(label[place + 1:]))
+
+
+def menu_item(item, key, group_key=""):
+    """One item of a group: a link, the tour, a page on GitHub, or one coming soon, with its whole shortcut."""
+    shortcut = "<kbd>Alt-%s %s</kbd>" % (group_key.upper(), key.upper()) if key else ""
     if item == TOUR:
         link = '<a id="nav-tour" href="/?tour=0" onclick="startTour(); return false;">Take the tour</a>'
     elif isinstance(item, tuple) and item[0] == "library":

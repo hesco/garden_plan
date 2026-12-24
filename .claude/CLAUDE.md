@@ -217,7 +217,7 @@ Every PR's description has a **How to test this PR** section, between `<!-- how-
    "a long or complicated regex might demand its own line as well"); a blank line between commands. **No comments in a code block, one command per block**
    (@hesco, 2026-12-20 20:49: "i would prefer to choose for myself which parts of the testing I want to run for myself,
    and to not clutter my cli interface with your documentation"): what a command is for is a line of text just above
-   its block; a short `&&` chain of plain commands counts as one command. The copied block holds only commands: the output to expect goes on the page
+   its block; a short `&&` chain of plain commands counts as one command. Setup that only works as a whole (variables, a fresh home, a server started there) is one block, introduced by one sentence, so it is one copy and paste (@hesco, in chat, 2026-12-24 10:31: "one copy-paste, rather than 3, to set up a test"). The copied block holds only commands: the output to expect goes on the page
    right under it, not as comments in what gets copied (@hesco, 2026-12-12): "Expect:", then quoted lines of
    inline code (`> `line`<br>`), which have no copy button, since GitHub puts one on every code block. Prefer real names from the shipped data
    (so the output has no incidental warnings) and capture ids in a named variable rather than "use your own id".

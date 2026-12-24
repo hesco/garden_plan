@@ -356,3 +356,39 @@ git merge-base --is-ancestor origin/master origin/merge-master-into-cli_client &
 
 **Avoid it:** end a check with `|| echo "NOT …"`, so a failure says so.
 
+
+## A calendar app left open complains after `garden dev try --clean`
+
+**What you see:** Callie's window (`callie gui`, started in the try shell) shows errors, or stops showing your calendars, after you ran `garden dev try --clean` (@hesco, in chat, 2026-12-24 10:32: "`callie gui` gets angry on your cli, if you blow away its home directory").
+
+**Why:** in the try shell, `$HOME` is the try's own home, so Callie keeps its calendars, logs and trash there (`home/.local/share/callie`, `home/.local/state/callie`). `--clean` deletes that home while the window still has those files open.
+
+**Recover:** quit Callie's window, then open it again from a shell outside the try. It starts from your own home, with your own calendars; nothing of yours was in the try's home.
+
+**Clean up:** nothing more: `--clean` already took the try's calendars away.
+
+**Avoid it:** quit `callie gui` (and any other program started in the try shell) before `exit` and `garden dev try --clean`. A recipe that starts one says so in its last check, as it does for `garden serve`.
+
+## "Address already in use" when starting the window's server
+
+**What you see:** starting `garden serve --port 8800` or `desktop/launcher/garden_desktop.py 8800` prints a traceback ending `OSError: [Errno 98] Address already in use` (@hesco, in chat, 2026-12-24 10:42).
+
+**Why:** something already listens on that port, most often a server an earlier check started and never stopped, perhaps in another shell. #545 replaces the traceback with a plain message.
+
+**Recover:** see what holds the port; the `pid=` in the output is the process:
+
+```
+ss -ltnp 'sport = :8800'
+```
+
+If it is garden's (`garden_desktop.py` or `garden serve`) and no other shell is using it, stop it by name:
+
+```
+pkill -f "garden_desktop.py 8800"
+```
+
+Then start yours again. Or leave it running and start yours on another port.
+
+**Clean up:** `ss -ltnp 'sport = :8800'` lists nothing.
+
+**Avoid it:** end each test with the stop step its recipe gives ("Before you leave the try shell"), in the shell that started the server.

@@ -1,0 +1,81 @@
+"""#554: whole bags shown as whole numbers, whatever set them; one Harvests column, start over end, centered
+(@hesco, in chat, 2026-12-24 15:01)."""
+import os
+import sys
+import tempfile
+import unittest
+from unittest import mock
+
+ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+sys.path.insert(0, ROOT)
+from garden import api, textio, webview, window_gardens  # noqa: E402
+
+
+class PlanBagsAndHarvestsTest(unittest.TestCase):
+
+    def setUp(self):
+        self.home = tempfile.TemporaryDirectory(prefix="garden-554-")
+        environment = {"HOME": self.home.name, "XDG_CONFIG_HOME": os.path.join(self.home.name, ".config"),
+                       "USERPROFILE": self.home.name}
+        patcher = mock.patch.dict(os.environ, environment)
+        patcher.start()
+        self.addCleanup(patcher.stop)
+        for variable in ("GARDEN_HOME", "GARDEN_OPEN", "GARDEN_OPEN_NAME"):
+            os.environ.pop(variable, None)
+        self.window = window_gardens.WindowGarden(None)
+        window_gardens.start_from_sample(self.window, "spring")
+
+    def tearDown(self):
+        self.home.cleanup()
+
+    def call(self, method, path, body=None, query=None):
+        return api.handle(method, "/api/v1" + path, self.window.data_folder, query or {}, body, window=self.window)
+
+    def bags_of(self, planting_id):
+        plantings = self.call("GET", "/plan")[1]["plantings"]
+        return [row["bags_to_plant"] for row in plantings if row["planting_id"] == planting_id]
+
+    def test_whole_if_whole(self):
+        self.assertEqual([7, 2.5, None, "x"], [textio.whole_if_whole(value) for value in (7.0, 2.5, None, "x")])
+
+    def test_bags_set_through_the_api_are_stored_whole(self):
+        planting_id = self.call("GET", "/plantings")[1][0]["planting_id"]
+
+        self.call("PATCH", "/plantings/%s/bags" % planting_id, {"bags": 7.0})
+        stored = self.bags_of(planting_id)
+
+        self.assertTrue(stored)
+        self.assertTrue(all(value == 7 and isinstance(value, int) for value in stored), stored)
+
+    def test_bags_set_on_many_at_once_are_stored_whole(self):
+        planting_id = self.call("GET", "/plantings")[1][0]["planting_id"]
+
+        status, _ = self.call("POST", "/plantings/bags", {"plantings": [{"planting_id": planting_id, "bags": 3.0}]})
+        stored = self.bags_of(planting_id)
+
+        self.assertEqual(200, status)
+        self.assertTrue(stored and all(value == 3 and isinstance(value, int) for value in stored), stored)
+
+    def test_a_plan_already_holding_7_0_shows_7(self):
+        planting = {"species_variety": "Bok choy", "row_type": "direct sow", "bags_to_plant": 7.0,
+                    "action_date": "2026-12-24", "in_bag_date": "2026-12-24", "first_harvest_date": "2027-03-23",
+                    "harvest_window_end": "2027-04-13", "planting_id": "bokchoy|NOW26|0|direct",
+                    "planting_number": 1, "status": "new", "planted_date_actual": None}
+
+        table = webview.progress_table([planting])
+
+        self.assertIn("<td>7</td>", table)
+        self.assertNotIn("7.0", table)
+
+    def test_one_harvests_column_start_over_end_centered(self):
+        page = webview.render("/", self.window.data_folder)[1]
+
+        self.assertIn("<th class='harvests'>Harvests</th>", page)
+        self.assertNotIn("First harvest", page)
+        self.assertNotIn("Harvest ends", page)
+        self.assertRegex(page, r"<td class='harvests'>\d{4}-\d\d-\d\d<br>\d{4}-\d\d-\d\d</td>")
+        self.assertIn("td.harvests, th.harvests { text-align: center;", webview.STYLE)
+
+
+if __name__ == "__main__":
+    unittest.main()

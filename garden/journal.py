@@ -214,8 +214,9 @@ _entry_type("purchase", "anything bought for the garden: seed, plants, soil, ame
              Detail("category", "what kind of thing (%s)" % ", ".join(PURCHASE_CATEGORIES), table="journal_purchases",
                     choices=PURCHASE_CATEGORIES),
              Detail("vendor", "from whom", table="journal_purchases"),
-             Detail("cost", "what it cost, in dollars", table="journal_purchases", column="cost_usd", kind="number"),
-             *_amount(),
+             *_amount(ask="how much you bought (a count, or a weight)"),
+             Detail("cost", "what you paid for it all, in dollars", table="journal_purchases", column="cost_usd",
+                    kind="number"),
              Detail("variety", "for seed: which variety (it becomes a seed lot)", table="journal_seed_lots")],
             "buy")
 _entry_type("save-seed", "seed saved from your own plants",

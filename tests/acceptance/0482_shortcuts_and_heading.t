@@ -48,8 +48,10 @@ is "$quits $in_browser" "2 1" \
 # By hand: in the desktop window, Ctrl-Q closes it; ps shows no garden_desktop.py left. Here: the window's plugin
 # catches /window/quit, and in a browser the page says garden serve keeps running.
 
-saved=$(api POST /history/save '{}' | field 'bool(d["id"])')
-again=$(api POST /history/save '{}' | field 'd["id"] is None')
+# Since #356 a change made in the window is kept as it happens, so a save right after one may find nothing new:
+# either answer is right, as long as the window says which.
+saved=$(api POST /history/save '{}' | field 'bool(d["id"]) or d["subject"].startswith("Nothing to save")')
+again=$(api POST /history/save '{}' | field 'd["id"] is None and d["subject"].startswith("Nothing to save")')
 is "$saved $again" "True True" \
    "Ctrl-S saves the current plan, and the window says so (\"Saved\", or that nothing changed since the last save)"
 

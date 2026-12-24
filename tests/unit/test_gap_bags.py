@@ -88,7 +88,7 @@ class GapBagsTest(unittest.TestCase):
         self.assertEqual({item["planting_id"] for item in answer["set"]}, set(wanted))
 
     def test_the_database_stays_whole(self):
-        self.add_all([{"planting_id": planting_id, "bags": 1.5} for planting_id in self.offered])
+        self.add_all([{"planting_id": planting_id, "bags": 2} for planting_id in self.offered])
 
         self.assertEqual(self.sqlite_checks(), ("ok", [], []))
 
@@ -129,7 +129,7 @@ class GapBagsTest(unittest.TestCase):
         page = webview.weeks_page(self.data_folder)
 
         self.assertIn("<li class='gap-candidate'><label><input class='gap-bags' type='number'", page)
-        self.assertIn("step='0.5' value='' data-planting-id=", page)
+        self.assertIn("step='1' inputmode='numeric' value='' data-planting-id=", page)
         self.assertRegex(page, r"<span class='gap-bag-size'>\d+(\.\d+)?g bags</span></label> ")
         self.assertNotIn("placeholder='bags'", page)
         self.assertNotIn("Add bags</button>", page)

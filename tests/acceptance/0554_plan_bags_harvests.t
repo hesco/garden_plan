@@ -32,7 +32,7 @@ api() {
 
 api POST /gardens/sample '{"kind": "spring"}' >/dev/null
 
-plan 3
+plan 4
 
 radishes=$(api GET /plan | python3 -c '
 import json, sys
@@ -61,3 +61,9 @@ two_lines=$(printf '%s' "$page" | grep -cE "<td class='harvests'>[0-9-]{10}<br>[
 is "$heading $old $([ "$two_lines" -ge 1 ] && echo lines)" "1 0 lines" \
    "The Plan table has one Harvests column in place of First harvest and Harvest ends: the start date over the end date, two lines, centered in the column (@hesco, in chat, 2026-12-24 15:01)"
 # By eye: Plan page, the Harvests column, each row's start date over its end date, centered.
+
+half=$(api PATCH "/plantings/bokchoy%7CNOW26%7C0%7Cdirect/bags" '{"bags": 1.5}' | python3 -c 'import json, sys; print(json.load(sys.stdin).get("error"))')
+fields=$(cd "$code" && python3 -m unittest tests.unit.test_plan_bags_harvests.PlanBagsAndHarvestsTest.test_every_bags_field_takes_whole_numbers_only 2>&1 | tail -1)
+is "$half | $fields" "bags are whole: 1 or 2, not 1.5 | OK" \
+   "Every bags field takes whole numbers only (Find a crop, Add to the plan, Harvest by Week), all made from one definition; half a bag sent by the API or garden plant bags is turned away plainly (@hesco, in chat, 2026-12-24 15:44)"
+# By eye: Find a crop, type 1.5 in a bags field: the browser marks it, and Set bags says bags are whole.

@@ -76,6 +76,14 @@ class PlanBagsAndHarvestsTest(unittest.TestCase):
         self.assertIn('field.step = "1";', webview.SCRIPT)
         self.assertNotIn('step = "0.5"', webview.SCRIPT)
 
+    def test_progress_is_the_state_over_the_date_and_save_and_dates_stay_on_one_line(self):
+        page = webview.render("/", self.window.data_folder)[1]
+
+        self.assertIn("<td class='progress'><select>", page)
+        self.assertIn("</select><br><span class='progress-when'><input type='date'", page)
+        self.assertRegex(page, r"<td class='date'>\d{4}-\d\d-\d\d</td>")
+        self.assertIn("td.date, .progress-when { white-space: nowrap; }", webview.STYLE)
+
     def test_a_plan_already_holding_7_0_shows_7(self):
         planting = {"species_variety": "Bok choy", "row_type": "direct sow", "bags_to_plant": 7.0,
                     "action_date": "2026-12-24", "in_bag_date": "2026-12-24", "first_harvest_date": "2027-03-23",

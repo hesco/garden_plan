@@ -90,6 +90,13 @@ moves to the end.
    ahead with details still undecided, so every feature works with what it has and gets more precise as blanks are
    filled in. A planting shows in the projections the moment it is enabled. Missing details become warnings and
    reminders, never refusals or gates. "Warn and remind, not refuse and frustrate" (the user, 2026-12-08).
+   One exception (#506; @hesco, in chat, 2026-12-22 20:47): a garden of one's own needs a site, a postal code garden
+   knows or latitude with frost dates, since "without the ability to tie a garden to a location, nothing else we offer
+   as the application makes sense"; sample gardens need none.
+10. A click is answered at once (#507; @hesco, in chat, 2026-12-22 21:13: "lets not keep a use[r] waiting, confused
+   about whether their click was translated into action"). A slow action says what it is doing until it is done: the
+   button reads what it's doing, greyed out, with the seconds counting (`working()` in `garden/webview.py`), and the
+   page says what came of it.
 
 ## Direction: the `garden` API should be able to carry a GUI (#25)
 The long-term aim is a cross-platform GUI client (Linux, macOS, Windows) built on this package. Code written now
@@ -206,7 +213,9 @@ Every PR's description has a **How to test this PR** section, between `<!-- how-
    right under it, not as comments in what gets copied (@hesco, 2026-12-12): "Expect:", then quoted lines of
    inline code (`> `line`<br>`), which have no copy button, since GitHub puts one on every code block. Prefer real names from the shipped data
    (so the output has no incidental warnings) and capture ids in a named variable rather than "use your own id".
-3. **Clean up**: `exit`, `garden dev try --clean`.
+3. **Clean up**: first stop what the checks started, by the same name and port (`pkill -f 'garden serve --port 8800'`;
+   @hesco, in chat, 2026-12-23 04:12: "maybe the .claude/ path needs a reminder to shut down services in clean up,
+   which were started in test setup"), then `exit`, `garden dev try --clean`.
 
 **Recovery, written as we go** (#447; @hesco, in chat, 2026-12-20 20:41: "the recipe for recovery from the stumbles I
 discover along the way, are documented along the way, providing guidance for recovery and cleanup"):

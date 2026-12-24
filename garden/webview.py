@@ -653,9 +653,19 @@ function restoreSnapshot(snapshot, button) {
   yes.onclick = function () {
     no.disabled = true;
     const done = working(yes, "Restoring…");
-    call("POST", "/history/" + snapshot + "/restore", {confirm: true}).then(function () {
-      window.location.reload();
-    }).catch(function (problem) { done(); no.disabled = false; failed("history-result")(problem); });
+    call("POST", "/history/" + snapshot + "/restore", {confirm: true}).then(function (outcome) {
+      if (outcome.now) { window.location.reload(); return; }
+      done();
+      asking.remove();
+      button.hidden = false;
+      show("history-result", "Nothing to restore: the plan is already as " + snapshot + " left it.");
+      document.getElementById("history-result").scrollIntoView({block: "center"});
+    }).catch(function (problem) {
+      done();
+      no.disabled = false;
+      failed("history-result")(problem);
+      document.getElementById("history-result").scrollIntoView({block: "center"});
+    });
   };
 }
 

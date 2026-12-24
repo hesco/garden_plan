@@ -58,7 +58,7 @@ one_file=$(grep -c "^    (\"" "$code/garden/glossary.py")
 is "$terms $(( one_file >= 20 ))" "5 1" \
    "A Glossary page explains the words garden uses (succession, direct sow, transplant, frost dates, planting window, hungry weeks, estimate, ...), one short entry each, all in one file for translation later (#297)"
 
-options=$(page /feedback | grep -o "openFeedback(&quot;[a-z]*&quot;)" | wc -l)
+options=$(page /feedback | grep -o "openFeedback(&quot;\(works\|idea\|bug\|area\|votes\|thanks\)&quot;)" | wc -l)
 refused=$(api POST /feedback/open '{"option": "https://example.invalid/"}' | field '"error" in d')
 is "$options $refused" "6 True" \
    "A Feedback page offers: it works for me, a new feature, a bug, wrong for my area, the most-voted issues, and ways to say thanks; each opens in the computer's own browser, not in the window"

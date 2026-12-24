@@ -1,0 +1,32 @@
+name: Testimonial
+description: Tell other growers what garden-plan did for you, in a few words
+title: "Testimonial: "
+labels: [testimonial]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thank you for sharing. Everything written here is public, as all of GitHub is. When garden-plan quotes you, it shows your first name and your hardiness zone with your words.
+  - type: input
+    id: first_name
+    attributes:
+      label: First name
+      placeholder: Ruth
+    validations:
+      required: true
+  - type: input
+    id: hardiness_zone
+    attributes:
+      label: Hardiness zone
+      description: "Your USDA plant hardiness zone, not your postal code: this form is public. Don't know it? Enter your ZIP code in the [USDA Plant Hardiness Zone Map](https://planthardiness.ars.usda.gov/), which tells you your zone without it appearing here."
+      placeholder: 7b
+    validations:
+      required: true
+  - type: textarea
+    id: testimonial
+    attributes:
+      label: Testimonial
+      description: What garden-plan helped you grow, plan or eat.
+      placeholder: Planning in December showed me the June gap, and the bush beans I sowed for it fed us all summer.
+    validations:
+      required: true

@@ -129,8 +129,20 @@ class ShoppingTest(unittest.TestCase):
         self.assertEqual(dated, sorted(dated))
         self.assertEqual(days[:len(dated)], dated, "lines with no date come after every dated line")
 
-    def test_bags_by_first_needed(self):
-        self.assert_in_date_order(self.shop().bags, lambda line: line.first_needed)
+    def test_bags_by_size_smallest_first(self):
+        """#551 (@hesco, in chat, 2026-12-24 14:42): bags by size in gallons, ascending."""
+        sizes = [line.gallons for line in self.shop().bags]
+        self.assertEqual(sorted(sizes), sizes)
+
+    def test_a_size_with_nothing_needed_is_never_listed_even_when_owned(self):
+        in_use = {line.gallons for line in self.shop().bags}
+        unused_size = max(in_use) + 100
+
+        listed = {line.gallons: line for line in self.shop({unused_size: 12, min(in_use): 999}).bags}
+
+        self.assertNotIn(unused_size, listed)
+        self.assertEqual(0, listed[min(in_use)].to_buy, "a size needed but owned in full stays, with To buy 0")
+        self.assertTrue(all(line.needed > 0 for line in listed.values()))
 
     def test_seed_by_first_sowing(self):
         self.assert_in_date_order(self.shop().seeds, lambda line: line.first_sowing)

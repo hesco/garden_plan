@@ -34,7 +34,7 @@ field() {
     python3 -c 'import json, sys; data = json.load(sys.stdin); print(eval(sys.argv[1], {"d": data}))' "$1"
 }
 
-plan 5
+plan 6
 
 api POST /gardens/sample '{"kind": "spring"}' >/dev/null
 
@@ -57,3 +57,22 @@ is "$(PYTHONPATH="$code" python3 -c 'from garden import cal; print(callable(cal.
 described=$(api GET /openapi.json | field 'sorted(p for p in d["paths"] if "calendar" in p)')
 is "$described" "['/api/v1/calendar', '/api/v1/calendar/folder', '/api/v1/calendar/open']" \
    "Each route is in /api/v1/openapi.json, with a test"
+
+small_garden="$HOME/Documents/garden_plans/calendar_test"
+PYTHONPATH="$code" python3 -m garden init calendar_test --postal 66044 --non-interactive >/dev/null 2>&1
+PYTHONPATH="$code" python3 -m garden --data-dir "$small_garden/data" plant enable "Bok choy (variety TBD)" --bags 1 -y >/dev/null 2>&1
+PYTHONPATH="$code" python3 -m garden --data-dir "$small_garden/data" cal --each --with-harvest --no-soil-temperature -o "$tmp/two_events.ics" >/dev/null 2>&1
+if python3 -c 'import icalendar' 2>/dev/null; then
+    read_by_icalendar=$(python3 -c '
+import sys
+import icalendar
+calendar = icalendar.Calendar.from_ical(open(sys.argv[1], "rb").read())
+events = calendar.walk("VEVENT")
+print(len(events), sorted(str(event["SUMMARY"]).split(":")[0] for event in events))
+' "$tmp/two_events.ics")
+    is "$read_by_icalendar" "2 ['Harvest begins', 'Sow in the bag']" \
+       "A calendar another program's parser reads: one crop with harvests gives two events, sow and harvest, read by python3-icalendar (@hesco, in chat, 2026-12-24 10:19)"
+else
+    skip "python3-icalendar is not installed (Debian: apt install python3-icalendar): a calendar another program's parser reads"
+fi
+# By hand: import the same two events into a calendar app (Callie) and into your phone's calendar, then delete them.

@@ -15,7 +15,7 @@ import time
 
 import os
 
-from . import (ad_feed, db, doctor, feedback, gardens, glossary, history, journal_window, paths, plan_by_week, plant_list, report_window, schema, shop, tour,
+from . import (ad_feed, db, doctor, feedback, gardens, glossary, history, journal_window, paths, plan_by_week, plant_list, report_window, schema, shop, textio, tour,
                version, window_gardens)
 
 STYLE = """
@@ -28,6 +28,7 @@ footer { margin-top: 3rem; padding-top: .6rem; border-top: 1px solid #dde3dd; co
 table { border-collapse: collapse; width: 100%; margin: .5rem 0 1.5rem; }
 th, td { text-align: left; padding: .25rem .5rem; border-bottom: 1px solid #dde3dd; }
 td.number, th.number { text-align: right; font-variant-numeric: tabular-nums; }
+td.harvests, th.harvests { text-align: center; white-space: nowrap; }
 .ok { color: #2e7d32; } .warn { color: #b26a00; } .fail { color: #c62828; }
 .note { color: #5b665b; }
 form, .panel { background: #f4f7f4; border: 1px solid #dde3dd; padding: .6rem .8rem; margin: .5rem 0 1rem; }
@@ -1117,20 +1118,31 @@ def progress_table(plantings):
     for planting in plantings:
         status_picker = choices.replace("<option>%s</option>" % escape(planting["status"] or "none"),
                                         "<option selected>%s</option>" % escape(planting["status"] or "none"))
-        cells = [escape(planting[column]) for column in
-                 ("species_variety", "row_type", "bags_to_plant", "action_date", "in_bag_date", "first_harvest_date",
-                  "harvest_window_end")]
+        cells = ["<td>%s</td>" % escape(planting["species_variety"]),
+                 "<td>%s</td>" % escape(planting["row_type"]),
+                 "<td>%s</td>" % escape(textio.whole_if_whole(planting["bags_to_plant"])),
+                 "<td>%s</td>" % escape(planting["action_date"]),
+                 "<td>%s</td>" % escape(planting["in_bag_date"]),
+                 harvests_cell(planting)]
         rows.append("<tr data-planting-id='%s' data-row-type='%s' data-number='%s'>%s"
                     "<td><select>%s</select> <input type='date' value='%s'> "
                     "<button onclick='recordStatus(this)'>Save</button> <span class='saved note'></span></td></tr>"
                     % (escape(planting["planting_id"]), escape(planting["row_type"]),
-                       escape(planting["planting_number"]), "".join("<td>%s</td>" % cell for cell in cells),
+                       escape(planting["planting_number"]), "".join(cells),
                        status_picker, escape(planting["planted_date_actual"] or "")))
-    headings = "".join("<th>%s</th>" % heading for heading in
-                       ("Variety", "Step", "Bags", "Action", "In bag", "First harvest", "Harvest ends", "Progress"))
+    headings = ("".join("<th>%s</th>" % heading for heading in ("Variety", "Step", "Bags", "Action", "In bag"))
+                + "<th class='harvests'>Harvests</th><th>Progress</th>")
     return ("<table id='plan-table'><tr>%s</tr>%s</table>" % (headings, "".join(rows))
             + "<script>for (const field of document.querySelectorAll(\"input[type=date]\")) "
               "if (!field.value) field.valueAsDate = new Date();</script>")
+
+
+def harvests_cell(planting):
+    """When a planting's harvest starts, over when it ends, centered in one Harvests column (#554; @hesco, in chat,
+    2026-12-24 15:01)."""
+    start = escape(planting["first_harvest_date"])
+    end = escape(planting["harvest_window_end"])
+    return "<td class='harvests'>%s<br>%s</td>" % (start, end)
 
 
 def disable_buttons(varieties):

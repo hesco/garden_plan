@@ -8,6 +8,15 @@ import csv, io, json, math, os
 from .schema import TABLES, TEXT_COLS, SCHEMA_VERSION, MANIFEST
 
 
+def whole_if_whole(number):
+    """7.0 as 7: a count that is whole is stored and shown as a whole number, whatever sent it (bags from a form or the
+    API arrive as floats; #554; @hesco, in chat, 2026-12-24 15:01). A fraction, or a value that isn't a number,
+    is left as it is."""
+    if isinstance(number, float) and number.is_integer():
+        return int(number)
+    return number
+
+
 def fmt(v):
     if v is None:
         return ""

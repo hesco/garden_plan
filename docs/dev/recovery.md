@@ -247,6 +247,8 @@ cd "$GARDEN_TRY_FOLDER/garden"
 **Avoid it:** a try made with garden after #524 opens the try garden for the whole shell, so `garden` finds it from any
 folder. Until then, start the server from the try garden, where the try shell starts.
 
+With #527, `garden serve` says at start which garden it serves, and with no plan there it warns ("WARN No plan at …") and opens the Gardens page rather than a traceback per page.
+
 ## The phone's adb connection drops when you touch the phone
 
 **What you see:** `adb devices` lists nothing, or the emulator acceptance script stops after a few tests, each time

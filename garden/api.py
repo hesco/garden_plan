@@ -171,7 +171,12 @@ def save_garden_as(window, query, body):
 @route("POST", "/history/save", "Ctrl-S in the window (#482): keep a snapshot of the plan now, noted as saved from the "
                                 "window. Returns the snapshot, or id null when nothing changed since the last one.")
 def save_from_window(data_folder, query, body):
-    return post_history(data_folder, query, {"note": (body or {}).get("note") or "saved from the window"})
+    note = (body or {}).get("note")
+    if note:
+        return keep_snapshot(data_folder, note, keep_unchanged=True)
+
+    # Ctrl-S's own words don't make a snapshot of an unchanged plan: it says nothing changed instead (#482).
+    return keep_snapshot(data_folder, "saved from the window", keep_unchanged=False)
 
 
 @route("GET", "/window/geometry", "The desktop window's size and place when it last closed cleanly, and whether that "
@@ -582,9 +587,14 @@ def get_history(data_folder, query, body):
                            "snapshot is always kept. Returns the snapshot, or id null when there was no note and "
                            "nothing changed since the last one.")
 def post_history(data_folder, query, body):
+    return keep_snapshot(data_folder, (body or {}).get("note") or None)
+
+
+def keep_snapshot(data_folder, note, keep_unchanged=None):
+    """Keep a snapshot now; a note the gardener wrote always keeps one (#356), Ctrl-S's own words only on a change."""
     if not history.available():
         raise GardenError("The plan's history needs the dulwich library (Debian: apt install python3-dulwich).")
-    saved = history.save_now(data_folder, (body or {}).get("note") or None)
+    saved = history.save_now(data_folder, note, keep_unchanged=keep_unchanged)
 
     if saved is None:
         return {"id": None, "subject": "Nothing to save: the plan is as the last snapshot left it."}

@@ -162,6 +162,19 @@ def start_tour(window, query, body):
     return window_gardens.tour_start(window)
 
 
+@route("GET", "/tour/offer", "Whether to offer the tour at the top of the page: once per computer, when the window "
+                             "shows a garden made before it first opened (#546). Returns offer.", window=True)
+def get_tour_offer(window, query, body):
+    return {"offer": window_gardens.tour_offer_due(window)}
+
+
+@route("POST", "/tour/offer", "No thanks to the tour's offer: it is not made again on this computer (#546). Take the "
+                              "tour (POST /tour/start) counts as an answer too. Returns offer.", window=True)
+def decline_tour_offer(window, query, body):
+    window_gardens.tour_offered()
+    return {"offer": False}
+
+
 @route("POST", "/tour/end", "After the tour, show the garden it started from. Body: back_to (its name).", window=True)
 def end_tour(window, query, body):
     return window_gardens.tour_end(window, (body or {}).get("back_to"))

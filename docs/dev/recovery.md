@@ -217,16 +217,16 @@ git, and the tests, run from `../code`, the pull request's checkout. (#417, 2026
 
 ## garden serve in a try shell: "No database at …/code/data/local/garden.sqlite"
 
-**What you see**, in a try shell, after `cd ../code` for a check: `garden serve` starts, then every page prints a
-traceback ending
+**What you see**, in a try shell: `garden serve` starts, then every page prints a traceback ending
 
 ```
 garden.db.GardenError: No database at /tmp/garden-try-471-…/code/data/local/garden.sqlite.
 ```
 
-**Why:** the try shell knew its garden only by starting you inside it. From `../code`, the pull request's checkout,
-there was no garden.toml above you, no garden open in the shell and no default garden in the try's HOME, so garden
-fell back to the checkout's own `data/`, which has no plan. (#524, @hesco, in chat, 2026-12-23 19:12.)
+**Why:** garden finds your garden from the folder you're in. The try shell starts you in its try garden, and the
+tests run from `../code`, the pull request's checkout. From `../code` there is no garden.toml above you, no garden
+open in the shell and no default garden in the try's HOME, so garden falls back to the checkout's own `data/`, which
+has no plan. (#524, @hesco, in chat, 2026-12-23 19:12 and 20:01.)
 
 **Recover:** stop the server, go back to the try garden, and start it again:
 
@@ -242,12 +242,35 @@ cd "$GARDEN_TRY_FOLDER/garden"
 (garden serve --port 8800 &)
 ```
 
+If it still fails, look in the try garden:
+
+```
+ls "$GARDEN_TRY_FOLDER/garden"
+```
+
+Empty, or no `garden.toml`: the try's setup didn't make its garden, and the shell opened in `../code` instead. Make
+the try again:
+
+```
+exit
+```
+
+```
+garden dev try --clean
+```
+
+```
+garden dev try 471
+```
+
 **Clean up:** nothing else: the server ran on the try's checkout and wrote nothing.
 
-**Avoid it:** a try made with garden after #524 opens the try garden for the whole shell, so `garden` finds it from any
-folder. Until then, start the server from the try garden, where the try shell starts.
+**Avoid it:** start `garden serve` from the try garden, where the try shell starts; run the tests from `../code`, then
+`cd "$GARDEN_TRY_FOLDER/garden"` before starting the server again. Two fixes are on their way:
 
-With #527, `garden serve` says at start which garden it serves, and with no plan there it warns ("WARN No plan at …") and opens the Gardens page rather than a traceback per page.
+- #525 (#524): a try shell opens its try garden for the whole shell, so `garden` finds it from any folder.
+- #528 (#527): `garden serve` says at start which garden it serves; with no plan there it warns ("WARN No plan at
+  …") and opens the Gardens page rather than a traceback per page.
 
 ## The phone's adb connection drops when you touch the phone
 

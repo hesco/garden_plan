@@ -356,3 +356,15 @@ git merge-base --is-ancestor origin/master origin/merge-master-into-cli_client &
 
 **Avoid it:** end a check with `|| echo "NOT …"`, so a failure says so.
 
+
+## A calendar app left open complains after `garden dev try --clean`
+
+**What you see:** Callie's window (`callie gui`, started in the try shell) shows errors, or stops showing your calendars, after you ran `garden dev try --clean` (@hesco, in chat, 2026-12-24 10:32: "`callie gui` gets angry on your cli, if you blow away its home directory").
+
+**Why:** in the try shell, `$HOME` is the try's own home, so Callie keeps its calendars, logs and trash there (`home/.local/share/callie`, `home/.local/state/callie`). `--clean` deletes that home while the window still has those files open.
+
+**Recover:** quit Callie's window, then open it again from a shell outside the try. It starts from your own home, with your own calendars; nothing of yours was in the try's home.
+
+**Clean up:** nothing more: `--clean` already took the try's calendars away.
+
+**Avoid it:** quit `callie gui` (and any other program started in the try shell) before `exit` and `garden dev try --clean`. A recipe that starts one says so in its last check, as it does for `garden serve`.

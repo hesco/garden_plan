@@ -34,7 +34,7 @@ field() {
     python3 -c 'import json, sys; data = json.load(sys.stdin); print(eval(sys.argv[1], {"d": data}))' "$1"
 }
 
-plan 8
+plan 9
 
 api POST /gardens/sample '{"kind": "spring"}' >/dev/null
 
@@ -75,3 +75,9 @@ answered=$(grep -c -E "makeReport\(this\)|working\(button, \"Making the PDF…\"
 is "$answered" "4" \
    "Make the PDF answers the click at once: the button reads Making the PDF… with the seconds counting, then the page says it's handing the PDF to your viewer, then that it's open (@hesco, in chat, 2026-12-22 21:13)"
 # By hand: Reports → Report → Make the PDF; the button counts up, greyed out, until the PDF viewer opens.
+
+asks_on_page=$(cd "$code" && python3 -m unittest tests.unit.test_report_window.ReportInTheWindowTest.test_restore_asks_on_the_page_and_both_buttons_show_they_are_working 2>&1 | tail -1)
+is "$asks_on_page" "OK" \
+   "Restore asks on the page, not in a browser dialog the desktop window may not show, and both History buttons say they're working until done (@hesco, in chat, 2026-12-24 06:31)"
+# By eye: History, Restore on a row: the row asks "Restore the plan to …? … Yes, restore / Cancel"; Yes reads "Restoring… Ns" until the page reloads.
+

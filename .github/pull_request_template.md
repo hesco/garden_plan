@@ -89,6 +89,9 @@ Expect:
 > `OK`<br>
 
 **3. Leave, come back, clean up:**
+
+If step 2 started something in the background (`garden serve`, a build), stop it first: step 2 says how.
+
 ```
 exit
 ```

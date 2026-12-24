@@ -21,12 +21,12 @@ import yaml
 form = yaml.safe_load(open(".github/ISSUE_TEMPLATE/5_testimonial.yml"))
 fields = [(item["id"], item["validations"]["required"]) for item in form["body"] if item["type"] != "markdown"]
 print(form["name"], form["labels"], fields)' 2>/dev/null)
-is "$form" "Testimonial ['testimonial'] [('first_name', True), ('postal_code', False), ('testimonial', True)]" \
-   "GitHub's new-issue page offers a Testimonial form: first name, postal code, testimonial, labelled testimonial"
+is "$form" "Testimonial ['testimonial'] [('first_name', True), ('hardiness_zone', True), ('testimonial', True)]" \
+   "GitHub's new-issue page offers a Testimonial form: first name, hardiness zone, testimonial, labelled testimonial; no postal code, since the form is public (@hesco, in chat, 2026-12-23 22:19)"
 
-like "$(cat "$code/.github/ISSUE_TEMPLATE/5_testimonial.yml")" "Everything written here is public.*shows your first name and your hardiness zone with your words, never your postal code" \
-     "The form says plainly that what's written there is public, and that garden-plan quotes only the first name and the hardiness zone"
+like "$(cat "$code/.github/ISSUE_TEMPLATE/5_testimonial.yml" | tr '\n' ' ')" "Everything written here is public.*not your postal code: this form is public.*\[USDA Plant Hardiness Zone Map\]\(https://planthardiness.ars.usda.gov/\)" \
+     "The form says plainly that what's written there is public, asks for the zone and not the postal code, and links the USDA's map to find the zone from a ZIP code (@hesco, in chat, 2026-12-23 22:19)"
 
 TODO="#530: where testimonials are shown is still to come"
-ok 1 "A testimonial's postal code is translated into its hardiness zone where it is quoted"
+ok 1 "A testimonial is quoted with the grower's first name and hardiness zone"
 unset TODO

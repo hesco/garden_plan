@@ -113,6 +113,29 @@ if __name__ == "__main__":
     unittest.main()
 
 
+class TourButtonsAnswerAtOnceTest(unittest.TestCase):
+    """#549: a tour button answers at once, and the tour moves one step however often it is clicked (rule 10;
+    @hesco, in chat, 2026-12-24 14:26)."""
+
+    def move_tour_script(self):
+        start = webview.SCRIPT.index("function moveTour(clicked, buttons, next) {")
+        return webview.SCRIPT[start:webview.SCRIPT.index("\n}\n", start)]
+
+    def test_every_tour_button_greys_out_so_the_tour_moves_one_step(self):
+        self.assertIn('buttons.querySelectorAll("button").forEach(function (each) { each.disabled = true; });',
+                      self.move_tour_script())
+
+    def test_a_step_on_another_page_or_the_end_says_what_it_is_doing_with_the_seconds(self):
+        script = self.move_tour_script()
+
+        self.assertIn("working(clicked, TOUR.labels.opening)", script)
+        self.assertIn("working(clicked, TOUR.labels.closing)", script)
+        self.assertIn("TOUR.steps[next].page !== window.location.pathname", script)
+
+    def test_the_words_are_with_the_tour_s_other_words(self):
+        self.assertEqual(("Opening the page…", "Closing the tour…"), (tour.LABELS["opening"], tour.LABELS["closing"]))
+
+
 class TourOfferTest(unittest.TestCase):
     """#546: a garden made before the window first opened is offered the tour once per computer, at the top of the
     page (@hesco, in chat, 2026-12-24 11:28: "(b)")."""

@@ -33,9 +33,16 @@ class GroupedMenuTest(unittest.TestCase):
         return self.page.split("<div class='menu' data-key='%s'>" % key)[1].split("</ul></div>")[0]
 
     def test_four_groups_each_with_its_alt_key(self):
-        titles = re.findall(r"class='menu-title'[^>]*>([^<]+) <kbd>(Alt-[A-Z])</kbd>", self.page)
+        titles = re.findall(r"class='menu-title'[^>]*aria-keyshortcuts='(Alt\+[A-Z])'>(.*?)</button>", self.page)
 
-        self.assertEqual([("Garden", "Alt-G"), ("Reports", "Alt-R"), ("Docs", "Alt-D"), ("Support", "Alt-S")], titles)
+        self.assertEqual([("Alt+G", "<u>G</u>arden"), ("Alt+R", "<u>R</u>eports"), ("Alt+D", "<u>D</u>ocs"),
+                          ("Alt+S", "<u>S</u>upport")], titles)
+
+    def test_a_closed_menu_shows_only_the_underlined_letter_and_an_open_one_the_whole_shortcut(self):
+        titles = re.findall(r"class='menu-title'.*?</button>", self.page)
+
+        self.assertFalse(any("<kbd>" in title for title in titles))
+        self.assertIn('<a id="nav-journal" href="/journal">Journal</a><kbd>Alt-G J</kbd>', self.group("g"))
 
     def test_each_group_lists_its_items_in_order_with_their_keys(self):
         garden = re.findall(r"<li data-key='(\w)'", self.group("g"))
@@ -43,16 +50,16 @@ class GroupedMenuTest(unittest.TestCase):
 
         self.assertEqual(list("gpjhwsu"), garden)
         self.assertEqual(list("rhws"), reports)
-        self.assertIn('<a id="nav-weeks" href="/weeks">Harvest by Week</a><kbd>W</kbd>', self.group("r"))
-        self.assertIn('onclick="startTour(); return false;">Take the tour</a><kbd>T</kbd>', self.group("d"))
+        self.assertIn('<a id="nav-weeks" href="/weeks">Harvest by Week</a><kbd>Alt-R W</kbd>', self.group("r"))
+        self.assertIn('onclick="startTour(); return false;">Take the tour</a><kbd>Alt-D T</kbd>', self.group("d"))
 
     def test_items_not_built_yet_say_coming_soon(self):
         for label in ("Wish-list", "Upgrade", "Subscribe"):
             self.assertIn("<span class='soon'>%s (coming soon)</span>" % label, self.page)
 
     def test_index_and_contribute_open_in_the_window(self):
-        self.assertIn('<a id="nav-index" href="/library/docs/INDEX.md">Index</a><kbd>I</kbd>', self.group("d"))
-        self.assertIn('<a id="nav-contribute" href="/library/docs/CONTRIBUTING.md">Contribute</a><kbd>C</kbd>',
+        self.assertIn('<a id="nav-index" href="/library/docs/INDEX.md">Index</a><kbd>Alt-D I</kbd>', self.group("d"))
+        self.assertIn('<a id="nav-contribute" href="/library/docs/CONTRIBUTING.md">Contribute</a><kbd>Alt-S C</kbd>',
                       self.group("s"))
 
     def test_a_library_page_shows_in_the_window_with_the_menu_and_its_links_kept_inside(self):

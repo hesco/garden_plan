@@ -41,6 +41,17 @@ class GardenToServeTest(unittest.TestCase):
         self.assertIn("garden gardens open NAME", words)
 
 
+    def test_in_a_try_shell_without_a_plan_it_stops_with_the_cd_to_make(self):
+        with tempfile.TemporaryDirectory() as folder:
+            with mock.patch.dict(os.environ, {"HOME": folder, "GARDEN_TRY_FOLDER": folder}):
+                os.environ.pop("GARDEN_HOME", None)
+                os.environ.pop("GARDEN_OPEN", None)
+                with self.assertRaises(serve.GardenError) as refused:
+                    serve.garden_to_serve(os.path.join(folder, "code", "data"))
+
+        self.assertIn("in a try shell, start garden serve from the try garden", str(refused.exception))
+        self.assertIn('cd "$GARDEN_TRY_FOLDER/garden"', str(refused.exception))
+
 class ServeWithoutAPlanTest(unittest.TestCase):
     def test_a_page_answers_instead_of_a_traceback(self):
         with tempfile.TemporaryDirectory() as folder:

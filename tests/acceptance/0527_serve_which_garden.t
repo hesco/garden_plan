@@ -14,7 +14,7 @@ export HOME="$tmp/home"
 mkdir -p "$HOME" "$tmp/empty"
 unset GARDEN_HOME GARDEN_OPEN
 
-plan 3
+plan 4
 
 (cd "$tmp/empty" && "$GARDEN" serve --port 8872 > "$tmp/serve.out" 2> "$tmp/serve.err" &)
 sleep 3
@@ -36,5 +36,13 @@ sleep 3
 pkill -f "garden serve --port 8872"
 like "$(head -1 "$tmp/serve2.out")" "^Serving the garden in $backyard \\(garden.toml in $backyard\\)\\.$" \
      "garden serve says at start which garden it serves and why (its folder, and how it was chosen)"
+
+
+mkdir -p "$tmp/garden-try-999/code" "$tmp/garden-try-999/garden"
+mkdir -p "$tmp/try-home"
+refused=$(cd "$tmp/garden-try-999/code" && HOME="$tmp/try-home" GARDEN_TRY_FOLDER="$tmp/garden-try-999" timeout 10 "$GARDEN" serve --port 8872 2>&1)
+status=$?
+like "$status $refused" '^1 garden: no plan at .*in a try shell, start garden serve from the try garden, not from here\. cd "\$GARDEN_TRY_FOLDER/garden"' \
+     "In a try shell, garden serve started outside the try garden stops at once with an error saying to cd \"\$GARDEN_TRY_FOLDER/garden\", before any page can fail (@hesco, in chat, 2026-12-23 21:45)"
 
 # By hand: docs/dev/recovery.md's entry for the traceback (#524, on cli_client) names the new message.

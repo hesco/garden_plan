@@ -75,7 +75,10 @@ class PlantBulkTest(unittest.TestCase):
 
         self.assertEqual([], self.rows_of(chosen))
         self.assertTrue(done["snapshot"])
-        self.assertEqual("before removing 1 planting(s) from the plan", history[0]["subject"])
+        # The removal is the newest snapshot (a change made in the window is kept as it happens, #356); the one
+        # bulk remove keeps first is just under it.
+        self.assertIn("removed", history[0]["subject"])
+        self.assertEqual("before removing 1 planting(s) from the plan", history[1]["subject"])
         self.assertTrue(any(match.get("variety") == variety or match["name"] == variety for match in found))
 
     def test_nothing_checked_or_no_bags_to_resize_to_is_said_plainly(self):

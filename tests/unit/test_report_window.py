@@ -131,6 +131,15 @@ class ReportInTheWindowTest(unittest.TestCase):
 
         self.assertEqual(400, status)
 
+    def test_restore_asks_on_the_page_and_both_buttons_show_they_are_working(self):
+        start = webview.SCRIPT.index("function keepSnapshot(button) {")
+        history_script = webview.SCRIPT[start:webview.SCRIPT.index("/* ---- the guided tour", start)]
+
+        self.assertNotIn("confirm(", history_script.replace("confirm: true", ""))
+        self.assertIn('yes.textContent = "Yes, restore";', history_script)
+        self.assertIn('working(yes, "Restoring…")', history_script)
+        self.assertIn('working(button, "Keeping…")', history_script)
+
     def test_a_pdf_older_than_the_plan_says_so_and_a_new_one_does_not(self):
         folder = report_window.report_folder(self.window.data_folder)
         os.makedirs(folder, exist_ok=True)

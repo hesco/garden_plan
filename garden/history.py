@@ -368,12 +368,15 @@ def differs_from_last_snapshot(root):
     return old_texts != texts and not only_new_codes(old_texts, texts)
 
 
-def save_now(root, subject=None):
+def save_now(root, subject=None, keep_unchanged=None):
     """A snapshot now, of every change waiting for one: the commit button, `garden history save`, and the window
-    closing cleanly all come here. With a note (subject), one is always kept, so the note marks this moment in the
-    history; without one, None when nothing changed since the last snapshot."""
+    closing cleanly all come here. With a note the gardener wrote (subject), one is always kept, so the note marks
+    this moment in the history; without one, or with keep_unchanged=False (Ctrl-S's own words, #482), None when
+    nothing changed since the last snapshot."""
+    if keep_unchanged is None:
+        keep_unchanged = bool(subject)
     pending = read_pending(root)
-    result = snapshot(root, "\n".join(pending["commands"]), subject, keep_unchanged=bool(subject))
+    result = snapshot(root, "\n".join(pending["commands"]), subject, keep_unchanged=keep_unchanged)
     clear_pending(root)
     return result
 

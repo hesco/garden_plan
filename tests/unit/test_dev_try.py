@@ -13,7 +13,7 @@ from unittest import mock
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))   # tests/unit/ -> the repository
 sys.path.insert(0, ROOT)
-from garden import dev_try                               # noqa: E402
+from garden import dev_try, paths                               # noqa: E402
 from garden.cli import OK, USAGE, NOTHING                # noqa: E402
 
 GIT_IDENTITY = {"GIT_AUTHOR_NAME": "t", "GIT_AUTHOR_EMAIL": "t@example.org", "GIT_COMMITTER_NAME": "t",
@@ -159,6 +159,28 @@ class EnvFileTest(unittest.TestCase):
         self.assertIn("found=$(type -P garden)", text)            # the program, not the shell function (#266)
         self.assertIn("/tmp/garden-try-7-x/venv/bin/garden", text)
         self.assertIn('HISTFILE="/home/someone/.garden_try_history"', text)
+
+    def test_the_try_garden_is_open_in_the_whole_shell(self):
+        text = dev_try.env_text("/tmp/garden-try-7-x", "7", "/home/someone", None)
+
+        self.assertIn('export GARDEN_OPEN="/tmp/garden-try-7-x/garden"', text)
+        self.assertIn('export GARDEN_OPEN_NAME="try #7"', text)
+
+    def test_from_the_checkout_garden_finds_the_try_garden(self):
+        with tempfile.TemporaryDirectory() as folder:
+            try_garden = os.path.join(folder, "garden")
+            checkout = os.path.join(folder, "code")
+            os.makedirs(try_garden)
+            os.makedirs(checkout)
+            open(os.path.join(try_garden, "garden.toml"), "w").close()
+            environment = {"GARDEN_OPEN": try_garden, "GARDEN_OPEN_NAME": "try #7", "HOME": folder}
+
+            with mock.patch.dict(os.environ, environment, clear=False):
+                os.environ.pop("GARDEN_HOME", None)
+                data_folder, workspace, how = paths.resolve(cwd=checkout)
+
+        self.assertEqual(workspace, try_garden)
+        self.assertIn("open in this shell", how)
 
     def test_an_empty_garden_uses_the_example_site(self):
         with mock.patch.object(dev_try, "run_garden") as run_garden:

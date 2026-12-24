@@ -187,10 +187,29 @@ def client_branch_warnings(checks, reproduce):
             for number, command in client_branch_hazards(reproduce, checks)]
 
 
+OPENS_A_TRY = re.compile(r"^garden dev try \d+\b")
+LEAVES_A_TRY = re.compile(r"^(exit|garden dev try --clean)\b")
+
+
+def template_repeat_warnings(checks):
+    """The warnings for checks that repeat what the template does (#535; @hesco, in chat, 2026-12-23 21:46, 21:59):
+    Set up opens the try shell, and step 3, after the docs review, leaves and cleans up."""
+    warnings = []
+    for number, command in commands_in(checks):
+        if OPENS_A_TRY.search(command):
+            warnings.append("WARN line %d: `%s` repeats Set up, which already opens the try shell: the checks start "
+                            "inside it." % (number, command))
+        elif LEAVES_A_TRY.search(command):
+            warnings.append("WARN line %d: `%s` repeats the template's step 3, which leaves and cleans up after the "
+                            "docs review: put what must happen before leaving (stopping a server) as the last check."
+                            % (number, command))
+    return warnings
+
+
 def run(a, out):
     reproduce = read_text(a.reproduce) if a.reproduce else None
     checks = read_text(a.checks)
-    for warning in client_branch_warnings(checks, reproduce):
+    for warning in client_branch_warnings(checks, reproduce) + template_repeat_warnings(checks):
         out.info(warning)
     changed_paths = [] if a.no_docs_review else github.pull_request_files(a.pr)
     base = github.pull_request_base(a.pr)

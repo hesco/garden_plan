@@ -10,10 +10,12 @@ as text, never as HTML, so a product page cannot inject script into your garden'
 """
 import html
 import json
+import time
 
 import os
 
-from . import ad_feed, db, doctor, gardens, paths, plan_by_week, plant_list, schema, shop, tour, version, window_gardens
+from . import (ad_feed, db, doctor, gardens, history, paths, plan_by_week, plant_list, report_window, schema, shop, tour,
+               version, window_gardens)
 
 STYLE = """
 body { font: 15px/1.45 system-ui, sans-serif; margin: 2rem auto; max-width: 64rem; padding: 0 1rem; color: #1d2a1d; }
@@ -103,6 +105,95 @@ function failed(id) { return function (problem) { show(id, problem.message, "fai
 function rowLine(row) {
   return [row.species_variety, row.row_type, "#" + row.planting_number, row.anchor + " " + row.offset_days + " d",
           row.bags_to_plant + " bag(s)"].join("  ");
+}
+
+/* ---- a click is answered at once: the button says what it's doing, and for how long (@hesco, 2026-12-22 21:13) ---- */
+function working(button, label) {
+  const original = button.textContent;
+  const started = Date.now();
+  button.disabled = true;
+  button.classList.add("working");
+  const tick = function () { button.textContent = label + " " + Math.round((Date.now() - started) / 1000) + "s"; };
+  tick();
+  const timer = setInterval(tick, 1000);
+  return function done() {
+    clearInterval(timer);
+    button.disabled = false;
+    button.classList.remove("working");
+    button.textContent = original;
+  };
+}
+
+/* ---- the report (#356): make the PDF, open it ---- */
+async function makeReport(button) {
+  if (button && button.disabled) return;
+  const done = button ? working(button, "Making the PDF…") : function () {};
+  show("report-result", "Making the report: every page of the plan, which takes a minute or so…");
+  let made;
+  try {
+    made = await call("POST", "/report", {});
+  } catch (problem) {
+    done();
+    show("report-result", problem.message.replace(/\.+$/, "") + ". Meanwhile, Read it here works without the PDF.", "fail");
+    const latest = document.getElementById("report-latest");
+    if (latest) latest.classList.add("warn");
+    return;
+  }
+  const warned = (made.warnings || []).join(" ");
+  show("report-result", "Made " + made.pdf + " (" + made.pages + " pages). " + warned + " Handing it to your PDF viewer…", "ok");
+  try {
+    await call("POST", "/report/open", {});
+    show("report-result", "Made " + made.pdf + " (" + made.pages + " pages). " + warned + " It's open in your PDF viewer.", "ok");
+  } catch (problem) {
+    failed("report-result")(problem);
+  }
+  done();
+  setTimeout(function () { window.location.reload(); }, 6000);
+}
+function openReport() {
+  call("POST", "/report/open", {}).catch(failed("report-result"));
+}
+
+/* ---- undo: the plan's history (#356) ---- */
+function keepSnapshot(button) {
+  const note = document.getElementById("history-note").value;
+  const done = working(button, "Keeping…");
+  call("POST", "/history", {note: note}).then(function (kept) {
+    if (kept.id) { window.location.reload(); } else { done(); show("history-result", kept.subject); }
+  }).catch(function (problem) { done(); failed("history-result")(problem); });
+}
+/* Restore asks on the page itself, not in a browser dialog the desktop window may not show; then says it's working
+   until the plan is back (rule 10; @hesco, in chat, 2026-12-24 06:31). */
+function restoreSnapshot(snapshot, button) {
+  const cell = button.parentNode;
+  const asking = document.createElement("span");
+  asking.className = "restore-ask";
+  asking.textContent = "Restore the plan to " + snapshot + "? The plan as it is now is kept first. ";
+  const yes = document.createElement("button");
+  yes.textContent = "Yes, restore";
+  const no = document.createElement("button");
+  no.textContent = "Cancel";
+  asking.append(yes, " ", no);
+  button.hidden = true;
+  cell.append(asking);
+  no.onclick = function () { asking.remove(); button.hidden = false; };
+  yes.onclick = function () {
+    no.disabled = true;
+    const done = working(yes, "Restoring…");
+    call("POST", "/history/" + snapshot + "/restore", {confirm: true}).then(function (outcome) {
+      if (outcome.now) { window.location.reload(); return; }
+      done();
+      asking.remove();
+      button.hidden = false;
+      show("history-result", "Nothing to restore: the plan is already as " + snapshot + " left it.");
+      document.getElementById("history-result").scrollIntoView({block: "center"});
+    }).catch(function (problem) {
+      done();
+      no.disabled = false;
+      failed("history-result")(problem);
+      document.getElementById("history-result").scrollIntoView({block: "center"});
+    });
+  };
 }
 
 /* ---- the guided tour (#459): steps that point at the real pages; its words are in garden/tour.py ---- */
@@ -282,23 +373,6 @@ function chooseVariety(variety) {
   loadWindows();
   choice.scrollIntoView({behavior: "smooth", block: "center"});
 }
-/* ---- a click is answered at once: the button says what it's doing, and for how long (@hesco, 2026-12-22 21:13) ---- */
-function working(button, label) {
-  const original = button.textContent;
-  const started = Date.now();
-  button.disabled = true;
-  button.classList.add("working");
-  const tick = function () { button.textContent = label + " " + Math.round((Date.now() - started) / 1000) + "s"; };
-  tick();
-  const timer = setInterval(tick, 1000);
-  return function done() {
-    clearInterval(timer);
-    button.disabled = false;
-    button.classList.remove("working");
-    button.textContent = original;
-  };
-}
-
 /* ---- Harvest by Week (#354): a hungry week's plantings, one at a time or all at once ---- */
 function gapBags(input) {
   const inPlan = Number(input.dataset.bagsInPlan || 0);
@@ -606,6 +680,9 @@ def render(path, window):
         title = "Welcome to garden-plan" if not data_folder else PAGES[GARDENS_PATH][0]
         return 200, document(title, gardens_page(window), footer)
 
+    if path == REPORT_READ_PATH:
+        return 200, report_window.read_here_html(data_folder)
+
     if path not in PAGES:
         return 404, document("Not found", "<p>No page %s.</p>" % escape(path), footer)
 
@@ -837,6 +914,58 @@ def doctor_page(data_folder):
                                                   if finding.how_to_fix else "")
                     for finding in findings)
     return "<ul>%s</ul>" % items
+
+
+@page("/history", "History")
+def history_page(data_folder):
+    """The plan's snapshots, newest first, each with Restore; and a snapshot kept now, with a note (#356)."""
+    keep = ("<p id='history-keep'><input id='history-note' placeholder='a note, such as before the fall plan'> "
+            "<button onclick='keepSnapshot(this)'>Keep a snapshot now</button></p><p id='history-result'></p>")
+    if not history.available():
+        return "<p>The plan's history needs the dulwich library (Debian: apt install python3-dulwich).</p>"
+
+    snapshots = history.entries(data_folder, limit=50)
+    if not snapshots:
+        return keep + "<p>No snapshots yet: one is kept after each change to the plan.</p>"
+
+    rows = "".join("<tr><td>%s</td><td><code>%s</code></td><td>%s</td><td><button onclick='restoreSnapshot(%s, this)'>"
+                   "Restore</button></td></tr>"
+                   % (escape(time.strftime("%Y-%m-%d %H:%M", time.localtime(entry["when"]))), escape(entry["short"]),
+                      escape(entry["subject"]), escape(json.dumps(entry["short"])))
+                   for entry in snapshots)
+    return (keep + "<p>Restoring never loses anything: the plan as it is now is kept first.</p>"
+            "<table id='history-table'><tr><th>When</th><th>Snapshot</th><th>What changed</th><th></th></tr>%s</table>"
+            % rows)
+
+
+REPORT_READ_PATH = "/report/read"
+
+
+def last_made_line(freshness):
+    """The newest PDF: when it was made, and Open; a PDF older than the plan's last change says so, and its button
+    says it opens the older one."""
+    if not freshness:
+        return "<p id='report-latest'>No PDF made yet.</p>"
+
+    when = freshness["made"].replace("T", " ")
+    if freshness["stale"]:
+        return ("<p id='report-latest' class='warn'>The last PDF, made %s, is older than your plan's last change: "
+                "Make the PDF for one that matches. <button onclick='openReport()'>Open the older PDF</button><br>"
+                "<code>%s</code></p>" % (escape(when), escape(freshness["pdf"])))
+
+    return ("<p id='report-latest'>Last made %s: <code>%s</code> <button onclick='openReport()'>Open the PDF</button>"
+            "</p>" % (escape(when), escape(freshness["pdf"])))
+
+
+@page("/report", "Report")
+def report_page(data_folder):
+    """Make the PDF report and open it, or read the report here (no Chromium needed for that)."""
+    made = last_made_line(report_window.pdf_freshness(data_folder))
+    return ("<p>The whole plan on paper: what to buy, what it feeds week by week, every planting step, and a page "
+            "for each variety.</p>"
+            "<p id='report-actions'><button onclick='makeReport(this)'>Make the PDF</button> "
+            "<a href='%s'>Read it here</a> (and print it from there)</p>"
+            "<p id='report-result'></p>%s" % (REPORT_READ_PATH, made))
 
 
 GARDENS_PATH = "/gardens"
@@ -1135,7 +1264,7 @@ def add_a_crop():
 
 
 # The menu's order: the plan, then what it feeds by week, then the rest (#354).
-MENU_ORDER = ["/", "/weeks", "/shop", "/seeds", "/doctor", GARDENS_PATH]
+MENU_ORDER = ["/", "/weeks", "/shop", "/report", "/history", "/seeds", "/doctor", GARDENS_PATH]
 PAGES = {path: PAGES[path] for path in MENU_ORDER + [path for path in PAGES if path not in MENU_ORDER]}
 def sample_selector():
     """The samples in one selector, each saying what it harvests, and one Start button (@hesco, in chat,

@@ -16,7 +16,8 @@ import re
 import os
 import tempfile
 
-from . import codes, db, doctor, model, paths, plan_by_week, plant, plant_bags, plant_list, seed, shop, window_gardens
+from . import (codes, db, doctor, history, model, paths, plan_by_week, plant, plant_bags, plant_list, report_window, seed,
+               shop, window_gardens)
 from .db import GardenError
 
 API_PREFIX = "/api/v1"
@@ -59,10 +60,17 @@ def handle(method, path, data_folder, query=None, body=None, window=None):
             continue
         arguments = dict(query or {})
         arguments["path"] = {name: unquote(value) for name, value in match.groupdict().items()}
+        changing = method in CHANGING_METHODS and not local_path.startswith(KEEPS_ITS_OWN_HISTORY)
+        garden_folder = window.data_folder
+        before = fingerprint_before_change(garden_folder) if changing else None
         try:
             if handler.uses_window:
-                return 200, to_json_ready(handler(window, arguments, body or {}))
-            return 200, to_json_ready(handler(window.require(), arguments, body or {}))
+                answer = to_json_ready(handler(window, arguments, body or {}))
+            else:
+                answer = to_json_ready(handler(window.require(), arguments, body or {}))
+            if changing and window.data_folder == garden_folder:
+                snapshot_after_change(garden_folder, before, "window: %s %s" % (method, local_path))
+            return 200, answer
         except NotFound as missing:
             return 404, {"error": str(missing)}
         except GardenError as problem:
@@ -72,6 +80,45 @@ def handle(method, path, data_folder, query=None, body=None, window=None):
     if allowed:
         return 405, {"error": "use %s for %s" % (" or ".join(allowed), path)}
     return 404, {"error": "no API route %s" % path}
+
+
+CHANGING_METHODS = ("POST", "PATCH")
+KEEPS_ITS_OWN_HISTORY = "/history"
+
+
+def fingerprint_before_change(garden_folder):
+    """The database's fingerprint before a request, to tell afterwards whether it changed the plan. As before a
+    command (cli.history_before), the first change is preceded by a snapshot of the plan as it was, so it can be
+    undone too."""
+    if not garden_folder:
+        return None
+    from . import history
+    try:
+        history.ensure_baseline(garden_folder)
+        history.save_if_due(garden_folder)
+        return history.database_fingerprint(garden_folder)
+    except Exception:
+        return None
+
+
+def snapshot_after_change(garden_folder, before, request_line):
+    """A change made in the window is kept in the plan's history as a command's would be, so History lists it and
+    Restore can bring the plan back before it (#356; @hesco, in chat, 2026-12-24 06:50). Its failure never undoes the
+    change (rule 9): the change is made, and the snapshot is left for the next one."""
+    if not garden_folder:
+        return
+    from . import history
+    try:
+        history.after_command(garden_folder, before, request_line, QuietOutput())
+    except Exception:
+        pass
+
+
+class QuietOutput:
+    """Where history's one-time notes go when the window, not a terminal, made the change."""
+
+    def info(self, text):
+        pass
 
 
 def unquote(text):
@@ -474,6 +521,67 @@ def apply_seed_record(data_folder, query, body):
         connection.close()
     return {"applied": True, "variety": report.variety, "new_variety": report.is_new_variety,
             "lines": report.lines()}
+
+
+# ================================================================================================ undo: the plan's history
+@route("GET", "/history", "The plan's snapshots (garden history), newest first: id, when, subject. Query: limit "
+                          "(default 50; 0 for all).")
+def get_history(data_folder, query, body):
+    limit = int(query.get("limit", 50))
+    return [snapshot_summary(entry) for entry in history.entries(data_folder, limit=limit or None)]
+
+
+@route("POST", "/history", "Keep a snapshot of the plan now (garden history save). Body: optional note; with one, a "
+                           "snapshot is always kept. Returns the snapshot, or id null when there was no note and "
+                           "nothing changed since the last one.")
+def post_history(data_folder, query, body):
+    if not history.available():
+        raise GardenError("The plan's history needs the dulwich library (Debian: apt install python3-dulwich).")
+    saved = history.save_now(data_folder, (body or {}).get("note") or None)
+
+    if saved is None:
+        return {"id": None, "subject": "Nothing to save: the plan is as the last snapshot left it."}
+
+    return {"id": saved["id"], "subject": saved["message"].splitlines()[0]}
+
+
+@route("POST", "/history/{id}/restore", "Bring the plan back to a snapshot (garden history restore); the plan as it "
+                                        "is now is kept first. Body: confirm: true.")
+def restore_history(data_folder, query, body):
+    snapshot_id = query["path"]["id"]
+    if (body or {}).get("confirm") is not True:
+        raise GardenError("confirm: true to restore (the plan as it is now is kept in the history first)")
+
+    outcome = history.restore(data_folder, snapshot_id, "window: restore " + snapshot_id)
+    return {
+        "restored": snapshot_summary(outcome["restored"]),
+        "kept_before": outcome["before"]["id"] if outcome["before"] else None,
+        "now": outcome["after"]["id"] if outcome["after"] else None,
+    }
+
+
+def snapshot_summary(entry):
+    """A snapshot as the API gives it: id, short id, when (ISO, local time) and subject."""
+    when = datetime.datetime.fromtimestamp(entry["when"]).isoformat(timespec="minutes")
+    return {"id": entry["id"], "short": entry["short"], "when": when, "subject": entry["subject"]}
+
+
+# ================================================================================================ the report
+@route("POST", "/report", "Build the PDF report (garden report build) and return its path, pages and sections, for the "
+                          "window to open. Without Chromium, a 400 says how to install it.")
+def post_report(data_folder, query, body):
+    return report_window.make_pdf(data_folder)
+
+
+@route("GET", "/report", "The newest report PDF made for this garden: its path, when it was made, and whether the "
+                         "plan has changed since (stale); all null when none has been made.")
+def get_report(data_folder, query, body):
+    return report_window.pdf_freshness(data_folder) or {"pdf": None, "made": None, "stale": None}
+
+
+@route("POST", "/report/open", "Open the newest report PDF in the computer's own PDF viewer.")
+def open_report(data_folder, query, body):
+    return {"opened": report_window.open_in_viewer(report_window.latest_pdf(data_folder))}
 
 
 # ================================================================================================ describing the API

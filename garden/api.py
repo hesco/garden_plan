@@ -60,10 +60,17 @@ def handle(method, path, data_folder, query=None, body=None, window=None):
             continue
         arguments = dict(query or {})
         arguments["path"] = {name: unquote(value) for name, value in match.groupdict().items()}
+        changing = method in CHANGING_METHODS and not local_path.startswith(KEEPS_ITS_OWN_HISTORY)
+        garden_folder = window.data_folder
+        before = fingerprint_before_change(garden_folder) if changing else None
         try:
             if handler.uses_window:
-                return 200, to_json_ready(handler(window, arguments, body or {}))
-            return 200, to_json_ready(handler(window.require(), arguments, body or {}))
+                answer = to_json_ready(handler(window, arguments, body or {}))
+            else:
+                answer = to_json_ready(handler(window.require(), arguments, body or {}))
+            if changing and window.data_folder == garden_folder:
+                snapshot_after_change(garden_folder, before, "window: %s %s" % (method, local_path))
+            return 200, answer
         except NotFound as missing:
             return 404, {"error": str(missing)}
         except GardenError as problem:
@@ -73,6 +80,45 @@ def handle(method, path, data_folder, query=None, body=None, window=None):
     if allowed:
         return 405, {"error": "use %s for %s" % (" or ".join(allowed), path)}
     return 404, {"error": "no API route %s" % path}
+
+
+CHANGING_METHODS = ("POST", "PATCH")
+KEEPS_ITS_OWN_HISTORY = "/history"
+
+
+def fingerprint_before_change(garden_folder):
+    """The database's fingerprint before a request, to tell afterwards whether it changed the plan. As before a
+    command (cli.history_before), the first change is preceded by a snapshot of the plan as it was, so it can be
+    undone too."""
+    if not garden_folder:
+        return None
+    from . import history
+    try:
+        history.ensure_baseline(garden_folder)
+        history.save_if_due(garden_folder)
+        return history.database_fingerprint(garden_folder)
+    except Exception:
+        return None
+
+
+def snapshot_after_change(garden_folder, before, request_line):
+    """A change made in the window is kept in the plan's history as a command's would be, so History lists it and
+    Restore can bring the plan back before it (#356; @hesco, in chat, 2026-12-24 06:50). Its failure never undoes the
+    change (rule 9): the change is made, and the snapshot is left for the next one."""
+    if not garden_folder:
+        return
+    from . import history
+    try:
+        history.after_command(garden_folder, before, request_line, QuietOutput())
+    except Exception:
+        pass
+
+
+class QuietOutput:
+    """Where history's one-time notes go when the window, not a terminal, made the change."""
+
+    def info(self, text):
+        pass
 
 
 def unquote(text):
@@ -540,8 +586,9 @@ def get_history(data_folder, query, body):
     return [snapshot_summary(entry) for entry in history.entries(data_folder, limit=limit or None)]
 
 
-@route("POST", "/history", "Keep a snapshot of the plan now (garden history save). Body: optional note. Returns the "
-                           "snapshot, or id null when nothing changed since the last one.")
+@route("POST", "/history", "Keep a snapshot of the plan now (garden history save). Body: optional note; with one, a "
+                           "snapshot is always kept. Returns the snapshot, or id null when there was no note and "
+                           "nothing changed since the last one.")
 def post_history(data_folder, query, body):
     if not history.available():
         raise GardenError("The plan's history needs the dulwich library (Debian: apt install python3-dulwich).")

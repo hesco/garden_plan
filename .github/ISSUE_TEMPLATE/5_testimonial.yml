@@ -1,0 +1,32 @@
+name: Testimonial
+description: Tell other growers what garden-plan did for you, in a few words
+title: "Testimonial: "
+labels: [testimonial]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thank you for sharing. Everything written here is public, as all of GitHub is. When garden-plan quotes you, it shows your first name and your hardiness zone with your words, never your postal code.
+  - type: input
+    id: first_name
+    attributes:
+      label: First name
+      placeholder: Ruth
+    validations:
+      required: true
+  - type: input
+    id: postal_code
+    attributes:
+      label: Postal code
+      description: We turn it into your hardiness zone, which is shown with your words. Or give your zone (7b) if you'd rather.
+      placeholder: "66044"
+    validations:
+      required: false
+  - type: textarea
+    id: testimonial
+    attributes:
+      label: Testimonial
+      description: What garden-plan helped you grow, plan or eat.
+      placeholder: Planning in December showed me the June gap, and the bush beans I sowed for it fed us all summer.
+    validations:
+      required: true

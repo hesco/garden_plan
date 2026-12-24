@@ -8,7 +8,8 @@ from .db import GardenError
 
 REPOSITORY = "https://github.com/hesco/garden_plan"
 
-# (key, the question, what to do, where): in @hesco's order (in chat, 2026-12-21 14:35)
+# (key, the question, what to do, where): in @hesco's order (in chat, 2026-12-21 14:35; the testimonial,
+# 2026-12-23 20:30: #530)
 OPTIONS = [
     ("works", "Does this application work for you?", "Let us know",
      REPOSITORY + "/issues/new?template=4_works_on_my_platform.yml"),
@@ -22,6 +23,8 @@ OPTIONS = [
      REPOSITORY + "/issues?q=is%3Aissue%20is%3Aopen%20sort%3Areactions-%2B1-desc"),
     ("thanks", "Want to say thanks?", "We have ways for you to do that as well",
      REPOSITORY + "/blob/master/docs/app/funding.md"),
+    ("testimonial", "Has garden helped you feed your family?", "Share your testimonial for garden-plan",
+     REPOSITORY + "/issues/new?template=5_testimonial.yml"),
 ]
 
 # The menu's other pages on GitHub (#489): the documentation library, and how to contribute.

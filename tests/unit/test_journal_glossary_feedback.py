@@ -99,5 +99,18 @@ class JournalGlossaryFeedbackTest(unittest.TestCase):
             self.assertIn(method, description["paths"][path])
 
 
+
+class TestimonialLinkTest(unittest.TestCase):
+    def test_the_feedback_page_links_to_the_testimonial_form(self):
+        from garden import feedback, webview
+
+        opened = []
+        address = feedback.open_option("testimonial", opener=opened.append)
+
+        self.assertEqual(opened, [feedback.REPOSITORY + "/issues/new?template=5_testimonial.yml"])
+        self.assertEqual(address, opened[0])
+        self.assertIn("Share your testimonial for garden-plan", webview.feedback_page(None))
+        self.assertTrue(os.path.isfile(os.path.join(ROOT, ".github", "ISSUE_TEMPLATE", "5_testimonial.yml")))
+
 if __name__ == "__main__":
     unittest.main()

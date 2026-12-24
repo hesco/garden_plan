@@ -4,6 +4,7 @@
 would fill a hungry gap (`garden plant gaps`). Both rows of a start-indoors + transplant pair get the same number, as
 the workbook's pair auto-balance does. 0 disables it again (rule 3)."""
 from . import codes, db
+from .textio import whole_if_whole
 from .cli import OK, confirm
 from .db import GardenError
 
@@ -34,6 +35,7 @@ def set_bags(connection, planting_id, bags, planting_number=None):
     """Set bags_to_plant on the planting's rows; returns them as they were. The importable endpoint (API, GUI)."""
     if bags < 0:
         raise GardenError("bags must be 0 or more")
+    bags = whole_if_whole(float(bags))
     before = rows_for(connection, planting_id, planting_number)
     where, parameters = "planting_id = ?", [bags, planting_id]
     if planting_number is not None:
@@ -55,7 +57,7 @@ def set_many(connection, changes):
             raise GardenError("bags must be 0 or more (%s: %g)" % (planting_id, bags))
         if not rows_for(connection, planting_id, None):
             raise GardenError("%s isn't in the plan" % planting_id)
-        wanted[planting_id] = bags
+        wanted[planting_id] = whole_if_whole(bags)
 
     return [(planting_id, set_bags(connection, planting_id, bags)) for planting_id, bags in wanted.items()]
 

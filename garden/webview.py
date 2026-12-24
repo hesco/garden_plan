@@ -342,10 +342,26 @@ function showTour() {
     buttons.appendChild(made);
     return made;
   }
-  if (number > 0) button(TOUR.labels.back, function () { goToStep(number - 1); });
-  button(last ? TOUR.labels.done : TOUR.labels.next, function () { goToStep(last ? -1 : number + 1); }).focus();
-  if (!last) button(TOUR.labels.skip, function () { goToStep(-1); });
+  function moveTo(next) {
+    return function () { moveTour(this, buttons, next); };
+  }
+  if (number > 0) button(TOUR.labels.back, moveTo(number - 1));
+  button(last ? TOUR.labels.done : TOUR.labels.next, moveTo(last ? -1 : number + 1)).focus();
+  if (!last) button(TOUR.labels.skip, moveTo(-1));
   document.body.appendChild(panel);
+}
+/* A tour button answers at once (rule 10; #549; @hesco, in chat, 2026-12-24 14:26: "leaving me inclined to hit that
+   button three times"): every button greys out, so the tour moves one step; a step on another page, or the end of
+   the tour, says what it is doing, with the seconds counting, until that page shows (Harvest by Week draws a chart). */
+function moveTour(clicked, buttons, next) {
+  buttons.querySelectorAll("button").forEach(function (each) { each.disabled = true; });
+  const ending = next < 0 || next >= TOUR.steps.length;
+  if (ending) {
+    working(clicked, TOUR.labels.closing);
+  } else if (TOUR.steps[next].page !== window.location.pathname) {
+    working(clicked, TOUR.labels.opening);
+  }
+  goToStep(next);
 }
 window.addEventListener("load", showTour);
 

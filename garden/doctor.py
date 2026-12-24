@@ -5,7 +5,7 @@ Python environment: garden runs from a virtualenv made with --system-site-packag
 module comes from the system Python (python3-uno) and cannot be pip-installed."""
 import dataclasses, datetime as dt, glob, importlib, importlib.metadata, importlib.util, os, platform, shutil, sqlite3
 import re, subprocess, sys
-from . import schema, db, textio, check as checks
+from . import schema, db, paths, textio, check as checks
 from .cli import OK, PROBLEMS, check_link
 
 TARGET, NAME, HELP = "doctor", None, "check the installation and the data"
@@ -48,15 +48,20 @@ def diagnose(data_dir=None, quick=False):
     """Every check: [Finding], the versions first (#240), then the rest in the order they run. No printing, no
     prompts."""
     findings = Findings()
+    in_app = paths.in_desktop_app()
     _system(findings)
-    _python(findings)
-    _libreoffice(findings, quick)
-    _report_tools(findings, quick)
+    if in_app:
+        _desktop_app_python(findings)
+    else:
+        _python(findings)
+        _libreoffice(findings, quick)
+    _report_tools(findings, quick, in_app)
     _history_library(findings)
-    _docs_viewer(findings)
-    _shell_function(findings)
+    if not in_app:
+        _docs_viewer(findings)
+        _shell_function(findings)
     _places(findings, data_dir)
-    _data(findings, data_dir)
+    _data(findings, data_dir, in_app)
     _usage_pages(findings, quick)
     _upgrade(findings, data_dir, quick)
     _card_feed(findings, data_dir)
@@ -146,6 +151,16 @@ def venv_system_site_packages():
     except OSError:
         return None
     return False
+
+
+def _desktop_app_python(r):
+    """In the desktop app: its own Python and libraries, nothing to install. A virtualenv, an install in it, git,
+    LibreOffice, the docs viewer and a shell's rc file are for working from a checkout (#533)."""
+    v = sys.version_info
+    r.ok("the desktop app's own Python %d.%d.%d and its libraries, at %s: nothing to install"
+         % (v[0], v[1], v[2], sys.executable), section=VERSIONS)
+    from .version import describe
+    r.ok("version %s" % describe(), section=VERSIONS)
 
 
 def _python(r):
@@ -244,9 +259,11 @@ def _history_library(r):
                "sudo apt install python3-dulwich (or pip install dulwich)", section=VERSIONS)
 
 
-def _report_tools(r, quick):
+def _report_tools(r, quick, in_app=False):
+    # The desktop app makes the PDF with the computer's own browser, so Playwright isn't one of its tools (#533).
+    needed = [name for name in REPORT_MODULES if not (in_app and name == "playwright")]
     missing = []
-    for m in REPORT_MODULES:
+    for m in needed:
         try:
             importlib.import_module(m)
         except Exception:
@@ -256,8 +273,8 @@ def _report_tools(r, quick):
                "sudo apt install python3-pypdf python3-matplotlib; pip install playwright", section=VERSIONS)
     else:
         r.ok("report modules: %s" % ", ".join(("%s %s" % (name, module_version(name))).strip()
-                                              for name in REPORT_MODULES), section=VERSIONS)
-    if "playwright" not in missing and not quick:
+                                              for name in needed), section=VERSIONS)
+    if "playwright" in needed and "playwright" not in missing and not quick:
         try:
             from playwright.sync_api import sync_playwright
             with sync_playwright() as p:
@@ -356,7 +373,7 @@ def _upgrade(r, data_dir, quick):
              % (sets, size / 1e6, folder))
 
 
-def _data(r, data_dir):
+def _data(r, data_dir, in_app=False):
     root = db.data_dir(data_dir)
     if not os.path.isdir(root):
         r.warn("no data directory at %s" % root, "run garden from your checkout, or pass --data-dir")
@@ -388,12 +405,12 @@ def _data(r, data_dir):
         return
     connection = db.connect(root, readonly=True, check_version=False)
     try:
-        check_database(r, connection, root)
+        check_database(r, connection, root, in_app)
     finally:
         connection.close()
 
 
-def check_database(r, con, root):
+def check_database(r, con, root, in_app=False):
     """Schema version, text dump and `garden data check`. The caller closes the connection, so a long-running
     caller (garden serve's health page) does not leak one per visit."""
     v = db.user_version(con)
@@ -403,7 +420,10 @@ def check_database(r, con, root):
         return
     r.ok("database schema v%d" % v)
     stale = textio.stale_files(con, root)
-    if stale:
+    if stale and in_app:
+        # the app keeps the database; `garden save` writes the text, for git (#533)
+        r.ok("the database is the record; `garden save` writes the text dump when you want it")
+    elif stale:
         r.warn("text dump differs from the database in %d file(s): %s" % (len(stale), ", ".join(stale[:4])),
                "garden data dump (or garden data load to take the text's side)")
     else:

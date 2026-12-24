@@ -24,6 +24,9 @@ def garden_to_open():
 def main(arguments):
     port = int(arguments[0])
 
+    # The Health page checks what the app uses, not a developer's checkout (#533).
+    os.environ["GARDEN_DESKTOP_APP"] = "1"
+
     data_folder = garden_to_open()
     server = serve.make_server(data_folder, port)
     print("garden-desktop: serving %s on http://127.0.0.1:%d/" % (data_folder or "no garden yet", port), flush=True)

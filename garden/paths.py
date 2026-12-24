@@ -50,6 +50,12 @@ def home():
     return os.path.expanduser("~")
 
 
+def in_desktop_app():
+    """True in the desktop app's own Python: frozen by PyInstaller (Windows), or started by the app's launcher, which
+    sets GARDEN_DESKTOP_APP. The Health page then checks what the app uses, not a developer's checkout (#533)."""
+    return bool(getattr(sys, "frozen", False)) or os.environ.get("GARDEN_DESKTOP_APP") == "1"
+
+
 def code_root():
     """The folder holding the garden package (a checkout, or an install)."""
     return os.path.dirname(os.path.dirname(os.path.abspath(__file__)))

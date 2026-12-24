@@ -54,6 +54,8 @@ button.working::before { content: ''; display: inline-block; width: .7em; height
 .tour h2 { margin: .1rem 0 .4rem; font-size: 1.1rem; } .tour-progress { margin: 0; color: #5b665b; font-size: 12px; }
 .tour-buttons { display: flex; gap: .5rem; margin-top: .6rem; }
 .tour-target { outline: 3px solid #e0a100; outline-offset: 4px; border-radius: 4px; }
+.tour-offer { border: 2px solid #2e6b45; border-radius: 8px; padding: .6rem 1rem; background: #f3f8f3; }
+.tour-offer-choices { white-space: nowrap; }
 .weeks-chart svg { display: block; width: 100%; height: auto; max-width: 960px; margin: 0 auto; }
 .glossary dt { font-weight: 600; margin-top: .7rem; } .glossary dd { margin: .15rem 0 0 1.2rem; }
 .feedback li { margin: .5rem 0; } #journal-fields label { display: inline-block; margin: .3rem .8rem .3rem 0; }
@@ -573,6 +575,42 @@ function showTour() {
   document.body.appendChild(panel);
 }
 window.addEventListener("load", showTour);
+
+/* Offered once per computer, at the top of the page, to someone whose garden was there before the window first
+   opened (#546; @hesco, in chat, 2026-12-24 11:28: "(b)"). A first run with no garden starts the tour instead. */
+async function offerTour() {
+  if (tourStep() !== null || document.getElementById("gardens-page")) return;
+  let answer = null;
+  try { answer = await call("GET", "/tour/offer"); } catch (problem) { return; }
+  if (!answer.offer) return;
+
+  const offer = document.createElement("p");
+  offer.id = "tour-offer";
+  offer.className = "tour-offer";
+  offer.append("New here? A two-minute tour shows what garden is for and where to start, on a sample garden; yours comes back after. ");
+  const take = document.createElement("button");
+  take.textContent = "Take the tour";
+  const decline = document.createElement("button");
+  decline.textContent = "No thanks";
+  const choices = document.createElement("span");
+  choices.className = "tour-offer-choices";
+  choices.append(take, " ", decline);
+  offer.append(choices);
+  document.getElementById("page-title").after(offer);
+
+  take.onclick = function () {
+    decline.disabled = true;
+    working(take, "Opening the tour…");
+    startTour();
+  };
+  decline.onclick = function () {
+    take.disabled = true;
+    const done = working(decline, "Saving…");
+    call("POST", "/tour/offer", {}).then(function () { offer.remove(); })
+      .catch(function (problem) { done(); take.disabled = false; offer.append(" " + problem.message); });
+  };
+}
+window.addEventListener("load", offerTour);
 
 /* ---- gardens: a first run's choices, and switching gardens (#352) ---- */
 function firstRun() {

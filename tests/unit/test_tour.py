@@ -111,3 +111,55 @@ class TourOnASampleTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class TourOfferTest(unittest.TestCase):
+    """#546: a garden made before the window first opened is offered the tour once per computer, at the top of the
+    page (@hesco, in chat, 2026-12-24 11:28: "(b)")."""
+
+    def setUp(self):
+        self.home = tempfile.TemporaryDirectory(prefix="garden-546-")
+        environment = {"HOME": self.home.name, "XDG_CONFIG_HOME": os.path.join(self.home.name, ".config"),
+                       "USERPROFILE": self.home.name}
+        patcher = mock.patch.dict(os.environ, environment)
+        patcher.start()
+        self.addCleanup(patcher.stop)
+        for variable in ("GARDEN_HOME", "GARDEN_OPEN", "GARDEN_OPEN_NAME"):
+            os.environ.pop(variable, None)
+        self.window = window_gardens.WindowGarden(None)
+
+    def tearDown(self):
+        self.home.cleanup()
+
+    def call(self, method, path, body=None):
+        from garden import api
+        return api.handle(method, "/api/v1" + path, self.window.data_folder, {}, body, window=self.window)
+
+    def test_with_no_garden_there_is_no_offer_the_first_run_starts_the_tour(self):
+        self.assertEqual((200, {"offer": False}), self.call("GET", "/tour/offer"))
+
+    def test_a_garden_already_there_is_offered_the_tour_until_no_thanks(self):
+        window_gardens.make_own_garden(self.window, name="backyard")
+
+        before = self.call("GET", "/tour/offer")[1]["offer"]
+        declined = self.call("POST", "/tour/offer", {})[1]["offer"]
+        after = self.call("GET", "/tour/offer")[1]["offer"]
+
+        self.assertEqual((True, False, False), (before, declined, after))
+
+    def test_taking_the_tour_counts_as_the_answer(self):
+        window_gardens.make_own_garden(self.window, name="backyard")
+
+        window_gardens.tour_start(self.window)
+
+        self.assertFalse(self.call("GET", "/tour/offer")[1]["offer"])
+
+    def test_the_offer_is_one_line_at_the_top_with_take_the_tour_and_no_thanks_both_answered_at_once(self):
+        start = webview.SCRIPT.index("async function offerTour() {")
+        offer_script = webview.SCRIPT[start:webview.SCRIPT.index('window.addEventListener("load", offerTour);', start)]
+
+        self.assertIn('document.getElementById("page-title").after(offer)', offer_script)
+        self.assertIn('"Take the tour"', offer_script)
+        self.assertIn('"No thanks"', offer_script)
+        self.assertIn('working(take, "Opening the tour…")', offer_script)
+        self.assertIn('working(decline, "Saving…")', offer_script)

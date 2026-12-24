@@ -476,17 +476,35 @@ function openFeedback(option) {
 }
 
 /* ---- undo: the plan's history (#356) ---- */
-function keepSnapshot() {
+function keepSnapshot(button) {
   const note = document.getElementById("history-note").value;
+  const done = working(button, "Keeping…");
   call("POST", "/history", {note: note}).then(function (kept) {
-    if (kept.id) { window.location.reload(); } else { show("history-result", kept.subject); }
-  }).catch(failed("history-result"));
+    if (kept.id) { window.location.reload(); } else { done(); show("history-result", kept.subject); }
+  }).catch(function (problem) { done(); failed("history-result")(problem); });
 }
-function restoreSnapshot(snapshot) {
-  if (!confirm("Restore the plan to snapshot " + snapshot + "? The plan as it is now is kept in the history first.")) return;
-  call("POST", "/history/" + snapshot + "/restore", {confirm: true}).then(function () {
-    window.location.reload();
-  }).catch(failed("history-result"));
+/* Restore asks on the page itself, not in a browser dialog the desktop window may not show; then says it's working
+   until the plan is back (rule 10; @hesco, in chat, 2026-12-24 06:31). */
+function restoreSnapshot(snapshot, button) {
+  const cell = button.parentNode;
+  const asking = document.createElement("span");
+  asking.className = "restore-ask";
+  asking.textContent = "Restore the plan to " + snapshot + "? The plan as it is now is kept first. ";
+  const yes = document.createElement("button");
+  yes.textContent = "Yes, restore";
+  const no = document.createElement("button");
+  no.textContent = "Cancel";
+  asking.append(yes, " ", no);
+  button.hidden = true;
+  cell.append(asking);
+  no.onclick = function () { asking.remove(); button.hidden = false; };
+  yes.onclick = function () {
+    no.disabled = true;
+    const done = working(yes, "Restoring…");
+    call("POST", "/history/" + snapshot + "/restore", {confirm: true}).then(function () {
+      window.location.reload();
+    }).catch(function (problem) { done(); no.disabled = false; failed("history-result")(problem); });
+  };
 }
 
 /* ---- the guided tour (#459): steps that point at the real pages; its words are in garden/tour.py ---- */
@@ -1277,7 +1295,7 @@ def doctor_page(data_folder):
 def history_page(data_folder):
     """The plan's snapshots, newest first, each with Restore; and a snapshot kept now, with a note (#356)."""
     keep = ("<p id='history-keep'><input id='history-note' placeholder='a note, such as before the fall plan'> "
-            "<button onclick='keepSnapshot()'>Keep a snapshot now</button></p><p id='history-result'></p>")
+            "<button onclick='keepSnapshot(this)'>Keep a snapshot now</button></p><p id='history-result'></p>")
     if not history.available():
         return "<p>The plan's history needs the dulwich library (Debian: apt install python3-dulwich).</p>"
 
@@ -1285,7 +1303,7 @@ def history_page(data_folder):
     if not snapshots:
         return keep + "<p>No snapshots yet: one is kept after each change to the plan.</p>"
 
-    rows = "".join("<tr><td>%s</td><td><code>%s</code></td><td>%s</td><td><button onclick='restoreSnapshot(%s)'>"
+    rows = "".join("<tr><td>%s</td><td><code>%s</code></td><td>%s</td><td><button onclick='restoreSnapshot(%s, this)'>"
                    "Restore</button></td></tr>"
                    % (escape(time.strftime("%Y-%m-%d %H:%M", time.localtime(entry["when"]))), escape(entry["short"]),
                       escape(entry["subject"]), escape(json.dumps(entry["short"])))

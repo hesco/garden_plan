@@ -542,6 +542,12 @@ def render(path, window):
     return 200, document(title, body(data_folder), footer, card_space(feed), shop_link(feed))
 
 
+def bug_page(lines, saved_path=None):
+    """The page shown when garden hits a bug while drawing one (#363): the plain message, never a traceback."""
+    paragraphs = "".join("<p>%s</p>" % escape(line) for line in lines)
+    return document("Something broke", paragraphs + "<p><a href='/'>Back to the plan</a></p>")
+
+
 def garden_name(data_folder):
     """The garden's name (garden.name in its garden.toml, else its folder's), or None outside a garden."""
     garden_folder = os.path.dirname(os.path.abspath(data_folder))

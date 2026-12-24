@@ -232,7 +232,7 @@ class GapBagsTest(unittest.TestCase):
         self.assertIn('window.location.hash = "add-a-crop";', after)
         self.assertIn("window.location.reload();", after)
         self.assertIn("if (unsaved.length) {", after)
-        self.assertIn("Press Add all these bags above to keep the", after)
+        self.assertIn("Press Add these Plantings to the Plan above to keep the", after)
 
     def test_a_variety_with_no_bag_size_just_says_bags(self):
         self.assertEqual(webview.bag_size_words(None), "bags")
@@ -273,15 +273,18 @@ class ViewAllAndAddACropTest(unittest.TestCase):
         runs_with_more = sum(1 for run in plan_by_week.gaps_view(self.data_folder, include_growing=True)["runs"]
                              if len(run.candidates) > webview.GAP_CANDIDATES_SHOWN)
 
-        self.assertEqual(page.count("additional available varieties harvest-able in this window</a><sup class='footnote-mark'><a href='#footnote-5'>5</a></sup>"), runs_with_more)
+        self.assertEqual(page.count("additional available<sup class='footnote-mark'>5</sup> varieties harvest-able in this window</a>"), runs_with_more)
         self.assertIn("class='harvest_by_the_week--add_a_crop'", page)
         self.assertIn("Even adding a single bag to the plan will make a variety visible here.", page)
         self.assertIn("Because of space limitations we have collapsed the view. Click on one of the hunger windows.", page)
-        self.assertIn("use the <b>Add all these bags</b> button to update your plan, which reloads this page, permitting "
-                      "you to continue to plan what might feed your family three, six or more months from now.</p>", page)
+        self.assertIn("use the <b>Add these Plantings to the Plan</b> button to update your plan, which reloads this "
+                      "page, permitting you to continue to plan what might feed your family three, six or more months "
+                      "from now.</p>", page)
+        self.assertIn(">Add these Plantings to the Plan</button>", page)
+        self.assertNotIn("Add all these bags", page)
         self.assertNotIn("View … additional available varieties</em> links", page)
         self.assertIn("id='refresh-weeks'", page)
-        self.assertGreater(page.index("harvest_by_the_week--add_a_crop"), page.index("Hungry weeks</h2>"))
+        self.assertGreater(page.index("harvest_by_the_week--add_a_crop"), page.index("Hungry weeks &mdash; filling the gap</h2>"))
 
     def test_adding_a_crop_with_a_bag_puts_it_on_the_page_and_keeps_the_database_whole(self):
         from garden import plant_bags
@@ -360,7 +363,7 @@ class AccordionAndRunningTotalTest(unittest.TestCase):
         additional = len(widest.candidates) - webview.GAP_CANDIDATES_SHOWN
 
         self.assertIn(webview.view_all_text(additional) + "</a>", self.page)
-        self.assertIn("View %d additional available varieties harvest-able in this window</a>" % additional, self.page)
+        self.assertIn("View %d additional available<sup class='footnote-mark'>5</sup> varieties harvest-able in this window</a>" % additional, self.page)
 
     def test_a_footnote_says_what_available_means_and_how_to_add_more(self):
         self.assertIn("<b>Available</b> means a planting in your plan whose harvest would fall in that window", self.page)

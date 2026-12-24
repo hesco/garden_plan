@@ -17,7 +17,7 @@ import os
 
 from .db import GardenError
 from . import (ad_feed, db, doctor, feedback, gardens, glossary, history, journal_window, library_view, paths,
-               plan_by_week, plant_list, report_window, schema, shop, tour, version, window_gardens)
+               plan_by_week, plant_list, report_window, schema, shop, textio, tour, version, window_gardens)
 
 STYLE = """
 body { font: 15px/1.45 system-ui, sans-serif; margin: 2rem auto; max-width: 64rem; padding: 0 1rem; color: #1d2a1d; }
@@ -32,6 +32,7 @@ footer { margin-top: 3rem; padding-top: .6rem; border-top: 1px solid #dde3dd; co
 table { border-collapse: collapse; width: 100%; margin: .5rem 0 1.5rem; }
 th, td { text-align: left; padding: .25rem .5rem; border-bottom: 1px solid #dde3dd; }
 td.number, th.number { text-align: right; font-variant-numeric: tabular-nums; }
+td.harvests, th.harvests { text-align: center; white-space: nowrap; }
 .ok { color: #2e7d32; } .warn { color: #b26a00; } .fail { color: #c62828; }
 .note { color: #5b665b; }
 form, .panel { background: #f4f7f4; border: 1px solid #dde3dd; padding: .6rem .8rem; margin: .5rem 0 1rem; }
@@ -684,10 +685,26 @@ function showTour() {
     buttons.appendChild(made);
     return made;
   }
-  if (number > 0) button(TOUR.labels.back, function () { goToStep(number - 1); });
-  button(last ? TOUR.labels.done : TOUR.labels.next, function () { goToStep(last ? -1 : number + 1); }).focus();
-  if (!last) button(TOUR.labels.skip, function () { goToStep(-1); });
+  function moveTo(next) {
+    return function () { moveTour(this, buttons, next); };
+  }
+  if (number > 0) button(TOUR.labels.back, moveTo(number - 1));
+  button(last ? TOUR.labels.done : TOUR.labels.next, moveTo(last ? -1 : number + 1)).focus();
+  if (!last) button(TOUR.labels.skip, moveTo(-1));
   document.body.appendChild(panel);
+}
+/* A tour button answers at once (rule 10; #549; @hesco, in chat, 2026-12-24 14:26: "leaving me inclined to hit that
+   button three times"): every button greys out, so the tour moves one step; a step on another page, or the end of
+   the tour, says what it is doing, with the seconds counting, until that page shows (Harvest by Week draws a chart). */
+function moveTour(clicked, buttons, next) {
+  buttons.querySelectorAll("button").forEach(function (each) { each.disabled = true; });
+  const ending = next < 0 || next >= TOUR.steps.length;
+  if (ending) {
+    working(clicked, TOUR.labels.closing);
+  } else if (TOUR.steps[next].page !== window.location.pathname) {
+    working(clicked, TOUR.labels.opening);
+  }
+  goToStep(next);
 }
 window.addEventListener("load", showTour);
 
@@ -1448,18 +1465,21 @@ def progress_table(plantings):
     for planting in plantings:
         status_picker = choices.replace("<option>%s</option>" % escape(planting["status"] or "none"),
                                         "<option selected>%s</option>" % escape(planting["status"] or "none"))
-        cells = [escape(planting[column]) for column in
-                 ("species_variety", "row_type", "bags_to_plant", "action_date", "in_bag_date", "first_harvest_date",
-                  "harvest_window_end")]
+        cells = ["<td>%s</td>" % escape(planting["species_variety"]),
+                 "<td>%s</td>" % escape(planting["row_type"]),
+                 "<td>%s</td>" % escape(textio.whole_if_whole(planting["bags_to_plant"])),
+                 "<td>%s</td>" % escape(planting["action_date"]),
+                 "<td>%s</td>" % escape(planting["in_bag_date"]),
+                 harvests_cell(planting)]
         rows.append("<tr data-planting-id='%s' data-row-type='%s' data-number='%s'>"
                     "<td><input type='checkbox' class='pick' onchange='bulkPicked()' aria-label='choose this row'></td>%s"
                     "<td><select>%s</select> <input type='date' value='%s'> "
                     "<button onclick='recordStatus(this)'>Save</button> <span class='saved note'></span></td></tr>"
                     % (escape(planting["planting_id"]), escape(planting["row_type"]),
-                       escape(planting["planting_number"]), "".join("<td>%s</td>" % cell for cell in cells),
+                       escape(planting["planting_number"]), "".join(cells),
                        status_picker, escape(planting["planted_date_actual"] or "")))
-    headings = "".join("<th>%s</th>" % heading for heading in
-                       ("Variety", "Step", "Bags", "Action", "In bag", "First harvest", "Harvest ends", "Progress"))
+    headings = ("".join("<th>%s</th>" % heading for heading in ("Variety", "Step", "Bags", "Action", "In bag"))
+                + "<th class='harvests'>Harvests</th><th>Progress</th>")
     pick_all = "<th><input type='checkbox' id='pick-all' onchange='bulkPickAll(this)' aria-label='choose every row'></th>"
     return (bulk_bar() + "<table id='plan-table'><tr>%s%s</tr>%s</table>" % (pick_all, headings, "".join(rows))
             + "<script>for (const field of document.querySelectorAll(\"input[type=date]\")) "
@@ -1474,10 +1494,25 @@ def bulk_bar():
             "<option value='resize'>Resize to … bags</option>"
             "<option value='disable'>Disable in plan (0 bags; the rows stay)</option>"
             "<option value='remove'>Remove from plan (the rows go; the finder adds them back)</option></select> "
-            "<input id='bulk-bags' type='number' min='0.5' step='0.5' value='2' style='width: 5em' aria-label='bags'> "
+            "<input id='bulk-bags' type='number' min='1' step='1' inputmode='numeric' value='2' style='width: 5em' aria-label='bags'> "
             "<button id='bulk-apply' onclick='bulkApply()' disabled>Apply</button> "
             "<span id='bulk-count' class='note'>Check the rows to act on.</span>"
             "<div id='bulk-result' class='result note'></div></div>")
+
+
+def harvests_cell(planting):
+    """When a planting's harvest starts, over when it ends, centered in one Harvests column (#554; @hesco, in chat,
+    2026-12-24 15:01)."""
+    start = escape(planting["first_harvest_date"])
+    end = escape(planting["harvest_window_end"])
+    return "<td class='harvests'>%s<br>%s</td>" % (start, end)
+
+
+def disable_buttons(varieties):
+    """Take a variety out of the plan (its rows go to 0 bags; POST /plantings/disable)."""
+    buttons = "".join("<button onclick='disableVariety(%s, false)'>%s</button>"
+                      % (escape(json.dumps(variety)), escape(variety)) for variety in varieties)
+    return "<div class='panel'><b>Disable a variety</b> (its rows go to 0 bags)<br>%s</div>" % buttons
 
 
 @page("/shop", "Shopping list")

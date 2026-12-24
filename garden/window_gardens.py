@@ -168,10 +168,27 @@ def save_as(window, name):
 TOUR_SAMPLE = "four-season"
 
 
+def tour_offer_due(window):
+    """True when the window shows a garden and this computer's windows have not offered the tour yet (#546): someone
+    whose garden was made before the window first opened (by the command line, or a try shell) is offered it once,
+    at the top of the page, rather than having it start by itself (@hesco, in chat, 2026-12-24 11:28: "(b)")."""
+    if not window.data_folder:
+        return False
+    return gardens.user_settings().get("window", {}).get("tour_offered") is not True
+
+
+def tour_offered():
+    """Remember, for every window on this computer, that the tour has been offered: taken, declined or started."""
+    settings = gardens.user_settings()
+    settings.setdefault("window", {})["tour_offered"] = True
+    gardens.save_user_settings(settings)
+
+
 def tour_start(window):
     """Take the tour on a sample garden (@hesco, in chat, 2026-12-21 16:53): when the window shows a garden of your
     own, switch to a sample (one you have, else the four-season one, made now), and say which garden to come back to.
-    Your garden is left as it is. {"switched", "from", "to"}."""
+    Your garden is left as it is. Starting it counts as the tour offered (#546). {"switched", "from", "to"}."""
+    tour_offered()
     shown_folder = os.path.dirname(os.path.abspath(window.data_folder)) if window.data_folder else None
     if shown_folder and samples.is_sample_folder(shown_folder):
         return {"switched": False, "from": None, "to": gardens.display_name(shown_folder)}

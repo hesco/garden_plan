@@ -89,7 +89,9 @@ class ReportInTheWindowTest(unittest.TestCase):
         status, restored = self.call("POST", "/history/%s/restore" % first["id"][:8], {"confirm": True})
         status_page, page = webview.render("/history", self.window)
 
-        self.assertEqual(["four bags", "before more bags"], [entry["subject"] for entry in listed[:2]])
+        self.assertEqual("four bags", listed[0]["subject"])
+        self.assertIn("bags_to_plant", listed[1]["subject"])
+        self.assertEqual("before more bags", listed[2]["subject"])
         self.assertEqual(400, refused[0])
         self.assertEqual((200, first["id"]), (status, restored["restored"]["id"]))
         self.assertIn("Keep a snapshot now", page)
@@ -130,6 +132,38 @@ class ReportInTheWindowTest(unittest.TestCase):
         status, answer = self.call("POST", "/calendar", {"harvest": "sometimes"})
 
         self.assertEqual(400, status)
+
+    def test_a_change_made_in_the_window_is_a_snapshot_history_lists_and_restore_undoes(self):
+        planting_id = self.call("GET", "/plantings")[1][0]["planting_id"]
+        bags_before = self.bags_of(planting_id)
+        self.call("PATCH", "/plantings/%s/bags" % planting_id, {"bags": bags_before + 3})
+        listed = self.call("GET", "/history")[1]
+
+        status, restored = self.call("POST", "/history/%s/restore" % listed[1]["id"][:8], {"confirm": True})
+
+        self.assertIn("bags_to_plant", listed[0]["subject"])
+        self.assertEqual(200, status)
+        self.assertEqual(bags_before, self.bags_of(planting_id))
+
+    def test_a_note_keeps_a_snapshot_even_when_nothing_changed(self):
+        self.call("POST", "/history", {"note": "first mark"})
+        kept = self.call("POST", "/history", {"note": "second mark"})[1]
+        unnoted = self.call("POST", "/history", {})[1]
+
+        self.assertEqual("second mark", kept["subject"])
+        self.assertIsNone(unnoted["id"])
+
+    def test_restoring_the_plan_as_it_is_says_so_where_it_can_be_seen(self):
+        start = webview.SCRIPT.index("function restoreSnapshot(")
+        restore_script = webview.SCRIPT[start:webview.SCRIPT.index("/* ---- the guided tour", start)]
+
+        self.assertIn("if (outcome.now)", restore_script)
+        self.assertIn("Nothing to restore: the plan is already as", restore_script)
+        self.assertIn('getElementById("history-result").scrollIntoView', restore_script)
+
+    def bags_of(self, planting_id):
+        plantings = self.call("GET", "/plan")[1]["plantings"]
+        return [row["bags_to_plant"] for row in plantings if row["planting_id"] == planting_id][0]
 
     def test_restore_asks_on_the_page_and_both_buttons_show_they_are_working(self):
         start = webview.SCRIPT.index("function keepSnapshot(button) {")

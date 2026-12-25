@@ -4,7 +4,6 @@
 would fill a hungry gap (`garden plant gaps`). Both rows of a start-indoors + transplant pair get the same number, as
 the workbook's pair auto-balance does. 0 disables it again (rule 3)."""
 from . import codes, db
-from .textio import whole_if_whole
 from .cli import OK, confirm
 from .db import GardenError
 
@@ -31,11 +30,24 @@ def rows_for(connection, planting_id, planting_number=None):
     return rows
 
 
+def whole_bags(bags, planting_id=None):
+    """Bags are whole: 0, 1, 2 ... The forms take whole numbers only (#554; @hesco, in chat, 2026-12-24 15:44); the
+    API and `garden plant bags` say so plainly when sent 1.5, rather than store half a bag."""
+    which = " (%s)" % planting_id if planting_id else ""
+    try:
+        number = float(bags)
+    except (TypeError, ValueError):
+        raise GardenError("bags must be a whole number%s: %r" % (which, bags))
+    if number < 0:
+        raise GardenError("bags must be 0 or more%s: %g" % (which, number))
+    if not number.is_integer():
+        raise GardenError("bags are whole: %g or %g%s, not %g" % (int(number), int(number) + 1, which, number))
+    return int(number)
+
+
 def set_bags(connection, planting_id, bags, planting_number=None):
     """Set bags_to_plant on the planting's rows; returns them as they were. The importable endpoint (API, GUI)."""
-    if bags < 0:
-        raise GardenError("bags must be 0 or more")
-    bags = whole_if_whole(float(bags))
+    bags = whole_bags(bags)
     before = rows_for(connection, planting_id, planting_number)
     where, parameters = "planting_id = ?", [bags, planting_id]
     if planting_number is not None:
@@ -52,12 +64,10 @@ def set_many(connection, changes):
     value. Returns [(planting_id, rows as they were)]. Every value is checked before any is written."""
     wanted = {}
     for planting_id, bags in changes:
-        bags = float(bags)
-        if bags < 0:
-            raise GardenError("bags must be 0 or more (%s: %g)" % (planting_id, bags))
+        bags = whole_bags(bags, planting_id)
         if not rows_for(connection, planting_id, None):
             raise GardenError("%s isn't in the plan" % planting_id)
-        wanted[planting_id] = whole_if_whole(bags)
+        wanted[planting_id] = bags
 
     return [(planting_id, set_bags(connection, planting_id, bags)) for planting_id, bags in wanted.items()]
 
@@ -125,6 +135,7 @@ def planting_line(connection, planting_id, variety, code_of_planting):
 
 
 def run(args, out):
+    args.bags = whole_bags(args.bags)
     data_folder = db.data_dir(args.data_dir)
     connection = db.connect(data_folder, readonly=args.dry_run)
     try:

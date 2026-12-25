@@ -56,6 +56,34 @@ class PlanBagsAndHarvestsTest(unittest.TestCase):
         self.assertEqual(200, status)
         self.assertTrue(stored and all(value == 3 and isinstance(value, int) for value in stored), stored)
 
+    def test_half_a_bag_is_turned_away_plainly(self):
+        planting_id = self.call("GET", "/plantings")[1][0]["planting_id"]
+
+        status, answer = self.call("PATCH", "/plantings/%s/bags" % planting_id, {"bags": 1.5})
+
+        self.assertEqual(400, status)
+        self.assertIn("bags are whole: 1 or 2", answer["error"])
+
+    def test_every_bags_field_takes_whole_numbers_only(self):
+        page = webview.render("/", self.window.data_folder)[1]
+        weeks = webview.render("/weeks", self.window.data_folder)[1]
+
+        self.assertEqual("type='number' min='0' step='1' inputmode='numeric'", webview.BAGS_FIELD)
+        self.assertIn("<input id='bags' " + webview.BAGS_FIELD, page)
+        self.assertIn("<input class='gap-bags' " + webview.BAGS_FIELD, weeks)
+        self.assertNotIn("step='0.5'", page.replace("id='hunger-threshold' type='number' min='0' step='0.5'", ""))
+        self.assertNotIn("step='0.5'", weeks.replace("id='hunger-threshold' type='number' min='0' step='0.5'", ""))
+        self.assertIn('field.step = "1";', webview.SCRIPT)
+        self.assertNotIn('step = "0.5"', webview.SCRIPT)
+
+    def test_progress_is_the_state_over_the_date_and_save_and_dates_stay_on_one_line(self):
+        page = webview.render("/", self.window.data_folder)[1]
+
+        self.assertIn("<td class='progress'><select>", page)
+        self.assertIn("</select><br><span class='progress-when'><input type='date'", page)
+        self.assertRegex(page, r"<td class='date'>\d{4}-\d\d-\d\d</td>")
+        self.assertIn("td.date, .progress-when { white-space: nowrap; }", webview.STYLE)
+
     def test_a_plan_already_holding_7_0_shows_7(self):
         planting = {"species_variety": "Bok choy", "row_type": "direct sow", "bags_to_plant": 7.0,
                     "action_date": "2026-12-24", "in_bag_date": "2026-12-24", "first_harvest_date": "2027-03-23",

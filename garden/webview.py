@@ -18,6 +18,10 @@ import os
 from . import (ad_feed, db, doctor, feedback, gardens, glossary, history, journal_window, paths, plan_by_week, plant_list, report_window, schema, shop, textio, tour,
                version, window_gardens)
 
+# Every bags field: whole bags, from 0; the two built in Python below write these attributes out (tests check they match) (#554; @hesco, in chat, 2026-12-24 15:44: "still seeing real numbers in the
+# Find a crop selectors ... Lets correct this upstream of the forms, wherever those fields are created").
+BAGS_FIELD = "type='number' min='0' step='1' inputmode='numeric'"
+
 STYLE = """
 body { font: 15px/1.45 system-ui, sans-serif; margin: 2rem auto; max-width: 64rem; padding: 0 1rem; color: #1d2a1d; }
 nav a { margin-right: 1rem; }
@@ -29,6 +33,7 @@ table { border-collapse: collapse; width: 100%; margin: .5rem 0 1.5rem; }
 th, td { text-align: left; padding: .25rem .5rem; border-bottom: 1px solid #dde3dd; }
 td.number, th.number { text-align: right; font-variant-numeric: tabular-nums; }
 td.harvests, th.harvests { text-align: center; white-space: nowrap; }
+td.date, .progress-when { white-space: nowrap; }
 .ok { color: #2e7d32; } .warn { color: #b26a00; } .fail { color: #c62828; }
 .note { color: #5b665b; }
 form, .panel { background: #f4f7f4; border: 1px solid #dde3dd; padding: .6rem .8rem; margin: .5rem 0 1rem; }
@@ -588,11 +593,20 @@ async function toggleVarietyPlantings(block, variety, button) {
     if (first) first.focus();
   } catch (problem) { list.textContent = problem.message; }
 }
+/* Every bags field the page script makes: whole bags, from 0, as BAGS_FIELD in Python (#554). */
+function bagsField() {
+  const field = document.createElement("input");
+  field.type = "number";
+  field.min = "0";
+  field.step = "1";
+  field.inputMode = "numeric";
+  return field;
+}
 function plantingRow(planting, offered) {
   const row = document.createElement("div");
   row.className = "found found-planting";
-  const bags = document.createElement("input");
-  bags.type = "number"; bags.min = "0"; bags.step = "0.5"; bags.value = planting.bags || "";
+  const bags = bagsField();
+  bags.value = planting.bags || "";
   bags.placeholder = "bags";
   bags.setAttribute("aria-label", "bags for " + planting.words);
   const set = document.createElement("button");
@@ -643,8 +657,8 @@ function candidateItem(candidate, weeks) {
     return item;
   }
   item.className = "gap-candidate";
-  const bags = document.createElement("input");
-  bags.className = "gap-bags"; bags.type = "number"; bags.min = "0"; bags.step = "0.5";
+  const bags = bagsField();
+  bags.className = "gap-bags";
   bags.dataset.bagsInPlan = String(candidate.bags_in_plan || 0);
   if (candidate.bags_in_plan) bags.value = String(candidate.bags_in_plan);
   bags.dataset.plantingId = candidate.planting_id;
@@ -1103,7 +1117,7 @@ def enable_form(varieties):
     return ("<form onsubmit='return false'><b>Add to the plan</b><br>"
             "<label>Variety <select id='variety' onchange='loadWindows()'>%s</select></label>"
             "<label>Window <select id='window'></select></label>"
-            "<label>Bags <input id='bags' type='number' min='0' step='0.5' value='1' style='width: 5em'></label>"
+            "<label>Bags <input id='bags' type='number' min='0' step='1' inputmode='numeric' value='1' style='width: 5em'></label>"
             "<label>Successions <input id='successions' type='number' min='1' size='4' style='width: 5em' "
             "placeholder='default'></label><br>"
             "<button onclick='enableVariety(false)'>Preview</button>"
@@ -1121,12 +1135,13 @@ def progress_table(plantings):
         cells = ["<td>%s</td>" % escape(planting["species_variety"]),
                  "<td>%s</td>" % escape(planting["row_type"]),
                  "<td>%s</td>" % escape(textio.whole_if_whole(planting["bags_to_plant"])),
-                 "<td>%s</td>" % escape(planting["action_date"]),
-                 "<td>%s</td>" % escape(planting["in_bag_date"]),
+                 "<td class='date'>%s</td>" % escape(planting["action_date"]),
+                 "<td class='date'>%s</td>" % escape(planting["in_bag_date"]),
                  harvests_cell(planting)]
         rows.append("<tr data-planting-id='%s' data-row-type='%s' data-number='%s'>%s"
-                    "<td><select>%s</select> <input type='date' value='%s'> "
-                    "<button onclick='recordStatus(this)'>Save</button> <span class='saved note'></span></td></tr>"
+                    "<td class='progress'><select>%s</select><br>"
+                    "<span class='progress-when'><input type='date' value='%s'> "
+                    "<button onclick='recordStatus(this)'>Save</button></span> <span class='saved note'></span></td></tr>"
                     % (escape(planting["planting_id"]), escape(planting["row_type"]),
                        escape(planting["planting_number"]), "".join(cells),
                        status_picker, escape(planting["planted_date_actual"] or "")))
@@ -1503,7 +1518,7 @@ def candidate_line(candidate, run_weeks):
     in_plan = candidate.bags_in_plan
     value = "%g" % in_plan if in_plan else ""
     growing = " <span class='gap-growing'>(in your plan: %g bag(s))</span>" % in_plan if in_plan else ""
-    return ("<li class='gap-candidate'><label><input class='gap-bags' type='number' min='0' step='0.5' value='%s' "
+    return ("<li class='gap-candidate'><label><input class='gap-bags' type='number' min='0' step='1' inputmode='numeric' value='%s' "
             "data-planting-id='%s' data-bags-in-plan='%g' data-lb-per-bag-week='%.4f' aria-label='bags of %s' "
             "oninput='gapStanding(this)'> <span class='gap-bag-size'>%s</span></label> %s: sow or plant by %s; %s%s</li>"
             % (value, escape(candidate.planting_id), in_plan, weekly_per_bag, escape(candidate.variety),

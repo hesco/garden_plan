@@ -52,6 +52,10 @@ def offer():
         return None if screens is None else (geometry.get("screen") or "") in screens
 
     recorded = settings.get("window")
+    # [window] is a size and place only once the window has recorded one; before 0.92.14 it could hold the tour's
+    # answer alone (#483)
+    if not (isinstance(recorded, dict) and "width" in recorded):
+        recorded = None
     profiles = [dict(geometry, name=name[len(PROFILE_PREFIX):],
                      screen_connected=True if geometry.get("application_defaults") else connected(geometry))
                 for name, geometry in sorted(settings.items())
@@ -78,7 +82,7 @@ def name_profile(name):
 
     settings = gardens.user_settings()
     recorded = settings.get("window")
-    if not recorded:
+    if not (isinstance(recorded, dict) and "width" in recorded):
         raise GardenError("there's no window size and place to name yet: one is recorded when the window closes")
 
     if name == DEFAULTS_NAME:

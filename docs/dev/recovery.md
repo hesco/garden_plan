@@ -391,4 +391,6 @@ Then start yours again. Or leave it running and start yours on another port.
 
 **Clean up:** `ss -ltnp 'sport = :8800'` lists nothing.
 
-**Avoid it:** end each test with the stop step its recipe gives ("Before you leave the try shell"), in the shell that started the server.
+**A quieter version of the same:** the new server can't start, but the old one answers in its place, so nothing looks wrong at first. Signs: a page or an error names another try's folder (`/tmp/garden-try-557-…/code` while you test #485), the version looks wrong (an older one, as if downgraded), a route the PR adds answers `501 Unsupported method` or 404, or a page fails with `ImportError` because that try's code was cleaned away underneath it (@hesco, in chat, 2026-12-24 22:09). Nothing was downgraded: stop the old server as above and run the setup block again.
+
+**Avoid it:** end each test with the stop step its recipe gives ("Before you leave the try shell"), in the shell that started the server. Recipes' setup blocks also begin by stopping any server left on their port, so a leftover can't answer for the new one.

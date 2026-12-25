@@ -786,6 +786,35 @@ async function offerTour() {
 }
 window.addEventListener("load", offerTour);
 
+/* Upgrade page: is there a newer version? (#560). The check never fails for want of a network: it says why. */
+function checkForUpgrade(button) {
+  const done = working(button, "Checking…");
+  const result = document.getElementById("upgrade-result");
+  call("GET", "/upgrade/check").then(function (found) {
+    done();
+    result.replaceChildren();
+    const line = document.createElement("p");
+    if (!found.checked) {
+      line.textContent = "Couldn't check: " + found.note;
+    } else if (!found.latest) {
+      line.textContent = "You have the newest version, " + found.current + ".";
+    } else {
+      line.textContent = "garden " + found.latest + " is out; you have " + found.current
+        + ". The recipe for your kind of install is below.";
+    }
+    result.appendChild(line);
+    (found.notes || []).forEach(function (entry) {
+      const heading = document.createElement("p");
+      heading.innerHTML = "<b></b>";
+      heading.firstChild.textContent = entry.version + ": what's new";
+      const notes = document.createElement("pre");
+      notes.className = "release-notes";
+      notes.textContent = entry.notes || "(no release notes written)";
+      result.append(heading, notes);
+    });
+  }).catch(function (problem) { done(); failed("upgrade-result")(problem); });
+}
+
 /* ---- gardens: a first run's choices, and switching gardens (#352) ---- */
 function firstRun() {
   const page = document.getElementById("gardens-page");
@@ -1435,7 +1464,7 @@ def plan_heading(data_folder):
 TOUR = "tour"
 MENUS = [
     ("Garden", "g", [("/gardens", "g"), ("/", "p"), ("/journal", "j"), ("/history", "h"),
-                     (("soon", "Wish-list"), "w"), ("/seeds", "s"), (("soon", "Upgrade"), "u")]),
+                     (("soon", "Wish-list"), "w"), ("/seeds", "s"), ("/upgrade", "u")]),
     ("Reports", "r", [("/report", "r"), ("/doctor", "h"), ("/weeks", "w"), ("/shop", "s")]),
     ("Docs", "d", [(TOUR, "t"), ("/glossary", "g"), (("library", "docs/INDEX.md", "Index"), "i")]),
     ("Support", "s", [("/feedback", "f"), (("library", "docs/CONTRIBUTING.md", "Contribute"), "c"),
@@ -1930,6 +1959,27 @@ def journal_page(data_folder):
                    for entry in entries)
     return (form + "<h2>Latest entries</h2><table id='journal-table'><tr><th>When</th><th>What</th>"
             "<th>Details</th></tr>%s</table>" % rows)
+
+
+@page("/upgrade", "Upgrade")
+def upgrade_page(data_folder):
+    """Which version this is, a form to check for a newer one, then what every user asks before an upgrade and a
+    recipe for each kind of install (docs/app/upgrade.md) (#560; @hesco, in chat, 2026-12-24 21:28: "we have to let
+    users of the gui clients know we have considered this issue")."""
+    from . import upgrade
+    form = ("<section class='form'><b>Check for upgrades</b>"
+            "<p>This is garden <b id='upgrade-current'>%s</b>.</p>"
+            "<p><button id='upgrade-check' onclick='checkForUpgrade(this)'>Check for upgrades</button> "
+            "<span class='note'>Asks GitHub which versions there are; nothing from your garden is sent.</span></p>"
+            "<div id='upgrade-result' class='result'></div></section>" % escape(upgrade.current_version()))
+    try:
+        title, guide = library_view.read_page(UPGRADE_GUIDE)
+    except GardenError as problem:
+        guide = "<p>%s.</p>" % escape(str(problem))
+    return form + "<article id='upgrade-guide' class='library' data-page='%s'>%s</article>" % (UPGRADE_GUIDE, guide)
+
+
+UPGRADE_GUIDE = "docs/app/upgrade.md"
 
 
 @page("/glossary", "Glossary")

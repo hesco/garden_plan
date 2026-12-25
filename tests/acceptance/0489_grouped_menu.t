@@ -53,7 +53,7 @@ is "$keys" "1" \
    "Each item shows its key, and each group its Alt key"
 
 soon=$(echo "$page" | grep -o "<span class='soon'>[A-Za-z-]* (coming soon)</span>" | wc -l)
-is "$soon" "3" \
+is "$soon" "2" \
    "An item not built yet is shown labeled \"(coming soon)\", and its key says so rather than doing nothing"
 
 ctrl=$(echo "$page" | grep -c "if (!(event.ctrlKey || event.metaKey) || event.altKey) return;")

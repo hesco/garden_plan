@@ -16,7 +16,7 @@ import re
 import os
 import tempfile
 
-from . import (cal, codes, db, doctor, feedback, history, journal_window, model, paths, plan_by_week, plant, plant_bags, plant_list, report_window, seed,
+from . import (cal, codes, db, doctor, feedback, history, journal_window, window_geometry, model, paths, plan_by_week, plant, plant_bags, plant_list, report_window, seed,
                shop, window_gardens)
 from .db import GardenError
 
@@ -177,6 +177,35 @@ def save_from_window(data_folder, query, body):
 
     # Ctrl-S's own words don't make a snapshot of an unchanged plan: it says nothing changed instead (#482).
     return keep_snapshot(data_folder, "saved from the window", keep_unchanged=False)
+
+
+@route("GET", "/window/geometry", "The desktop window's size and place when it last closed cleanly, and whether that "
+                                  "screen is connected now: {recorded: null} when none is recorded.", window=True)
+def get_window_geometry(window, query, body):
+    return window_geometry.offer()
+
+
+@route("PUT", "/window/geometry", "Record the desktop window's size and place as it closes (#483). Body: x, y, width, "
+                                  "height (physical pixels), maximized, screen.", window=True)
+def put_window_geometry(window, query, body):
+    return window_geometry.record(body or {})
+
+
+@route("POST", "/window/profiles", "Name the last recorded size and place as a window profile (desk-home, laptop). "
+                                   "Body: name. A name already used is updated.", window=True)
+def name_window_profile(window, query, body):
+    return window_geometry.name_profile((body or {}).get("name"))
+
+
+@route("DELETE", "/window/profiles/{name}", "Forget a named window profile.", window=True)
+def forget_window_profile(window, query, body):
+    return window_geometry.forget_profile(query["path"]["name"])
+
+
+@route("PUT", "/window/screens", "The screens connected now, as the desktop window reports them when it starts. Body: "
+                                 "screens ([{name}]).", window=True)
+def put_window_screens(window, query, body):
+    return {"screens": window_geometry.note_screens((body or {}).get("screens"))}
 
 
 @route("POST", "/tour/start", "Take the tour on a sample garden: when the window shows your own, switch to a sample "
@@ -688,7 +717,7 @@ def describe(data_folder, query, body):
                      "responses": {"200": {"description": "the result, as JSON"},
                                    "400": {"description": "{\"error\": message}: the request cannot be done"},
                                    "404": {"description": "{\"error\": message}: no such thing"}}}
-        if method in ("POST", "PATCH"):
+        if method in ("POST", "PATCH", "PUT"):
             operation["requestBody"] = {"content": {"application/json": {"schema": {"type": "object"}}}}
         paths_described.setdefault(API_PREFIX + path, {})[method.lower()] = operation
     return {"openapi": "3.0.3", "info": {"title": "garden", "version": "1"}, "paths": paths_described}

@@ -46,6 +46,12 @@ def make_server(data_folder, port):
         def do_PATCH(self):
             self.change("PATCH")
 
+        def do_PUT(self):
+            self.change("PUT")
+
+        def do_DELETE(self):
+            self.change("DELETE")
+
         def change(self, method):
             address = urlsplit(self.path)
             refusal = self.refusal()
@@ -64,7 +70,9 @@ def make_server(data_folder, port):
             if not self.path.startswith(api.API_PREFIX):
                 return 405, {"error": "the pages are read-only; changes go to %s/..." % api.API_PREFIX}
             content_type = (self.headers.get("Content-Type") or "").split(";")[0].strip()
-            if content_type != "application/json":
+            # an empty DELETE carries nothing to type; like any DELETE, a browser asks before sending it cross-origin
+            empty_delete = self.command == "DELETE" and not int(self.headers.get("Content-Length") or 0)
+            if content_type != "application/json" and not empty_delete:
                 return 415, {"error": "send changes as application/json"}
             origin = self.headers.get("Origin")
             own_origins = {"http://%s:%d" % (host, self.server.server_address[1]) for host in (LOCAL_ONLY, "localhost")}

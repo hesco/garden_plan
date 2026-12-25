@@ -70,6 +70,8 @@ button.working::before { content: ''; display: inline-block; width: .7em; height
 .toast.fail, .toast.warn { background: #8a3b12; } .toast a { color: #cfe8d6; margin-left: .4rem; }
 #choose-garden { margin-top: -.6rem; } .keys { font-size: 12px; margin-top: .3rem; }
 dialog { border: 1px solid #b8c2b8; border-radius: 8px; }
+.window-profiles { list-style: none; padding-left: 0; } .window-profiles li { margin: .35rem 0; }
+button.quiet { font-size: 12px; }
 .hunger-form { text-align: center; }
 .gap-candidate .gap-bags { width: 2.5rem; }
 .gap-add-all { margin: .3rem 0 .6rem; }
@@ -282,6 +284,95 @@ document.addEventListener("keydown", function (event) {
   else if (key === "s") { event.preventDefault(); saveThePlan(); }
   else if (key === "p") { event.preventDefault(); printTheReport(); }
 });
+
+/* ---- the window's size and place (#483): offered back once a session, never restored by itself ---- */
+function offeredThisSession() {
+  try {
+    if (sessionStorage.getItem("garden-geometry-offered")) return true;
+    sessionStorage.setItem("garden-geometry-offered", "1");
+  } catch (problem) { return false; }
+  return false;
+}
+function geometryWords(geometry) {
+  const shape = geometry.maximized ? "maximized" : geometry.width + " × " + geometry.height;
+  return shape + (geometry.screen ? " on the screen “" + geometry.screen + "”" : "");
+}
+function restoreGeometry(geometry) {
+  document.getElementById("window-geometry").close();
+  const asked = new URLSearchParams({x: geometry.x, y: geometry.y, width: geometry.width, height: geometry.height,
+                                     maximized: geometry.maximized ? "1" : "0", screen: geometry.screen || ""});
+  window.location.href = "/window/restore?" + asked.toString();
+}
+function restoreDefaultGeometry() {
+  document.getElementById("window-geometry").close();
+  window.location.href = "/window/restore?default=1";
+}
+function showWindowProfiles(profiles) {
+  const list = document.getElementById("window-profiles");
+  list.textContent = "";
+  if (!profiles.length) return;
+  const heading = document.createElement("p");
+  heading.textContent = "Or a size and place you named:";
+  list.appendChild(heading);
+  const lines = document.createElement("ul");
+  lines.className = "window-profiles";
+  for (const profile of profiles) {
+    const line = document.createElement("li");
+    const choose = document.createElement("button");
+    const away = profile.screen_connected === false;
+    line.appendChild(choose);
+    lines.appendChild(line);
+    if (profile.application_defaults) {
+      choose.textContent = profile.name + ": the window's starting size, centered";
+      choose.onclick = restoreDefaultGeometry;
+      continue;
+    }
+    choose.textContent = profile.name + ": " + geometryWords(profile) + (away ? " (size only: not connected)" : "");
+    choose.onclick = function () { restoreGeometry(profile); };
+    const forget = document.createElement("button");
+    forget.textContent = "Delete";
+    forget.className = "quiet";
+    forget.onclick = function () { deleteWindowProfile(profile.name); };
+    line.appendChild(document.createTextNode(" "));
+    line.appendChild(forget);
+  }
+  list.appendChild(lines);
+}
+async function deleteWindowProfile(name) {
+  if (!confirm("Delete the window profile “" + name + "”? Its size and place are forgotten; this can't be undone.")) return;
+  try {
+    await call("DELETE", "/window/profiles/" + encodeURIComponent(name));
+    const offer = await call("GET", "/window/geometry");
+    showWindowProfiles(offer.profiles);
+  } catch (problem) { toast(problem.message, "fail"); }
+}
+async function nameWindowProfile() {
+  const name = document.getElementById("window-profile-name").value;
+  try {
+    await call("POST", "/window/profiles", {name: name});
+    const offer = await call("GET", "/window/geometry");
+    showWindowProfiles(offer.profiles);
+    document.getElementById("window-profile-name").value = "";
+  } catch (problem) { toast(problem.message, "fail"); }
+}
+async function offerWindowGeometry() {
+  if (document.body.dataset.desktop !== "1" || offeredThisSession()) return;
+  const offer = await call("GET", "/window/geometry");
+  const last = offer.recorded;
+  if (!last && !offer.profiles.length) return;
+  const away = offer.screen_connected === false;
+  const restore = document.getElementById("window-geometry-restore");
+  document.getElementById("window-geometry-text").textContent = !last ? "Restore a size and place you named?" :
+    away ? "Last time, the window was " + geometryWords(last) + ", which isn't connected now. Restore its size only?" :
+           "Last time, the window was " + geometryWords(last) + ". Restore its size and place?";
+  restore.hidden = !last;
+  document.getElementById("window-profile-naming").hidden = !last;
+  restore.textContent = away ? "Restore the size" : "Restore";
+  if (last) restore.onclick = function () { restoreGeometry(last); };
+  showWindowProfiles(offer.profiles);
+  document.getElementById("window-geometry").showModal();
+}
+window.addEventListener("load", function () { offerWindowGeometry().catch(function () {}); });
 
 /* ---- the journal (#480): garden log, in the window ---- */
 let JOURNAL_TYPES = [];
@@ -925,9 +1016,18 @@ def page(path, title):
 
 def render(path, window):
     """(status, HTML) for a path: 200 with the page, or 404. window: the WindowGarden the page shows (a data folder is
-    taken as one). With no garden yet, every page is the Gardens page, where a first run starts (#352)."""
+    taken as one). With no garden yet, every page is the Gardens page, where a first run starts (#352). Pages for the
+    desktop app's window say so, and offer there to restore its size and place (#483)."""
     if not isinstance(window, window_gardens.WindowGarden):
         window = window_gardens.WindowGarden(window)
+
+    status, page_html = render_page(path, window)
+    if getattr(window, "desktop", False):
+        page_html = page_html.replace("<body>", "<body data-desktop='1'>", 1)
+    return status, page_html
+
+
+def render_page(path, window):
     data_folder = window.data_folder
     footer = footer_line(data_folder) if data_folder else ""
 
@@ -937,6 +1037,11 @@ def render(path, window):
 
     if path == REPORT_READ_PATH:
         return 200, report_window.read_here_html(data_folder)
+
+    if path == RESTORE_PATH:
+        # the desktop window applies the size and place without loading this (#483); a browser has nothing to do
+        return 200, document("Nothing to restore here", "<p>Only the desktop window has a size and place to restore. "
+                             "<a href='/'>Back to the plan</a></p>", footer)
 
     if path == QUIT_PATH:
         # the desktop window exits before this loads (#482); in a browser, garden serve keeps running
@@ -1026,12 +1131,22 @@ def document(title, body, footer="", cards="", shop="", heading=None, under_head
             "<body><header><nav>%s%s%s</nav><div class='logo-slot' aria-hidden='true'>logo</div></header>"
             "<h1 id='page-title'>%s</h1>%s%s%s<footer id='garden-name'>%s</footer>%s%s%s<script>%s</script></body></html>"
             % (escape(title), STYLE, links, shop, tour_link, escape(heading or title), under_heading, body, cards,
-               footer, SHORTCUTS_LINE, NEW_GARDEN_DIALOG, tour_data, SCRIPT))
+               footer, SHORTCUTS_LINE, NEW_GARDEN_DIALOG + WINDOW_GEOMETRY_DIALOG, tour_data, SCRIPT))
 
 
 # The window's keys (#482), listed under every page; Cmd in place of Ctrl on a Mac.
 SHORTCUTS_LINE = ("<p class='keys note'>Keys: Ctrl-S save · Ctrl-Shift-S save as · Ctrl-P print the report · "
                   "Ctrl-Q quit</p><div id='toast' class='toast' role='status' hidden></div>")
+
+# #483: the offer to put the window back where it was; only the desktop window asks (body data-desktop).
+WINDOW_GEOMETRY_DIALOG = ("<dialog id='window-geometry'><p id='window-geometry-text'></p>"
+                          "<div id='window-profiles'></div>"
+                          "<p id='window-profile-naming'>Name last time's size and place, to choose it again: "
+                          "<input id='window-profile-name' size='16' placeholder='desk-home, laptop'> "
+                          "<button onclick='nameWindowProfile()'>Save the name</button></p>"
+                          "<p><button id='window-geometry-restore'>Restore</button> "
+                          "<button onclick=\"document.getElementById('window-geometry').close()\">Not now</button></p>"
+                          "</dialog>")
 
 # Ctrl-Shift-S: Save As, the garden shown, plan and all, under a name no garden has (#482).
 NEW_GARDEN_DIALOG = ("<dialog id='new-garden'><form method='dialog' onsubmit='return false'><b>Save as a new garden</b>"
@@ -1041,6 +1156,7 @@ NEW_GARDEN_DIALOG = ("<dialog id='new-garden'><form method='dialog' onsubmit='re
                      "<button onclick='closeNewGarden()'>Cancel</button></form></dialog>")
 
 QUIT_PATH = "/window/quit"
+RESTORE_PATH = "/window/restore"
 
 
 def plan_heading(data_folder):

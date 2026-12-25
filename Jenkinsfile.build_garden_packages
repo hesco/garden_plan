@@ -11,12 +11,18 @@ pipeline {
 
     options {
         timestamps()
-        timeout(time: 60, unit: 'MINUTES')
+        timeout(time: 120, unit: 'MINUTES')
         buildDiscarder(logRotator(numToKeepStr: '30', artifactNumToKeepStr: '5'))
+    }
+
+    parameters {
+        string(name: 'KEEP_FAILED_MINUTES', defaultValue: '30',
+               description: 'How long a failed build keeps its container up, to docker exec into it')
     }
 
     environment {
         CARGO_HOME = "${WORKSPACE}/.cargo-home"
+        KEEP_FAILED_MINUTES = "${params.KEEP_FAILED_MINUTES ?: '30'}"
     }
 
     stages {
@@ -29,7 +35,16 @@ pipeline {
 
         stage('Build and check the .deb') {
             steps {
-                sh 'desktop/build_deb.sh'
+                sh '''
+                    desktop/build_deb.sh || {
+                        status=$?
+                        echo "build_garden_packages: the build failed (exit $status)."
+                        echo "Its container stays up ${KEEP_FAILED_MINUTES} minute(s) to look inside, from the Jenkins host:"
+                        echo "  docker exec -it $(hostname) bash"
+                        sleep $((KEEP_FAILED_MINUTES * 60))
+                        exit $status
+                    }
+                '''
             }
         }
 
@@ -65,6 +80,11 @@ pipeline {
 //                     The first build of the image takes a while (the Tauri CLI compiles); later builds reuse it.
 // CARGO_HOME          in the workspace, so downloaded crates and the build's target/ folder are kept between builds.
 // Version tags        the package's version comes from `git describe`, which needs the tags.
+// KEEP_FAILED_MINUTES a failed build keeps its container up this long (default 30) before the job fails, so you can
+//                     `docker exec -it CONTAINER bash` from the Jenkins host: the build prints the container's name,
+//                     which is its hostname (#568; @hesco, in chat, 2026-12-25 00:01: "if things do not end
+//                     successfully, I need that container to hang around for a moment to allow for its inspection").
+//                     The timeout allows for it.
 // Keep it             every build's .deb is archived on Jenkins; the last 5 are kept.
 // Publish             tags only: vetted releases. Needs a username/password credential "aptly-api" and the
 //                     global environment variable GARDEN_APTLY_API_URL (Manage Jenkins > System), so the

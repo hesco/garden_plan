@@ -7,7 +7,7 @@ from unittest import mock
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 sys.path.insert(0, ROOT)
-from garden import api, webview, window_geometry, window_gardens  # noqa: E402
+from garden import api, gardens, webview, window_geometry, window_gardens  # noqa: E402
 
 LAST_TIME = {"x": 1930, "y": 40, "width": 1400, "height": 900, "maximized": False, "screen": "DP-1"}
 
@@ -155,3 +155,37 @@ class WindowGeometryTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class TourAndWindowShareNoTableTest(unittest.TestCase):
+    """#483 with #546: the tour's answer and the window's size and place are kept apart, so closing the window doesn't
+    bring the tour's offer back, and the tour's answer alone isn't taken for a size and place (@hesco, in chat,
+    2026-12-24 23:53)."""
+
+    def setUp(self):
+        self.home = tempfile.TemporaryDirectory(prefix="garden-483-tour-")
+        environment = {"HOME": self.home.name, "XDG_CONFIG_HOME": os.path.join(self.home.name, ".config"),
+                       "USERPROFILE": self.home.name, "APPDATA": os.path.join(self.home.name, "AppData")}
+        patcher = mock.patch.dict(os.environ, environment)
+        patcher.start()
+        self.addCleanup(patcher.stop)
+
+    def tearDown(self):
+        self.home.cleanup()
+
+    def test_closing_the_window_keeps_the_tour_s_answer(self):
+        from garden import window_gardens
+        window = mock.Mock(data_folder="/somewhere")
+
+        window_gardens.tour_offered()
+        window_geometry.record({"x": 10, "y": 20, "width": 1100, "height": 800, "screen": "DP-1"})
+
+        self.assertFalse(window_gardens.tour_offer_due(window))
+        self.assertEqual(1100, window_geometry.offer()["recorded"]["width"])
+
+    def test_the_tour_s_old_answer_alone_is_not_a_size_and_place(self):
+        settings = gardens.user_settings()
+        settings["window"] = {"tour_offered": True}
+        gardens.save_user_settings(settings)
+
+        self.assertIsNone(window_geometry.offer()["recorded"])

@@ -54,7 +54,7 @@ class GroupedMenuTest(unittest.TestCase):
         self.assertIn('onclick="startTour(); return false;">Take the tour</a><kbd>Alt-D T</kbd>', self.group("d"))
 
     def test_items_not_built_yet_say_coming_soon(self):
-        for label in ("Wish-list", "Upgrade", "Subscribe"):
+        for label in ("Wish-list", "Subscribe"):
             self.assertIn("<span class='soon'>%s (coming soon)</span>" % label, self.page)
 
     def test_index_and_contribute_open_in_the_window(self):

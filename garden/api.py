@@ -298,6 +298,16 @@ def get_shop(data_folder, query, body):
     return shop.shopping_for_garden(data_folder)
 
 
+@route("GET", "/upgrade/check", "Is there a newer version of garden (garden upgrade check, #151)? Never fails for want "
+                                "of a network: checked is false, with a note, when it couldn't check. Returns kind, "
+                                "current, checked, latest, newer, notes, note.", window=True)
+def check_for_upgrade(window, query, body):
+    from . import upgrade
+    found = upgrade.check(notes=True)
+    upgrade.save_answer(found)
+    return found
+
+
 @route("GET", "/doctor", "The installation and the data, as findings (garden doctor --quick).")
 def get_doctor(data_folder, query, body):
     return [dataclasses.asdict(finding) if dataclasses.is_dataclass(finding) else finding

@@ -305,7 +305,8 @@ def plan_rows(variety, crop, key, rows, successions, interval, bags):
                         "start_method": sm, "anchor": anchor, "offset_days": off, "notes": note,
                         "days_to_harvest_override": t["days_to_harvest_override"],
                         "harvest_window_days_override": t["harvest_window_days_override"],
-                        "indoor_lead_days_override": t["indoor_lead_days_override"], "status": "new",
+                        "indoor_lead_days_override": t["indoor_lead_days_override"],
+                        "status": "planned" if bags else "new",
                         "planted_date_actual": None})
     return out
 

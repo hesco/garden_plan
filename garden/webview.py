@@ -593,6 +593,14 @@ async function toggleVarietyPlantings(block, variety, button) {
     if (first) first.focus();
   } catch (problem) { list.textContent = problem.message; }
 }
+/* Today on this computer's calendar, as YYYY-MM-DD. Not a date field's own setter, which writes the date in UTC: from
+   7 p.m. in New York it is already tomorrow (#554; @hesco, in chat, 2026-12-24 21:42: "Not yet 10pm here, but
+   already says its Christmas Day"). */
+function localToday() {
+  const now = new Date();
+  const twoDigits = function (number) { return String(number).padStart(2, "0"); };
+  return now.getFullYear() + "-" + twoDigits(now.getMonth() + 1) + "-" + twoDigits(now.getDate());
+}
 /* Every bags field the page script makes: whole bags, from 0, as BAGS_FIELD in Python (#554). */
 function bagsField() {
   const field = document.createElement("input");
@@ -1148,8 +1156,9 @@ def progress_table(plantings):
     headings = ("".join("<th>%s</th>" % heading for heading in ("Variety", "Step", "Bags", "Action", "In bag"))
                 + "<th class='harvests'>Harvests</th><th>Progress</th>")
     return ("<table id='plan-table'><tr>%s</tr>%s</table>" % (headings, "".join(rows))
-            + "<script>for (const field of document.querySelectorAll(\"input[type=date]\")) "
-              "if (!field.value) field.valueAsDate = new Date();</script>")
+            + "<script>window.addEventListener(\"DOMContentLoaded\", function () { "
+              "for (const field of document.querySelectorAll(\"#plan-table input[type=date]\")) "
+              "if (!field.value) field.value = localToday(); });</script>")
 
 
 def harvests_cell(planting):

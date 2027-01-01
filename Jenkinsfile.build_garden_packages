@@ -36,17 +36,35 @@ pipeline {
                 }
                 sh 'rm -rf desktop/out'   // so a failed build can't archive an earlier build's .deb
                 sh '''
+                    if [ -f /.dockerenv ] && docker inspect "$(hostname)" >/dev/null 2>&1; then
+                        # Jenkins itself runs in a container: the workspace is in its volumes, not at that host path
+                        echo "build_garden_packages: Jenkins runs in container $(hostname); sharing its volumes"
+                        workspace_mount="--volumes-from $(hostname)"
+                    else
+                        workspace_mount="--volume $WORKSPACE:$WORKSPACE"
+                    fi
+
                     docker run --detach --name "$BUILDER_CONTAINER" \
                         --label "$BUILDER_LABEL" --label "garden.job=$JOB_NAME" --label "garden.build=$BUILD_NUMBER" \
                         --user "$(id -u):$(id -g)" \
-                        --volume "$WORKSPACE:$WORKSPACE" --workdir "$WORKSPACE" \
+                        $workspace_mount --workdir "$WORKSPACE" \
                         --env HOME="$WORKSPACE" \
                         --env CARGO_HOME="$WORKSPACE/.cargo-home" \
                         --env XDG_CACHE_HOME="$WORKSPACE/.cache" \
                         "$BUILDER_IMAGE" sleep infinity
                 '''
                 catchError(buildResult: 'FAILURE', stageResult: 'FAILURE') {
-                    sh 'docker exec "$BUILDER_CONTAINER" desktop/build_deb.sh'
+                    sh '''
+                        docker exec "$BUILDER_CONTAINER" test -x "$WORKSPACE/desktop/build_deb.sh" || {
+                            echo "build_garden_packages: the build container doesn't see the workspace at $WORKSPACE."
+                            echo "Its mounts:"
+                            docker inspect --format '{{range .Mounts}}  {{.Type}} {{.Source}} -> {{.Destination}}{{println}}{{end}}' "$BUILDER_CONTAINER"
+                            echo "What it has at $WORKSPACE:"
+                            docker exec "$BUILDER_CONTAINER" ls -la "$WORKSPACE" || true
+                            exit 1
+                        }
+                        docker exec --workdir "$WORKSPACE" "$BUILDER_CONTAINER" "$WORKSPACE/desktop/build_deb.sh"
+                    '''
                 }
             }
         }
@@ -111,7 +129,9 @@ The next build removes it once it is an hour old. To keep it longer (up to a wee
 //                     reuse docker's cache.
 // Build and check     the pipeline starts the build's container itself, labelled garden.builder=build_garden_packages,
 //                     so the container outlives a failed build (Jenkins' own docker agent always removes its container).
-//                     The workspace is mounted at the same path; HOME, CARGO_HOME and XDG_CACHE_HOME point into it, so
+//                     The workspace is mounted at the same path (from Jenkins' own volumes, --volumes-from, when
+//                     Jenkins itself runs in a container, as Jenkins' docker agent does), and checked before the build,
+//                     which prints the container's mounts when it can't see the workspace; HOME, CARGO_HOME and XDG_CACHE_HOME point into it, so
 //                     caches are kept between builds and nothing writes under / (Tauri's cache once tried /.cache).
 //                     A failure marks the build failed but lets the later stages run.
 // Keep it             the .deb is archived when there is one, failed build or not; the last 5 are kept.

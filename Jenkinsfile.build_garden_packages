@@ -2,28 +2,17 @@
 // Tagged releases are also published to the apt repository (desktop/publish_deb.sh).
 
 pipeline {
-    agent {
-        dockerfile {
-            filename 'Dockerfile'
-            dir 'desktop'
-        }
-    }
+    agent any   // the Jenkins host: it runs docker, for the build's container and for the garbage collection
 
     options {
         timestamps()
-        timeout(time: 120, unit: 'MINUTES')
+        timeout(time: 60, unit: 'MINUTES')
         buildDiscarder(logRotator(numToKeepStr: '30', artifactNumToKeepStr: '5'))
     }
 
-    parameters {
-        string(name: 'KEEP_FAILED_MINUTES', defaultValue: '30',
-               description: 'How long a failed build keeps its container up, to docker exec into it')
-    }
-
     environment {
-        HOME           = "${WORKSPACE}"
-        CARGO_HOME     = "${WORKSPACE}/.cargo-home"
-        XDG_CACHE_HOME = "${WORKSPACE}/.cache"
+        BUILDER_IMAGE = 'garden-desktop-builder'
+        BUILDER_LABEL = 'garden.builder=build_garden_packages'
     }
 
     stages {
@@ -34,30 +23,46 @@ pipeline {
             }
         }
 
+        stage('Build image') {
+            steps {
+                sh 'docker build --file desktop/Dockerfile --tag "$BUILDER_IMAGE" desktop'
+            }
+        }
+
         stage('Build and check the .deb') {
             steps {
+                script {
+                    env.BUILDER_CONTAINER = ('garden-builder-' + env.BUILD_TAG).replaceAll(/[^A-Za-z0-9_.-]/, '-')
+                }
+                sh 'rm -rf desktop/out'   // so a failed build can't archive an earlier build's .deb
                 sh '''
-                    desktop/build_deb.sh || {
-                        status=$?
-                        echo "build_garden_packages: the build failed (exit $status)."
-                        echo "Its container stays up ${KEEP_FAILED_MINUTES} minute(s) to look inside, from the Jenkins host:"
-                        echo "  docker exec -it $(hostname) bash"
-                        sleep $((KEEP_FAILED_MINUTES * 60))
-                        exit $status
-                    }
+                    docker run --detach --name "$BUILDER_CONTAINER" \
+                        --label "$BUILDER_LABEL" --label "garden.job=$JOB_NAME" --label "garden.build=$BUILD_NUMBER" \
+                        --user "$(id -u):$(id -g)" \
+                        --volume "$WORKSPACE:$WORKSPACE" --workdir "$WORKSPACE" \
+                        --env HOME="$WORKSPACE" \
+                        --env CARGO_HOME="$WORKSPACE/.cargo-home" \
+                        --env XDG_CACHE_HOME="$WORKSPACE/.cache" \
+                        "$BUILDER_IMAGE" sleep infinity
                 '''
+                catchError(buildResult: 'FAILURE', stageResult: 'FAILURE') {
+                    sh 'docker exec "$BUILDER_CONTAINER" desktop/build_deb.sh'
+                }
             }
         }
 
         stage('Keep it') {
             steps {
-                archiveArtifacts artifacts: 'desktop/out/*.deb', fingerprint: true
+                archiveArtifacts artifacts: 'desktop/out/*.deb', fingerprint: true, allowEmptyArchive: true
             }
         }
 
         stage('Publish to the apt repository') {
             when {
-                buildingTag()
+                allOf {
+                    buildingTag()
+                    expression { currentBuild.currentResult == 'SUCCESS' }
+                }
             }
             environment {
                 APTLY_API_URL = "${env.GARDEN_APTLY_API_URL}"
@@ -70,6 +75,29 @@ pipeline {
                 }
             }
         }
+
+        stage('Build container') {
+            steps {
+                script {
+                    if (currentBuild.currentResult == 'SUCCESS') {
+                        sh 'docker rm --force "$BUILDER_CONTAINER" >/dev/null'
+                    } else {
+                        currentBuild.description = "container kept: ${env.BUILDER_CONTAINER} " +
+                            "(docker exec -it NAME bash; to keep it past an hour: docker exec NAME touch /tmp/KEEP)"
+                        echo """build_garden_packages: the build failed; its container stays up to look inside, from the Jenkins host:
+  docker exec -it ${env.BUILDER_CONTAINER} bash
+The next build removes it once it is an hour old. To keep it longer (up to a week from the touch):
+  docker exec ${env.BUILDER_CONTAINER} touch /tmp/KEEP"""
+                    }
+                }
+            }
+        }
+
+        stage('Garbage collection') {
+            steps {
+                sh 'desktop/reap_build_containers.sh'
+            }
+        }
     }
 }
 
@@ -77,16 +105,22 @@ pipeline {
 // Use it from a Multibranch Pipeline job on hesco/garden_plan with "Script Path" set to
 // Jenkinsfile.build_garden_packages, and "Discover tags" on, so tags build too.
 //
-// agent               desktop/Dockerfile: Debian bookworm with Rust, the Tauri CLI and Tauri's libraries.
-//                     The first build of the image takes a while (the Tauri CLI compiles); later builds reuse it.
-// CARGO_HOME          in the workspace, so downloaded crates and the build's target/ folder are kept between builds.
-// Version tags        the package's version comes from `git describe`, which needs the tags.
-// KEEP_FAILED_MINUTES a failed build keeps its container up this long (default 30) before the job fails, so you can
-//                     `docker exec -it CONTAINER bash` from the Jenkins host: the build prints the container's name,
-//                     which is its hostname (#568; @hesco, in chat, 2026-12-25 00:01: "if things do not end
-//                     successfully, I need that container to hang around for a moment to allow for its inspection").
-//                     The timeout allows for it.
-// Keep it             every build's .deb is archived on Jenkins; the last 5 are kept.
-// Publish             tags only: vetted releases. Needs a username/password credential "aptly-api" and the
-//                     global environment variable GARDEN_APTLY_API_URL (Manage Jenkins > System), so the
-//                     repository's address is not written into this public file.
+// agent any           the steps run on the Jenkins host, which needs docker (the jenkins user in the docker group).
+// Build image         desktop/Dockerfile: Debian bookworm with Rust, the Tauri CLI and Tauri's libraries, tagged
+//                     garden-desktop-builder. The first build takes a while (the Tauri CLI compiles); later builds
+//                     reuse docker's cache.
+// Build and check     the pipeline starts the build's container itself, labelled garden.builder=build_garden_packages,
+//                     so the container outlives a failed build (Jenkins' own docker agent always removes its container).
+//                     The workspace is mounted at the same path; HOME, CARGO_HOME and XDG_CACHE_HOME point into it, so
+//                     caches are kept between builds and nothing writes under / (Tauri's cache once tried /.cache).
+//                     A failure marks the build failed but lets the later stages run.
+// Keep it             the .deb is archived when there is one, failed build or not; the last 5 are kept.
+// Publish             tags only, and only when the build passed: vetted releases. Needs a username/password credential
+//                     "aptly-api" and the global environment variable GARDEN_APTLY_API_URL (Manage Jenkins > System),
+//                     so the repository's address is not written into this public file.
+// Build container     removed when the build passed; kept when it failed, with its name and how to keep it in the
+//                     build's description (shown on the job's page) and in the console log (#568).
+// Garbage collection  desktop/reap_build_containers.sh removes this pipeline's build containers more than an hour old,
+//                     unless /tmp/KEEP inside one was touched less than a week ago (@hesco, in chat, 2027-01-01 14:10:
+//                     "lets instead add a garbage collection stage at the end"). A kept container's workspace is the
+//                     job's, so the next build of the same branch changes the files it sees.

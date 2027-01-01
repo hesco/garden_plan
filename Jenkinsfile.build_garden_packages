@@ -21,8 +21,9 @@ pipeline {
     }
 
     environment {
-        CARGO_HOME = "${WORKSPACE}/.cargo-home"
-        KEEP_FAILED_MINUTES = "${params.KEEP_FAILED_MINUTES ?: '30'}"
+        HOME           = "${WORKSPACE}"
+        CARGO_HOME     = "${WORKSPACE}/.cargo-home"
+        XDG_CACHE_HOME = "${WORKSPACE}/.cache"
     }
 
     stages {

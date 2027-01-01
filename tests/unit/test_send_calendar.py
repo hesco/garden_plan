@@ -20,7 +20,7 @@ class SendCalendarTest(unittest.TestCase):
         patcher = mock.patch.dict(os.environ, environment)
         patcher.start()
         self.addCleanup(patcher.stop)
-        for variable in ("GARDEN_HOME", "GARDEN_OPEN", "GARDEN_OPEN_NAME"):
+        for variable in ("GARDEN_HOME", "GARDEN_OPEN", "GARDEN_OPEN_NAME", "GARDEN_TRY_REAL_HOME"):
             os.environ.pop(variable, None)
         self.window = window_gardens.WindowGarden(None)
         window_gardens.start_from_sample(self.window, "spring")
@@ -137,6 +137,33 @@ class SendCalendarTest(unittest.TestCase):
             installed = report_window.installed_default_app("text/calendar")
 
         self.assertEqual((False, True), (missing, installed))
+
+    def test_in_a_try_the_desktop_is_asked_in_the_real_home_and_elsewhere_in_this_one(self):
+        real_home = os.path.join(self.home.name, "real")
+        os.makedirs(real_home)
+
+        here = report_window.desktop_environment()
+        with mock.patch.dict(os.environ, {"GARDEN_TRY_REAL_HOME": real_home}):
+            in_a_try = report_window.desktop_environment()
+
+        self.assertEqual(self.home.name, here["HOME"])
+        self.assertEqual((real_home, os.path.join(real_home, ".config"), os.path.join(real_home, ".local", "share")),
+                         (in_a_try["HOME"], in_a_try["XDG_CONFIG_HOME"], in_a_try["XDG_DATA_HOME"]))
+
+    def test_in_a_try_open_and_the_mail_program_get_the_real_home(self):
+        real_home = os.path.join(self.home.name, "real")
+        os.makedirs(real_home)
+        with mock.patch.dict(os.environ, {"GARDEN_TRY_REAL_HOME": real_home}), \
+                mock.patch.object(report_window.subprocess, "Popen") as opener, \
+                mock.patch.object(report_window, "installed_default_app", return_value=True), \
+                mock.patch.object(report_window, "linux_mail_command", return_value=["xdg-email", "x"]), \
+                mock.patch("shutil.which", return_value="/usr/bin/xdg-email"), \
+                mock.patch.object(report_window.sys, "platform", "linux"):
+            opener.return_value.wait.return_value = 0
+            report_window.open_in_viewer(self.calendar, "calendar", mime_type="text/calendar")
+            report_window.email_file(self.calendar, "x", platform="linux")
+
+        self.assertEqual([real_home, real_home], [call.kwargs["env"]["HOME"] for call in opener.call_args_list])
 
     def test_the_page_says_what_came_of_open_and_show_the_folder(self):
         page = webview.render("/report", self.window)[1]

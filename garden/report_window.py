@@ -70,7 +70,8 @@ def email_file(path, subject, platform=None, run=None):
     import shutil
 
     platform = platform or sys.platform
-    run = run or (lambda command: subprocess.Popen(command, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL))
+    run = run or (lambda command: subprocess.Popen(command, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                                                   env=desktop_environment()))
     if not path or not os.path.isfile(path):
         raise GardenError("there is no calendar to send yet: make it first")
 
@@ -121,7 +122,7 @@ def mailto_handler():
     """The desktop file that opens mailto: addresses here (xdg-mime), such as sylpheed.desktop; "" if unknown."""
     try:
         asked = subprocess.run(["xdg-mime", "query", "default", "x-scheme-handler/mailto"],
-                               capture_output=True, text=True, timeout=10)
+                               capture_output=True, text=True, timeout=10, env=desktop_environment())
     except (OSError, subprocess.SubprocessError):
         return ""
     return asked.stdout.strip()
@@ -147,7 +148,8 @@ def open_in_viewer(path, what="report", mime_type=None):
 
     opener = "open" if sys.platform == "darwin" else "xdg-open"
     try:
-        process = subprocess.Popen([opener, path], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        process = subprocess.Popen([opener, path], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                                   env=desktop_environment())
     except OSError as error:
         raise GardenError("couldn't open %s (%s); it's saved there, to open as you like" % (path, error)) from error
 
@@ -177,7 +179,7 @@ def installed_default_app(mime_type):
     desktop file itself is looked for."""
     try:
         asked = subprocess.run(["xdg-mime", "query", "default", mime_type],
-                               capture_output=True, text=True, timeout=10)
+                               capture_output=True, text=True, timeout=10, env=desktop_environment())
     except (OSError, subprocess.SubprocessError):
         return None
 
@@ -191,14 +193,31 @@ def installed_default_app(mime_type):
 def desktop_file_paths(desktop_file):
     """Where a desktop file can be: applications/ under $XDG_DATA_HOME and each of $XDG_DATA_DIRS, also in a
     subfolder where its name has a dash (kde4-kate.desktop is kde4/kate.desktop)."""
-    data_home = os.environ.get("XDG_DATA_HOME") or os.path.join(os.path.expanduser("~"), ".local", "share")
-    data_dirs = (os.environ.get("XDG_DATA_DIRS") or "/usr/local/share:/usr/share").split(":")
+    environment = desktop_environment()
+    data_home = environment.get("XDG_DATA_HOME") or os.path.join(environment.get("HOME", "~"), ".local", "share")
+    data_dirs = (environment.get("XDG_DATA_DIRS") or "/usr/local/share:/usr/share").split(":")
 
     names = [desktop_file]
     if "-" in desktop_file:
         names.append(desktop_file.replace("-", "/", 1))
 
     return [os.path.join(folder, "applications", name) for folder in [data_home] + data_dirs for name in names]
+
+
+def desktop_environment():
+    """The environment to ask the desktop in: its default apps and mail program. In a garden dev try, the
+    gardener's real home, where those are set, so a try opens what the installed app would (@hesco, in chat,
+    2027-01-01 18:56); the try's garden stays in the try. Elsewhere, this process's own."""
+    environment = dict(os.environ)
+    real_home = environment.get("GARDEN_TRY_REAL_HOME")
+    if not real_home or not os.path.isdir(real_home):
+        return environment
+
+    environment.update(HOME=real_home,
+                       XDG_CONFIG_HOME=os.path.join(real_home, ".config"),
+                       XDG_DATA_HOME=os.path.join(real_home, ".local", "share"),
+                       XDG_CACHE_HOME=os.path.join(real_home, ".cache"))
+    return environment
 
 
 def no_app_to_open(path, what, mime_type=None):

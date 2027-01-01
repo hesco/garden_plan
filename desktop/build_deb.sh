@@ -50,6 +50,7 @@ build() {
     echo "build_deb: package version $package_version"
 
     cd "$tauri_folder"
+    rm -f -- "$tauri_folder"/target/release/bundle/deb/*.deb   # target/ is kept between builds: only this one's .deb
     tauri_cli icon "$repository/desktop/icon.png" --output "$tauri_folder/icons"
     tauri_cli build --bundles deb --config "{\"version\":\"$package_version\"}"
 
@@ -106,8 +107,13 @@ check_python_half() {
 
 
 check_package() {
-    local package
-    package=$(ls "$out_folder"/*.deb)
+    local packages=("$out_folder"/*.deb)
+    if [ "${#packages[@]}" -ne 1 ] || [ ! -f "${packages[0]}" ]; then
+        echo "build_deb: expected one .deb in $out_folder, found: ${packages[*]}" >&2
+        exit 1
+    fi
+
+    local package=${packages[0]}
     show_contents "$package"
 
     local unpacked_root
@@ -147,7 +153,8 @@ main "$@"
 # tauri_cli            the Tauri CLI from Cargo (`cargo tauri`, as the Jenkins image has it), else from Node (npx).
 # check_prerequisites  names every missing tool at once, rather than failing on the first.
 # build                stages the Python half, makes the icons from desktop/icon.png, builds with the version from
-#                      `git describe` (desktop/package_version.sh), and copies the .deb to desktop/out/.
+#                      `git describe` (desktop/package_version.sh), and copies the .deb to desktop/out/. Earlier
+#                      builds' .debs are cleared from Tauri's bundle folder first, since CI keeps target/ between builds.
 # check_package        lists what the .deb holds, unpacks it (no install, so no root needed), and starts its Python
 #                      half in a throwaway home folder on a free port: a first garden must be made and served, and
 #                      the page's footer shows the version and the garden's name.

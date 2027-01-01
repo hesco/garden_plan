@@ -195,6 +195,45 @@ function showCalendarFolder() {
   call("POST", "/calendar/folder", {}).catch(failed("calendar-result"));
 }
 
+/* ---- the Plan page's checked rows (#479): resize, disable in plan, remove from plan ---- */
+function bulkChosen() {
+  const chosen = new Map();
+  for (const box of document.querySelectorAll("#plan-table .pick:checked, #plan-disabled .pick:checked")) {
+    const row = box.closest("tr");
+    chosen.set(row.dataset.plantingId + "#" + row.dataset.number,
+               {planting_id: row.dataset.plantingId, planting_number: Number(row.dataset.number)});
+  }
+  return Array.from(chosen.values());
+}
+function bulkPicked() {
+  const chosen = bulkChosen();
+  const action = document.getElementById("bulk-action").value;
+  document.getElementById("bulk-bags").hidden = action !== "resize";
+  document.getElementById("bulk-apply").disabled = chosen.length === 0;
+  document.getElementById("bulk-count").textContent = chosen.length ?
+    chosen.length + " planting(s) checked." : "Check the rows to act on.";
+}
+function bulkPickAll(box) {
+  for (const each of document.querySelectorAll("#plan-table .pick")) each.checked = box.checked;
+  bulkPicked();
+}
+async function bulkApply() {
+  const chosen = bulkChosen();
+  const action = document.getElementById("bulk-action").value;
+  const bags = Number(document.getElementById("bulk-bags").value);
+  if (action === "remove" && !confirm("Remove " + chosen.length + " planting(s) from the plan? History keeps a " +
+                                      "snapshot first, and the finder adds them back.")) return;
+  try {
+    const done = await call("POST", "/plantings/bulk", {action: action, plantings: chosen, bags: bags});
+    const said = {resize: done.plantings + " planting(s) resized to " + done.bags + " bag(s)",
+                  disable: done.plantings + " planting(s) disabled in the plan (0 bags)",
+                  remove: done.plantings + " planting(s) removed from the plan"}[action];
+    show("bulk-result", said + ". Reloading…", "ok");
+    noticeAfterReload(done.snapshot ? snapshotNotice(done.snapshot, said + ".") : {text: said + ".", kind: "ok"});
+    setTimeout(function () { window.location.reload(); }, 600);
+  } catch (problem) { failed("bulk-result")(problem); }
+}
+
 /* ---- the window's keys (#482): Ctrl-Q quit, Ctrl-S save, Ctrl-Shift-S a new garden, Ctrl-P print the report ---- */
 function toast(text, kind, link) {
   const box = document.getElementById("toast");
@@ -1210,6 +1249,8 @@ def plan_page(data_folder):
     connection = db.connect(data_folder)
     try:
         plantings = by_action_date(plant_list.list_plantings(connection, enabled=True, dates=True))
+        disabled = [planting for planting in plant_list.list_plantings(connection)
+                    if not float(planting["bags_to_plant"] or 0) > 0]
         varieties = [variety for (variety,) in connection.execute("SELECT variety FROM varieties ORDER BY variety")]
     finally:
         connection.close()
@@ -1217,13 +1258,36 @@ def plan_page(data_folder):
     parts = [find_form(), enable_form(varieties)]
     if not plantings:
         parts.append("<p>Nothing enabled yet.</p>")
+        if disabled:
+            parts.append(bulk_bar())
+            parts.append(disabled_section(disabled))
         return "".join(parts)
 
     parts.append("<p>%d enabled planting step(s). Record progress on any row; the date defaults to today.</p>"
                  % len(plantings))
     parts.append(progress_table(plantings))
-    parts.append(disable_buttons(sorted({planting["species_variety"] for planting in plantings})))
+    if disabled:
+        parts.append(disabled_section(disabled))
     return "".join(parts)
+
+
+def disabled_section(plantings):
+    """The plan's rows at 0 bags (#479): disabled, not gone, so they stay on the page, folded away under the table.
+    Checking them and resizing puts them back; the table's check-all box leaves them alone."""
+    rows = []
+    for planting in plantings:
+        rows.append("<tr data-planting-id='%s' data-row-type='%s' data-number='%s'>"
+                    "<td><input type='checkbox' class='pick' onchange='bulkPicked()' aria-label='choose this row'></td>"
+                    "<td>%s</td><td>%s</td><td>%s</td></tr>"
+                    % (escape(planting["planting_id"]), escape(planting["row_type"]),
+                       escape(planting["planting_number"]), escape(planting["species_variety"]),
+                       escape(planting["row_type"]), escape(planting["planting_number"])))
+
+    headings = "<tr><th></th><th>Variety</th><th>Step</th><th>Planting</th></tr>"
+    summary = ("%d planting step(s) disabled in the plan (0 bags): check them and choose "
+               "<i>Resize to … bags</i> to put them back" % len(plantings))
+    return ("<details id='plan-disabled' class='panel'><summary>%s</summary><table>%s%s</table></details>"
+            % (summary, headings, "".join(rows)))
 
 
 def find_form():
@@ -1262,7 +1326,8 @@ def progress_table(plantings):
                  "<td class='date'>%s</td>" % escape(planting["action_date"]),
                  "<td class='date'>%s</td>" % escape(planting["in_bag_date"]),
                  harvests_cell(planting)]
-        rows.append("<tr data-planting-id='%s' data-row-type='%s' data-number='%s'>%s"
+        rows.append("<tr data-planting-id='%s' data-row-type='%s' data-number='%s'>"
+                    "<td><input type='checkbox' class='pick' onchange='bulkPicked()' aria-label='choose this row'></td>%s"
                     "<td class='progress'><select>%s</select><br>"
                     "<span class='progress-when'><input type='date' value='%s'> "
                     "<button onclick='recordStatus(this)'>Save</button></span> <span class='saved note'></span></td></tr>"
@@ -1271,10 +1336,25 @@ def progress_table(plantings):
                        status_picker, escape(planting["planted_date_actual"] or "")))
     headings = ("".join("<th>%s</th>" % heading for heading in ("Variety", "Step", "Bags", "Action", "In bag"))
                 + "<th class='harvests'>Harvests</th><th>Progress</th>")
-    return ("<table id='plan-table'><tr>%s</tr>%s</table>" % (headings, "".join(rows))
+    pick_all = "<th><input type='checkbox' id='pick-all' onchange='bulkPickAll(this)' aria-label='choose every row'></th>"
+    return (bulk_bar() + "<table id='plan-table'><tr>%s%s</tr>%s</table>" % (pick_all, headings, "".join(rows))
             + "<script>window.addEventListener(\"DOMContentLoaded\", function () { "
               "for (const field of document.querySelectorAll(\"#plan-table input[type=date]\")) "
               "if (!field.value) field.value = localToday(); });</script>")
+
+
+def bulk_bar():
+    """Act on the checked rows at once (#479): disable them in the plan, remove them from it, or resize them. It
+    replaces the per-variety disable buttons (@hesco, in chat, 2026-12-21 15:52)."""
+    return ("<div id='bulk-bar' class='panel'><b>With the checked plantings</b> "
+            "<select id='bulk-action' onchange='bulkPicked()'>"
+            "<option value='resize'>Resize to … bags</option>"
+            "<option value='disable'>Disable in plan (0 bags; the rows stay)</option>"
+            "<option value='remove'>Remove from plan (the rows go; the finder adds them back)</option></select> "
+            "<input id='bulk-bags' type='number' min='1' step='1' inputmode='numeric' value='2' style='width: 5em' aria-label='bags'> "
+            "<button id='bulk-apply' onclick='bulkApply()' disabled>Apply</button> "
+            "<span id='bulk-count' class='note'>Check the rows to act on.</span>"
+            "<div id='bulk-result' class='result note'></div></div>")
 
 
 def harvests_cell(planting):

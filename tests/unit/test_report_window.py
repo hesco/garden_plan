@@ -102,7 +102,9 @@ class ReportInTheWindowTest(unittest.TestCase):
         with open(made["path"], encoding="utf-8") as calendar_file:
             text = calendar_file.read()
         with mock.patch.object(report_window.subprocess, "Popen") as opener, \
+                mock.patch.object(report_window, "installed_default_app", return_value=True), \
                 mock.patch.object(report_window.sys, "platform", "linux"):
+            opener.return_value.wait.return_value = 0
             opened = self.call("POST", "/calendar/open", {})
         status_page, page = webview.render("/report", self.window)
 
@@ -117,6 +119,7 @@ class ReportInTheWindowTest(unittest.TestCase):
     def test_making_the_calendar_opens_nothing_and_offers_its_folder_and_the_app(self):
         with mock.patch.object(report_window.subprocess, "Popen") as opener, \
                 mock.patch.object(report_window.sys, "platform", "linux"):
+            opener.return_value.wait.return_value = 0
             status, made = self.call("POST", "/calendar", {})
             opened_by_making = opener.call_count
             status_folder, shown = self.call("POST", "/calendar/folder", {})

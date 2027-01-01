@@ -34,7 +34,7 @@ field() {
     python3 -c 'import json, sys; data = json.load(sys.stdin); print(eval(sys.argv[1], {"d": data}))' "$1"
 }
 
-plan 7
+plan 8
 
 api POST /gardens/sample '{"kind": "spring"}' >/dev/null
 api POST /calendar '{}' >/dev/null
@@ -70,3 +70,18 @@ with mock.patch("shutil.which", return_value="/usr/bin/sylpheed"):
     print(" ".join(report_window.linux_mail_command("/tmp/plan.ics", "calendar", default_handler="sylpheed.desktop")))')
 is "$sylpheed" "sylpheed --compose mailto:?subject=calendar --attach /tmp/plan.ics" \
    "Email it attaches the .ics in Sylpheed and Claws Mail too, which ignore xdg-email's attachment and take their own --attach (@hesco, in chat, 2026-12-21 21:00)"
+
+no_app_said=$(cd "$code" && python3 -c '
+import os, sys
+from unittest import mock
+from garden import report_window
+with mock.patch.object(report_window, "installed_default_app", return_value=False), \
+        mock.patch.object(report_window.sys, "platform", "linux"):
+    try:
+        report_window.open_in_viewer(sys.argv[1], "calendar", mime_type="text/calendar")
+    except Exception as error:
+        said = str(error)
+print(all(part in said for part in ("no calendar app here opens it", "Show the folder", "Email it")))' "$(api POST /calendar '{}' | field 'd["path"]')")
+is "$no_app_said" "True" \
+   "Open in my calendar app says so when no calendar app here opens the file, naming where it's saved and the ways that need none: Show the folder, Email it (@hesco, in chat, 2027-01-01 17:42)"
+# By hand, on a desktop with no calendar app: click Open in my calendar app; the page says so, in place of silence.

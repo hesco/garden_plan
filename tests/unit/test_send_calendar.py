@@ -92,6 +92,58 @@ class SendCalendarTest(unittest.TestCase):
         for way in ("Through the garden phone app", "A QR code to scan", "A subscription that keeps up with the plan"):
             self.assertIn("<button disabled>%s (coming soon)</button>" % way, page)
 
+    def open_calendar(self, installed, opener_status=0):
+        with mock.patch.object(report_window.subprocess, "Popen") as opener, \
+                mock.patch.object(report_window, "installed_default_app", return_value=installed), \
+                mock.patch.object(report_window.sys, "platform", "linux"):
+            opener.return_value.wait.return_value = opener_status
+            answer = api.handle("POST", "/api/v1/calendar/open", self.window.data_folder, {}, {},
+                                window=self.window)
+        return answer, opener
+
+    def test_with_no_calendar_app_open_says_so_and_offers_the_ways_that_need_none(self):
+        (status, answer), opener = self.open_calendar(installed=False)
+
+        self.assertEqual(400, status)
+        self.assertEqual(0, opener.call_count)
+        self.assertIn("no calendar app here opens it: it's saved at %s" % self.calendar, answer["error"])
+        self.assertIn("Show the folder", answer["error"])
+        self.assertIn("Email it", answer["error"])
+        self.assertIn("xdg-mime default APP.desktop text/calendar", answer["error"])
+
+    def test_an_opener_that_gives_up_is_said_too(self):
+        (status, answer), opener = self.open_calendar(installed=None, opener_status=3)
+
+        self.assertEqual(400, status)
+        self.assertIn("no calendar app here opens it", answer["error"])
+
+    def test_an_opener_still_running_has_handed_it_to_the_app(self):
+        with mock.patch.object(report_window.subprocess, "Popen") as opener, \
+                mock.patch.object(report_window, "installed_default_app", return_value=True), \
+                mock.patch.object(report_window.sys, "platform", "linux"):
+            opener.return_value.wait.side_effect = report_window.subprocess.TimeoutExpired("xdg-open", 2)
+            status, answer = api.handle("POST", "/api/v1/calendar/open", self.window.data_folder, {}, {},
+                                        window=self.window)
+
+        self.assertEqual((200, self.calendar), (status, answer["opened"]))
+
+    def test_a_default_that_names_an_app_not_installed_counts_as_none(self):
+        asked = mock.Mock(stdout="korganizer-view.desktop\n")
+        with mock.patch.object(report_window.subprocess, "run", return_value=asked), \
+                mock.patch.dict(os.environ, {"XDG_DATA_HOME": self.home.name, "XDG_DATA_DIRS": self.home.name}):
+            missing = report_window.installed_default_app("text/calendar")
+            os.makedirs(os.path.join(self.home.name, "applications"))
+            open(os.path.join(self.home.name, "applications", "korganizer-view.desktop"), "w").close()
+            installed = report_window.installed_default_app("text/calendar")
+
+        self.assertEqual((False, True), (missing, installed))
+
+    def test_the_page_says_what_came_of_open_and_show_the_folder(self):
+        page = webview.render("/report", self.window)[1]
+
+        self.assertIn('"Opened " + done.opened + " in your calendar app: import it there."', page)
+        self.assertIn('"Opened " + done.opened + " in your file manager."', page)
+
 
 if __name__ == "__main__":
     unittest.main()

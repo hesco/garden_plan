@@ -131,9 +131,10 @@ def no_mail_program(path):
     return ("there's no mail program here to open: attach %s from your webmail, or use Show the folder" % path)
 
 
-def open_in_viewer(path, what="report"):
+def open_in_viewer(path, what="report", mime_type=None):
     """Open a file in the computer's own app for it (a PDF viewer, a calendar), or a folder in its file manager.
-    Raises GardenError when there is nothing to open yet, or no way to ask."""
+    Raises GardenError when there is nothing to open yet, no app to open it with, or the opener gave up: a click
+    is answered, never left to fail in silence (rule 10; @hesco, in chat, 2027-01-01 17:42)."""
     if not path or not os.path.exists(path):
         raise GardenError("there is no %s to open yet: make it first" % what)
 
@@ -141,13 +142,76 @@ def open_in_viewer(path, what="report"):
         os.startfile(path)
         return path
 
+    if mime_type and sys.platform.startswith("linux") and installed_default_app(mime_type) is False:
+        raise GardenError(no_app_to_open(path, what, mime_type))
+
     opener = "open" if sys.platform == "darwin" else "xdg-open"
     try:
-        subprocess.Popen([opener, path], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        process = subprocess.Popen([opener, path], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     except OSError as error:
         raise GardenError("couldn't open %s (%s); it's saved there, to open as you like" % (path, error)) from error
 
+    if opener_gave_up(process):
+        raise GardenError(no_app_to_open(path, what, mime_type))
     return path
+
+
+# How long to wait for the opener to say it couldn't; an opener still running after this has started an app
+OPENER_GRACE_SECONDS = 2
+
+
+def opener_gave_up(process):
+    """True when xdg-open (or open) exited with an error within a moment: it found no app, or the app it found
+    wouldn't start. One still running has handed the file to an app."""
+    try:
+        status = process.wait(timeout=OPENER_GRACE_SECONDS)
+    except subprocess.TimeoutExpired:
+        return False
+
+    return status != 0
+
+
+def installed_default_app(mime_type):
+    """Whether this desktop has an app installed to open mime_type: True or False, or None when xdg-mime can't
+    say. A default can name an app that isn't installed (korganizer-view.desktop without KOrganizer), so the
+    desktop file itself is looked for."""
+    try:
+        asked = subprocess.run(["xdg-mime", "query", "default", mime_type],
+                               capture_output=True, text=True, timeout=10)
+    except (OSError, subprocess.SubprocessError):
+        return None
+
+    desktop_file = asked.stdout.strip()
+    if not desktop_file:
+        return False
+
+    return any(os.path.isfile(candidate) for candidate in desktop_file_paths(desktop_file))
+
+
+def desktop_file_paths(desktop_file):
+    """Where a desktop file can be: applications/ under $XDG_DATA_HOME and each of $XDG_DATA_DIRS, also in a
+    subfolder where its name has a dash (kde4-kate.desktop is kde4/kate.desktop)."""
+    data_home = os.environ.get("XDG_DATA_HOME") or os.path.join(os.path.expanduser("~"), ".local", "share")
+    data_dirs = (os.environ.get("XDG_DATA_DIRS") or "/usr/local/share:/usr/share").split(":")
+
+    names = [desktop_file]
+    if "-" in desktop_file:
+        names.append(desktop_file.replace("-", "/", 1))
+
+    return [os.path.join(folder, "applications", name) for folder in [data_home] + data_dirs for name in names]
+
+
+def no_app_to_open(path, what, mime_type=None):
+    """What to do when nothing here opens the file: the ways that need no app, and how to choose one."""
+    said = "no app here opens the %s: it's saved at %s, to open as you like." % (what, path)
+    if what == "calendar":
+        said = ("no calendar app here opens it: it's saved at %s. Show the folder to import it from your calendar's "
+                "own menu, or Email it." % path)
+
+    if mime_type:
+        said += (" To choose an app: your desktop's file associations for %s, or xdg-mime default APP.desktop %s."
+                 % (mime_type, mime_type))
+    return said
 
 
 def read_here_html(data_folder):

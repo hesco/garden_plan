@@ -184,7 +184,9 @@ async function makeCalendar() {
   document.getElementById("calendar-open").hidden = false;
 }
 function openCalendar() {
-  call("POST", "/calendar/open", {}).catch(failed("calendar-result"));
+  call("POST", "/calendar/open", {}).then(function (done) {
+    show("calendar-result", "Opened " + done.opened + " in your calendar app: import it there.", "ok");
+  }).catch(failed("calendar-result"));
 }
 function emailCalendar() {
   call("POST", "/calendar/email", {}).then(function (sent) {
@@ -192,7 +194,9 @@ function emailCalendar() {
   }).catch(failed("calendar-result"));
 }
 function showCalendarFolder() {
-  call("POST", "/calendar/folder", {}).catch(failed("calendar-result"));
+  call("POST", "/calendar/folder", {}).then(function (done) {
+    show("calendar-result", "Opened " + done.opened + " in your file manager.", "ok");
+  }).catch(failed("calendar-result"));
 }
 
 /* ---- the Plan page's checked rows (#479): resize, disable in plan, remove from plan ---- */

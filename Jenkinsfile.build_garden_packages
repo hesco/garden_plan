@@ -16,7 +16,9 @@ pipeline {
     }
 
     environment {
-        CARGO_HOME = "${WORKSPACE}/.cargo-home"
+        HOME           = "${WORKSPACE}"
+        CARGO_HOME     = "${WORKSPACE}/.cargo-home"
+        XDG_CACHE_HOME = "${WORKSPACE}/.cache"
     }
 
     stages {

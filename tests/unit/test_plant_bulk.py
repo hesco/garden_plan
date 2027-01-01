@@ -102,6 +102,28 @@ class PlantBulkTest(unittest.TestCase):
         self.assertIn("noticeAfterReload(done.snapshot ? snapshotNotice(done.snapshot", page)
         self.assertIn('link: {href: "/history", text: "See History"}', page)
 
+    def test_disabled_rows_stay_on_the_plan_page_folded_under_the_table_and_can_be_checked(self):
+        chosen = self.pick(1)
+        self.call("POST", "/plantings/bulk", {"action": "disable", "plantings": chosen})
+
+        page = webview.render("/", self.window)[1]
+        table, folded = page.split("<details id='plan-disabled'", 1)
+        row = "data-planting-id='%s'" % webview.escape(chosen[0]["planting_id"])
+
+        self.assertNotIn(row, table.split("<table id='plan-table'", 1)[-1])
+        self.assertIn(row, folded.split("</details>", 1)[0])
+        self.assertIn("disabled in the plan (0 bags)", folded)
+        self.assertIn('"#plan-table .pick:checked, #plan-disabled .pick:checked"', page)
+
+    def test_every_row_disabled_still_shows_them_with_the_action_bar(self):
+        self.call("POST", "/plantings/bulk", {"action": "disable", "plantings": self.pick(100)})
+
+        page = webview.render("/", self.window)[1]
+
+        self.assertIn("Nothing enabled yet.", page)
+        self.assertIn("<div id='bulk-bar'", page)
+        self.assertIn("<details id='plan-disabled'", page)
+
     def test_the_route_is_in_the_openapi_description(self):
         status, description = self.call("GET", "/openapi.json")
 

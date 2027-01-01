@@ -193,7 +193,7 @@ function showCalendarFolder() {
 /* ---- the Plan page's checked rows (#479): resize, disable in plan, remove from plan ---- */
 function bulkChosen() {
   const chosen = new Map();
-  for (const box of document.querySelectorAll("#plan-table .pick:checked")) {
+  for (const box of document.querySelectorAll("#plan-table .pick:checked, #plan-disabled .pick:checked")) {
     const row = box.closest("tr");
     chosen.set(row.dataset.plantingId + "#" + row.dataset.number,
                {planting_id: row.dataset.plantingId, planting_number: Number(row.dataset.number)});
@@ -1227,6 +1227,8 @@ def plan_page(data_folder):
     connection = db.connect(data_folder)
     try:
         plantings = by_action_date(plant_list.list_plantings(connection, enabled=True, dates=True))
+        disabled = [planting for planting in plant_list.list_plantings(connection)
+                    if not float(planting["bags_to_plant"] or 0) > 0]
         varieties = [variety for (variety,) in connection.execute("SELECT variety FROM varieties ORDER BY variety")]
     finally:
         connection.close()
@@ -1234,12 +1236,36 @@ def plan_page(data_folder):
     parts = [find_form(), enable_form(varieties)]
     if not plantings:
         parts.append("<p>Nothing enabled yet.</p>")
+        if disabled:
+            parts.append(bulk_bar())
+            parts.append(disabled_section(disabled))
         return "".join(parts)
 
     parts.append("<p>%d enabled planting step(s). Record progress on any row; the date defaults to today.</p>"
                  % len(plantings))
     parts.append(progress_table(plantings))
+    if disabled:
+        parts.append(disabled_section(disabled))
     return "".join(parts)
+
+
+def disabled_section(plantings):
+    """The plan's rows at 0 bags (#479): disabled, not gone, so they stay on the page, folded away under the table.
+    Checking them and resizing puts them back; the table's check-all box leaves them alone."""
+    rows = []
+    for planting in plantings:
+        rows.append("<tr data-planting-id='%s' data-row-type='%s' data-number='%s'>"
+                    "<td><input type='checkbox' class='pick' onchange='bulkPicked()' aria-label='choose this row'></td>"
+                    "<td>%s</td><td>%s</td><td>%s</td></tr>"
+                    % (escape(planting["planting_id"]), escape(planting["row_type"]),
+                       escape(planting["planting_number"]), escape(planting["species_variety"]),
+                       escape(planting["row_type"]), escape(planting["planting_number"])))
+
+    headings = "<tr><th></th><th>Variety</th><th>Step</th><th>Planting</th></tr>"
+    summary = ("%d planting step(s) disabled in the plan (0 bags): check them and choose "
+               "<i>Resize to … bags</i> to put them back" % len(plantings))
+    return ("<details id='plan-disabled' class='panel'><summary>%s</summary><table>%s%s</table></details>"
+            % (summary, headings, "".join(rows)))
 
 
 def find_form():

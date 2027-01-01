@@ -73,7 +73,13 @@ is "$(bags_of "$pair")" "[4.0]" \
 
 one=$(pick 1 direct)
 api POST /plantings/bulk "{\"action\": \"disable\", \"plantings\": $one}" >/dev/null
-is "$(bags_of "$one")" "[0.0]" \
+one_id=$(echo "$one" | field 'd[0]["planting_id"]')
+on_page=$(page / | python3 -c '
+import html, sys
+page = sys.stdin.read()
+folded = page.split("<details id=\x27plan-disabled\x27", 1)[-1].split("</details>", 1)[0] if "plan-disabled" in page else ""
+print(folded.count("data-planting-id=\x27%s\x27" % html.escape(sys.argv[1])))' "$one_id")
+is "$(bags_of "$one") $on_page" "[0.0] 1" \
    "\"Disable in plan\" sets the checked plantings to 0 bags; their rows stay in the plan"
 
 gone=$(pick 1 direct)

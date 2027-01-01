@@ -26,6 +26,7 @@ def main(arguments):
 
     data_folder = garden_to_open()
     server = serve.make_server(data_folder, port)
+    server.window.desktop = True
     print("garden-desktop: serving %s on http://127.0.0.1:%d/" % (data_folder or "no garden yet", port), flush=True)
 
     try:

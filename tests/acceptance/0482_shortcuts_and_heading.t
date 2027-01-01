@@ -41,7 +41,7 @@ page() {
     curl -s "http://127.0.0.1:$port$1"
 }
 
-quits=$(grep -c 'const QUIT_PATH: &str = "/window/quit";\|\.plugin(quit_when_asked())' "$code/desktop/src-tauri/src/main.rs")
+quits=$(grep -c 'const QUIT_PATH: &str = "/window/quit";\|\.plugin(window_paths())' "$code/desktop/src-tauri/src/main.rs")
 in_browser=$(page /window/quit | grep -c "<h1 id='page-title'>garden is still running")
 is "$quits $in_browser" "2 1" \
    "Ctrl-Q closes the window, and stops garden's Python half with it"

@@ -11,8 +11,10 @@ from .db import GardenError
 class WindowGarden:
     """The garden a window shows: its data folder, or None until one is made or opened."""
 
-    def __init__(self, data_folder=None):
+    def __init__(self, data_folder=None, desktop=False):
         self.data_folder = data_folder
+        # True in the desktop app's window (garden_desktop.py), where the pages offer to restore its size (#483)
+        self.desktop = desktop
 
     def require(self):
         """The data folder; GardenError when no garden is open yet, saying where to make one."""
@@ -174,13 +176,19 @@ def tour_offer_due(window):
     at the top of the page, rather than having it start by itself (@hesco, in chat, 2026-12-24 11:28: "(b)")."""
     if not window.data_folder:
         return False
-    return gardens.user_settings().get("window", {}).get("tour_offered") is not True
+    settings = gardens.user_settings()
+    offered = settings.get("tour", {}).get("offered")
+    # before 0.92.14 the answer was kept beside the window's size and place, which the window replaces when it closes
+    offered_before = settings.get("window", {}).get("tour_offered")
+    return not (offered is True or offered_before is True)
 
 
 def tour_offered():
-    """Remember, for every window on this computer, that the tour has been offered: taken, declined or started."""
+    """Remember, for every window on this computer, that the tour has been offered: taken, declined or started. Kept
+    in a [tour] table of its own: [window] is the window's size and place, which the window rewrites when it closes
+    (#483; @hesco, in chat, 2026-12-24 23:53: "I'm offered a tour, but no choice about the size and placement")."""
     settings = gardens.user_settings()
-    settings.setdefault("window", {})["tour_offered"] = True
+    settings.setdefault("tour", {})["offered"] = True
     gardens.save_user_settings(settings)
 
 

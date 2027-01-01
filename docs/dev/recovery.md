@@ -114,6 +114,44 @@ git reset --hard ORIG_HEAD
 **Avoid it:** client branches have nothing of your own, so they only fast-forward. For a branch with your own work,
 `git pull --no-rebase` merges instead.
 
+## A stacked PR merged into a branch that had already merged
+
+**What you see:** a PR shows "merged", but its work isn't on the client branch. On GitHub, its line reads `merged
+commits into issue-483-window-geometry`, a ticket branch, not `desktop_client`. The next PR in the stack still says
+`wants to merge … into issue-479-bulk-actions`, and lists far more commits than its own.
+
+**Why:** a stacked PR takes the branch below it as its base. When the PR below merges, GitHub retargets the one above
+to the client branch only if the merged branch is deleted, and this repository keeps merged branches. So the PR above
+still points at the old ticket branch, and merging it puts its work there, where nothing will merge it again. #486
+did this on 2027-01-01, after #485 had merged `issue-483-window-geometry` into `desktop_client`.
+
+**Recover:** first see what never reached the client branch:
+
+```
+git fetch origin
+```
+
+```
+git log --oneline origin/desktop_client..origin/issue-479-bulk-actions
+```
+
+If it lists the stranded work, open a new PR from the same ticket branch into the client branch. #571 is the one for
+#486. Then point the next PR in the stack at the client branch. Use the **Edit** button beside its title, or:
+
+```
+gh api -X PATCH repos/hesco/garden_plan/pulls/488 -f base=desktop_client
+```
+
+**Clean up:** once the new PR merges, the `git log` above lists nothing. Close nothing else: the stranded merge on the
+old ticket branch does no harm there.
+
+**Avoid it:**
+
+- Before merging a stacked PR, read its base on its page. After the PR below has merged, the base should be the
+  client branch. If it isn't, change it with **Edit** first.
+- Or turn on **Settings → General → Automatically delete head branches**, so GitHub retargets stacked PRs itself
+  when the PR below merges.
+
 ## A try shell can't sign in to GitHub
 
 **What you see:** in a `garden dev try N` shell, a step that needs GitHub (`garden dev recipe`, `gh`) says you need

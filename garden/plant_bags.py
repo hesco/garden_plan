@@ -55,7 +55,20 @@ def set_bags(connection, planting_id, bags, planting_number=None):
         parameters.append(planting_number)
     with connection:
         connection.execute("UPDATE plantings SET bags_to_plant = ? WHERE " + where, parameters)
+        update_status_for_bags(connection, bags, where, parameters[1:])
     return before
+
+
+def update_status_for_bags(connection, bags, where, parameters):
+    """Bags added make a planting 'planned', bags set to 0 make a 'planned' one 'new' again; a planting further
+    along (seeded, transplanted, harvesting, done) keeps its status (@hesco, in chat, 2026-12-24 21:42: "Adding one or
+    more bags to the plan, should update its status to 'planned'")."""
+    if bags > 0:
+        connection.execute("UPDATE plantings SET status = 'planned' WHERE (" + where + ") AND (status IS NULL OR "
+                           "status IN ('', 'none', 'new'))", parameters)
+    else:
+        connection.execute("UPDATE plantings SET status = 'new' WHERE (" + where + ") AND status = 'planned'",
+                           parameters)
 
 
 def set_many(connection, changes):

@@ -8,7 +8,7 @@ from unittest import mock
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 sys.path.insert(0, ROOT)
-from garden import api, textio, webview, window_gardens  # noqa: E402
+from garden import api, db, textio, webview, window_gardens  # noqa: E402
 
 
 class PlanBagsAndHarvestsTest(unittest.TestCase):
@@ -83,6 +83,47 @@ class PlanBagsAndHarvestsTest(unittest.TestCase):
         self.assertIn("</select><br><span class='progress-when'><input type='date'", page)
         self.assertRegex(page, r"<td class='date'>\d{4}-\d\d-\d\d</td>")
         self.assertIn("td.date, .progress-when { white-space: nowrap; }", webview.STYLE)
+
+    def statuses_of(self, planting_id):
+        connection = db.connect(self.window.data_folder, readonly=True)
+        try:
+            return sorted({row[0] for row in connection.execute(
+                "SELECT status FROM plantings WHERE planting_id = ?", (planting_id,))})
+        finally:
+            connection.close()
+
+    def test_bags_added_make_a_planting_planned_and_none_make_it_new_again(self):
+        planting_id = "bokchoy|NOW26|0|direct"
+
+        self.call("PATCH", "/plantings/%s/bags" % planting_id, {"bags": 3})
+        with_bags = self.statuses_of(planting_id)
+        self.call("PATCH", "/plantings/%s/bags" % planting_id, {"bags": 0})
+        without = self.statuses_of(planting_id)
+
+        self.assertEqual((["planned"], ["new"]), (with_bags, without))
+
+    def test_a_planting_further_along_keeps_its_status(self):
+        planting_id = "bokchoy|NOW26|0|direct"
+        connection = db.connect(self.window.data_folder)
+        with connection:
+            connection.execute("UPDATE plantings SET status = 'seeded' WHERE planting_id = ?", (planting_id,))
+        connection.close()
+
+        self.call("PATCH", "/plantings/%s/bags" % planting_id, {"bags": 0})
+        self.call("PATCH", "/plantings/%s/bags" % planting_id, {"bags": 2})
+
+        self.assertEqual(["seeded"], self.statuses_of(planting_id))
+
+    def test_empty_date_fields_get_today_on_this_computer_s_calendar_not_utc(self):
+        page = webview.render("/", self.window.data_folder)[1]
+        start = webview.SCRIPT.index("function localToday() {")
+        script = webview.SCRIPT[start:webview.SCRIPT.index("\n}\n", start)]
+
+        self.assertIn("if (!field.value) field.value = localToday();", page)
+        self.assertNotIn("valueAsDate", page)
+        self.assertIn("now.getFullYear()", script)
+        self.assertIn("now.getMonth() + 1", script)
+        self.assertIn("now.getDate()", script)
 
     def test_a_plan_already_holding_7_0_shows_7(self):
         planting = {"species_variety": "Bok choy", "row_type": "direct sow", "bags_to_plant": 7.0,

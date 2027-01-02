@@ -15,6 +15,7 @@ short version of this list.
 - [Install garden](app/install.md), and [when another program is also called garden](app/different_garden_installed.md)
   - on [Windows](app/install_windows.md), a [Mac with VirtualBox](app/install_macos.md), [Debian, Ubuntu and Mint (.deb)](app/install_debian.md), [Fedora and others (.rpm)](app/install_rpm.md), or [with git](app/install_git.md)
 - [Try garden out for the first time](app/getting_started.md), including [the example site](app/getting_started.md#the-example-site)
+- [Snapshots, not files](app/snapshots.md): how garden remembers your plan, and how to go back
 - [Command line usage](app/Usage.md), with a page for each command (`garden plant`, `garden report`, …) and
   [the options every command takes](app/Usage.options.md)
 - [Choosing your own colors](app/colors.md)

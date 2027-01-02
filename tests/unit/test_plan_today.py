@@ -52,6 +52,17 @@ class PlanTodayTest(unittest.TestCase):
         self.assertTrue(all(state == "future" for state in order[line + 1:]))
         self.assertIn("Today, Monday 1 March 2027", html)
 
+    def test_rows_know_which_progress_completes_their_step(self):
+        plantings, html = self.table(LATER)
+
+        self.assertRegex(html, r"data-row-type='direct sow' data-entry-type='direct-sow' [^>]*data-done-statuses='[^']*sown")
+
+    def test_saving_progress_that_completes_a_step_offers_to_log_it(self):
+        script = webview.SCRIPT if hasattr(webview, "SCRIPT") else open(webview.__file__).read()
+
+        self.assertIn("openLogStepFor(row, date || localToday())", script)
+        self.assertIn("!row.classList.contains(\"step-logged\")", script)
+
     def test_a_past_step_not_logged_stands_out_with_log_it(self):
         plantings, html = self.table(LATER)
 

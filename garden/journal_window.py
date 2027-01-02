@@ -17,6 +17,25 @@ def entry_types():
             for kind in journal.ENTRY_TYPES.values()]
 
 
+# The kinds used most, in one short group shown first: the phone app's Everyday (phone/src/garden_phone/notebook.py,
+# CHOSEN_FIRST), so both choose the same way (#496)
+EVERYDAY = "Everyday"
+EVERYDAY_KINDS = ("harvest", "direct-sow", "seed-start", "plant-out", "water", "note")
+
+
+def entry_groups():
+    """The groups to choose from first, Everyday then garden's (journal.GROUPS, in order), each with its kinds'
+    names: what happened is chosen in two short steps, not from all of them at once (#496)."""
+    everyday = [name for name in EVERYDAY_KINDS if name in journal.ENTRY_TYPES]
+    groups = [{"title": EVERYDAY, "kinds": everyday}]
+
+    for group, title in journal.GROUPS.items():
+        kinds = [name for name, kind in journal.ENTRY_TYPES.items() if kind.group == group]
+        if kinds:
+            groups.append({"title": title[0].upper() + title[1:], "kinds": kinds})
+    return groups
+
+
 def latest_entries(data_folder, limit=30):
     """The newest entries first, each with a line saying what it was (as `garden log list` does)."""
     from .log_entry import describe_entry

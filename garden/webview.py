@@ -1407,7 +1407,8 @@ MENUS = [
     ("Garden", "g", [("/gardens", "g"), ("/", "p"), ("/journal", "j"), ("/history", "h"),
                      (("soon", "Wish-list"), "w"), ("/seeds", "s"), (("soon", "Upgrade"), "u")]),
     ("Reports", "r", [("/report", "r"), ("/doctor", "h"), ("/weeks", "w"), ("/shop", "s")]),
-    ("Docs", "d", [(TOUR, "t"), ("/glossary", "g"), (("library", "docs/INDEX.md", "Index"), "i")]),
+    ("Docs", "d", [(TOUR, "t"), ("/glossary", "g"), (("library", "docs/app/snapshots.md", "Snapshots"), "n"),
+                   (("library", "docs/INDEX.md", "Index"), "i")]),
     ("Support", "s", [("/feedback", "f"), (("library", "docs/CONTRIBUTING.md", "Contribute"), "c"),
                       (("soon", "Subscribe"), "s")]),
 ]
@@ -1852,7 +1853,9 @@ def history_page(data_folder):
                    % (escape(time.strftime("%Y-%m-%d %H:%M", time.localtime(entry["when"]))), escape(entry["short"]),
                       escape(entry["subject"]), escape(json.dumps(entry["short"])))
                    for entry in snapshots)
-    return (keep + "<p>Restoring never loses anything: the plan as it is now is kept first.</p>"
+    explained = ("<p>Restoring never loses anything: the plan as it is now is kept first. "
+                 "<a href='%sdocs/app/snapshots.md'>What's a snapshot?</a></p>" % library_view.ADDRESS_PREFIX)
+    return (keep + explained +
             "<table id='history-table'><tr><th>When</th><th>Snapshot</th><th>What changed</th><th></th></tr>%s</table>"
             % rows)
 

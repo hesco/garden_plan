@@ -39,6 +39,7 @@ each planting's status, dates and notes. The report offers a wide range of insig
 | When another program is also called garden | [docs/app/different_garden_installed.md](docs/app/different_garden_installed.md) | [read on GitHub](https://github.com/hesco/garden_plan/blob/master/docs/app/different_garden_installed.md) |
 | Development principles | [docs/dev/principles.md](docs/dev/principles.md) | [read on GitHub](https://github.com/hesco/garden_plan/blob/master/docs/dev/principles.md) |
 | Try garden out for the first time | [docs/app/getting_started.md](docs/app/getting_started.md) | [read on GitHub](https://github.com/hesco/garden_plan/blob/master/docs/app/getting_started.md) |
+| Snapshots, not files: how garden remembers your plan | [docs/app/snapshots.md](docs/app/snapshots.md) | [read on GitHub](https://github.com/hesco/garden_plan/blob/master/docs/app/snapshots.md) |
 | Command line usage | [docs/app/Usage.md](docs/app/Usage.md) | [read on GitHub](https://github.com/hesco/garden_plan/blob/master/docs/app/Usage.md) |
 | Architecture and file layout | [docs/dev/architecture.md](docs/dev/architecture.md) | [read on GitHub](https://github.com/hesco/garden_plan/blob/master/docs/dev/architecture.md) |
 | Growing through winter: why plants slow down, and how garden models it | [docs/ag_science/winter.md](docs/ag_science/winter.md) | [read on GitHub](https://github.com/hesco/garden_plan/blob/master/docs/ag_science/winter.md) |

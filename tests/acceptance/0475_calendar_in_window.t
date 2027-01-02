@@ -54,8 +54,9 @@ is "$offers" "Open in my calendar app Show the folder " \
 is "$(PYTHONPATH="$code" python3 -c 'from garden import cal; print(callable(cal.write_calendar))')" "True" \
    "garden cal behaves as before: its work is now an importable function the window shares (0014_cal.t checks garden cal)"
 
-described=$(api GET /openapi.json | field 'sorted(p for p in d["paths"] if "calendar" in p)')
-is "$described" "['/api/v1/calendar', '/api/v1/calendar/folder', '/api/v1/calendar/open']" \
+# #474's routes are all there; later ones (#487's /calendar/email) don't fail this
+described=$(api GET /openapi.json | field 'all(path in d["paths"] for path in ("/api/v1/calendar", "/api/v1/calendar/folder", "/api/v1/calendar/open"))')
+is "$described" "True" \
    "Each route is in /api/v1/openapi.json, with a test"
 
 small_garden="$HOME/Documents/garden_plans/calendar_test"

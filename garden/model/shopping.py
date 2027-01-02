@@ -36,6 +36,15 @@ class BagLine:
 
 
 @dataclasses.dataclass
+class SoilLine:
+    purpose: str                # "for the new bags" or "yearly top-up of the bags in use"
+    cubic_feet: float
+    price_per_cu_ft: float      # None when Settings has no soil price
+    cost: float                 # None when there is no price
+    first_needed: datetime.date
+
+
+@dataclasses.dataclass
 class SeedLine:
     variety: str
     seeds_needed: int
@@ -67,6 +76,8 @@ class ShoppingList:
     missing_prices: list        # [text] what could not be priced
     owned_counted: bool         # False: garden.toml does not say how many bags you own
     total_estimated: float = 0  # seed priced from another variety of the same crop (estimate_from), not in the total
+    soil: list = dataclasses.field(default_factory=list)      # [SoilLine]: soil as its own part of the budget (#495)
+    budget: dict = dataclasses.field(default_factory=dict)    # {"bags", "soil", "seed"}: the total by part (#495)
 
 
 def shopping_list(inputs, results, bags_owned=None):
@@ -85,29 +96,52 @@ def shopping_list(inputs, results, bags_owned=None):
     seeds = seed_lines(rows, inputs.seed_costs)
     plants = plant_lines(rows, inputs.plantings)
 
+    soil_price = settings.soil_cost_per_cu_ft or None
+    soil = soil_lines(bags, soil_new, soil_topup, soil_price)
+
     missing = ["%g gal bags: no price on Settings" % line.gallons for line in bags if line.to_buy and line.cost is None]
+    missing += ["soil %s: no price on Settings (soil_cost_per_cu_ft_usd)" % line.purpose
+                for line in soil if line.cubic_feet and line.cost is None]
     missing += ["%s seed: %s" % (line.variety, line.note) for line in seeds if line.cost is None]
     missing += ["%s seed: estimated from %s; research a packet for it" % (line.variety, line.estimate_from)
                 for line in seeds if line.estimate_from]
     missing += ["%s %s: buy locally (no price recorded)" % (line.variety, line.kind) for line in plants]
-    total = (sum(line.cost for line in bags if line.cost) + soil_new * settings.soil_cost_per_cu_ft
-             + soil_topup * settings.soil_cost_per_cu_ft
-             + sum(line.cost for line in seeds if line.cost and not line.estimate_from))
+
+    budget = {"bags": sum(line.cost for line in bags if line.cost),
+              "soil": sum(line.cost for line in soil if line.cost),
+              "seed": sum(line.cost for line in seeds if line.cost and not line.estimate_from)}
+    total = sum(budget.values())
     estimated = sum(line.cost for line in seeds if line.cost and line.estimate_from)
 
     return ShoppingList(
         bags=bags,
         soil_new_cu_ft=soil_new,
-        soil_new_cost=soil_new * settings.soil_cost_per_cu_ft,
+        soil_new_cost=soil_new * (soil_price or 0),
         soil_topup_cu_ft=soil_topup,
-        soil_topup_cost=soil_topup * settings.soil_cost_per_cu_ft,
+        soil_topup_cost=soil_topup * (soil_price or 0),
         seeds=seeds,
         plants=plants,
         total_priced=total,
         total_estimated=estimated,
         missing_prices=missing,
         owned_counted=bool(owned),
+        soil=soil,
+        budget=budget,
     )
+
+
+def soil_lines(bags, new_cubic_feet, topup_cubic_feet, price_per_cu_ft):
+    """Soil as bags and seed are: what to buy, what it costs, and when it is first needed (#495). The new bags are
+    filled when the first of them goes into use; the top-up goes into the bags in use, from the first of them."""
+    new_bags_first = min((line.first_needed for line in bags if line.to_buy and line.first_needed), default=None)
+    in_use_first = min((line.first_needed for line in bags if line.needed and line.first_needed), default=None)
+
+    def priced(cubic_feet):
+        return cubic_feet * price_per_cu_ft if price_per_cu_ft else None
+
+    return [SoilLine("for the new bags", new_cubic_feet, price_per_cu_ft, priced(new_cubic_feet), new_bags_first),
+            SoilLine("yearly top-up of the bags in use", topup_cubic_feet, price_per_cu_ft, priced(topup_cubic_feet),
+                     in_use_first)]
 
 
 # ----------------------------------------------------------------------------------------------- bags

@@ -19,6 +19,10 @@ from .db import GardenError
 from . import (ad_feed, codes, db, doctor, feedback, gardens, glossary, history, journal, journal_window, library_view,
                paths, plan_by_week, plant_list, report_window, schema, shop, textio, tour, version, window_gardens)
 
+# Every bags field: whole bags, from 0; the two built in Python below write these attributes out (tests check they match) (#554; @hesco, in chat, 2026-12-24 15:44: "still seeing real numbers in the
+# Find a crop selectors ... Lets correct this upstream of the forms, wherever those fields are created").
+BAGS_FIELD = "type='number' min='0' step='1' inputmode='numeric'"
+
 STYLE = """
 body { font: 15px/1.45 system-ui, sans-serif; margin: 2rem auto; max-width: 64rem; padding: 0 1rem; color: #1d2a1d; }
 nav a { margin-right: 1rem; }
@@ -33,6 +37,7 @@ table { border-collapse: collapse; width: 100%; margin: .5rem 0 1.5rem; }
 th, td { text-align: left; padding: .25rem .5rem; border-bottom: 1px solid #dde3dd; }
 td.number, th.number { text-align: right; font-variant-numeric: tabular-nums; }
 td.harvests, th.harvests { text-align: center; white-space: nowrap; }
+td.date, .progress-when { white-space: nowrap; }
 .ok { color: #2e7d32; } .warn { color: #b26a00; } .fail { color: #c62828; }
 .note { color: #5b665b; }
 form, .panel { background: #f4f7f4; border: 1px solid #dde3dd; padding: .6rem .8rem; margin: .5rem 0 1rem; }
@@ -216,7 +221,9 @@ async function makeCalendar() {
   document.getElementById("calendar-open").hidden = false;
 }
 function openCalendar() {
-  call("POST", "/calendar/open", {}).catch(failed("calendar-result"));
+  call("POST", "/calendar/open", {}).then(function (done) {
+    show("calendar-result", "Opened " + done.opened + " in your calendar app: import it there.", "ok");
+  }).catch(failed("calendar-result"));
 }
 function emailCalendar() {
   call("POST", "/calendar/email", {}).then(function (sent) {
@@ -224,13 +231,15 @@ function emailCalendar() {
   }).catch(failed("calendar-result"));
 }
 function showCalendarFolder() {
-  call("POST", "/calendar/folder", {}).catch(failed("calendar-result"));
+  call("POST", "/calendar/folder", {}).then(function (done) {
+    show("calendar-result", "Opened " + done.opened + " in your file manager.", "ok");
+  }).catch(failed("calendar-result"));
 }
 
 /* ---- the Plan page's checked rows (#479): resize, disable in plan, remove from plan ---- */
 function bulkChosen() {
   const chosen = new Map();
-  for (const box of document.querySelectorAll("#plan-table .pick:checked")) {
+  for (const box of document.querySelectorAll("#plan-table .pick:checked, #plan-disabled .pick:checked")) {
     const row = box.closest("tr");
     chosen.set(row.dataset.plantingId + "#" + row.dataset.number,
                {planting_id: row.dataset.plantingId, planting_number: Number(row.dataset.number)});
@@ -439,6 +448,7 @@ document.addEventListener("keydown", function (event) {
   if (!(event.ctrlKey || event.metaKey) || event.altKey) return;
   const key = event.key.toLowerCase();
   if (key === "q") { event.preventDefault(); window.location.href = "/window/quit"; }
+  else if (key === "o") { event.preventDefault(); window.location.href = "/gardens"; }
   else if (key === "s" && event.shiftKey) { event.preventDefault(); openNewGarden(); }
   else if (key === "s") { event.preventDefault(); saveThePlan(); }
   else if (key === "p") { event.preventDefault(); printTheReport(); }
@@ -843,11 +853,28 @@ async function toggleVarietyPlantings(block, variety, button) {
     if (first) first.focus();
   } catch (problem) { list.textContent = problem.message; }
 }
+/* Today on this computer's calendar, as YYYY-MM-DD. Not a date field's own setter, which writes the date in UTC: from
+   7 p.m. in New York it is already tomorrow (#554; @hesco, in chat, 2026-12-24 21:42: "Not yet 10pm here, but
+   already says its Christmas Day"). */
+function localToday() {
+  const now = new Date();
+  const twoDigits = function (number) { return String(number).padStart(2, "0"); };
+  return now.getFullYear() + "-" + twoDigits(now.getMonth() + 1) + "-" + twoDigits(now.getDate());
+}
+/* Every bags field the page script makes: whole bags, from 0, as BAGS_FIELD in Python (#554). */
+function bagsField() {
+  const field = document.createElement("input");
+  field.type = "number";
+  field.min = "0";
+  field.step = "1";
+  field.inputMode = "numeric";
+  return field;
+}
 function plantingRow(planting, offered) {
   const row = document.createElement("div");
   row.className = "found found-planting";
-  const bags = document.createElement("input");
-  bags.type = "number"; bags.min = "0"; bags.step = "0.5"; bags.value = planting.bags || "";
+  const bags = bagsField();
+  bags.value = planting.bags || "";
   bags.placeholder = "bags";
   bags.setAttribute("aria-label", "bags for " + planting.words);
   const set = document.createElement("button");
@@ -898,8 +925,8 @@ function candidateItem(candidate, weeks) {
     return item;
   }
   item.className = "gap-candidate";
-  const bags = document.createElement("input");
-  bags.className = "gap-bags"; bags.type = "number"; bags.min = "0"; bags.step = "0.5";
+  const bags = bagsField();
+  bags.className = "gap-bags";
   bags.dataset.bagsInPlan = String(candidate.bags_in_plan || 0);
   if (candidate.bags_in_plan) bags.value = String(candidate.bags_in_plan);
   bags.dataset.plantingId = candidate.planting_id;
@@ -1317,7 +1344,9 @@ def document(title, body, footer="", cards="", shop="", heading=None, under_head
 
 
 # The window's keys (#482), listed under every page; Cmd in place of Ctrl on a Mac.
-SHORTCUTS_LINE = ("<p class='keys note'>Menus: Alt-G Garden · Alt-R Reports · Alt-D Docs · Alt-S Support. Keys: Ctrl-S save · Ctrl-Shift-S save as · Ctrl-P print the report · "
+# The menus and the keys, a line each, for the eye to find (@hesco, in chat, 2027-01-01 20:00)
+SHORTCUTS_LINE = ("<p class='keys note'>Menus: Alt-F File · Alt-G Garden · Alt-R Reports · Alt-D Docs · Alt-S Support.<br>"
+                  "Keys: Ctrl-O open a garden · Ctrl-S save · Ctrl-Shift-S save as · Ctrl-P print the report · "
                   "Ctrl-Q quit</p><div id='toast' class='toast' role='status' hidden></div>")
 
 # #483: the offer to put the window back where it was; only the desktop window asks (body data-desktop).
@@ -1353,7 +1382,17 @@ def plan_heading(data_folder):
 # opens it, the item's letter goes there. An item is a page's path, TOUR, ("library", page, label) for a page of the
 # documentation, shown in the window, ("elsewhere", key) for a page on GitHub, or ("soon", label) for one not built yet.
 TOUR = "tour"
+# File: the window's Ctrl keys, each also in a menu, at the far left where a desktop app keeps them (@hesco, in chat,
+# 2027-01-01 20:00). ("action", label, script, ctrl key) runs the script the Ctrl key does.
+FILE_MENU = [
+    (("action", "Open a Garden", "window.location.href = '/gardens'", "Ctrl-O"), "o"),
+    (("action", "Save snapshot", "saveThePlan()", "Ctrl-S"), "s"),
+    (("action", "Save snapshot as", "openNewGarden()", "Ctrl-Shift-S"), "a"),
+    (("action", "Print Garden Plan", "printTheReport()", "Ctrl-P"), "p"),
+    (("action", "Quit Garden", "window.location.href = '/window/quit'", "Ctrl-Q"), "q"),
+]
 MENUS = [
+    ("File", "f", FILE_MENU),
     ("Garden", "g", [("/gardens", "g"), ("/", "p"), ("/journal", "j"), ("/history", "h"),
                      (("soon", "Wish-list"), "w"), ("/seeds", "s"), (("soon", "Upgrade"), "u")]),
     ("Reports", "r", [("/report", "r"), ("/doctor", "h"), ("/weeks", "w"), ("/shop", "s")]),
@@ -1378,7 +1417,7 @@ def library_page(relative, footer):
 
 
 def menu_html():
-    """The menu's four groups, each a button that opens its list: the group's letter underlined in its title, and
+    """The menu's five groups, each a button that opens its list: the group's letter underlined in its title, and
     each item's whole shortcut beside it, "Alt-G J", once the group is open (@hesco, in chat, 2026-12-23 20:39)."""
     in_menus = {item for _, _, items in MENUS for item, _ in items if isinstance(item, str)}
     groups = []
@@ -1405,6 +1444,11 @@ def key_underlined(label, key):
 def menu_item(item, key, group_key=""):
     """One item of a group: a link, the tour, a page on GitHub, or one coming soon, with its whole shortcut."""
     shortcut = "<kbd>Alt-%s %s</kbd>" % (group_key.upper(), key.upper()) if key else ""
+    if isinstance(item, tuple) and item[0] == "action":
+        label, script, ctrl_key = item[1], item[2], item[3]
+        link = ('<a href="#" onclick="closeMenu(); %s; return false;">%s</a>' % (escape(script), escape(label)))
+        return "<li data-key='%s'>%s<kbd>Alt-%s %s / %s</kbd></li>" % (key, link, group_key.upper(), key.upper(),
+                                                                     escape(ctrl_key))
     if item == TOUR:
         link = '<a id="nav-tour" href="/?tour=0" onclick="startTour(); return false;">Take the tour</a>'
     elif isinstance(item, tuple) and item[0] == "library":
@@ -1462,6 +1506,8 @@ def plan_page(data_folder):
         codes.ensure(connection)
         codes_known = {"variety": codes.codes_by_name(connection, "variety"),
                        "planting": codes.codes_by_name(connection, "planting")}
+        disabled = [planting for planting in plant_list.list_plantings(connection)
+                    if not float(planting["bags_to_plant"] or 0) > 0]
         varieties = [variety for (variety,) in connection.execute("SELECT variety FROM varieties ORDER BY variety")]
     finally:
         connection.close()
@@ -1469,13 +1515,37 @@ def plan_page(data_folder):
     parts = [find_form(), enable_form(varieties)]
     if not plantings:
         parts.append("<p>Nothing enabled yet.</p>")
+        if disabled:
+            parts.append(bulk_bar())
+            parts.append(disabled_section(disabled))
         return "".join(parts)
 
     parts.append("<p>%d enabled planting step(s). Record progress on any row; the date defaults to today.</p>"
                  % len(plantings))
     parts.append(progress_table(plantings, logged, codes_known=codes_known))
     parts.append(LOG_STEP_DIALOG)
+    if disabled:
+        parts.append(disabled_section(disabled))
     return "".join(parts)
+
+
+def disabled_section(plantings):
+    """The plan's rows at 0 bags (#479): disabled, not gone, so they stay on the page, folded away under the table.
+    Checking them and resizing puts them back; the table's check-all box leaves them alone."""
+    rows = []
+    for planting in plantings:
+        rows.append("<tr data-planting-id='%s' data-row-type='%s' data-number='%s'>"
+                    "<td><input type='checkbox' class='pick' onchange='bulkPicked()' aria-label='choose this row'></td>"
+                    "<td>%s</td><td>%s</td><td>%s</td></tr>"
+                    % (escape(planting["planting_id"]), escape(planting["row_type"]),
+                       escape(planting["planting_number"]), escape(planting["species_variety"]),
+                       escape(planting["row_type"]), escape(planting["planting_number"])))
+
+    headings = "<tr><th></th><th>Variety</th><th>Step</th><th>Planting</th></tr>"
+    summary = ("%d planting step(s) disabled in the plan (0 bags): check them and choose "
+               "<i>Resize to … bags</i> to put them back" % len(plantings))
+    return ("<details id='plan-disabled' class='panel'><summary>%s</summary><table>%s%s</table></details>"
+            % (summary, headings, "".join(rows)))
 
 
 def find_form():
@@ -1493,7 +1563,7 @@ def enable_form(varieties):
     return ("<form onsubmit='return false'><b>Add to the plan</b><br>"
             "<label>Variety <select id='variety' onchange='loadWindows()'>%s</select></label>"
             "<label>Window <select id='window'></select></label>"
-            "<label>Bags <input id='bags' type='number' min='0' step='0.5' value='1' style='width: 5em'></label>"
+            "<label>Bags <input id='bags' type='number' min='0' step='1' inputmode='numeric' value='1' style='width: 5em'></label>"
             "<label>Successions <input id='successions' type='number' min='1' size='4' style='width: 5em' "
             "placeholder='default'></label><br>"
             "<button onclick='enableVariety(false)'>Preview</button>"
@@ -1646,8 +1716,9 @@ def progress_table(plantings, logged=None, today=None, codes_known=None):
         rows.append("<tr class='%s' data-planting-id='%s' data-row-type='%s' data-entry-type='%s' data-number='%s' "
                     "data-variety='%s' data-action-date='%s'>"
                     "<td><input type='checkbox' class='pick' onchange='bulkPicked()' aria-label='choose this row'></td>%s"
-                    "<td><select>%s</select> <input type='date' value='%s'> "
-                    "<button onclick='recordStatus(this)'>Save</button> <span class='saved note'></span></td></tr>"
+                    "<td class='progress'><select>%s</select><br>"
+                    "<span class='progress-when'><input type='date' value='%s'> "
+                    "<button onclick='recordStatus(this)'>Save</button></span> <span class='saved note'></span></td></tr>"
                     % ("step-" + state.replace(" ", "-"), escape(planting["planting_id"]), escape(planting["row_type"]),
                        escape(step_entry(planting["row_type"]) or ""), escape(planting["planting_number"]), escape(planting["species_variety"].split(" — ")[0]),
                        escape(planting["action_date"] or ""), "".join(cells),
@@ -1659,8 +1730,9 @@ def progress_table(plantings, logged=None, today=None, codes_known=None):
                 + "<th class='harvests'>Harvests</th><th>Progress</th>")
     pick_all = "<th><input type='checkbox' id='pick-all' onchange='bulkPickAll(this)' aria-label='choose every row'></th>"
     return (bulk_bar() + "<table id='plan-table'><tr>%s%s</tr>%s</table>" % (pick_all, headings, "".join(rows))
-            + "<script>for (const field of document.querySelectorAll(\"#plan-table input[type=date]\")) "
-              "if (!field.value) field.valueAsDate = new Date();</script>")
+            + "<script>window.addEventListener(\"DOMContentLoaded\", function () { "
+              "for (const field of document.querySelectorAll(\"#plan-table input[type=date]\")) "
+              "if (!field.value) field.value = localToday(); });</script>")
 
 
 # Log a past step without leaving the Plan page (#491): the entry for that step, the planting named, its date.
@@ -2060,7 +2132,7 @@ def candidate_line(candidate, run_weeks):
     in_plan = candidate.bags_in_plan
     value = "%g" % in_plan if in_plan else ""
     growing = " <span class='gap-growing'>(in your plan: %g bag(s))</span>" % in_plan if in_plan else ""
-    return ("<li class='gap-candidate'><label><input class='gap-bags' type='number' min='0' step='0.5' value='%s' "
+    return ("<li class='gap-candidate'><label><input class='gap-bags' type='number' min='0' step='1' inputmode='numeric' value='%s' "
             "data-planting-id='%s' data-bags-in-plan='%g' data-lb-per-bag-week='%.4f' aria-label='bags of %s' "
             "oninput='gapStanding(this)'> <span class='gap-bag-size'>%s</span></label> %s: sow or plant by %s; %s%s</li>"
             % (value, escape(candidate.planting_id), in_plan, weekly_per_bag, escape(candidate.variety),

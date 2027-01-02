@@ -32,11 +32,11 @@ class GroupedMenuTest(unittest.TestCase):
     def group(self, key):
         return self.page.split("<div class='menu' data-key='%s'>" % key)[1].split("</ul></div>")[0]
 
-    def test_four_groups_each_with_its_alt_key(self):
+    def test_five_groups_each_with_its_alt_key(self):
         titles = re.findall(r"class='menu-title'[^>]*aria-keyshortcuts='(Alt\+[A-Z])'>(.*?)</button>", self.page)
 
-        self.assertEqual([("Alt+G", "<u>G</u>arden"), ("Alt+R", "<u>R</u>eports"), ("Alt+D", "<u>D</u>ocs"),
-                          ("Alt+S", "<u>S</u>upport")], titles)
+        self.assertEqual([("Alt+F", "<u>F</u>ile"), ("Alt+G", "<u>G</u>arden"), ("Alt+R", "<u>R</u>eports"),
+                          ("Alt+D", "<u>D</u>ocs"), ("Alt+S", "<u>S</u>upport")], titles)
 
     def test_a_closed_menu_shows_only_the_underlined_letter_and_an_open_one_the_whole_shortcut(self):
         titles = re.findall(r"class='menu-title'.*?</button>", self.page)
@@ -117,7 +117,19 @@ class GroupedMenuTest(unittest.TestCase):
 
     def test_the_keys_are_listened_for_and_listed(self):
         self.assertIn("if (event.altKey && key.length === 1) {", self.page)
-        self.assertIn("Menus: Alt-G Garden · Alt-R Reports · Alt-D Docs · Alt-S Support.", self.page)
+        self.assertIn("Menus: Alt-F File · Alt-G Garden · Alt-R Reports · Alt-D Docs · Alt-S Support.<br>Keys: ", self.page)
+        self.assertIn('else if (key === "o") { event.preventDefault(); window.location.href = "/gardens"; }', self.page)
+
+    def test_file_holds_the_ctrl_keys_with_both_shortcuts_and_does_what_they_do(self):
+        file_menu = self.group("f")
+
+        self.assertEqual(list("osapq"), re.findall(r"<li data-key='(\w)'", file_menu))
+        self.assertIn('onclick="closeMenu(); saveThePlan(); return false;">Save snapshot</a>'
+                      "<kbd>Alt-F S / Ctrl-S</kbd>", file_menu)
+        self.assertIn(">Save snapshot as</a><kbd>Alt-F A / Ctrl-Shift-S</kbd>", file_menu)
+        self.assertIn("openNewGarden()", file_menu)
+        self.assertIn("printTheReport()", file_menu)
+        self.assertIn(">Quit Garden</a><kbd>Alt-F Q / Ctrl-Q</kbd>", file_menu)
 
 
 if __name__ == "__main__":

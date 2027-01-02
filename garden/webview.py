@@ -1136,18 +1136,29 @@ async function recordStatus(button) {
   try {
     await call("PATCH", "/plantings/" + encodeURIComponent(row.dataset.plantingId), body);
     row.querySelector(".saved").textContent = "saved";
-  } catch (problem) { row.querySelector(".saved").textContent = problem.message; }
+  } catch (problem) { row.querySelector(".saved").textContent = problem.message; return; }
+
+  // Progress that completes a step is logged too, as garden plant status does: the pop-over opens with the date
+  // saved, for the count and a note; Cancel leaves the progress saved and the step unlogged (#491).
+  const completesStep = (row.dataset.doneStatuses || "").split(" ").includes(status);
+  if (completesStep && row.dataset.entryType && !row.classList.contains("step-logged")) {
+    openLogStepFor(row, date || localToday());
+  }
 }
 
 /* ---- log a past step from the Plan page (#491) ---- */
 let loggingRow = null;
 function openLogStep(button) {
-  loggingRow = button.closest("tr");
+  const row = button.closest("tr");
+  openLogStepFor(row, row.dataset.actionDate);
+}
+function openLogStepFor(row, date) {
+  loggingRow = row;
   const entryType = loggingRow.dataset.entryType;
   document.getElementById("log-step-title").textContent = "Log it: " + entryType;
   document.getElementById("log-step-what").textContent = loggingRow.dataset.variety + ", " +
     loggingRow.dataset.rowType + " (" + loggingRow.dataset.plantingId + ")";
-  document.getElementById("log-step-date").value = loggingRow.dataset.actionDate;
+  document.getElementById("log-step-date").value = date;
   document.getElementById("log-step-result").textContent = "";
   document.getElementById("log-step").showModal();
 }
@@ -1714,14 +1725,15 @@ def progress_table(plantings, logged=None, today=None, codes_known=None):
                  "<td class='date'>%s</td>" % escape(planting["in_bag_date"]),
                  harvests_cell(planting)]
         rows.append("<tr class='%s' data-planting-id='%s' data-row-type='%s' data-entry-type='%s' data-number='%s' "
-                    "data-variety='%s' data-action-date='%s'>"
+                    "data-variety='%s' data-action-date='%s' data-done-statuses='%s'>"
                     "<td><input type='checkbox' class='pick' onchange='bulkPicked()' aria-label='choose this row'></td>%s"
                     "<td class='progress'><select>%s</select><br>"
                     "<span class='progress-when'><input type='date' value='%s'> "
                     "<button onclick='recordStatus(this)'>Save</button></span> <span class='saved note'></span></td></tr>"
                     % ("step-" + state.replace(" ", "-"), escape(planting["planting_id"]), escape(planting["row_type"]),
                        escape(step_entry(planting["row_type"]) or ""), escape(planting["planting_number"]), escape(planting["species_variety"].split(" — ")[0]),
-                       escape(planting["action_date"] or ""), "".join(cells),
+                       escape(planting["action_date"] or ""),
+                       escape(" ".join(sorted(step_done_statuses(planting["row_type"])))), "".join(cells),
                        status_picker, escape(planting["planted_date_actual"] or "")))
     if not today_shown:
         rows.append(today_row(today, PLAN_COLUMNS))
@@ -1740,7 +1752,7 @@ LOG_STEP_DIALOG = ("<dialog id='log-step'><form method='dialog' onsubmit='return
                    "<p class='note' id='log-step-what'></p>"
                    "<p><label>When <input id='log-step-date' type='date'></label> "
                    "<label>How many <input id='log-step-quantity' type='number' min='0' step='any' style='width: 6em'>"
-                   "</label> <label>of <input id='log-step-unit' size='8' placeholder='seeds, cells, plants'></label></p>"
+                   "</label> <label>of <input id='log-step-unit' size='8' placeholder='seeds, tubers, plants'></label></p>"
                    "<p><label>Note <input id='log-step-note' size='50'></label></p>"
                    "<p><button onclick='recordLogStep()'>Record</button> "
                    "<button onclick=\"document.getElementById('log-step').close()\">Cancel</button></p>"

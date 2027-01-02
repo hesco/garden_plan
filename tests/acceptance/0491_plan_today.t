@@ -34,7 +34,7 @@ field() {
     python3 -c 'import json, sys; data = json.load(sys.stdin); print(eval(sys.argv[1], {"d": data}))' "$1"
 }
 
-plan 9
+plan 10
 
 # The spring sample's first steps fall today, so they're the past steps here, whatever day this runs.
 api POST /gardens/sample '{"kind": "spring"}' >/dev/null
@@ -88,3 +88,10 @@ sized=$(echo "$perennials" | grep -o "</td><td>plant tubers/cloves</td><td>[0-9.
 decimals=$(echo "$perennials" | grep -c "</td><td>[a-z /]*</td><td>[0-9]*\.0[ <]")
 is "$([ -n "$sized" ] && echo yes) $decimals" "yes 0" \
    "The Bags cell reads as a count and a size, \"3 x 10g\", the count a whole number unless it isn't (@hesco, in chat, 2026-12-21 23:51 and 23:53)"
+
+done_statuses=$(echo "$perennials" | grep -o "data-row-type='plant tubers/cloves' data-entry-type='plant-out' [^>]*data-done-statuses='[^']*'" | head -1 | sed "s/.*data-done-statuses='\([^']*\)'.*/\1/")
+opens=$(echo "$perennials" | grep -c "openLogStepFor(row, date || localToday())")
+is "$([ -n "$done_statuses" ] && echo yes) $opens" "yes 1" \
+   "Saving Progress that completes a step opens \"Log it…\" with the date saved, offering the count (seeds, tubers, plants) and a note; Record logs it, Cancel leaves it recorded (@hesco, in chat, 2027-01-02 00:12)"
+# By hand: on Sunchoke's row, set Progress to transplanted and Save: the pop-over opens, "Log it: plant-out", the date you
+# saved; give 12 tubers and Record: the row turns to "✓ logged". A row already logged doesn't open it again.

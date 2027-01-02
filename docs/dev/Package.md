@@ -42,7 +42,7 @@ tarball or a Flatpak build directory has no `.git`.
 3. Freeze the version into the tree.
 4. Build each package format from that tree (below). Every format includes `data/zones/` and its SOURCES.md.
 5. Smoke test each package in a clean VM or container: `garden doctor`, `garden init --non-interactive`,
-   `garden site lookup 30291`, `garden sheet build`, `garden report build`.
+   `garden site lookup 66044`, `garden sheet build`, `garden report build`.
 
 Site tables change rarely (NOAA normals: next in 2031; PHZM: roughly a decade; the Census gazetteer yearly, slightly).
 A release can reuse the previous build's `data/zones/` when no source changed; SOURCES.md records the build date.

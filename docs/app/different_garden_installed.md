@@ -28,12 +28,32 @@ called `garden` and you can install as usual. If it lists a path, the table abov
 
 ```
 type -a garden
-#   bash: type: garden: not found              <- nothing else is called garden: install as usual
-#   garden is /home/you/.garden/bin/garden     <- or: a different garden (Garden.io's, from the table)
-ls -l "$(command -v garden)"; file "$(command -v garden)"
-dpkg -S "$(command -v garden)" 2>/dev/null     # the Debian package that installed it, if any
-#   garden-of-coloured-lights: /usr/games/garden
 ```
+
+Expect, when nothing else is called garden (install as usual):
+> `bash: type: garden: not found`<br>
+
+or a different garden's path (here Garden.io's, from the table):
+> `garden is /home/you/.garden/bin/garden`<br>
+
+Then look at that file, without running it:
+
+```
+ls -l "$(command -v garden)"
+```
+
+```
+file "$(command -v garden)"
+```
+
+On Debian, the package that installed it, if any:
+
+```
+dpkg -S "$(command -v garden)"
+```
+
+Expect, for the game:
+> `garden-of-coloured-lights: /usr/games/garden`<br>
 
 **While you install, the order takes care of itself; later, it may not.** The install steps activate garden's
 virtualenv (`. .venv/bin/activate`), which puts its folder first on PATH, so `garden doctor --fix-link` and
@@ -43,13 +63,21 @@ made). `garden doctor` finds the other program without running it, and says whic
 
 ```
 garden doctor | grep '`garden'
-#   ok    the garden command: `garden` is left to another program, /home/you/.garden/bin/garden (Garden.io's
-#         DevOps command); this garden answers to `garden-plan` (docs/app/different_garden_installed.md)
-#   ok    the garden command: /home/you/.local/bin/garden-plan links to this program
-type -a garden                                 # the order a terminal uses; the first one runs
-#   garden is /home/you/garden_plan/.venv/bin/garden   <- while the virtualenv is active
-#   garden is /home/you/.garden/bin/garden             <- the other program: a new terminal runs this one
 ```
+
+Expect:
+> `` ok    the garden command: `garden` is left to another program, /home/you/.garden/bin/garden (Garden.io's DevOps command); this garden answers to `garden-plan` (docs/app/different_garden_installed.md) ``<br>
+> `ok    the garden command: /home/you/.local/bin/garden-plan links to this program`<br>
+
+The order a terminal uses (the first one runs):
+
+```
+type -a garden
+```
+
+Expect, while the virtualenv is active, then the other program, which a new terminal runs:
+> `garden is /home/you/garden_plan/.venv/bin/garden`<br>
+> `garden is /home/you/.garden/bin/garden`<br>
 
 (A line `garden is a function` at the top is from `garden gardens shell-init`: it hands each command to the first
 `garden` program after it. With another program called `garden`, set the function up as `garden-plan` instead.)

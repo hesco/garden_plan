@@ -676,7 +676,15 @@ def post_calendar(data_folder, query, body):
 @route("POST", "/calendar/open", "Open the calendar file in the computer's calendar app, to import it.")
 def open_calendar(data_folder, query, body):
     path = cal.write_calendar(data_folder, dry_run=True)["path"]
-    return {"opened": report_window.open_in_viewer(path, "calendar")}
+    return {"opened": report_window.open_in_viewer(path, "calendar", mime_type="text/calendar")}
+
+
+@route("POST", "/calendar/email", "Email the calendar file (#487): a new message in the computer's mail program with the "
+                                  ".ics attached, to address and send. 400, naming the file, when there's no mail "
+                                  "program here.")
+def email_calendar(data_folder, query, body):
+    path = cal.write_calendar(data_folder, dry_run=True)["path"]
+    return {"attached": report_window.email_file(path, "The garden plan's calendar")}
 
 
 @route("POST", "/calendar/folder", "Show the folder the calendar file is in, in the computer's file manager, to "

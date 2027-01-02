@@ -63,9 +63,79 @@ def pdf_freshness(data_folder):
             "stale": plan_changed > made}
 
 
-def open_in_viewer(path, what="report"):
+def email_file(path, subject, platform=None, run=None):
+    """Open a new message in the computer's mail program with path attached, for the gardener to address and send
+    (#487: "Email it", the first way to a phone). Linux: xdg-email; Windows: Outlook; macOS: Mail. Raises GardenError,
+    naming the file to attach from webmail, when there's no mail program to ask (Q2's lean)."""
+    import shutil
+
+    platform = platform or sys.platform
+    run = run or (lambda command: subprocess.Popen(command, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                                                   env=desktop_environment()))
+    if not path or not os.path.isfile(path):
+        raise GardenError("there is no calendar to send yet: make it first")
+
+    if platform.startswith("win"):
+        outlook = ("$mail = (New-Object -ComObject Outlook.Application).CreateItem(0); "
+                   "$mail.Subject = '%s'; [void]$mail.Attachments.Add('%s'); $mail.Display()"
+                   % (subject.replace("'", "''"), path.replace("'", "''")))
+        command = ["powershell", "-NoProfile", "-Command", outlook]
+    elif platform == "darwin":
+        script = ('tell application "Mail" to make new outgoing message with properties {subject:"%s", visible:true}'
+                  ' \n tell result to make new attachment with properties {file name:(POSIX file "%s")} at after the'
+                  ' last paragraph' % (subject.replace('"', ""), path.replace('"', "")))
+        command = ["osascript", "-e", script]
+    else:
+        command = linux_mail_command(path, subject)
+
+    if command is None or not shutil.which(command[0]):
+        raise GardenError(no_mail_program(path))
+    try:
+        run(command)
+    except OSError:
+        raise GardenError(no_mail_program(path))
+    return path
+
+
+# Mail programs that drop the attachment xdg-email hands them in a mailto address, and take it on their own
+# command line instead (@hesco, in chat, 2026-12-21 21:00: Sylpheed "fails to attach the ical file")
+ATTACHING_THEMSELVES = ("sylpheed", "claws-mail")
+
+
+def linux_mail_command(path, subject, default_handler=None):
+    """The command that opens a new message with path attached: the mail program's own --attach when it is one
+    that ignores xdg-email's, otherwise xdg-email. None when there's neither."""
+    import shutil
+    import urllib.parse
+
+    handler = default_handler if default_handler is not None else mailto_handler()
+    for program in ATTACHING_THEMSELVES:
+        if program in handler.lower() and shutil.which(program):
+            return [program, "--compose", "mailto:?subject=" + urllib.parse.quote(subject), "--attach", path]
+
+    if shutil.which("xdg-email"):
+        return ["xdg-email", "--subject", subject, "--attach", path]
+    return None
+
+
+def mailto_handler():
+    """The desktop file that opens mailto: addresses here (xdg-mime), such as sylpheed.desktop; "" if unknown."""
+    try:
+        asked = subprocess.run(["xdg-mime", "query", "default", "x-scheme-handler/mailto"],
+                               capture_output=True, text=True, timeout=10, env=desktop_environment())
+    except (OSError, subprocess.SubprocessError):
+        return ""
+    return asked.stdout.strip()
+
+
+def no_mail_program(path):
+    return ("there's no mail program here to open: attach %s from your webmail, or use Show the folder" % path)
+
+
+def open_in_viewer(path, what="report", mime_type=None):
     """Open a file in the computer's own app for it (a PDF viewer, a calendar), or a folder in its file manager.
-    Raises GardenError when there is nothing to open yet, or no way to ask."""
+    Raises GardenError when there is nothing to open yet, no app to open it with, or the opener gave up: a click
+    is answered, never left to fail in silence (rule 10; @hesco, in chat, 2027-01-01 17:42)."""
     if not path or not os.path.exists(path):
         raise GardenError("there is no %s to open yet: make it first" % what)
 
@@ -73,13 +143,94 @@ def open_in_viewer(path, what="report"):
         os.startfile(path)
         return path
 
+    if mime_type and sys.platform.startswith("linux") and installed_default_app(mime_type) is False:
+        raise GardenError(no_app_to_open(path, what, mime_type))
+
     opener = "open" if sys.platform == "darwin" else "xdg-open"
     try:
-        subprocess.Popen([opener, path], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        process = subprocess.Popen([opener, path], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                                   env=desktop_environment())
     except OSError as error:
         raise GardenError("couldn't open %s (%s); it's saved there, to open as you like" % (path, error)) from error
 
+    if opener_gave_up(process):
+        raise GardenError(no_app_to_open(path, what, mime_type))
     return path
+
+
+# How long to wait for the opener to say it couldn't; an opener still running after this has started an app
+OPENER_GRACE_SECONDS = 2
+
+
+def opener_gave_up(process):
+    """True when xdg-open (or open) exited with an error within a moment: it found no app, or the app it found
+    wouldn't start. One still running has handed the file to an app."""
+    try:
+        status = process.wait(timeout=OPENER_GRACE_SECONDS)
+    except subprocess.TimeoutExpired:
+        return False
+
+    return status != 0
+
+
+def installed_default_app(mime_type):
+    """Whether this desktop has an app installed to open mime_type: True or False, or None when xdg-mime can't
+    say. A default can name an app that isn't installed (korganizer-view.desktop without KOrganizer), so the
+    desktop file itself is looked for."""
+    try:
+        asked = subprocess.run(["xdg-mime", "query", "default", mime_type],
+                               capture_output=True, text=True, timeout=10, env=desktop_environment())
+    except (OSError, subprocess.SubprocessError):
+        return None
+
+    desktop_file = asked.stdout.strip()
+    if not desktop_file:
+        return False
+
+    return any(os.path.isfile(candidate) for candidate in desktop_file_paths(desktop_file))
+
+
+def desktop_file_paths(desktop_file):
+    """Where a desktop file can be: applications/ under $XDG_DATA_HOME and each of $XDG_DATA_DIRS, also in a
+    subfolder where its name has a dash (kde4-kate.desktop is kde4/kate.desktop)."""
+    environment = desktop_environment()
+    data_home = environment.get("XDG_DATA_HOME") or os.path.join(environment.get("HOME", "~"), ".local", "share")
+    data_dirs = (environment.get("XDG_DATA_DIRS") or "/usr/local/share:/usr/share").split(":")
+
+    names = [desktop_file]
+    if "-" in desktop_file:
+        names.append(desktop_file.replace("-", "/", 1))
+
+    return [os.path.join(folder, "applications", name) for folder in [data_home] + data_dirs for name in names]
+
+
+def desktop_environment():
+    """The environment to ask the desktop in: its default apps and mail program. In a garden dev try, the
+    gardener's real home, where those are set, so a try opens what the installed app would (@hesco, in chat,
+    2027-01-01 18:56); the try's garden stays in the try. Elsewhere, this process's own."""
+    environment = dict(os.environ)
+    real_home = environment.get("GARDEN_TRY_REAL_HOME")
+    if not real_home or not os.path.isdir(real_home):
+        return environment
+
+    environment.update(HOME=real_home,
+                       XDG_CONFIG_HOME=os.path.join(real_home, ".config"),
+                       XDG_DATA_HOME=os.path.join(real_home, ".local", "share"),
+                       XDG_CACHE_HOME=os.path.join(real_home, ".cache"))
+    return environment
+
+
+def no_app_to_open(path, what, mime_type=None):
+    """What to do when nothing here opens the file: the ways that need no app, and how to choose one."""
+    said = "no app here opens the %s: it's saved at %s, to open as you like." % (what, path)
+    if what == "calendar":
+        said = ("no calendar app here opens it: it's saved at %s. Show the folder to import it from your calendar's "
+                "own menu, or Email it." % path)
+
+    if mime_type:
+        said += (" To choose an app: your desktop's file associations for %s, or xdg-mime default APP.desktop %s."
+                 % (mime_type, mime_type))
+    return said
 
 
 def read_here_html(data_folder):

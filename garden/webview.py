@@ -438,6 +438,7 @@ document.addEventListener("keydown", function (event) {
   if (!(event.ctrlKey || event.metaKey) || event.altKey) return;
   const key = event.key.toLowerCase();
   if (key === "q") { event.preventDefault(); window.location.href = "/window/quit"; }
+  else if (key === "o") { event.preventDefault(); window.location.href = "/gardens"; }
   else if (key === "s" && event.shiftKey) { event.preventDefault(); openNewGarden(); }
   else if (key === "s") { event.preventDefault(); saveThePlan(); }
   else if (key === "p") { event.preventDefault(); printTheReport(); }
@@ -1305,7 +1306,9 @@ def document(title, body, footer="", cards="", shop="", heading=None, under_head
 
 
 # The window's keys (#482), listed under every page; Cmd in place of Ctrl on a Mac.
-SHORTCUTS_LINE = ("<p class='keys note'>Menus: Alt-G Garden · Alt-R Reports · Alt-D Docs · Alt-S Support. Keys: Ctrl-S save · Ctrl-Shift-S save as · Ctrl-P print the report · "
+# The menus and the keys, a line each, for the eye to find (@hesco, in chat, 2027-01-01 20:00)
+SHORTCUTS_LINE = ("<p class='keys note'>Menus: Alt-F File · Alt-G Garden · Alt-R Reports · Alt-D Docs · Alt-S Support.<br>"
+                  "Keys: Ctrl-O open a garden · Ctrl-S save · Ctrl-Shift-S save as · Ctrl-P print the report · "
                   "Ctrl-Q quit</p><div id='toast' class='toast' role='status' hidden></div>")
 
 # #483: the offer to put the window back where it was; only the desktop window asks (body data-desktop).
@@ -1341,7 +1344,17 @@ def plan_heading(data_folder):
 # opens it, the item's letter goes there. An item is a page's path, TOUR, ("library", page, label) for a page of the
 # documentation, shown in the window, ("elsewhere", key) for a page on GitHub, or ("soon", label) for one not built yet.
 TOUR = "tour"
+# File: the window's Ctrl keys, each also in a menu, at the far left where a desktop app keeps them (@hesco, in chat,
+# 2027-01-01 20:00). ("action", label, script, ctrl key) runs the script the Ctrl key does.
+FILE_MENU = [
+    (("action", "Open a Garden", "window.location.href = '/gardens'", "Ctrl-O"), "o"),
+    (("action", "Save snapshot", "saveThePlan()", "Ctrl-S"), "s"),
+    (("action", "Save snapshot as", "openNewGarden()", "Ctrl-Shift-S"), "a"),
+    (("action", "Print Garden Plan", "printTheReport()", "Ctrl-P"), "p"),
+    (("action", "Quit Garden", "window.location.href = '/window/quit'", "Ctrl-Q"), "q"),
+]
 MENUS = [
+    ("File", "f", FILE_MENU),
     ("Garden", "g", [("/gardens", "g"), ("/", "p"), ("/journal", "j"), ("/history", "h"),
                      (("soon", "Wish-list"), "w"), ("/seeds", "s"), (("soon", "Upgrade"), "u")]),
     ("Reports", "r", [("/report", "r"), ("/doctor", "h"), ("/weeks", "w"), ("/shop", "s")]),
@@ -1366,7 +1379,7 @@ def library_page(relative, footer):
 
 
 def menu_html():
-    """The menu's four groups, each a button that opens its list: the group's letter underlined in its title, and
+    """The menu's five groups, each a button that opens its list: the group's letter underlined in its title, and
     each item's whole shortcut beside it, "Alt-G J", once the group is open (@hesco, in chat, 2026-12-23 20:39)."""
     in_menus = {item for _, _, items in MENUS for item, _ in items if isinstance(item, str)}
     groups = []
@@ -1393,6 +1406,11 @@ def key_underlined(label, key):
 def menu_item(item, key, group_key=""):
     """One item of a group: a link, the tour, a page on GitHub, or one coming soon, with its whole shortcut."""
     shortcut = "<kbd>Alt-%s %s</kbd>" % (group_key.upper(), key.upper()) if key else ""
+    if isinstance(item, tuple) and item[0] == "action":
+        label, script, ctrl_key = item[1], item[2], item[3]
+        link = ('<a href="#" onclick="closeMenu(); %s; return false;">%s</a>' % (escape(script), escape(label)))
+        return "<li data-key='%s'>%s<kbd>Alt-%s %s / %s</kbd></li>" % (key, link, group_key.upper(), key.upper(),
+                                                                     escape(ctrl_key))
     if item == TOUR:
         link = '<a id="nav-tour" href="/?tour=0" onclick="startTour(); return false;">Take the tour</a>'
     elif isinstance(item, tuple) and item[0] == "library":

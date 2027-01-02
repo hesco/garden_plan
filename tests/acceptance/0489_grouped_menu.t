@@ -34,14 +34,14 @@ field() {
     python3 -c 'import json, sys; data = json.load(sys.stdin); print(eval(sys.argv[1], {"d": data}))' "$1"
 }
 
-plan 10
+plan 12
 
 api POST /gardens/sample '{"kind": "spring"}' >/dev/null
 page=$(curl -s "http://127.0.0.1:$port/shop")
 
 groups=$(echo "$page" | grep -o "aria-keyshortcuts='Alt+[A-Z]'><u>[A-Z]</u>[a-z]*" | sed "s/.*'Alt+\(.\)'><u>\(.\)<\/u>\([a-z]*\)/\2\3 Alt-\1/" | tr '\n' ',')
-is "$groups" "Garden Alt-G,Reports Alt-R,Docs Alt-D,Support Alt-S," \
-   "The menu has four groups, Garden, Reports, Docs and Support, each opening a list of its pages in the order above"
+is "$groups" "File Alt-F,Garden Alt-G,Reports Alt-R,Docs Alt-D,Support Alt-S," \
+   "The menu has five groups, File (far left; @hesco, in chat, 2027-01-01 20:00), Garden, Reports, Docs and Support, each opening a list of its pages in the order above"
 
 listens=$(echo "$page" | grep -c "if (event.altKey && key.length === 1) {")
 is "$listens" "1" \
@@ -87,3 +87,11 @@ is "$titles $journal" "0 1" \
 # By eye: scroll to the bottom of a long page: the menu stays at the top; Garden, Reports, Docs, Support, each first
 # letter underlined; open Garden: Journal reads Alt-G J.
 
+file_items=$(echo "$page" | sed 's/<\/li>/\n/g' | grep -o ">[A-Za-z ]*</a><kbd>Alt-F [A-Z] / Ctrl-[A-Za-z-]*</kbd>" | sed 's/<\/a><kbd>/ (/; s/<\/kbd>/)/; s/^>//' | tr '\n' ',')
+is "$file_items" "Open a Garden (Alt-F O / Ctrl-O),Save snapshot (Alt-F S / Ctrl-S),Save snapshot as (Alt-F A / Ctrl-Shift-S),Print Garden Plan (Alt-F P / Ctrl-P),Quit Garden (Alt-F Q / Ctrl-Q)," \
+   "File (Alt-F), at the far left, holds the Ctrl keys, each with both its shortcuts: Open a Garden (Alt-F O / Ctrl-O), Save snapshot (Alt-F S / Ctrl-S), Save snapshot as (Alt-F A / Ctrl-Shift-S), Print Garden Plan (Alt-F P / Ctrl-P), Quit Garden (Alt-F Q / Ctrl-Q) (@hesco, in chat, 2027-01-01 20:00)"
+# By hand: Alt-F then S keeps a snapshot, as Ctrl-S does; Ctrl-O opens the Gardens page.
+
+footer=$(echo "$page" | grep -c "Menus: Alt-F File · Alt-G Garden · Alt-R Reports · Alt-D Docs · Alt-S Support.<br>Keys: Ctrl-O open a garden · Ctrl-S save")
+is "$footer" "1" \
+   "The footer lists the menus on one line and the keys on the next (@hesco, in chat, 2027-01-01 20:00)"
